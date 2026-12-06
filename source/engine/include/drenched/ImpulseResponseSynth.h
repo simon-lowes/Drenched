@@ -75,11 +75,18 @@ struct ImpulseResponseRequest
     // stretches it in time; distance and the listener and source positions only shape
     // synthesised spaces.
     std::shared_ptr<const RecordedResponse> recorded {};
+
+    // The same room as `recorded`, captured in B-format at the same spot (an AmbiX
+    // RecordedResponse, see prepareAmbisonicResponse()). With mics, they all stand at
+    // that spot, each turned and patterned as it asks (see spotMics()); `recorded`
+    // still plays without them, so the room sounds as it always has.
+    std::shared_ptr<const RecordedResponse> spatial {};
     LoadedLevel loadedLevel = LoadedLevel::sessionRate; // how loud it plays, by the session it is in
 
     // Virtual microphones (see VirtualMic). With any, a modelled room is heard
-    // through them instead of the main pair; a loaded response or an algorithm
-    // ignores them. Empty, the main pair plays, as in every earlier version.
+    // through them instead of the main pair, and so is a recorded room that has
+    // `spatial`; any other loaded response, or an algorithm, ignores them. Empty, the
+    // main pair plays, as in every earlier version.
     std::vector<VirtualMic> mics {};
     int micSlot = -1; // the mics this kernel plays, those with this slot; every slot shares one level
 
@@ -119,7 +126,8 @@ struct ImpulseResponseSet
     it away from the audio thread. */
 ImpulseResponseSet synthesiseImpulseResponse (const ImpulseResponseRequest& request);
 
-/** Whether a request is heard through its virtual mics rather than the main pair. */
+/** Whether a request is heard through its virtual mics rather than the main pair: a
+    modelled room, or a recorded one with its B-format capture (spatial), with mics. */
 bool playsMics (const ImpulseResponseRequest& request) noexcept;
 
 /** The listener's distance from the front wall in metres, as the interface

@@ -219,7 +219,21 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
             resampledFrom = wanted.recorded;
         }
 
-        responses = shapeRecordedResponse (resampled, *wanted.recorded, wanted);
+        if (playsMics (wanted))
+        {
+            if (spatialFrom != wanted.spatial || spatialRate != wanted.sampleRate)
+            {
+                resampledSpatial = resampleChannels (wanted.spatial->speakers, wanted.spatial->responses.sampleRate, wanted.sampleRate);
+                spatialFrom = wanted.spatial;
+                spatialRate = wanted.sampleRate;
+            }
+
+            responses = shapeSpotMics (wanted, resampled, resampledSpatial);
+        }
+        else
+        {
+            responses = shapeRecordedResponse (resampled, *wanted.recorded, wanted);
+        }
     }
     else
     {
@@ -227,6 +241,8 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
         resampledFrom.reset(); // let go of the file's audio
         resampled = {};
         resampledSpeakers.clear();
+        spatialFrom.reset();
+        resampledSpatial.clear();
     }
 
     // The tail is fitted to the whole response, so Freeze still holds the
@@ -266,7 +282,7 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
     // A surround recording on surround speakers plays its own channels, shaped
     // the same way as its stereo fold-down (all but the cross-feed, which
     // placeSpeakerResponses() applies by side).
-    const auto native = ! stereo && wanted.recorded != nullptr && wanted.recorded->isSurround();
+    const auto native = ! stereo && wanted.recorded != nullptr && wanted.recorded->isSurround() && ! playsMics (wanted);
     std::vector<ImpulseResponseSet> speakerSets;
 
     if (native)
