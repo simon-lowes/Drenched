@@ -396,7 +396,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .ld{display:inline-flex;align-items:center;gap:4px;font:11px var(--fnum);color:var(--tx2);font-variant-numeric:tabular-nums;flex:none;white-space:nowrap;border:1px solid transparent;border-radius:4px;padding:1px 6px;background:none}
 .ld-near{border-style:dashed;border-color:var(--tx);color:var(--tx)}
 .ld-near::before{content:'\25B3';font-size:10px}
-.ld-over{border-color:var(--tx);background:var(--tx);color:var(--g);cursor:pointer;font-weight:600}
+.ld.ld-over{border-color:var(--tx);background:var(--tx);color:var(--g);cursor:pointer;font-weight:600}
 .ld-over::before{content:'\25A0';font-size:9px}
 .ld-over:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .mm-l{min-width:16px}
@@ -576,7 +576,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .s-catalogue.stage .ca-photo .phi{filter:url(#duo-cat-n)}
 /* The plate has no hint line; notes (a loaded file, a matched room) sit on the photograph like a caption. */
 .ca-foot{position:absolute;left:0;right:0;bottom:0;min-height:40px;padding:10px 24px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;z-index:2;box-sizing:border-box;background:linear-gradient(to top,rgba(14,8,7,.72),rgba(14,8,7,0));color:#D9D0C6}
-.ca-foot .hint{flex:1 1 calc(100% - 50px);color:#D9D0C6}.ca-foot .licchip{margin-left:0}.ca-foot .hint b,.ca-foot .hint em{color:#fff}.ca-foot .mm{color:#D9D0C6;--r:rgba(255,255,255,.18);--ln:rgba(255,255,255,.3);--mtr:#F3ECE4;--tx:#fff}.ca-foot .mm em{color:#F3ECE4}.ca-foot .ld{color:#D9D0C6;--tx:#fff;--g:#171513}
+.ca-foot .hint{flex:1 1 calc(100% - 50px);color:#D9D0C6}.ca-foot .licchip{margin-left:0}.ca-foot .hint b,.ca-foot .hint em{color:#fff}.ca-foot .mm{color:#D9D0C6;--r:rgba(255,255,255,.18);--ln:rgba(255,255,255,.3);--mtr:#F3ECE4;--tx:#fff}.ca-foot .mm em{color:#F3ECE4}.ca-foot .ld{--tx:#fff;--g:#171513}.ca-foot .ld:not(.ld-over){color:#D9D0C6}
 .ca-foot .licchip{background:rgba(14,8,7,.55);border-color:rgba(255,255,255,.3);color:#E8E0D6}.ca-foot .licchip u{color:#F3C5B8}
 .ca-foot .hint.open{background:rgba(24,14,12,.92);color:#f3ece6}
 .ca-photo::after{content:"";position:absolute;top:0;bottom:0;right:0;width:1px;background:var(--ln)}

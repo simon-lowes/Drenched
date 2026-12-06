@@ -2604,4 +2604,24 @@ test ('The CPU readout says what this Drenched costs, warns near the limit and k
         assert.equal ((await chip()).text, 'Paused for bounce', look);
         assert.deepEqual (errors, [], look);
     }
+
+    // The solid late-block warning must read in every look (its text once took the
+    // background's colour from a look's button rule).
+    for (const look of await page.evaluate (() => SKINS.map (x => x.id)))
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await fromPlugin ('meters', { cpu: { mean: 3, worst: 6, overruns: 0, paused: false, valid: true } });
+        await fromPlugin ('meters', { cpu: { mean: 3, worst: 6, overruns: 3, paused: false, valid: true } });
+        await drawn();
+        const ratio = await page.$eval ('[data-ld]', e =>
+        {
+            const rgb = (v) => v.match (/[\d.]+/g).slice (0, 3).map (Number);
+            const lum = (c) => { const [r, g, b] = c.map (x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+            const s = getComputedStyle (e);
+            const [a, b] = [lum (rgb (s.color)), lum (rgb (s.backgroundColor))];
+            return (Math.max (a, b) + 0.05) / (Math.min (a, b) + 0.05);
+        });
+        assert.ok (ratio >= 4.5, look + ': ' + ratio.toFixed (2) + ':1');
+    }
 });
