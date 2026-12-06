@@ -151,6 +151,7 @@ juce::WebBrowserComponent::Options DrenchedEditor::makeOptions()
     initial->setProperty ("report", messages.reportInfo (false));
     initial->setProperty ("bits", static_cast<int> (sizeof (void*) * 8));
     initial->setProperty ("tipsSeen", settings::loadTipsSeen());
+    initial->setProperty ("prefs", settings::loadPrefs());
     initial->setProperty ("library", library::forInterface());
     options = options.withInitialisationData ("drenched", juce::var (initial.release()));
 
@@ -294,6 +295,11 @@ void DrenchedEditor::lookChosen (const juce::String& skin)
 void DrenchedEditor::tipsSeen()
 {
     settings::saveTipsSeen();
+}
+
+void DrenchedEditor::prefsChanged (const juce::var& prefs)
+{
+    settings::savePrefs (prefs);
 }
 
 void DrenchedEditor::openInBrowser (const juce::URL& url)

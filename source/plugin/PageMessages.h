@@ -86,6 +86,10 @@ public:
         /** The tips have been seen (closed, however): they are not offered again. */
         virtual void tipsSeen() = 0;
 
+        /** The page changed a preference kept per computer (settings::savePrefs): an object
+            holding only known keys as booleans, such as { helpTags: false }. */
+        virtual void prefsChanged (const juce::var& prefs) = 0;
+
         virtual void openInBrowser (const juce::URL&) = 0;
         virtual void copyToClipboard (const juce::String&) = 0;
         virtual juce::String clipboardText() = 0;
@@ -124,6 +128,7 @@ private:
     void onParams (const juce::var&);
     void onGesture (const juce::var&);
     void onUi (const juce::var&);
+    void onPrefs (const juce::var&);
     void onDropIr (const juce::var&);
     void onDescribe (const juce::var&);
     void onDescribePhoto (const juce::var&);

@@ -467,6 +467,20 @@ TEST_CASE ("The window's own messages go to the window", "[bridge]")
     b.send ("tipsSeen");
     b.send ("tipsSeen", R"({"anything": 1})");
     CHECK (b.window.tips == 2);
+
+    // A preference kept per computer: known keys only, read as booleans; nothing else gets
+    // through to the settings file, and an empty or junk message asks nothing of the window.
+    b.send ("prefs", R"({"helpTags": false})");
+    b.send ("prefs", R"({"helpTags": 1, "skin": "evil", "path": "/etc/passwd"})");
+    b.send ("prefs", R"({"helpTags": "no"})");
+    b.send ("prefs", R"({"other": true})");
+    b.send ("prefs", R"([1, 2])");
+    b.send ("prefs");
+    REQUIRE (b.window.prefs.size() == 2);
+    CHECK (b.window.prefs[0].getDynamicObject()->getProperties().size() == 1);
+    CHECK (static_cast<bool> (b.window.prefs[0]["helpTags"]) == false);
+    CHECK (b.window.prefs[1].getDynamicObject()->getProperties().size() == 1);
+    CHECK (static_cast<bool> (b.window.prefs[1]["helpTags"]) == true);
 }
 
 TEST_CASE ("Report a bug shows what a report sends, and sends it to the relay", "[bridge][report][messageloop]")

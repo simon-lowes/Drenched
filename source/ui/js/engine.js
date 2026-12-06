@@ -75,36 +75,36 @@ var SKINS=[
 ];
 function skinOf(id){for(var i=0;i<SKINS.length;i++)if(SKINS[i].id===id)return SKINS[i];return SKINS[6];}
 var P={
- mix:{l:'Mix',min:0,max:100,st:1,help:'sets the balance of dry and wet. Lock it to keep it when you change space.'},
- decay:{l:'Decay',min:0.1,max:20,st:0.1,log:1,help:'scales the whole tail. Drag a point on the graph to change one band.'},
- pre:{l:'Pre-delay',min:0,max:250,st:1,help:'is the gap before the first reflection.'},
- size:{l:'Size',min:50,max:150,st:1,help:'stretches the room and its reflections.'},
- bright:{l:'Brightness',min:-12,max:12,st:0.5,help:'tilts the wet tone darker or brighter.'},
- el:{l:'Early/Late',min:0,max:100,st:1,help:'balances first reflections against the tail.'},
- dist:{l:'Distance',min:0,max:100,st:1,help:'moves the listener away from the source.'},
- output:{l:'Output',min:-24,max:12,st:0.1,help:'trims the plugin output.'},
- preSync:{l:'Pre-delay sync',min:0,max:1,st:1,help:'locks pre-delay to the host tempo as a note: straight, dotted (D) or triplet (T). Off, it plays the milliseconds set.'},
- preNote:{l:'Pre-delay',min:1,max:15,st:1,help:'is the gap before the first reflection, as a note at the host tempo. Turn it for a longer or shorter note; the note button beside it goes back to milliseconds.'},
- rev:{l:'Reverse',min:0,max:1,st:1,help:'plays the room backwards, so it swells up into each sound.'},
- gate:{l:'Gate',min:0,max:2000,st:1,help:'cuts the room off after this long, like a gated drum room. The living tail rests while it is on.'},
- attack:{l:'Attack',min:0,max:500,st:1,help:'fades the room in over this long, so it blooms behind the sound instead of starting with it.'},
- dLvl:{l:'Direct level',min:-60,max:6,st:0.1,help:'sets the level of the first sound to reach the listener in the room, before any reflection. Off leaves only the room.'},
- dDel:{l:'Direct delay',min:0,max:50,st:0.1,help:'moves the direct sound later than the room, for timing or a sense of distance.'},
- dCol:{l:'Direct colour',min:-12,max:12,st:0.5,help:'tilts the direct sound darker or brighter, leaving the room as it is.'},
- xover:{l:'Crossover',min:100,max:1000,st:1,log:1,help:'sets where Freeze stops holding. Below it, a frozen room keeps fading so the bass never builds up.'},
- locut:{l:'Wet low cut',min:20,max:1000,st:1,log:1,help:'removes low end from the wet signal.'},
- hicut:{l:'Wet high cut',min:1000,max:20000,st:10,log:1,help:'removes top end from the wet signal.'},
- width:{l:'Width',min:0,max:200,st:1,help:'narrows or widens the wet signal.'},
- lx:{l:'Listener position',min:0,max:100,st:0.1,help:'moves the listener across the room, from the left wall to the right. On the room map you can drag it.'},
- sx:{l:'Source position',min:0,max:100,st:0.1,help:'moves the sound across the stage, from the left wall to the right. On the room map you can drag it.'},
- cloud:{l:'Cloud size',min:0,max:100,st:1,help:'lets the reverb follow where the sound is panned. At 100 it fills the room; lower gathers it around the sound, so a voice panned to the left rear keeps its reverb there.'},
- xfeed:{l:'Cross-feed',min:0,max:100,st:1,help:'sets how much each side of the input reaches the opposite side of the room. At 0 the left and right get separate reverbs.'},
- duck:{l:'Ducking',min:0,max:100,st:1,help:'turns the tail down while the dry signal plays.'},
- mono:{l:'Mono below',min:0,max:500,st:1,help:'sums the wet signal to mono under this frequency.'},
- living:{l:'Living tail',min:0,max:100,st:1,help:'hands the tail over to a living one fitted to the same room, which can move and never repeats.'},
- move:{l:'Movement',min:0,max:100,st:1,help:'lets the living tail drift slowly, like air moving in the room. Turn up Living tail to hear it.'},
- moveRate:{l:'Movement rate',min:0.05,max:5,st:0.01,log:1,help:'sets how fast the living tail drifts.'},
- cpu:{l:'Low CPU',min:0,max:1,st:1,help:'runs the reverb on about a third of the processing by playing everything 21 ms late. Your DAW makes up the delay, so it stays in time; leave it off when you play live through the reverb.'}
+ mix:{l:'Mix',min:0,max:100,st:1},
+ decay:{l:'Decay',min:0.1,max:20,st:0.1,log:1},
+ pre:{l:'Pre-delay',min:0,max:250,st:1},
+ size:{l:'Size',min:50,max:150,st:1},
+ bright:{l:'Brightness',min:-12,max:12,st:0.5},
+ el:{l:'Early/Late',min:0,max:100,st:1},
+ dist:{l:'Distance',min:0,max:100,st:1},
+ output:{l:'Output',min:-24,max:12,st:0.1},
+ preSync:{l:'Pre-delay sync',min:0,max:1,st:1},
+ preNote:{l:'Pre-delay',min:1,max:15,st:1},
+ rev:{l:'Reverse',min:0,max:1,st:1},
+ gate:{l:'Gate',min:0,max:2000,st:1},
+ attack:{l:'Attack',min:0,max:500,st:1},
+ dLvl:{l:'Direct level',min:-60,max:6,st:0.1},
+ dDel:{l:'Direct delay',min:0,max:50,st:0.1},
+ dCol:{l:'Direct colour',min:-12,max:12,st:0.5},
+ xover:{l:'Crossover',min:100,max:1000,st:1,log:1},
+ locut:{l:'Wet low cut',min:20,max:1000,st:1,log:1},
+ hicut:{l:'Wet high cut',min:1000,max:20000,st:10,log:1},
+ width:{l:'Width',min:0,max:200,st:1},
+ lx:{l:'Listener position',min:0,max:100,st:0.1},
+ sx:{l:'Source position',min:0,max:100,st:0.1},
+ cloud:{l:'Cloud size',min:0,max:100,st:1},
+ xfeed:{l:'Cross-feed',min:0,max:100,st:1},
+ duck:{l:'Ducking',min:0,max:100,st:1},
+ mono:{l:'Mono below',min:0,max:500,st:1},
+ living:{l:'Living tail',min:0,max:100,st:1},
+ move:{l:'Movement',min:0,max:100,st:1},
+ moveRate:{l:'Movement rate',min:0.05,max:5,st:0.01,log:1},
+ cpu:{l:'Low CPU',min:0,max:1,st:1}
 };
 /* The wet EQ: twelve bands on the reverb alone, each a low shelf, a bell or a high shelf.
    Keys are eq<n>f, eq<n>g, eq<n>q, eq<n>s (shape: 0 low shelf, 1 bell, 2 high shelf) and
@@ -119,11 +119,11 @@ function eqShape(s,i){return clamp(Math.round(s['eq'+(i+1)+'s']),0,2);}
 function eqBell(s,i){return eqShape(s,i)===1;}
 function eqOn(s,i){return s['eq'+(i+1)+'o']>=0.5;}
 for(var eqi=0;eqi<EQ_N;eqi++){var eqn=eqi+1;
- P['eq'+eqn+'f']={l:'EQ '+eqn+' frequency',min:20,max:20000,st:1,log:1,help:'sets where band '+eqn+' of the wet EQ sits: the centre of a bell, or where a shelf turns over.'};
- P['eq'+eqn+'g']={l:'EQ '+eqn+' gain',min:-18,max:18,st:0.1,help:'lifts or cuts the reverb at band '+eqn+'. The dry sound is not changed, and at 0 dB the band does nothing.'};
- P['eq'+eqn+'q']={l:'EQ '+eqn+' Q',min:0.1,max:10,st:0.01,log:1,help:'sets how narrow band '+eqn+' is. Higher is narrower. A shelf has a fixed slope.'};
- P['eq'+eqn+'s']={l:'EQ '+eqn+' shape',min:0,max:2,st:1,help:'makes band '+eqn+' a low shelf, a bell or a high shelf.'};
- P['eq'+eqn+'o']={l:'EQ '+eqn+' on',min:0,max:1,st:1,help:'puts band '+eqn+' on the graph. Off, it does nothing.'};}
+ P['eq'+eqn+'f']={l:'EQ '+eqn+' frequency',min:20,max:20000,st:1,log:1};
+ P['eq'+eqn+'g']={l:'EQ '+eqn+' gain',min:-18,max:18,st:0.1};
+ P['eq'+eqn+'q']={l:'EQ '+eqn+' Q',min:0.1,max:10,st:0.01,log:1};
+ P['eq'+eqn+'s']={l:'EQ '+eqn+' shape',min:0,max:2,st:1};
+ P['eq'+eqn+'o']={l:'EQ '+eqn+' on',min:0,max:1,st:1};}
 function eqDefaults(o){for(var i=0;i<EQ_N;i++){o['eq'+(i+1)+'f']=EQ_DEF[i][0];o['eq'+(i+1)+'g']=0;o['eq'+(i+1)+'q']=EQ_DEF[i][1];o['eq'+(i+1)+'s']=EQ_DEF[i][2];o['eq'+(i+1)+'o']=i<6?1:0;}return o;}
 function eqActive(s,i){return eqOn(s,i)&&Math.abs(s['eq'+(i+1)+'g'])>=0.01;}
 function eqFlat(s){for(var i=0;i<EQ_N;i++)if(eqActive(s,i))return false;return true;}
@@ -177,7 +177,7 @@ function ghostBands(s){return s.link?null:s.side==='R'?s.bands:s.rbands;}
 function sideName(s){return s.side==='R'?'Right':'Left';}
 /* the aria label of a point or a typed band value, with its side while unlinked */
 function bandLabel(s,i){return (s.link?'':sideName(s)+' ')+(s.link?'Decay':'decay')+' at '+FREQ[i]+'Hz';}
-function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,xover:320,locut:80,hicut:14000,width:100,duck:0,mono:0,living:0,move:20,moveRate:0.7,rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{}});}
+function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,xover:320,locut:80,hicut:14000,width:100,duck:0,mono:0,living:0,move:20,moveRate:0.7,rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{}});}
 var st=newState();
 function spOf(s){return SPACES[s.sp];}
 function getV(s,k){return k==='decay'?decayOf(curBands(s)):s[k];}
@@ -569,49 +569,37 @@ var TIPS=[
  {sel:'[data-act="lock"]',t:'Locks',b:'A new space brings its own decay and pre-delay. A lock holds your value through the change. Mix has one in every look; Stage view shows them all.'},
  {sel:'[data-act="adv"]',t:'All parameters',b:'Opens the deeper controls in place: the wet low and high cuts, width, ducking, mono below, living tail, reverse and gate, direct sound, cross-feed and Low CPU.'},
  {sel:'[data-act="eq"]',t:'Wet EQ and Waterfall',b:'Wet EQ shapes the reverb alone, up to twelve bands over its live spectrum. Waterfall shows the response you are hearing, measured. The Spaces window\u2019s tools hold the rest: Scenes, Describe a room, Capture a space, Reverb speakers and your own impulse responses.'},
- {sel:'.hint',up:true,t:'The strip',b:'This line describes whatever the pointer or the keyboard is on, with its value and the captured space\u2019s. The In and Out meters hold their peaks, and a lamp lights at full scale.'},
+ {sel:'.hint',up:true,t:'The strip',b:'This line describes whatever the pointer or the keyboard is on, with its value and the captured space\u2019s. A tag beside the control says the same after a moment; Help tags in the Spaces window turns the tags off. The In and Out meters hold their peaks, and a lamp lights at full scale.'},
  {sel:'.wmb[data-act="skins"]',t:'The look',b:'Click the Drenched name to choose one of twelve looks. Every value stays where it is. To see these tips again, press ? or open Tips in the Spaces window.',
   alt:{sel:'[data-act="adv"]',b:'This look has no Drenched name on screen: All parameters has a Look button, for one of twelve looks. Every value stays where it is. To see these tips again, press ? or open Tips in the Spaces window.'}}];
-var ACT_HELP={bypass:function(s){return s.bypass?'<b>Bypassed.</b> Only the dry sound plays, still in time. Click Bypass again, or use the host\u2019s bypass, to bring the reverb back.':'<b>Bypass</b> plays only the dry sound, still in time. It is the host\u2019s bypass switch too, so either one turns it on and off.';},
- freeze:'<b>Freeze</b> holds the tail as it sounds now, for as long as it is on. Below the crossover it keeps fading, so the bass never builds up.',
- match:'<b>Match a room</b> listens to a recording made in a room and sets the decay to match it.',
- describe:'<b>Describe a room</b> builds a space from a few words, such as small tiled bathroom or stone cathedral, long and narrow, or from a photograph of the room.',
- photo:'<b>Photograph</b> chooses a picture of a room. Drenched works out what kind of place it is and what it is made of, on this computer, and builds the space from that.',
- describego:'<b>Hear it</b> makes the described room the space: its size, materials and decay. Drag the graph or the controls to adjust it afterwards, like any space.',
- adv:'<b>All parameters</b> opens every setting in place: direct sound, gate, reverse, living tail, width and more.',
- eq:'<b>Wet EQ</b> shapes the reverb alone. The dry sound is not changed.',
- graph:function(s,p){return p.v==='eq'?'<b>EQ</b> puts the wet EQ on the main display: drag its points, double-click to add a band, S to listen to one alone.':'<b>Decay</b> shows the decay time by frequency.';},
- eqadd:'<b>Add band</b> puts a new bell on the graph at 1 kHz. Double-clicking an empty spot adds one there.',
- eqshape:'<b>Shape</b> makes the band a low shelf, a bell or a high shelf.',
- eqsolo:'<b>Solo</b> plays this band\u2019s part of the reverb alone, with the dry sound muted, while it is on. Never saved.',
- eqremove:'<b>Remove</b> takes the band off the graph. Its gain goes to 0 dB.',
- wf:'<b>Waterfall</b> shows the tail decaying, frequency by time.',
- browse:'<b>Spaces</b> lists every recorded room, modelled hall and your own impulse responses.',
- prev:'<b>Previous space.</b> Locked values stay as they are.',next:'<b>Next space.</b> Locked values stay as they are.',
- pick:'<b>Choose this space.</b> Locked values stay as they are.',
- mode:'<b>Studio</b> shows the space and its decay; <b>Stage</b> shows large numbers and a meter per channel.',
- slot:'<b>A and B</b> hold two settings to compare. Changes go to the one chosen.',
- skins:'<b>The look.</b> Every look has the same controls and sounds the same.',
- view:'<b>Plan</b> looks down on the room; <b>Section</b> looks across it.',
- dlink:'<b>Link</b> ties the left and right decay together. Unlinked, each side has its own curve.',
- dside:'<b>The side</b> the graph and its values edit; the other shows faintly.',
- pos:'<b>A captured position.</b> Hear this room from where that recording was made; the old position rings out as the new one takes the sound.',
- posmenu:function(s){var CP=positionsOf(s);return '<b>Captured positions.</b> This room was recorded from '+(CP?CP.n:'several')+' places or microphone setups. Choose one to hear the room from there.';},
- report:'<b>Report a bug</b> sends what happened to the developer, with the details a report needs: version, host, computer, audio settings, space and look.',
- licence:'<b>Activate</b> Drenched with its licence number, or see how long the trial has left.',
- lock:function(s,p){var k=p.k,on=!!(k&&s.locks[k]);return '<b>Lock '+(k&&P[k]?P[k].l:'')+'.</b> '+(on?'Held when you change space. Click to let it follow each space again.':'Keeps this value when you change space.');},
- toggle:function(s,p){var k=p.k;return k&&P[k]?'<b>'+P[k].l+' '+esc(fmt(s,k))+'.</b> '+P[k].l+' '+P[k].help:'';}};
+/* ---- help: the catalogue (help.js) applied to the control under the pointer or the keyboard.
+   helpKey says which entry a peek (app.js peekOf) reads; helpFor fills it in from the state:
+   the name, the live value, the captured one, and the sentence that fits the state. The same
+   words go in the tag beside the control, the strip and the control's aria-describedby. ---- */
+function helpKey(p){if(!p||p.band!=null||p.eq!=null)return null;
+ if(p.act)return p.act==='toggle'?(p.k&&HELP[p.k]?p.k:null):HELP['act:'+p.act]?'act:'+p.act:null;
+ return p.k&&HELP[p.k]?p.k:null;}
+/* whether a button that stands for a state is on, from the state the page draws */
+function helpOn(s,p){var a=p.act,k=p.k;if(!a)return TOGGLES.indexOf(k)>=0?s[k]>=0.5:null;
+ if(a==='toggle')return k&&P[k]?s[k]>=0.5:null;if(a==='lock')return !!(k&&s.locks[k]);if(a==='bypass')return s.bypass;if(a==='freeze')return s.freeze;
+ if(a==='adv')return s.adv;if(a==='dlink')return s.link;if(a==='helptags')return s.helpTags!==false;return null;}
+function helpFor(s,p){var key=helpKey(p);if(!key)return null;var h=HELP[key],k=p.k,on=helpOn(s,p),name,val='',cap='',more=h.more||'';
+ if(key.indexOf('act:')!==0){name=k==='decay'&&!s.link?sideName(s)+' decay':P[k].l;
+  if(k==='preNote'||(k==='pre'&&preSynced(s))){h=HELP.preNote;more=h.more||'';name='Pre-delay';val=preNoteName(preNoteIdx(s));cap=', '+preSyncedText(s);}
+  else{val=fmt(s,k);var nv=natV(s,k);if(nv!=null)cap=isOver(s,k)?', captured '+fmt(s,k,nv):', as captured';}
+  if(k==='decay'&&!s.link)more=(more?more+' ':'')+'The other side shows faintly.';}
+ else{name=p.act==='lock'?'Lock '+(k&&P[k]?P[k].l:''):h.n;if(on!=null)val=on?'On':'Off';}
+ var tip=h.v?(h.v[p.v]||h.tip||''):(on&&h.on?h.on:h.tip);
+ return {key:key,n:name,val:val,cap:cap,tip:tip,more:more};}
 function peekText(s,p){if(!p)return '';
  if(p.band!=null){var i=p.band,b=curBands(s)[i],nb=spOf(s).bands[i];return '<b>'+bandLabel(s,i)+' '+b.toFixed(2)+TS+'s</b>'+(Math.abs(b-nb)>0.004?', captured '+nb.toFixed(2)+TS+'s':', as captured')+'. Drag the point up or down, or use the arrow keys.';}
  if(p.eq!=null){var n=p.eq+1,sh=EQ_SHAPES[eqShape(s,p.eq)].toLowerCase();return '<b>Wet EQ band '+n+', '+sh+'.</b> Drag it to set the frequency and gain'+(sh==='bell'?'; the wheel, or Alt and a drag, sets Q':'')+'. Double-click returns it to 0 dB; S listens to it alone, Delete removes it.';}
- if(p.k==='preNote'||(p.k==='pre'&&preSynced(s)))return '<b>Pre-delay '+esc(preNoteName(preNoteIdx(s)))+'</b>, '+esc(preSyncedText(s))+'. Pre-delay '+P.preNote.help;
- if(p.k&&P[p.k]){var k=p.k,ov=isOver(s,k),nv=natV(s,k),lb=k==='decay'&&!s.link?sideName(s)+' decay':P[k].l;return '<b>'+lb+' '+esc(fmt(s,k))+'</b>'+(nv==null?'':ov?', captured '+esc(fmt(s,k,nv)):', as captured')+'. '+P[k].l+' '+P[k].help+(k==='decay'&&!s.link?' The other side shows faintly.':'');}
- if(p.act){var h=ACT_HELP[p.act];if(typeof h==='function')h=h(s,p);return h||'';}
- return '';}
+ var h=helpFor(s,p);if(!h)return '';
+ return '<b>'+esc(h.n)+'</b>'+(h.val?' <em>'+esc(h.val)+'</em>':'')+esc(h.cap)+'. '+esc(h.tip)+(h.more?' '+esc(h.more):'');}
 function hintText(s){var t=s.note||peekText(s,s.peek)||'',key=textKey(t),open=!!t&&s.noteOpen===key;
  /* the strip has room for a line; when the note is longer, More (shown once the page is drawn
     and the note measured) opens all of it above the strip, for the keyboard and touch too */
- return '<div class="hint'+(open?' open':'')+(t?'':' empty')+'"'+(t?' title="'+t.replace(/<[^>]*>/g,'').replace(/"/g,'&quot;')+'"':'')+'>'+t+'</div><button class="hint-more" data-act="note" data-v="'+key+'" data-fid="hint-more" aria-expanded="'+open+'"'+(open?'':' hidden')+'>'+(open?'Less':'More')+'<span class="vh"> of the note</span></button>'+licChip(s);}
+ return '<div class="hint'+(open?' open':'')+(t?'':' empty')+'"'+'>'+t+'</div><button class="hint-more" data-act="note" data-v="'+key+'" data-fid="hint-more" aria-expanded="'+open+'"'+(open?'':' hidden')+'>'+(open?'Less':'More')+'<span class="vh"> of the note</span></button>'+licChip(s);}
 function textKey(t){var h=5381;for(var i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;return h.toString(36);}
 function days(n){return n+' day'+(n===1?'':'s');}
 /* the trial, in the strip beside the hint until Drenched is activated */
@@ -678,7 +666,7 @@ function browserHTML(s){var R=browseResults(s),n=R.rows.length,cur=clamp(s.brwCu
  var lost=spOf(s)&&spOf(s).missing?spOf(s):null;
  var tools=(lost?tool('findir','mload','Find '+esc(lost.name)+'\u2026','Keeps your settings'):'')+tool('loadir','mload','Load your own IR\u2026','WAV, AIFF, FLAC, SOFA')+tool('describe','mdesc','Describe a room\u2026',DESCRIBED>=0?esc(SPACES[DESCRIBED].name):'Words, or a photograph')+tool('capture','mcap','Capture a space\u2026','Sweep or clap, and record')+tool('speakers','mspk','Reverb speakers\u2026','Level and delay each')+
   tool('eq','meq','Wet EQ\u2026',eqFlat(s)?'Up to twelve bands, flat':eqUsed(s)+(eqUsed(s)===1?' band':' bands')+' in use')+tool('wf','mwf','Waterfall\u2026','Decay and live spectrum')+tool('scenes','mscn','Scenes\u2026',s.scenes&&s.scenes.length?s.scenes.length+' stored':'For each shot')+
-  (LIBRARY.length?tool('credits','mcred','Recording credits\u2026',LIBRARY.length+' recorded'):'')+tool('report','mrep','Report a bug\u2026','Send what went wrong')+tool('tips','mtips','Tips\u2026','A short tour of the screen')+(s.licence&&s.licence.state==='beta'?'':tool('licence','mlic','Licence\u2026',s.licence&&s.licence.state==='licensed'?'Activated':s.licence&&s.licence.state==='ended'?'Trial ended':'Trial'));
+  (LIBRARY.length?tool('credits','mcred','Recording credits\u2026',LIBRARY.length+' recorded'):'')+tool('report','mrep','Report a bug\u2026','Send what went wrong')+tool('tips','mtips','Tips\u2026','A short tour of the screen')+'<button data-act="helptags" class="mhelp" aria-pressed="'+(s.helpTags!==false)+'"><b>Help tags</b><small>'+(s.helpTags!==false?'On: a sentence beside each control':'Off: the strip still explains')+'</small></button>'+(s.licence&&s.licence.state==='beta'?'':tool('licence','mlic','Licence\u2026',s.licence&&s.licence.state==='licensed'?'Activated':s.licence&&s.licence.state==='ended'?'Trial ended':'Trial'));
  return '<div class="cap brw'+(R.ref?' sim':'')+'" role="dialog" aria-modal="true" aria-labelledby="brw-h" tabindex="-1" data-fid="dlg-brw"><div class="cbox"><div class="chd"><h2 id="brw-h">Spaces</h2><span class="brw-n">'+SPACES.length+' to choose from. Type to search, the arrow keys move, Enter picks, and Shift with Enter lists the ones that sound like the highlighted space.</span><button class="cx" data-act="browse" aria-label="Close">Close</button></div>'+
   '<div class="brw-top"><input id="brw-q" data-fid="brw-q" type="text" value="'+esc(q)+'" placeholder="Search by name, place, kind or microphone" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search the spaces" aria-autocomplete="list" aria-expanded="true" aria-controls="brw-list"'+(n?' aria-activedescendant="brw-r'+cur+'"':'')+'>'+simb+'</div>'+
   '<div class="brw-kinds" role="group" aria-label="Kind">'+chips+'</div>'+

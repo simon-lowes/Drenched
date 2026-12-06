@@ -77,6 +77,8 @@ The screen has four parts:
 - **The top bar**: **Studio** and **Stage**, **A** and **B**, and **Bypass** (see [Bypass](#bypass)).
 - **The strip along the bottom**: a line about the control under the pointer, the **In** and **Out** meters and a **Beta** label.
 
+Rest the pointer on any control, or give it the keyboard, and after a moment a small **help tag** appears beside it: the control's name, its value and one sentence on what it does. Moving on to another control brings its tag at once. While you drag, scroll or type, the tag shrinks to the name and the value. Escape puts a tag away. The strip says the same sentence, so if you would rather not have the tags, turn them off with **Help tags** in the Spaces window's tools (see [Help tags](#help-tags)); the choice is kept on this computer.
+
 The line describes whatever the pointer or the keyboard is on, with its value and the captured space's, and is empty otherwise. A message about what just happened (a space loaded, a value locked) shows there for a few seconds. A small dot beside a control means it differs from the captured space. When a message is too long for the line, **More** beside it opens the whole message; **Less** or Escape closes it. Each meter shows both sides, with a mark that holds the recent peak and a lamp that lights when a side reaches full scale.
 
 ### Working the controls
@@ -262,6 +264,10 @@ A scene stores every setting and the space under a name, up to 32 per session: o
 - Automate the **Scene** parameter to change rooms on the cut. **Off** leaves the settings alone.
 - Freeze, Bypass and Low CPU are not stored; they stay as they are.
 - Playing, scenes follow automation within about a twentieth of a second, plus the moment a recorded space or your own file takes to load, the first time; the room plays on as it was until then. A scene whose file can't be found shows it as missing, as a session does, so you can find it in Spaces. An offline bounce changes the scene, room and all, at the point the automation moves, the same in every bounce.
+
+### Help tags
+
+**Help tags** in the Spaces window's tools turns the tags that appear beside each control on or off. Off, nothing appears beside a control, but the strip still describes the control under the pointer or with the keyboard, and screen readers still read each control's sentence. The setting is kept per computer, not in the session, so every instance and every session follows it.
 
 ### Tips
 

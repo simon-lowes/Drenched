@@ -485,13 +485,13 @@ function fitText(){var sc=live.querySelector('.screen');if(!sc)return;
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',function(){fitText();});
 function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,fid=af?af.getAttribute('data-fid'):null,bl=live.querySelector('.brw-list'),blt=bl?bl.scrollTop:0;
  var text=!!af&&af.matches('input,textarea'),v=text?af.value:'',s0=text?af.selectionStart:0,s1=text?af.selectionEnd:0,all=text&&s0===0&&s1===v.length,typed=text&&af!==committed&&v!==af.defaultValue?af:null;
- resetIds();var html=screenHTML(st.skin,viewState());if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';html=uniqueFids(html);
+ resetIds();var html=screenHTML(st.skin,viewState());if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';html=uniqueFids(html);
  var t=document.createElement('template');t.innerHTML=html;morphKids(live,t.content,typed);
  var kept=!!af&&live.contains(af);
  if(kept&&typed){if(af.value!==v){af.value=v;af.setSelectionRange(s0,s1);}}
  else if(kept&&text&&(af.value!==af.defaultValue||af.value!==v)){af.value=af.defaultValue;if(all)af.select();else af.selectionStart=af.selectionEnd=af.value.length;}
  var sc=live.firstElementChild;if(sc)sc.classList.toggle('held',!!drag);
- landmarks();fitText();fit();syncDisplays();cutNote();menuFit();tourFit();noteTimer();
+ landmarks();describeControls();fitText();fit();syncDisplays();cutNote();menuFit();tourFit();tagFit();noteTimer();
  if(blt){var bl2=live.querySelector('.brw-list');if(bl2&&bl2.scrollTop!==blt)bl2.scrollTop=blt;}
  var dl=topDialog();modal(dl);
  if(fid&&!kept){var n=live.querySelector('[data-fid="'+fid+'"]');if(n&&!n.closest('[inert]')){n.focus({preventScroll:true});if(n.matches('input,textarea'))n.selectionStart=n.selectionEnd=n.value.length;}}
@@ -669,6 +669,7 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
   if(ti<0||(e.shiftKey?ti===0:ti===ts.length-1)){e.preventDefault();ts[e.shiftKey?ts.length-1:0].focus({preventScroll:true});}return;}
  // Escape in a field that has been edited puts back the value it had; a second Escape goes on to close
  if(e.key==='Escape'&&t.matches&&t.matches('input[data-type],input[data-spk],input[data-scn]')&&t.value!==t.defaultValue){t.value=t.defaultValue;t.select();e.preventDefault();return;}
+ if(e.key==='Escape'&&st.tag){tagEsc=st.tag.key;hideTag();e.preventDefault();return;}
  if(e.key==='Escape'&&st.posOpen&&!dialogOpen()){st.posOpen=false;e.preventDefault();renderLive();var pb=live.querySelector('.pc-b');if(pb)pb.focus({preventScroll:true});return;}
  if(e.key==='Escape'&&st.noteOpen&&!dialogOpen()){st.noteOpen=null;e.preventDefault();renderLive();return;}
  if(st.tour!=null&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!(t.matches&&t.matches('input,textarea'))){if(e.key==='ArrowRight')tourNext();else tourBack();e.preventDefault();renderLive();sync();syncUi();return;}
@@ -688,7 +689,7 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
  if(t.matches('.sk')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click();return;}
  // a captured position marked on a drawing is an SVG button: Enter and Space press it
  if(t.matches('svg [data-act]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));return;}
- if(t.matches('[data-knob]')){var k=vk(st,t.getAttribute('data-knob')),p=P[k];if(e.key==='Home')setParam(st,k,p.min);else if(e.key==='End')setParam(st,k,p.max);else if(keys[e.key]){
+ if(t.matches('[data-knob]')){var k=vk(st,t.getAttribute('data-knob')),p=P[k];if(st.tag&&(keys[e.key]||e.key==='Home'||e.key==='End'))st.tagVal=true;if(e.key==='Home')setParam(st,k,p.min);else if(e.key==='End')setParam(st,k,p.max);else if(keys[e.key]){
    // a step only ever moves the way it was pressed, even from a value rounding takes back
    var v0=getV(st,k),nv=from01(k,to01(k,v0)+keys[e.key]*(e.shiftKey?0.002:0.02));if(keys[e.key]>0?nv>v0:nv<v0)setParam(st,k,nv);}else return;e.preventDefault();schedule();}
  else if(t.matches('[data-eqn]')){var qi=+t.getAttribute('data-eqn'),fine=e.shiftKey,ek=e.key;st.eqCur=qi;
@@ -733,13 +734,14 @@ function onChange(e){var t=e.target;
  st.note=null;renderLive();sync();}
 /* the field being committed takes its new, formatted value when the page is redrawn */
 live.addEventListener('change',function(e){committed=e.target;try{onChange(e);}finally{committed=null;}});
-live.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-in');if(k==='licKey'||k==='licCode'||k==='repText'||k==='repMail')st[k]=e.target.value;
+live.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-in');if(st.tag&&e.target.matches('input.ro')){st.tagVal=true;renderLive();}if(k==='licKey'||k==='licCode'||k==='repText'||k==='repMail')st[k]=e.target.value;
  if(k==='descWords'){st.descWords=e.target.value;clearTimeout(descT);descT=setTimeout(descPreview,250);var go=live.querySelector('[data-act="describego"]');if(go)go.disabled=!e.target.value.trim()||!!st.descBusy;}
  if(e.target.id==='brw-q'){var ss=e.target.selectionStart;st.brwQ=e.target.value;st.brwCur=0;renderLive();var q=live.querySelector('#brw-q');if(q&&q!==e.target){q.focus({preventScroll:true});q.selectionStart=q.selectionEnd=ss;}brwReveal();}});
 /* ---- the hint line: the control under the pointer, or the one with the keyboard. A note left
    by an action shows first; moving on to another control once it has been read puts it away. ---- */
 var peekHov=null,peekFoc=null;
 function peekOf(el){if(!el||!el.closest||!live.contains(el))return null;
+ if(el.closest('.tip'))return st.tag?st.tag.p:null;
  var n=el.closest('[data-node],[data-knob],input[data-type],[data-drag],[data-eqn],[data-act],svg[data-decay]');if(!n||n.closest('[role="dialog"]'))return null;
  if(n.hasAttribute('data-node'))return {k:'decay',band:+n.getAttribute('data-node')};
  if(n.hasAttribute('data-knob'))return {k:n.getAttribute('data-knob')};
@@ -749,15 +751,47 @@ function peekOf(el){if(!el||!el.closest||!live.contains(el))return null;
  if(n.matches('svg[data-decay]'))return {k:'decay',band:st.lastBand};
  var a=n.getAttribute('data-act');if(a==='note')return null;return a==='lock'||a==='toggle'?{act:a,k:n.getAttribute('data-k')}:{act:a,v:n.getAttribute('data-v')};}
 function setPeek(){var p=peekHov||peekFoc;if(JSON.stringify(p)===JSON.stringify(st.peek||null))return;st.peek=p;
- if(p&&st.note&&!st.noteOpen&&Date.now()-noteAt>1500)st.note=null;renderLive();}
-live.addEventListener('pointerover',function(e){if(drag)return;peekHov=peekOf(e.target);setPeek();});
-live.addEventListener('pointerleave',function(){peekHov=null;setPeek();});
-live.addEventListener('focusin',function(e){if(e.target.matches('input.ro'))e.target.select();peekFoc=peekOf(e.target);setPeek();});
+ if(p&&st.note&&!st.noteOpen&&Date.now()-noteAt>1500)st.note=null;tagPlan();renderLive();}
+live.addEventListener('pointerover',function(e){if(drag)return;peekSrc=e.target;peekVis=true;peekHov=peekOf(e.target);setPeek();});
+live.addEventListener('pointerleave',function(){peekHov=null;peekVis=false;setPeek();});
+live.addEventListener('focusin',function(e){if(e.target.matches('input.ro'))e.target.select();peekSrc=e.target;peekVis=!!peekHov||e.target.matches(':focus-visible');peekFoc=peekOf(e.target);setPeek();});
 live.addEventListener('focusout',function(e){var to=e.relatedTarget;if(!to||!live.contains(to)){peekFoc=null;setPeek();}
  if(st.posOpen&&to&&!to.closest('.pc')){st.posOpen=false;renderLive();}});
+/* ---- the help tag: the catalogue's sentence beside the control the pointer rests on or the
+   keyboard has, after 0.7 s (0.1 s while moving on from one tag to the next), the same words the
+   strip shows. It never covers its control: above it, else below. Drawn as part of the screen
+   (tagHTML, placed by tagFit after the morph), so it scales with the page and redraws with the
+   value while the control is adjusted; then it shrinks to the name and value. Escape hides it
+   and nothing else; Help tags in the Spaces window turns them off (prefs, kept per computer). ---- */
+var peekSrc=null,peekVis=false,tagT=0,tagWarm=0,tagEsc=null,tagEl=null;
+function tagKey(){return peekVis&&!drag&&st.helpTags!==false?helpKey(st.peek):null;}
+function tagPlan(){clearTimeout(tagT);var key=tagKey();if(tagEsc&&tagEsc!==key)tagEsc=null;
+ if(!key||tagEsc===key){if(st.tag)tagT=setTimeout(hideTag,150);return;}
+ if(st.tag&&st.tag.key===key)return;
+ var el=peekSrc&&peekSrc.closest?peekSrc.closest('[data-knob],input[data-type],[data-act]'):null;if(!el)return;
+ var d=(st.tag||Date.now()-tagWarm<1500)?100:700;
+ tagT=setTimeout(function(){if(tagKey()!==key)return;tagEl=tagAnchor(el);st.tag={key:key,p:st.peek};st.tagVal=false;tagWarm=Date.now();renderLive();},d);}
+/* the whole control, not the part of it under the pointer: a numeric control's knob and its value share one tag */
+function tagAnchor(el){var k=el.getAttribute('data-knob')||el.getAttribute('data-type'),top=el.closest('.nc')||el;if(k)for(var q=top.parentElement;q&&q!==live;q=q.parentElement)if(q.getAttribute&&q.getAttribute('data-knob')===k)top=q;return top;}
+function hideTag(){clearTimeout(tagT);if(!st.tag)return;st.tag=null;tagEl=null;tagWarm=Date.now();renderLive();}
+function tagHTML(){var h=helpFor(viewState(),st.tag.p);if(!h)return '';
+ return '<div class="tip'+(st.tagVal||drag||wheel?' val':'')+'" aria-hidden="true"><div class="t1"><span class="tn">'+esc(h.n)+'</span>'+(h.val?'<span class="tv">'+esc(h.val)+'</span>':'')+'</div><div class="t2">'+esc(h.tip)+'</div></div>';}
+function tagFit(){var d=live.querySelector('.tip');if(!d)return;var sc=live.firstElementChild,el=tagEl&&live.contains(tagEl)?tagEl:null;
+ var sr=sc.getBoundingClientRect(),k=sr.width/W||1,r=el?el.getBoundingClientRect():null;
+ if(!r||r.width<=0||r.height<=0){d.style.display='none';return;}
+ var x=(r.left-sr.left)/k,y=(r.top-sr.top)/k,w=r.width/k,h=r.height/k,tw=d.offsetWidth,th=d.offsetHeight,gap=10,pad=8;
+ var up=y-th-gap>=pad,left=clamp(x+w/2-tw/2,pad,W-tw-pad),top=up?y-th-gap:Math.min(y+h+gap,H-th-pad);
+ d.style.left=left.toFixed(1)+'px';d.style.top=top.toFixed(1)+'px';d.style.setProperty('--ax',clamp(x+w/2-left,12,tw-12).toFixed(1)+'px');
+ d.classList.toggle('up',up);d.classList.toggle('dn',!up);}
+/* every control's aria-describedby points at its sentence, tags on or off (the sentences are in
+   #help-desc, outside the page that is redrawn) */
+function describeControls(){var sc=live.firstElementChild;if(!sc)return;var els=sc.querySelectorAll('[data-knob][role="slider"],input[data-type],button[data-act],[data-act][role]');
+ for(var i=0;i<els.length;i++){var el=els[i];if(el.closest('[role="dialog"]'))continue;var key=helpKey(peekOf(el)),id=key?'hd-'+key.replace(':','-'):null;
+  if(id){if(el.getAttribute('aria-describedby')!==id)el.setAttribute('aria-describedby',id);}else if(el.hasAttribute('aria-describedby'))el.removeAttribute('aria-describedby');}}
+(function(){var box=document.getElementById('help-desc');if(!box)return;box.innerHTML=Object.keys(HELP).map(function(k){var h=HELP[k];return '<span id="hd-'+k.replace(':','-')+'">'+esc(h.tip||(h.v?Object.keys(h.v).map(function(v){return h.v[v];}).join(' '):''))+'</span>';}).join('');})();
 live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
  if(!b){var was=st.posOpen;st.posOpen=false;if(st.browse&&!e.target.closest('.brw .cbox')){st.browse=false;renderLive();}else if(was)renderLive();return;}
- var a=b.getAttribute('data-act'),v=b.getAttribute('data-v'),wasOpen=dialogOpen(),from=refOf(b),before=twSnap();if(a!=='browse'&&a!=='pick'&&a.indexOf('brw')!==0)st.browse=false;if(a!=='posmenu')st.posOpen=false;
+ var a=b.getAttribute('data-act'),v=b.getAttribute('data-v'),wasOpen=dialogOpen(),from=refOf(b),before=twSnap();if(a!=='browse'&&a!=='pick'&&a!=='helptags'&&a.indexOf('brw')!==0)st.browse=false;if(a!=='posmenu')st.posOpen=false;clearTimeout(tagT);st.tag=null;
  switch(a){
   case 'mode':st.mode=v;st.note=v==='stage'?'<b>Stage view</b> for post: large numerals, channel meters and locks, on the same tokens.':'<b>Studio view</b>: the space and its decay lead.';st.hint=null;break;
   case 'slot':if(v!==st.slot){st.slots[st.slot]=snap(st);var nx=st.slots[v]||snap(st);Object.keys(nx).forEach(function(k){st[k]=Array.isArray(nx[k])?nx[k].slice():nx[k];});st.slot=v;st.hint=null;st.note='<b>Snapshot '+v+'.</b> Changes now go to '+v+'. Switch back to compare.';}break;
@@ -827,6 +861,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'next':changeSpace((st.sp+1)%SPACES.length);break;
   case 'skins':st.skins=!st.skins;break;
   case 'tips':openTour(false);break;
+  case 'helptags':st.helpTags=st.helpTags===false;st.hint=null;if(JUCE)JUCE.emitEvent('prefs',{helpTags:st.helpTags});st.note=st.helpTags?'<b>Help tags on.</b> Rest on a control, or give it the keyboard, to read what it does beside it.':'<b>Help tags off.</b> The strip still describes the control under the pointer.';break;
   case 'tournext':tourNext();break;
   case 'tourback':tourBack();break;
   case 'tourskip':closeTour();break;
@@ -915,7 +950,7 @@ function sendDropped(f,keep){var id=Date.now()%1e9,at=0;dropping=f.name;
    function(){JUCE.emitEvent('dropIr',{stage:'cancel',id:id});dropping=null;errNote=st.note='<b>'+esc(f.name)+'</b> couldn\u2019t be read.';schedule();});})();}
 var init=null;
 try{var d=window.__JUCE__&&window.__JUCE__.initialisationData&&window.__JUCE__.initialisationData.drenched;if(d&&d.length)init=d[0];}catch(_){}
-if(init){setLibrary(init.library);Object.assign(st,{sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});applyFromHost(init);if(init.licence)Object.assign(st.licence,init.licence);if(init.report){Object.assign(st.report,init.report);if(init.report.crash)st.rep=true;}st.bits=+init.bits||64;if(init.tipsSeen===false&&!st.rep)openTour(true);}
+if(init){setLibrary(init.library);Object.assign(st,{sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});applyFromHost(init);if(init.licence)Object.assign(st.licence,init.licence);if(init.report){Object.assign(st.report,init.report);if(init.report.crash)st.rep=true;}st.bits=+init.bits||64;if(init.prefs&&init.prefs.helpTags===false)st.helpTags=false;if(init.tipsSeen===false&&!st.rep)openTour(true);}
 else{setLibrary(PREVIEW_LIBRARY);Object.assign(st,{bpm:120,sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});}
 try{var hs=(location.hash||'').slice(1);if(SKINS.some(function(x){return x.id===hs;}))st.skin=hs;if(/[?&]tips\b/.test(location.search))openTour(true);}catch(_){}
 Object.assign(lastSent,paramValues(st));Object.assign(lastUi,uiState(st));
