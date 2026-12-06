@@ -10,7 +10,7 @@ var JUCE=(window.__JUCE__&&window.__JUCE__.backend)?window.__JUCE__.backend:null
 /* ---- parameters: UI keys on the left, plugin parameter ids on the right ---- */
 var PID={mix:'mix',pre:'predelay',size:'size',bright:'brightness',el:'earlyLate',dist:'distance',output:'output',freeze:'freeze',bypass:'bypass',
          preSync:'predelaySync',preNote:'predelayNote',xover:'crossover',locut:'wetLowCut',hicut:'wetHighCut',width:'width',duck:'ducking',mono:'monoBelow',
-         living:'living',move:'movement',moveRate:'movementRate',rev:'reverse',gate:'gate',attack:'attack',dLvl:'directLevel',dDel:'directDelay',dCol:'directColour',xfeed:'crossFeed',cpu:'lowCpu',cloud:'cloudSize',lx:'listenerX',sx:'sourceX'};
+         living:'living',diff:'diffusion',dens:'density',move:'movement',moveRate:'movementRate',rev:'reverse',gate:'gate',attack:'attack',dLvl:'directLevel',dDel:'directDelay',dCol:'directColour',xfeed:'crossFeed',cpu:'lowCpu',cloud:'cloudSize',lx:'listenerX',sx:'sourceX'};
 for(var eb=1;eb<=EQ_N;eb++){PID['eq'+eb+'f']='eq'+eb+'Freq';PID['eq'+eb+'g']='eq'+eb+'Gain';PID['eq'+eb+'q']='eq'+eb+'Q';PID['eq'+eb+'s']='eq'+eb+'Shape';PID['eq'+eb+'o']='eq'+eb+'On';}
 var BAND_ID=['decay63','decay125','decay250','decay500','decay1k','decay2k','decay4k','decay8k'];
 /* the right side's curve, heard only while decayLink is 0; linked, the eight above serve both sides */
@@ -37,6 +37,7 @@ function gesture(ids,begin){if(JUCE)JUCE.emitEvent('gesture',{ids:ids,begin:!!be
 var irEvent=null,shortened=0,sceneSeen=false;
 function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},from=twSnap(),settle=false;
  if(u.bpm!=null)st.bpm=+u.bpm||0;
+ if(u.newer!=null){var nw=!!u.newer;if(nw&&!st.newer){st.hint=null;st.note='<b>Saved by a newer Drenched.</b> This version plays the session differently, and keeps what it saved untouched until you change it.';}st.newer=nw;}
  if(u.shortened!=null){var sh=+u.shortened||0;if(sh>0&&sh!==shortened){st.hint=null;
    st.note='<b>Shortened to '+sh.toFixed(1)+' s.</b> The 32-bit version only has memory for this much of a surround reverb at this sample rate. The 64-bit version plays it in full.';}
   shortened=sh;}
@@ -235,7 +236,7 @@ st.wf=false;var ana=null,anaStale=false,dispOpen=false,specCur=[],previewTimer=0
 for(var sb=0;sb<31;sb++)specCur.push(-100);
 var SPEC_FALL=1.5; /* dB per tick at 25 Hz, so a bar takes about two seconds to fall away */
 /* the parameters whose change rebuilds the response, so a new analysis is on its way */
-var REBUILD={lx:1,sx:1,size:1,dist:1,el:1,living:1,rev:1,gate:1,attack:1,dLvl:1,dDel:1,dCol:1,xfeed:1,cpu:1};
+var REBUILD={lx:1,sx:1,size:1,dist:1,el:1,living:1,diff:1,dens:1,rev:1,gate:1,attack:1,dLvl:1,dDel:1,dCol:1,xfeed:1,cpu:1};
 function rebuilds(id){var k=keyOf(id);return BAND_ID.indexOf(id)>=0||RBAND_ID.indexOf(id)>=0||id===LINK_ID||!!(k&&REBUILD[k]);}
 function wfHTML(){if(!JUCE){var sig=st.sp+'|'+curBands(st).join(',');if(!ana||ana.sig!==sig){ana=fakeAnalysis(st);ana.sig=sig;}}
  var rt=ana?ana.rt60:null,cells='';for(var i=0;i<8;i++){var v=rt?+rt[i]:0,ok=v>0;cells+='<div'+(ok?'':' class="na" title="Not measurable in this response"')+' aria-label="'+BAND_NAMES[i]+', '+(ok?v.toFixed(2)+' seconds':'not measurable')+'"><b>'+(ok?v.toFixed(2):'\u2013')+'</b><span>'+BAND_NAMES[i]+'</span></div>';}
@@ -555,7 +556,7 @@ if(window.ResizeObserver)new ResizeObserver(fit).observe(live);
 /* ---- interaction ---- */
 function snap(s){var o={sp:s.sp,bands:s.bands.slice(),rbands:s.rbands.slice(),link:s.link};for(var k in PID)if(k!=='freeze'&&k!=='bypass')o[k]=s[k];return o;}
 /* a new space brings its curve to both sides; the link state stays as it was */
-function changeSpace(i){var old=snap(st),sp=SPACES[i],held=[];if(i!==st.sp)fadeFrom(st.sp);st.sp=i;st.bands=sp.bands.slice();st.rbands=sp.bands.slice();st.pre=sp.pre;st.size=100;
+function changeSpace(i){var old=snap(st),sp=SPACES[i],held=[];if(i!==st.sp)fadeFrom(st.sp);st.sp=i;st.bands=sp.bands.slice();st.rbands=sp.bands.slice();st.pre=sp.pre;st.size=100;if(sp.algorithm){st.diff=sp.diff;st.dens=sp.dens;}
  if(st.locks.decay){var f=decayOf(old.bands)/decayOf(sp.bands),sc=function(b){return clamp(b*f,0.1,20);};st.bands=st.bands.map(sc);st.rbands=st.rbands.map(sc);held.push('Decay');}
  if(st.locks.pre){st.pre=old.pre;held.push('Pre-delay');}if(st.locks.size){st.size=old.size;held.push('Size');}
  ['mix','bright','el','dist'].forEach(function(k){if(st.locks[k])held.push(P[k].l);});

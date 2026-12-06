@@ -1,10 +1,16 @@
 # Every space Drenched has shipped, which sessions and scenes name by id. Never remove,
 # reorder or rename one (see tests/sessions/README.md). Modelled spaces in their order,
-# then each recorded space with a fingerprint (64-bit FNV-1a) of its embedded FLAC file.
+# then the algorithms in their order, then each recorded space with a fingerprint
+# (64-bit FNV-1a) of its embedded FLAC file.
 modelled-hall
 modelled-chapel
 modelled-garage
 modelled-room
+algorithm-hall
+algorithm-room
+algorithm-chamber
+algorithm-plate
+algorithm-ambience
 stpauls-ortf a833726df667a141
 stpauls-spaced aab9c0caa1d309a3
 stpauls-decca 86a4c7c5a63f0e9f

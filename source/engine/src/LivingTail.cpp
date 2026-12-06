@@ -173,6 +173,14 @@ float lossAt (const std::array<float, 8>& bandLoss, double frequency) noexcept
 } // namespace
 
 //==============================================================================
+namespace
+{
+    bool decayCentreBelowNyquist (std::size_t band, double sampleRate) noexcept
+    {
+        return static_cast<double> (decayBandCentres[band]) < 0.5 * sampleRate;
+    }
+}
+
 void LivingTail::prepare (double sampleRate)
 {
     rate = sampleRate;
@@ -191,6 +199,25 @@ void LivingTail::prepare (double sampleRate)
         lfoSin[i] = static_cast<float> (std::sin (linePhase (i)));
         lfoCos[i] = static_cast<float> (std::cos (linePhase (i)));
     }
+
+    // Prime lengths around 3.6 to 13 ms, a little different on each side so the
+    // two smear apart.
+    constexpr std::array<double, 2 * diffuserStages> diffuserMs { 4.77, 3.59, 12.73, 9.31, 4.91, 3.71, 13.07, 9.67 };
+    diffuserCapacity = nextPowerOfTwo (static_cast<std::size_t> (std::ceil (maxDiffuserSeconds * sampleRate)) + 1);
+    diffuserMask = diffuserCapacity - 1;
+    diffuserBuffer.assign (diffuserCapacity * 2 * diffuserStages, 0.0f);
+
+    for (std::size_t k = 0; k < diffuserMs.size(); ++k)
+    {
+        auto length = std::max<std::size_t> (2, static_cast<std::size_t> (std::lround (diffuserMs[k] * 0.001 * sampleRate)));
+
+        while (! isPrime (length))
+            ++length;
+
+        diffuserDelays[k] = std::min (length, diffuserCapacity - 1);
+    }
+
+    diffuserSmoothing = static_cast<float> (1.0 - std::exp (-1.0 / (0.05 * sampleRate))); // about 50 ms
 
     if (current.valid && current.sampleRate != sampleRate)
         current = LivingTailDesign {};
@@ -215,6 +242,11 @@ void LivingTail::reset() noexcept
     glideRemaining = 0;
     allpass.fill (0.0f);
     quietWrites = capacity;
+
+    std::fill (diffuserBuffer.begin(), diffuserBuffer.end(), 0.0f);
+    diffuserWrite = 0;
+    diffuserGain = diffuserTarget;
+    diffuserQuiet = diffuserCapacity;
 }
 
 void LivingTail::setShelf (std::size_t shelf, std::size_t line, const Biquad::Coefficients& c) noexcept
@@ -233,6 +265,21 @@ void LivingTail::setDesign (const LivingTailDesign& design) noexcept
 
     const auto wasValid = current.valid;
     current = design;
+
+    // Turning the diffuser on starts it from silence; turning it off leaves
+    // whatever it held unheard.
+    if (current.diffused && ! diffuserOn)
+    {
+        std::fill (diffuserBuffer.begin(), diffuserBuffer.end(), 0.0f);
+        diffuserQuiet = diffuserCapacity;
+        diffuserGain = diffuserGainFor (current);
+    }
+
+    diffuserOn = current.diffused;
+    diffuserTarget = diffuserOn ? diffuserGainFor (current) : 0.0f;
+
+    if (! wasValid)
+        diffuserGain = diffuserTarget;
 
     // Room for the interpolator and the drift either side of every line.
     const auto margin = static_cast<std::size_t> (std::ceil (maxExcursion)) + 3;
@@ -415,10 +462,69 @@ void LivingTail::readMoving (Lines& taps) noexcept
     }
 }
 
+float LivingTail::diffuserGainFor (const LivingTailDesign& design) const noexcept
+{
+    // The allpasses ring for a while themselves. However strong the diffusion, they
+    // ring out in under a third of the room's quickest decay, so they never lengthen it.
+    double quickest = 1000.0;
+
+    for (std::size_t b = 0; b < 8; ++b)
+        if (const auto loss = static_cast<double> (design.bandLossDb[0][b]); loss < 0.0 && decayCentreBelowNyquist (b, rate))
+            quickest = std::min (quickest, -60.0 / loss * static_cast<double> (design.delays[0]) / rate);
+
+    const auto longest = static_cast<double> (*std::max_element (diffuserDelays.begin(), diffuserDelays.end())) / rate;
+    const auto limit = std::pow (10.0, -3.0 * longest / (0.3 * quickest));
+    return static_cast<float> (std::min (static_cast<double> (maxDiffuserGain * std::clamp (design.diffusion, 0.0f, 1.0f)), limit));
+}
+
+bool LivingTail::diffuserActive() const noexcept
+{
+    return diffuserOn && (diffuserQuiet < diffuserCapacity || diffuserGain != diffuserTarget);
+}
+
+void LivingTail::diffuse (float& left, float& right) noexcept
+{
+    diffuserGain += (diffuserTarget - diffuserGain) * diffuserSmoothing;
+
+    if (std::abs (diffuserTarget - diffuserGain) < 1.0e-6f)
+        diffuserGain = diffuserTarget;
+
+    const auto g = diffuserGain;
+    bool wroteSilence = true;
+
+    for (std::size_t side = 0; side < 2; ++side)
+    {
+        auto x = side == 0 ? left : right;
+
+        for (std::size_t stage = 0; stage < diffuserStages; ++stage)
+        {
+            const auto k = side * diffuserStages + stage;
+            float* line = diffuserBuffer.data() + k * diffuserCapacity;
+            const auto delayed = line[(diffuserWrite - diffuserDelays[k]) & diffuserMask];
+            auto w = x + g * delayed;
+
+            if (std::abs (w) < 1.0e-10f)
+                w = 0.0f;
+
+            line[diffuserWrite] = w;
+            wroteSilence = wroteSilence && w == 0.0f;
+            x = delayed - g * w;
+        }
+
+        (side == 0 ? left : right) = x;
+    }
+
+    diffuserQuiet = wroteSilence ? std::min (diffuserQuiet + 1, diffuserCapacity) : 0;
+    diffuserWrite = (diffuserWrite + 1) & diffuserMask;
+}
+
 bool LivingTail::atRest() const noexcept
 {
     // Every line has held only silence for longer than any line is long, nothing is
     // gliding, and the filters and interpolators hold nothing.
+    if (diffuserActive())
+        return false;
+
     if (quietWrites < capacity || glideRemaining > 0 || filterGlideLength > 0 || depthNow != (frozen ? 0.0f : depthTarget))
         return false;
 
@@ -494,7 +600,8 @@ void LivingTail::process (const float* inL, const float* inR, float* const* outp
     }
 
     const auto silentIn = [numSamples] (const float* x) { return std::all_of (x, x + numSamples, [] (float s) { return s == 0.0f; }); };
-    const auto inputSilent = silentIn (inL) && silentIn (inR);
+    // Silence going into a diffuser still holding sound isn't silence going into the loop.
+    const auto inputSilent = silentIn (inL) && silentIn (inR) && ! diffuserActive();
 
     if (inputSilent && std::isfinite (scale) && atRest())
     {
@@ -559,7 +666,10 @@ void LivingTail::process (const float* inL, const float* inR, float* const* outp
 
         hadamard (v);
 
-        const auto a = inL[n], b = inR[n];
+        auto a = inL[n], b = inR[n];
+
+        if (diffuserOn)
+            diffuse (a, b);
 
         for (std::size_t i = 0; i < N; ++i)
             buffer[i * capacity + write] = 0.25f * v[i] + inLeft[i] * a + inRight[i] * b;
@@ -629,8 +739,21 @@ LivingTailDesign designLivingTail (const ImpulseResponseRequest& request, const 
     // Delays spread around the room's mean free path, on distinct primes so
     // no two lines share a resonance.
     const auto meanFreePath = 4.0 * volume / surface / speedOfSound;
-    const auto shortest = std::clamp (0.45 * meanFreePath, 0.011, 0.05);
-    const auto longest = std::clamp (1.5 * meanFreePath, shortest * 2.2, 0.15);
+    auto shortest = std::clamp (0.45 * meanFreePath, 0.011, 0.05);
+    auto longest = std::clamp (1.5 * meanFreePath, shortest * 2.2, 0.15);
+
+    // An algorithm's density scales the lines: denser is shorter, so echoes
+    // follow one another sooner; sparser is longer and grainier. Its diffuser
+    // smears the first echoes.
+    if (request.algorithmic)
+    {
+        const auto density = std::clamp (static_cast<double> (request.densityPercent), 0.0, 100.0) / 100.0;
+        const auto scale = std::pow (2.0, 1.0 - 2.0 * density); // 2 .. 0.5
+        shortest = std::clamp (shortest * scale, 0.004, 0.08);
+        longest = std::clamp (longest * scale, shortest * 2.2, 0.18);
+        d.diffused = true;
+        d.diffusion = static_cast<float> (std::clamp (static_cast<double> (request.diffusionPercent), 0.0, 100.0) / 100.0);
+    }
     std::size_t previous = 0;
 
     for (std::size_t i = 0; i < N; ++i)

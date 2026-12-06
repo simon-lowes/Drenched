@@ -29,6 +29,23 @@ namespace drenched
 namespace
 {
     const juce::Identifier stateVersionID { "version" };
+    // The oldest version that plays the session as saved (written only when that is
+    // later than 2: algorithms need 3). Older readers say the session plays differently.
+    const juce::Identifier minReaderID { "minReader" };
+    constexpr int algorithmReader = 3;
+
+    /** Whether the session or any of its scenes plays an algorithm. */
+    bool usesAlgorithm (const juce::ValueTree& tree)
+    {
+        if (tree.getProperty (drenched::UiIDs::spaceId).toString().startsWith ("algorithm-"))
+            return true;
+
+        for (const auto& child : tree)
+            if (usesAlgorithm (child))
+                return true;
+
+        return false;
+    }
     constexpr const char* stateType = "DrenchedState"; // the session's outermost tag
 
     // How loud a loaded response plays (see LoadedLevel). New instances write "fileRate"
@@ -86,6 +103,8 @@ DrenchedProcessor::DrenchedProcessor()
     params.directDelay = raw (ParamIDs::directDelay);
     params.directColour = raw (ParamIDs::directColour);
     params.crossFeed = raw (ParamIDs::crossFeed);
+    params.diffusion = raw (ParamIDs::diffusion);
+    params.density = raw (ParamIDs::density);
     params.cloudSize = raw (ParamIDs::cloudSize);
     params.listenerX = raw (ParamIDs::listenerX);
     params.sourceX = raw (ParamIDs::sourceX);
@@ -164,6 +183,27 @@ double DrenchedProcessor::getTailLengthSeconds() const
     return seconds;
 }
 
+bool DrenchedProcessor::knownSpaceId (const juce::String& id)
+{
+    if (id == "user" || id == "described" || library::find (id) != nullptr)
+        return true;
+
+    for (const auto& space : bundledSpaces)
+        if (id == space.id)
+            return true;
+
+    for (const auto& algorithm : algorithmSpaces)
+        if (id == algorithm.id)
+            return true;
+
+    return false;
+}
+
+bool DrenchedProcessor::savedByNewer()
+{
+    return newerSession.load() || ! knownSpaceId (chosenSpaceId());
+}
+
 juce::String DrenchedProcessor::chosenSpaceId()
 {
     return chosenSpaceId (getUiState());
@@ -195,9 +235,15 @@ void DrenchedProcessor::cacheUiState()
     else if (library::find (id) != nullptr)
         index = librarySpace;
     else
+    {
         for (size_t i = 0; i < bundledSpaces.size(); ++i)
             if (id == bundledSpaces[i].id)
                 index = static_cast<int> (i);
+
+        for (size_t i = 0; i < algorithmSpaces.size(); ++i)
+            if (id == algorithmSpaces[i].id)
+                index = algorithmBase + static_cast<int> (i);
+    }
 
     if (index == librarySpace)
         loadLibrarySpace (id, false);
@@ -254,6 +300,19 @@ std::optional<ImpulseResponseRequest> DrenchedProcessor::currentRequest (double 
 
         if (libraryResponse == nullptr || libraryLoadedId != libraryWanted)
             return std::nullopt;
+    }
+
+    else if (request.space >= algorithmBase)
+    {
+        // An algorithm: its shoebox for the early reflections, the living tail for the rest,
+        // shaped by its two character settings, which no other space hears.
+        const auto& algorithm = algorithmSpaces[static_cast<size_t> (std::min (request.space - algorithmBase,
+                                                                               static_cast<int> (algorithmSpaces.size()) - 1))];
+        request.space = 0;
+        request.algorithmic = true;
+        request.roomMetres = { algorithm.width, algorithm.depth, algorithm.height };
+        request.diffusionPercent = params.diffusion.load();
+        request.densityPercent = params.density.load();
     }
 
     // A modelled space plays the same in any session, so its requests don't differ by it.
@@ -1616,6 +1675,10 @@ juce::String DrenchedProcessor::spaceName (const juce::String& id, const juce::S
         if (id == space.id)
             return space.name;
 
+    for (const auto& algorithm : algorithmSpaces)
+        if (id == algorithm.id)
+            return algorithm.name + juce::String (" (algorithm)");
+
     return id;
 }
 
@@ -2259,6 +2322,14 @@ void DrenchedProcessor::getStateInformation (juce::MemoryBlock& destData)
 
     session.setProperty (stateVersionID, stateVersion, nullptr);
 
+    // A session from a newer Drenched keeps the reader it asked for.
+    const auto kept = newerSession.load() ? static_cast<int> (session.getProperty (minReaderID, 0)) : 0;
+
+    if (const auto reader = std::max (kept, usesAlgorithm (session) ? algorithmReader : 0); reader > 0)
+        session.setProperty (minReaderID, reader, nullptr);
+    else
+        session.removeProperty (minReaderID, nullptr);
+
     if (auto xml = session.createXml())
         copyXmlToBinary (*xml, destData);
 }
@@ -2270,6 +2341,7 @@ void DrenchedProcessor::migrateState (juce::ValueTree& session) const
     // the value tree state, and every default is how the versions before it played
     // (tests/plugin/SessionTests.cpp checks both).
     const auto version = static_cast<int> (session.getProperty (stateVersionID, 1));
+    newerSession.store (version > stateVersion || static_cast<int> (session.getProperty (minReaderID, 0)) > stateVersion);
 
     // Version 2 made the listener's place across the room a parameter, so it can be
     // automated; before, the interface kept it as a fraction of the width.

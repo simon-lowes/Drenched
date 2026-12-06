@@ -32,6 +32,13 @@ struct LivingTailDesign
     std::array<float, numLines> broadband {};
 
     float outputGain = 1.0f;
+
+    // An algorithm's input diffuser: allpasses on each side that smear the
+    // first echoes into a wash before they enter the loop. Off for every other
+    // space, so the living tail plays exactly as it did before algorithms.
+    bool diffused = false;
+    float diffusion = 0.0f; // 0 .. 1, how strongly the allpasses smear
+
     float releaseSeconds = 1.0f; // how long a released freeze takes to fade
 
     // How much later than the convolution the tail should hear the input, so
@@ -140,6 +147,22 @@ private:
     // Line lengths in samples, fractional while gliding or moving.
     Lines delayNow {}, glideStep {}, allpass {};
     std::size_t glideRemaining = 0;
+
+    // The input diffuser (see LivingTailDesign::diffused): four allpasses per side.
+    static constexpr std::size_t diffuserStages = 4;
+    static constexpr double maxDiffuserSeconds = 0.016;
+    static constexpr float maxDiffuserGain = 0.72f;
+
+    void diffuse (float& left, float& right) noexcept;
+    bool diffuserActive() const noexcept;
+    float diffuserGainFor (const LivingTailDesign& design) const noexcept;
+
+    std::vector<float> diffuserBuffer; // 2 sides x diffuserStages, each diffuserCapacity long
+    std::size_t diffuserCapacity = 0, diffuserMask = 0, diffuserWrite = 0;
+    std::array<std::size_t, 2 * diffuserStages> diffuserDelays {};
+    float diffuserGain = 0.0f, diffuserTarget = 0.0f, diffuserSmoothing = 0.0f;
+    bool diffuserOn = false;
+    std::size_t diffuserQuiet = 0; // samples in a row that wrote only silence into every allpass
 
     // Movement: a sine per line, run as a rotating phasor.
     Lines lfoSin {}, lfoCos {}, rotSin {}, rotCos {};

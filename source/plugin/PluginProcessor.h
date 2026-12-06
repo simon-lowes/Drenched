@@ -77,7 +77,13 @@ public:
         saved state changes, and teach migrateState() to bring older sessions up to it.
         1: the first versioned sessions (0.1); sessions without a version are from the
         betas before it and need nothing else. */
-    static constexpr int stateVersion = 2;
+    static constexpr int stateVersion = 3;
+
+    /** A session saved by a newer Drenched (its minReader is above stateVersion) or one
+        naming a space this build doesn't have plays differently here; the interface says so.
+        Its original values are kept when it is saved again. */
+    bool savedByNewer();
+    static bool knownSpaceId (const juce::String& id);
 
     /** The rates the plugin prepares at: a host's rate outside them is taken as the nearest. */
     static constexpr double lowestRate = 8000.0, highestRate = 768000.0;
@@ -97,6 +103,8 @@ public:
         response, then the chosen library recording. The interface and sessions use ids. */
     static constexpr int userSpace = static_cast<int> (bundledSpaces.size());
     static constexpr int librarySpace = userSpace + 1;
+    /** The algorithms follow, in algorithmSpaces' order. */
+    static constexpr int algorithmBase = librarySpace + 1;
 
     /** The id of the chosen space: a library id, a modelled id or "user". */
     juce::String chosenSpaceId();
@@ -405,6 +413,8 @@ private:
         Setting directDelay;
         Setting directColour;
         Setting crossFeed;
+        Setting diffusion;
+        Setting density;
         Setting cloudSize;
         Setting listenerX;
         Setting sourceX;
@@ -428,6 +438,7 @@ private:
     std::mutex savedLock;
     juce::ValueTree savedSession, pendingSession;
     std::atomic<bool> sessionChanged { true };
+    mutable std::atomic<bool> newerSession { false }; // the loaded session asked for a newer reader
     std::atomic<bool> sessionWaiting { false }; // pendingSession holds one
     void keepSessionForSaving();
 

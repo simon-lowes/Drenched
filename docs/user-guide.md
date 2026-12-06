@@ -98,7 +98,7 @@ The **Studio** and **Stage** buttons at the top switch views (the Catalogue look
 
 ### The Spaces browser
 
-Click the space's name. In Aperture, click the line under the name (its place and volume); some looks have a button such as **All spaces** or **Browse the collection**. There are 46 spaces: 42 recorded and 4 modelled.
+Click the space's name. In Aperture, click the line under the name (its place and volume); some looks have a button such as **All spaces** or **Browse the collection**. There are 51 spaces: 42 recorded, 4 modelled and 5 algorithms.
 
 | Kind | Count | For example |
 | --- | --- | --- |
@@ -109,8 +109,11 @@ Click the space's name. In Aperture, click the line under the name (its place an
 | Outdoors | 3 | Troller's Gill |
 | Underground | 5 | Gill Heads Mine |
 | Modelled | 4 | Grand Hall, Stone Chapel, Car Park Level 2, Live Room B |
+| Algorithms | 5 | Hall, Room, Chamber, Plate, Ambience |
 
 Modelled spaces are synthesised from a room's size and decay rather than recorded.
+
+**Algorithms** are classic reverb types, not places. Each plays early reflections worked out from its shape, then a smooth, slowly moving tail built to its decay, band by band. Their pictures are drawings of the type, not rooms. Two controls belong to algorithms alone, under **All parameters**: **Diffusion** (how quickly the first echoes smear into a smooth wash) and **Density** (how closely the echoes follow one another, grainy to smooth). Each algorithm brings its own settings for both. Movement and Movement rate drift the tail as they do the living tail. A session that plays an algorithm, in the session or any scene, needs this version of Drenched or later; an older one plays the first modelled space instead.
 
 - **Search** by name, place, kind ("church", "tunnel") or microphone ("ORTF").
 - **Kind buttons** filter the list and show their counts. **Your IR** appears once you have loaded a file.
@@ -166,7 +169,7 @@ With no tempo from the host (some standalone uses), Pre-delay plays the millisec
 
 ### All parameters
 
-Click **All parameters** (or **More**) to open every control in place, with the space and graph still in view. The panel also has a **Look** button for the skin picker. Its last row, Early pattern, only reports that the early reflections are as captured.
+Click **All parameters** (or **More**) to open every control in place, with the space and graph still in view. The panel also has a **Look** button for the skin picker. Its last row, Early pattern, only reports that the early reflections are as captured; while an algorithm plays, that row is Density instead.
 
 **Room and position**
 
@@ -184,6 +187,8 @@ In the **Section** look, the plan is a room map: drag R1 (you) up and down for D
 | Living tail | Hands the late reverb to a living one fitted to the same room, at the same level, keeping the early reflections | Off to 100% | Off |
 | Movement | Lets the living tail drift slowly, like air moving. Turn up Living tail to hear it | Still to 100% | 20% |
 | Movement rate | How fast it drifts | 0.05 to 5 Hz | 0.70 Hz |
+| Diffusion | Algorithms only, in Living tail's place (an algorithm's tail is always living): how quickly the first echoes smear into a smooth wash | 0 to 100% | Set by each algorithm (70% otherwise, where it does nothing) |
+| Density | Algorithms only: how closely the echoes follow one another, grainy to smooth | 0 to 100% | Set by each algorithm (50% otherwise, where it does nothing) |
 | Crossover | Where Freeze stops holding: below it a frozen room keeps fading, so the bass never builds up | 100 to 1000 Hz | 320 Hz |
 
 **Envelope**
@@ -354,6 +359,7 @@ On a track with nothing playing, Drenched rests once the room has died away, so 
 - Every setting, the space, locks, the view, the look, the speaker settings, the scenes and the window size are saved with the session.
 - Changing any of them tells your host the project has changed, so it asks you to save before closing. Resizing the window doesn't, and neither do scenes recalled by automation as it plays.
 - Sessions from earlier betas load and sound the same. New controls start at the setting that matches how older versions played.
+- A session saved by a newer Drenched than yours still opens, with a note that this version plays it differently. Saving it again keeps what the newer version asked for, so it plays right when it goes back.
 - Sessions saved before this version play your own files and the recorded spaces at the level they always did, saved again or not: louder when the session runs above the file's own rate (a 44.1 kHz file 3.4 dB louder at 96 kHz, 6.5 dB at 192 kHz), and usually quieter below it (a 96 kHz file about 3 dB quieter at 48 kHz). New sessions play each at the level it has at its own rate, at any session rate.
 - Bouncing offline, changes to the room (decay, size and the other settings that reshape it) take effect at the moment they are automated, so a bounce sounds the same every time. Rebuilding the room makes a bounce with a lot of room automation take a little longer.
 - Every parameter can be automated except Low CPU. Decay is shaped through its eight bands, as hosts see them; the positions, the wet EQ and Scene are all automatable.
@@ -437,5 +443,7 @@ Names as your host shows them. 109 parameters.
 | Right decay 63 Hz, Right decay 125 Hz, Right decay 250 Hz, Right decay 500 Hz, Right decay 1 kHz, Right decay 2 kHz, Right decay 4 kHz, Right decay 8 kHz | 0.1 to 20 s | The space's measured decay (heard only while Decay linked is off) |
 | Bypass | Off, On (your host's bypass switch) | Off |
 | Pre-delay note | Nearest 1/64, then 1/64 to 1/2 (as listed under Pre-delay in time with the song) | Nearest 1/64 (how sync played before note values) |
+| Diffusion | 0 to 100% (heard only while an algorithm plays) | 70% |
+| Density | 0 to 100% (heard only while an algorithm plays) | 50% |
 
 On the graph and in the Wet EQ window the bands are Band 1 to Band 12: EQ low is Band 1 and EQ high is Band 6. A band that is off is flat whatever its gain; a shelf's Q is heard once it is made a bell. Solo is not a parameter.
