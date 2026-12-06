@@ -69,7 +69,7 @@ function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},fro
 function heldPeak(k,v,now){var h=st.mh[k];if(!h||v>=h.v){st.mh[k]={v:v,t:now};return v;}var over=now-h.t-1200;if(over>0){h.v-=over*0.024;h.t=now-1200;if(h.v<=v){h.v=v;h.t=now;}}return h.v;}
 /* the host's tempo changed: a synced pre-delay shows its new length */
 function onTempo(m){if(!m)return;var b=+m.bpm||0;if(b===st.bpm)return;st.bpm=b;if(preSynced(st))schedule();}
-function onMeters(m){if(!m)return;st.inL=+m.inL;st.inR=+m.inR;st.outL=+m.outL;st.outR=+m.outR;
+function onMeters(m){if(!m)return;if(m.cpu)updateLoad(m.cpu);if(m.inL==null)return;st.inL=+m.inL;st.inR=+m.inR;st.outL=+m.outL;st.outR=+m.outR;
  var now=Date.now(),map={inL:st.inL,inR:st.inR,outL:st.outL,outR:st.outR},held={};
  for(var k in map){held[k]=heldPeak(k,map[k],now);if(map[k]>=-0.05)st.clip[k.slice(0,-1)]=now;}
  map['in']=Math.max(st.inL,st.inR);map.out=Math.max(st.outL,st.outR);held['in']=Math.max(held.inL,held.inR);held.out=Math.max(held.outL,held.outR);
@@ -81,6 +81,10 @@ function onMeters(m){if(!m)return;st.inL=+m.inL;st.inR=+m.inR;st.outL=+m.outL;st
  // Stage's meter per output channel
  var sm=live.querySelectorAll('[data-sm]');for(var d=0;d<sm.length;d++){var p=meterPct(chLevel(st,+sm[d].getAttribute('data-sm')));sm[d].style.height=p.toFixed(0)+'%';if(sm[d].nextElementSibling)sm[d].nextElementSibling.style.bottom=Math.min(98,p+4).toFixed(0)+'%';}
  var smt=live.querySelectorAll('[data-smt]');for(var e=0;e<smt.length;e++)smt[e].textContent=dbText(chLevel(st,+smt[e].getAttribute('data-smt')));}
+/* the CPU readout changes in place: its words and its state class, nothing else redrawn */
+function updateLoad(c){var was=loadState(st);noteLoad(st,c,Date.now());var k=loadState(st);
+ if(k!==was&&(k==="over"||was==="over")){renderLive();return;}
+ var el=live.querySelectorAll('[data-ld]');for(var i=0;i<el.length;i++){el[i].textContent=loadWords(st);el[i].className='ld ld-'+k;}}
 function clipLit(n,now){return now-(st.clip[n]||0)<2000;}
 
 /* ---- Match a room: the plugin listens to a recording and reports the decay it heard ---- */
@@ -817,6 +821,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'findir':st.browse=false;st.hint=null;if(JUCE){JUCE.emitEvent('loadIr',{keep:true});st.note='Choose the file this session used. Your decay and other settings stay as they are.';}else st.note='<b>Find</b> opens a file chooser in the plugin.';break;
   case 'loadir':st.browse=false;st.hint=null;if(JUCE){JUCE.emitEvent('loadIr',{});st.note='Choose a WAV, AIFF, FLAC or SOFA impulse response: mono, stereo, true stereo, surround up to 9.1.6, or B-format.';}else st.note='<b>Load your own IR</b> opens a file chooser in the plugin.';break;
   case 'credits':st.credits=!st.credits;st.browse=false;st.hint=null;break;
+  case 'loadclear':st.loadOver=0;st.loadNear=0;st.loadLog=[];st.note='The CPU warning is cleared. Nothing was changed for you.';break;
   case 'report':st.rep=!st.rep;st.browse=false;st.hint=null;if(st.rep){st.report.message='';st.report.state='idle';if(JUCE)JUCE.emitEvent('reportOpen',{});}break;
   case 'repshow':st.repShow=!st.repShow;break;
   case 'repsend':repSend();break;

@@ -10,6 +10,7 @@ add_library(drenched_engine STATIC
     src/ConvolutionReverb.cpp
     src/KernelBuilder.cpp
     src/LivingTail.cpp
+    src/LoadMeter.cpp
     src/RecordedResponse.cpp
     src/ResponseEnvelope.cpp
     src/ReverbCloud.cpp

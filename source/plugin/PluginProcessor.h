@@ -6,6 +6,7 @@
 
 #include <drenched/ConvolutionReverb.h>
 #include <drenched/KernelBuilder.h>
+#include <drenched/LoadMeter.h>
 #include <drenched/RecordedResponse.h>
 #include <drenched/ResponseAnalysis.h>
 #include <drenched/Spaces.h>
@@ -274,6 +275,9 @@ public:
     struct Peaks { float inL, inR, outL, outR; };
     Peaks takePeaks() noexcept;
 
+    /** How much of each block's time this instance takes, for the CPU readout. Any thread. */
+    LoadMeter::Snapshot load() const noexcept { return loadMeter.read(); }
+
     /** The host's tempo in BPM at the last block played, or 0 when it gave none a host could
         play at. Any thread; the editor sends it to the page for the synced pre-delay. */
     double hostTempoBpm() const noexcept { return hostTempo.load (std::memory_order_relaxed); }
@@ -509,6 +513,7 @@ private:
     std::unique_ptr<KernelBuilder> builder; // after reverb: stops before it is destroyed
 
     std::array<std::atomic<float>, 4> peaks { 0.0f, 0.0f, 0.0f, 0.0f };
+    LoadMeter loadMeter;
     std::array<std::atomic<float>, maxChannels> speakerPeaks {};
 
     // Each output speaker's reverb level and delay, from the interface state.

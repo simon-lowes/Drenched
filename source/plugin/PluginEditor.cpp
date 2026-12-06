@@ -543,12 +543,29 @@ void DrenchedEditor::timerCallback()
     for (size_t i = 0; i < speakerDb.size(); ++i)
         speakerDb[i] = std::max (juce::Decibels::gainToDecibels (speakerPeaks[i], -60.0f), speakerDb[i] - fallPerTick);
 
-    if (! anyAboveFloor && ! metersWereLive)
+    // The CPU readout rides with the meters four times a second, so a silent session
+    // still shows what it costs.
+    const auto cpuDue = ++ticksSinceCpu >= 6;
+
+    if (! anyAboveFloor && ! metersWereLive && ! cpuDue)
         return;
 
     metersWereLive = anyAboveFloor;
-
     auto object = std::make_unique<juce::DynamicObject>();
+
+    if (cpuDue)
+    {
+        ticksSinceCpu = 0;
+        const auto load = processor.load();
+        auto cpu = std::make_unique<juce::DynamicObject>();
+        cpu->setProperty ("mean", std::round (load.meanPercent * 10.0f) / 10.0f);
+        cpu->setProperty ("worst", std::round (load.worstPercent * 10.0f) / 10.0f);
+        cpu->setProperty ("overruns", static_cast<int> (std::min<std::uint32_t> (load.overruns, 1u << 30)));
+        cpu->setProperty ("paused", load.paused);
+        cpu->setProperty ("valid", load.valid);
+        object->setProperty ("cpu", juce::var (cpu.release()));
+    }
+
     object->setProperty ("inL", meterDb[0]);
     object->setProperty ("inR", meterDb[1]);
     object->setProperty ("outL", meterDb[2]);
