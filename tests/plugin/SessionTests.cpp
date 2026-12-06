@@ -719,7 +719,7 @@ TEST_CASE ("A session that plays an algorithm tells older versions it needs a ne
         first->getStateInformation (without);
     });
 
-    CHECK (readerOf (withAlgorithm) == DrenchedProcessor::stateVersion);
+    CHECK (readerOf (withAlgorithm) == 3); // algorithms came in version 3
     CHECK (readerOf (without) == 0);
 
     // An algorithm kept only in a scene counts too.
@@ -733,7 +733,7 @@ TEST_CASE ("A session that plays an algorithm tells older versions it needs a ne
             p->getUiState().setProperty (UiIDs::spaceId, "modelled-room", nullptr);
             p->getStateInformation (saved);
         });
-        CHECK (readerOf (saved) == DrenchedProcessor::stateVersion);
+        CHECK (readerOf (saved) == 3);
     }
 
     // This version plays it, and says nothing.
@@ -936,7 +936,7 @@ TEST_CASE ("The session saved with loaded files at their own level would sound d
     {
         INFO (file.getFileName());
         const auto since = file.getFileName() == "v0.2-file-level.session" || file.getFileName() == "v0.2-described.session"
-                        || file.getFileName() == "v0.3-algorithm.session";
+                        || file.getFileName() == "v0.3-algorithm.session" || file.getFileName() == "v0.4-rig.session";
         CHECK (hasLoadedLevel (bytesOf (file)) == since);
     }
 }
@@ -994,6 +994,67 @@ TEST_CASE ("The session saved with an algorithm brings it back, with its diffusi
         CHECK (plugin->chosenSpaceId() == "algorithm-plate");
         plugin->recallScene (2, true);
         CHECK (plugin->chosenSpaceId() == juce::String (bundledSpaces[1].id));
+    });
+}
+
+TEST_CASE ("The session saved with a mic rig brings its mics and group lanes back", "[sessions][rig]")
+{
+    // tests/sessions/v0.4-rig.session: a modelled hall heard through a mic rig: a pair of
+    // omnis where the main pair stands in a group with no lane (the main kernel), and a
+    // spot cardioid and a pair of far omnis in group lanes 1 and 2, with lane 1 at -3 dB
+    // and Close/Far leaning far. Its .expected sound checks the mics are built the same;
+    // here, that the rig comes back and tells older versions it needs this one.
+    // DRENCHED_UPDATE_SESSIONS=1 writes the session when it is missing: the fixture is
+    // made by the build that first saved rigs.
+    const auto file = sessionsDir().getChildFile ("v0.4-rig.session");
+
+    if (updating() && ! file.existsAsFile())
+    {
+        testing::Plugin plugin;
+        testing::onMessageThread ([&]
+        {
+            plugin->getUiState().setProperty (UiIDs::spaceId, "modelled-hall", nullptr);
+            const auto ack = plugin->applyRigMessage (juce::JSON::parse (R"({"seq":1,"base":0,"ops":[
+                {"op":"add","group":{"id":"main","name":"Main pair","role":"tree"}},
+                {"op":"add","group":{"id":"spot","name":"Spot","role":"close","closeFar":"close","slot":1}},
+                {"op":"add","group":{"id":"far","name":"Far pair","role":"room","closeFar":"far","slot":2}},
+                {"op":"add","mic":{"id":"main-l","group":"main","anchor":{"main":true},"pattern":0,"pan":-1}},
+                {"op":"add","mic":{"id":"main-r","group":"main","anchor":{"main":true},"pattern":0,"pan":1}},
+                {"op":"add","mic":{"id":"spot-1","group":"spot","anchor":{"free":{"x":9,"y":4,"z":2}},"aim":{"az":-20,"el":-10},"pattern":0.5,"pan":-0.3,"delayMs":4}},
+                {"op":"add","mic":{"id":"far-l","group":"far","anchor":{"free":{"x":7,"y":24,"z":5}},"aim":{"az":180,"el":0},"pattern":0.25,"pan":-1}},
+                {"op":"add","mic":{"id":"far-r","group":"far","anchor":{"free":{"x":11,"y":24,"z":5}},"aim":{"az":180,"el":0},"pattern":0.25,"pan":1,"polarity":true}}]})"));
+            REQUIRE (ack.ok);
+
+            for (const auto& [id, value] : { std::pair { ParamIDs::micGroupLevel[0], -3.0f }, { ParamIDs::closeFar, 30.0f }, { ParamIDs::mix, 50.0f } })
+            {
+                auto* param = plugin->getState().getParameter (id);
+                param->setValueNotifyingHost (param->convertTo0to1 (value));
+            }
+
+            juce::MemoryBlock saved;
+            plugin->getStateInformation (saved);
+            REQUIRE (file.replaceWithData (saved.getData(), saved.getSize()));
+        });
+    }
+
+    REQUIRE (file.existsAsFile());
+    const auto session = bytesOf (file);
+    auto xml = juce::AudioProcessor::getXmlFromBinary (session.getData(), static_cast<int> (session.getSize()));
+    REQUIRE (xml != nullptr);
+    CHECK (xml->getIntAttribute ("minReader") == 4);
+
+    testing::Plugin plugin;
+    load (*plugin, session);
+
+    testing::onMessageThread ([&]
+    {
+        CHECK (plugin->chosenSpaceId() == "modelled-hall");
+        CHECK_FALSE (plugin->savedByNewer());
+        const auto mics = plugin->playingMics();
+        REQUIRE (mics.size() == 5);
+        CHECK (mics[2].slot == 0);
+        CHECK (mics[4].invert);
+        CHECK (std::abs (plugin->getState().getRawParameterValue (ParamIDs::closeFar)->load() - 30.0f) < 1.0e-3f);
     });
 }
 

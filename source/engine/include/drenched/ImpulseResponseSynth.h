@@ -1,5 +1,6 @@
 #pragma once
 
+#include "drenched/MicRig.h"
 #include "drenched/SpeakerLayout.h"
 
 #include <array>
@@ -76,6 +77,12 @@ struct ImpulseResponseRequest
     std::shared_ptr<const RecordedResponse> recorded {};
     LoadedLevel loadedLevel = LoadedLevel::sessionRate; // how loud it plays, by the session it is in
 
+    // Virtual microphones (see VirtualMic). With any, a modelled room is heard
+    // through them instead of the main pair; a loaded response or an algorithm
+    // ignores them. Empty, the main pair plays, as in every earlier version.
+    std::vector<VirtualMic> mics {};
+    int micSlot = -1; // the mics this kernel plays, those with this slot; every slot shares one level
+
     // The speakers the kernel feeds. The response itself is always true
     // stereo; the builder spreads it over these (see spreadResponses()).
     SpeakerLayout outputs = layouts::stereo();
@@ -111,6 +118,9 @@ struct ImpulseResponseSet
     recorded. It allocates and takes tens to hundreds of milliseconds, so run
     it away from the audio thread. */
 ImpulseResponseSet synthesiseImpulseResponse (const ImpulseResponseRequest& request);
+
+/** Whether a request is heard through its virtual mics rather than the main pair. */
+bool playsMics (const ImpulseResponseRequest& request) noexcept;
 
 /** The listener's distance from the front wall in metres, as the interface
     shows it: from near the source to most of the way down the room. */

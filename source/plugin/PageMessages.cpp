@@ -60,6 +60,7 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "params",   [] (M& m, V v) { m.onParams (v); } },
         { "gesture",  [] (M& m, V v) { m.onGesture (v); } },
         { "ui",       [] (M& m, V v) { m.onUi (v); } },
+        { "rig",      [] (M& m, V v) { m.processor.applyRigMessage (v); m.window.interfaceChanged(); } },
         { "loadIr",   [] (M& m, V v) { m.window.chooseImpulseResponse (static_cast<bool> (v["keep"])); } },
         { "dropIr",   [] (M& m, V v) { m.onDropIr (v); } },
         { "match",    [] (M& m, V)   { m.window.chooseRecordingToMatch(); } },

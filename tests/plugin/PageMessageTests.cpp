@@ -1045,7 +1045,9 @@ TEST_CASE ("The record the interface tests follow is up to date", "[bridge]")
     lines.add ("  ],");
     lines.add ("  \"toPlugin\": " + list (PageMessages::names()) + ",");
     lines.add ("  \"toPage\": " + list (PageEvents::all()) + ",");
-    lines.add ("  \"interfaceKeys\": " + list (PageMessages::interfaceKeys()));
+    lines.add ("  \"interfaceKeys\": " + list (PageMessages::interfaceKeys()) + ",");
+    lines.add ("  \"rigOps\": " + list (rig::opNames()) + ",");
+    lines.add ("  \"rigErrors\": " + list (rig::errorCodes()));
     lines.add ("}");
 
     const auto wanted = lines.joinIntoString ("\n") + "\n";

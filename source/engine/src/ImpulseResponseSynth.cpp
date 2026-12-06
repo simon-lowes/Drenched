@@ -276,8 +276,369 @@ ListeningPositions listeningPositionsOf (const ImpulseResponseRequest& request) 
              { { { listenerX - ears, listenerY, listenerZ }, { listenerX + ears, listenerY, listenerZ } } } };
 }
 
+bool playsMics (const ImpulseResponseRequest& request) noexcept
+{
+    return ! request.mics.empty() && request.recorded == nullptr && ! request.algorithmic;
+}
+
+namespace
+{
+
+/** The room as one side of it decays: per band RT60s, a wall bounce's pressure
+    reflection, and the diffuse field's level relative to a direct sound at 1 m. */
+struct RoomSide
+{
+    std::array<double, 8> rt {}, reflection {};
+    double betaMid = 0.0, reverberantEnergy = 0.0;
+};
+
+RoomSide roomSide (const ImpulseResponseRequest& request, double side, double volume, double surface) noexcept
+{
+    RoomSide r;
+    r.rt = decayFor (request, side);
+
+    for (std::size_t b = 0; b < 8; ++b)
+    {
+        // Sabine: the mean absorption this band's RT60 implies, then the
+        // pressure reflection coefficient of one wall bounce.
+        const auto alpha = std::clamp (0.161 * volume / (surface * r.rt[b]), 0.02, 0.98);
+        r.reflection[b] = std::sqrt (1.0 - alpha);
+    }
+
+    r.betaMid = 0.5 * (r.reflection[3] + r.reflection[4]);
+
+    // Diffuse-field theory: reverberant energy relative to a direct sound at
+    // 1 m is 1 / rc^2, with rc the critical distance.
+    const auto rtMid = 0.5 * (r.rt[3] + r.rt[4]);
+    const auto criticalDistance = 0.057 * std::sqrt (volume / rtMid);
+    r.reverberantEnergy = 1.0 / (criticalDistance * criticalDistance);
+    return r;
+}
+
+/** Calls visit (image, bounces) for every image of a source in a W x D x H shoebox
+    within reach metres of anything. */
+template <typename Visit>
+void forEachImage (const Vec3& source, double W, double D, double H, double reach, Visit&& visit)
+{
+    const auto nx = static_cast<int> (std::ceil (reach / (2.0 * W))) + 1;
+    const auto ny = static_cast<int> (std::ceil (reach / (2.0 * D))) + 1;
+    const auto nz = static_cast<int> (std::ceil (reach / (2.0 * H))) + 1;
+
+    for (int px = 0; px <= 1; ++px)
+    for (int i = -nx; i <= nx; ++i)
+    for (int py = 0; py <= 1; ++py)
+    for (int j = -ny; j <= ny; ++j)
+    for (int pz = 0; pz <= 1; ++pz)
+    for (int k = -nz; k <= nz; ++k)
+    {
+        const Vec3 image { (1 - 2 * px) * source.x + 2.0 * i * W,
+                           (1 - 2 * py) * source.y + 2.0 * j * D,
+                           (1 - 2 * pz) * source.z + 2.0 * k * H };
+
+        const auto bounces = std::abs (i - px) + std::abs (i) + std::abs (j - py) + std::abs (j) + std::abs (k - pz) + std::abs (k);
+        visit (image, bounces);
+    }
+}
+
+/** A mic's place in the room, in metres, inside it. */
+Vec3 micPosition (const VirtualMic& mic, const ListeningPositions& positions, double W, double D, double H) noexcept
+{
+    if (mic.onMain)
+    {
+        // Between the main pair's two receivers, by where it is panned.
+        const auto t = 0.5 * (std::clamp (std::isfinite (mic.pan) ? static_cast<double> (mic.pan) : 0.0, -1.0, 1.0) + 1.0);
+        const auto& a = positions.receivers[0];
+        const auto& b = positions.receivers[1];
+        return { a.x + t * (b.x - a.x), a.y + t * (b.y - a.y), a.z + t * (b.z - a.z) };
+    }
+
+    const auto inside = [] (float v, double size)
+    {
+        const auto margin = std::min (0.05, 0.5 * size);
+        return std::clamp (std::isfinite (v) ? static_cast<double> (v) : 0.5 * size, margin, size - margin);
+    };
+
+    return { inside (mic.position[0], W), inside (mic.position[1], D), inside (mic.position[2], H) };
+}
+
+double micDelaySeconds (const VirtualMic& mic) noexcept
+{
+    return std::isfinite (mic.delayMs) ? std::clamp (static_cast<double> (mic.delayMs), 0.0, 50.0) / 1000.0 : 0.0;
+}
+
+double micPattern (const VirtualMic& mic) noexcept
+{
+    return std::isfinite (mic.pattern) ? std::clamp (static_cast<double> (mic.pattern), 0.0, 1.0) : 0.0;
+}
+
+double micSide (const VirtualMic& mic) noexcept
+{
+    return 0.5 * (std::clamp (std::isfinite (mic.pan) ? static_cast<double> (mic.pan) : 0.0, -1.0, 1.0) + 1.0);
+}
+
+ImpulseResponseSet synthesiseMics (const ImpulseResponseRequest& request)
+{
+    const auto sr = request.sampleRate;
+    const auto [W, D, H] = roomMetresOf (request);
+    const auto volume = W * D * H;
+    const auto surface = 2.0 * (W * D + W * H + D * H);
+
+    const auto positions = listeningPositionsOf (request);
+    const auto toVec = [] (const ListeningPositions::Point& p) { return Vec3 { p.x, p.y, p.z }; };
+    const std::array<Vec3, 2> sources { toVec (positions.sources[0]), toVec (positions.sources[1]) };
+    const std::array<Vec3, 2> receivers { toVec (positions.receivers[0]), toVec (positions.receivers[1]) };
+
+    const auto count = std::min (request.mics.size(), static_cast<std::size_t> (maxMics));
+    const auto& mics = request.mics;
+
+    // Everything that sets the timing and the level is taken from the whole rig, not
+    // just the mics this kernel plays, so every lane of it lines up and keeps its balance.
+    std::vector<Vec3> places (count);
+    Vec3 centre { 0.0, 0.0, 0.0 };
+
+    for (std::size_t m = 0; m < count; ++m)
+    {
+        places[m] = micPosition (mics[m], positions, W, D, H);
+        centre = { centre.x + places[m].x / static_cast<double> (count), centre.y + places[m].y / static_cast<double> (count),
+                   centre.z + places[m].z / static_cast<double> (count) };
+    }
+
+    // Time zero sits just before the earliest direct sound any mic hears.
+    double earliest = 1.0e9;
+    std::vector<double> arrival (count); // each mic's own direct sound, from time zero
+
+    for (std::size_t m = 0; m < count; ++m)
+    {
+        arrival[m] = 1.0e9;
+
+        for (const auto& s : sources)
+            arrival[m] = std::min (arrival[m], distance (s, places[m]) / speedOfSound + micDelaySeconds (mics[m]));
+
+        earliest = std::min (earliest, arrival[m]);
+    }
+
+    const auto offset = std::max (0.0, earliest - directMarginSeconds);
+
+    for (auto& a : arrival)
+        a -= offset;
+
+    const auto mixingTime = std::clamp (std::sqrt (volume) / 1000.0, 0.01, 0.2);
+    const auto earlyEnd = 2.0 * mixingTime;
+
+    // The main pair's sides, for the level every mic is measured against.
+    const std::array<RoomSide, 2> mainSides { roomSide (request, 0.0, volume, surface), roomSide (request, 1.0, volume, surface) };
+    const auto slowest = std::max (*std::max_element (mainSides[0].rt.begin(), mainSides[0].rt.end()),
+                                   *std::max_element (mainSides[1].rt.begin(), mainSides[1].rt.end()));
+    const auto tailSeconds = std::min (maxLengthSeconds, std::max (earlyEnd + 0.05, slowest * tailRangeDb / 60.0));
+    const auto latest = count > 0 ? *std::max_element (arrival.begin(), arrival.end()) : 0.0;
+
+    const auto lead = static_cast<std::size_t> (std::ceil (leadInSeconds * sr));
+    const auto length = static_cast<std::size_t> (std::ceil ((std::min (maxLengthSeconds, latest + tailSeconds)) * sr));
+    const auto earlyLength = lead + static_cast<std::size_t> (std::ceil ((latest + earlyEnd + 0.01) * sr));
+
+    const auto angle = std::clamp (static_cast<double> (request.earlyLatePercent), 0.0, 100.0) / 100.0 * std::numbers::pi / 2.0;
+    const auto earlyGain = std::cos (angle) / std::cos (defaultEarlyLateAngle);
+    const auto lateGain = std::sin (angle) / std::sin (defaultEarlyLateAngle);
+
+    // The level: the energy the main pair would have in this room (as the main pair's
+    // own response is brought to, see below), so a pair of omnis where the main pair
+    // stands plays about as loud as the room without mics, and each mic added to the
+    // rig adds to it, as on a desk.
+    double reference = 0.0;
+    {
+        const auto mainOffset = [&]
+        {
+            double first = 1.0e9;
+
+            for (const auto& s : sources)
+                for (const auto& r : receivers)
+                    first = std::min (first, distance (s, r) / speedOfSound);
+
+            return std::max (0.0, first - directMarginSeconds);
+        }();
+
+        for (std::size_t path = 0; path < 4; ++path)
+        {
+            const auto& side = mainSides[path % 2];
+            const auto& receiver = receivers[path % 2];
+            double early = 0.0, images = 0.0;
+
+            forEachImage (sources[path / 2], W, D, H, (mainOffset + earlyEnd) * speedOfSound, [&] (const Vec3& image, int bounces)
+            {
+                const auto r = std::max (0.1, distance (image, receiver));
+                const auto t = r / speedOfSound - mainOffset;
+
+                if (t > earlyEnd)
+                    return;
+
+                const auto g = std::pow (side.betaMid, bounces) / r * (1.0 - raisedCosine ((t - mixingTime) / (earlyEnd - mixingTime)));
+                early += g * g;
+
+                if (bounces > 0)
+                    images += g * g;
+            });
+
+            const auto late = std::max (side.reverberantEnergy - images, 0.25 * side.reverberantEnergy);
+            reference += earlyGain * earlyGain * early + lateGain * lateGain * late;
+        }
+    }
+
+    ImpulseResponseSet result;
+    result.sampleRate = sr;
+
+    for (auto& p : result.paths)
+        p.assign (length, 0.0f);
+
+    // The diffuse field each source sets up, as first-order B-format (W and the three
+    // figure-8s, each with a third of W's energy as in a diffuse field): coincident mics
+    // hear it together, so their pickups correlate as real ones do. Each mic also hears
+    // a share of its own, more of it the further it stands from the rig's centre.
+    const auto noiseLength = lead + length;
+    std::array<std::array<std::vector<float>, 4>, 2> field;
+
+    for (std::size_t s = 0; s < 2; ++s)
+        for (std::size_t c = 0; c < 4; ++c)
+        {
+            auto& channel = field[s][c];
+            channel.resize (noiseLength);
+            Noise generator (0x5A1D0B3Eu + 104729u * (4u * s + c));
+            const auto scale = c == 0 ? 1.0f : static_cast<float> (std::sqrt (1.0 / 3.0));
+
+            for (auto& v : channel)
+                v = generator.next() * scale;
+        }
+
+    std::vector<float> noise (noiseLength);
+
+    for (std::size_t m = 0; m < count; ++m)
+    {
+        const auto& mic = mics[m];
+
+        if (mic.slot != request.micSlot)
+            continue;
+
+        const auto& place = places[m];
+        const auto side = roomSide (request, micSide (mic), volume, surface);
+        const auto pattern = micPattern (mic);
+        const auto aim = micAim (mic);
+        const auto polarity = mic.invert ? -1.0 : 1.0;
+        const auto delay = micDelaySeconds (mic);
+        const auto panAngle = micSide (mic) * std::numbers::pi / 2.0;
+        const std::array<double, 2> pan { std::cos (panAngle), std::sin (panAngle) };
+
+        // How far from the rig's centre: within half a metre, mostly the shared field.
+        const auto spread = distance (place, centre) / 0.5;
+        const auto coherence = 1.0 / (1.0 + spread * spread);
+        const auto shared = std::sqrt (coherence);
+        const auto own = std::sqrt (1.0 - coherence);
+        const auto efficiency = (1.0 - pattern) * (1.0 - pattern) + pattern * pattern / 3.0; // diffuse pickup, 1/3 for a cardioid
+
+        for (std::size_t s = 0; s < 2; ++s)
+        {
+            const auto direct = distance (sources[s], place) / speedOfSound + delay - offset;
+
+            // ---- Early reflections, weighted by where each arrives from ----
+            std::array<std::vector<float>, 8> early;
+
+            for (auto& train : early)
+                train.assign (earlyLength, 0.0f);
+
+            double imageEnergyMid = 0.0;
+
+            forEachImage (sources[s], W, D, H, (direct + offset + earlyEnd) * speedOfSound, [&] (const Vec3& image, int bounces)
+            {
+                const auto r = std::max (0.1, distance (image, place));
+                const auto t = r / speedOfSound + delay - offset; // from time zero
+                const auto since = t - direct;
+
+                if (since > earlyEnd)
+                    return;
+
+                const auto taper = 1.0 - raisedCosine ((since - mixingTime) / (earlyEnd - mixingTime));
+                const std::array<double, 3> from { (image.x - place.x) / r, (image.y - place.y) / r, (image.z - place.z) / r };
+                const auto pickup = (1.0 - pattern) + pattern * (aim[0] * from[0] + aim[1] * from[1] + aim[2] * from[2]);
+                const auto position = static_cast<double> (lead) + t * sr;
+
+                for (std::size_t b = 0; b < 8; ++b)
+                    addInterpolated (early[b], position, polarity * pickup * std::pow (side.reflection[b], bounces) / r * taper);
+
+                if (bounces > 0)
+                {
+                    const auto g = std::pow (side.betaMid, bounces) / r * taper;
+                    imageEnergyMid += g * g;
+                }
+            });
+
+            std::vector<float> earlyPart (earlyLength, 0.0f);
+
+            for (std::size_t b = 0; b < 8; ++b)
+            {
+                const auto band = bandOf (std::move (early[b]), b, sr);
+
+                for (std::size_t n = 0; n < earlyLength; ++n)
+                    earlyPart[n] += band[n];
+            }
+
+            // ---- Late field: the diffuse field through the mic's pattern ----
+            const auto start = lead + static_cast<std::size_t> (std::max (0.0, direct) * sr);
+            Noise generator (mic.seed ^ (0x9E3779B97F4A7C15ull * (s + 1)));
+            const auto ownScale = static_cast<float> (own * std::sqrt (efficiency));
+
+            for (std::size_t n = 0; n < noiseLength; ++n)
+            {
+                const auto x = field[s][1][n] * aim[0] + field[s][2][n] * aim[1] + field[s][3][n] * aim[2];
+                const auto heard = shared * ((1.0 - pattern) * field[s][0][n] + pattern * x);
+                const auto value = static_cast<float> (heard) + ownScale * generator.next();
+                const auto t = n < start ? -1.0 : static_cast<double> (n - start) / sr;
+                noise[n] = t < 0.0 ? 0.0f : value * static_cast<float> (raisedCosine (t / mixingTime));
+            }
+
+            const auto late = shapeDecay (noise, start, side.rt, sr);
+
+            // The diffuse level not already carried by the early images, as an omni would
+            // hear it; the pattern then takes its share.
+            const auto lateTarget = std::max (side.reverberantEnergy - imageEnergyMid, 0.25 * side.reverberantEnergy) * efficiency;
+            const auto lateEnergy = energyOf (late);
+            const auto lateScale = lateEnergy > 0.0 ? polarity * std::sqrt (lateTarget / lateEnergy) : 0.0;
+
+            for (std::size_t o = 0; o < 2; ++o)
+            {
+                auto& out = result.paths[2 * s + o];
+
+                for (std::size_t n = 0; n < length; ++n)
+                {
+                    const auto src = n + lead;
+                    const auto e = src < earlyLength ? static_cast<double> (earlyPart[src]) : 0.0;
+                    out[n] += static_cast<float> (pan[o] * (earlyGain * e + lateGain * lateScale * late[src]));
+                }
+            }
+        }
+    }
+
+    // One level for every lane, brought to where the main pair's response is (each
+    // output about half the input energy).
+    const auto gain = reference > 0.0 ? static_cast<float> (std::sqrt (1.0 / reference)) : 0.0f;
+    const auto fade = std::min (length, static_cast<std::size_t> (endFadeSeconds * sr));
+
+    for (auto& p : result.paths)
+    {
+        for (auto& v : p)
+            v *= gain;
+
+        for (std::size_t n = 0; n < fade; ++n)
+            p[length - 1 - n] *= static_cast<float> (raisedCosine (static_cast<double> (n) / static_cast<double> (fade)));
+    }
+
+    return result;
+}
+
+} // namespace
+
 ImpulseResponseSet synthesiseImpulseResponse (const ImpulseResponseRequest& request)
 {
+    if (playsMics (request))
+        return synthesiseMics (request);
+
     const auto sr = request.sampleRate;
     const auto [W, D, H] = roomMetresOf (request);
     const auto volume = W * D * H;

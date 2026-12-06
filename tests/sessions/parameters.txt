@@ -116,3 +116,12 @@ bypass 0 0 1 0 1 1
 predelayNote 0 0 15 4 8 11
 diffusion 70 0 100 25 50 75
 density 50 0 100 25 50 75
+closeFar 0 -100 100 -50 0 50
+micGroup1Level 0 -60 12 -42 -24 -6
+micGroup1Mute 0 0 1 0 1 1
+micGroup2Level 0 -60 12 -42 -24 -6
+micGroup2Mute 0 0 1 0 1 1
+micGroup3Level 0 -60 12 -42 -24 -6
+micGroup3Mute 0 0 1 0 1 1
+micGroup4Level 0 -60 12 -42 -24 -6
+micGroup4Mute 0 0 1 0 1 1

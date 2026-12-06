@@ -56,6 +56,19 @@ namespace ParamIDs
     inline constexpr auto diffusion = "diffusion";
     inline constexpr auto density = "density";
 
+    // The mic rig's live controls (see MicRig.h): Close/Far leans the balance between the
+    // groups marked close and those marked far, and each of the four group lanes has a level
+    // (-60 dB is off) and a mute. With no rig, or no group in a lane, they change nothing.
+    inline constexpr auto closeFar = "closeFar";
+    inline constexpr std::array<const char*, 4> micGroupLevel { "micGroup1Level", "micGroup2Level", "micGroup3Level", "micGroup4Level" };
+    inline constexpr std::array<const char*, 4> micGroupMute { "micGroup1Mute", "micGroup2Mute", "micGroup3Mute", "micGroup4Mute" };
+    inline constexpr std::array<const char*, 4> micGroupLevelNames { "Mic group 1 level", "Mic group 2 level", "Mic group 3 level",
+                                                                     "Mic group 4 level" };
+    inline constexpr std::array<const char*, 4> micGroupMuteNames { "Mic group 1 mute", "Mic group 2 mute", "Mic group 3 mute",
+                                                                    "Mic group 4 mute" };
+    inline constexpr std::array<const char*, 4> micGroupLevelShortNames { "G1 level", "G2 level", "G3 level", "G4 level" };
+    inline constexpr std::array<const char*, 4> micGroupMuteShortNames { "G1 mute", "G2 mute", "G3 mute", "G4 mute" };
+
     inline constexpr std::array<const char*, 8> decay { "decay63",  "decay125", "decay250", "decay500",
                                                         "decay1k",  "decay2k",  "decay4k",  "decay8k" };
     inline constexpr std::array<const char*, 8> decayNames { "Decay 63 Hz",  "Decay 125 Hz", "Decay 250 Hz", "Decay 500 Hz",
@@ -99,7 +112,7 @@ namespace ParamIDs
     inline constexpr bool eqOnByDefault (std::size_t band) noexcept { return band < 6; }
 
     /** Every id, in a fixed order, for code that keeps per-parameter state. */
-    inline constexpr std::array<const char*, 111> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
+    inline constexpr std::array<const char*, 120> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
                                                            predelaySync, crossover, wetLowCut, wetHighCut, width, ducking, monoBelow,
                                                            decay[0], decay[1], decay[2], decay[3], decay[4], decay[5], decay[6], decay[7],
                                                            living, movement, movementRate, reverse, gate, attack, directLevel, directDelay,
@@ -118,7 +131,9 @@ namespace ParamIDs
                                                            eqShape[6], eqShape[7], eqShape[8], eqShape[9], eqShape[10], eqShape[11],
                                                            eqOn[0], eqOn[1], eqOn[2], eqOn[3], eqOn[4], eqOn[5],
                                                            eqOn[6], eqOn[7], eqOn[8], eqOn[9], eqOn[10], eqOn[11],
-                                                           bypass, predelayNote, diffusion, density };
+                                                           bypass, predelayNote, diffusion, density, closeFar,
+                                                           micGroupLevel[0], micGroupMute[0], micGroupLevel[1], micGroupMute[1],
+                                                           micGroupLevel[2], micGroupMute[2], micGroupLevel[3], micGroupMute[3] };
 
     /** The same, as strings. */
     inline const juce::StringArray& all()
@@ -260,7 +275,8 @@ public:
 
             if (values.isEmpty())
             {
-                const auto turnsOff = std::abs (bounds.start) < 1.0e-6f || id == ParamIDs::directLevel;
+                const auto turnsOff = std::abs (bounds.start) < 1.0e-6f || id == ParamIDs::directLevel
+                                      || juce::String (id).startsWith ("micGroup");
                 return text.containsIgnoreCase ("off") && turnsOff ? 0.0f : static_cast<const juce::AudioProcessorParameter*> (this)->getDefaultValue();
             }
 
@@ -515,6 +531,19 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
                                          NormalisableRange<float> (0.0f, 100.0f, 1.0f), 70.0f, percent));
     layout.add (std::make_unique<Float> ("Density", ParameterID { ParamIDs::density, 1 }, "Density",
                                          NormalisableRange<float> (0.0f, 100.0f, 1.0f), 50.0f, percent));
+
+    // The mic rig's live controls. Without a rig they do nothing, so no earlier session
+    // changes; 0 (Close/Far) and 0 dB unmuted leave a rig as it was built.
+    layout.add (std::make_unique<Float> ("Cls/Far", ParameterID { ParamIDs::closeFar, 1 }, "Close/Far",
+                                         NormalisableRange<float> (-100.0f, 100.0f, 1.0f), 0.0f, percent));
+
+    for (size_t g = 0; g < ParamIDs::micGroupLevel.size(); ++g)
+    {
+        layout.add (std::make_unique<Float> (ParamIDs::micGroupLevelShortNames[g], ParameterID { ParamIDs::micGroupLevel[g], 1 },
+                                             ParamIDs::micGroupLevelNames[g], NormalisableRange<float> (-60.0f, 12.0f, 0.1f), 0.0f, decibels));
+        layout.add (std::make_unique<Bool> (ParamIDs::micGroupMuteShortNames[g], ParameterID { ParamIDs::micGroupMute[g], 1 },
+                                            ParamIDs::micGroupMuteNames[g], false));
+    }
 
     return layout;
 }

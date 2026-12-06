@@ -114,6 +114,7 @@ target_sources(Drenched PRIVATE
     PluginEditor.cpp
     RecordingCache.cpp
     ReportSender.cpp
+    RigState.cpp
     WebView.cpp)
 
 target_compile_definitions(Drenched PUBLIC

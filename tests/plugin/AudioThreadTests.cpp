@@ -320,3 +320,59 @@ TEST_CASE ("Rooms, scenes, bypass, tempo and captures play without memory taken 
     CHECK (p->captureStatus()["stage"].toString() != "playing");
     host.check ("after the capture");
 }
+
+TEST_CASE ("Mic group lanes start, play, change and stop without memory taken or given back on the audio thread", "[plugin][realtime][rig]")
+{
+    Playing playing;
+    auto& host = playing.host;
+    auto& p = playing.p;
+
+    const auto rigMessage = [] (const char* ops) { return juce::JSON::parse (juce::String ("{\"seq\":1,\"base\":0,\"ops\":") + ops + "}"); };
+
+    host.playThrough ([&]
+    {
+        chooseSpace (*p, "modelled-room");
+        REQUIRE (p->applyRigMessage (rigMessage (R"([{"op":"add","group":{"id":"room","slot":1,"closeFar":"far"}},
+            {"op":"add","group":{"id":"spots","slot":2,"closeFar":"close"}},
+            {"op":"add","mic":{"id":"a","group":"room","anchor":{"main":true},"pan":-1,"pattern":0}},
+            {"op":"add","mic":{"id":"b","group":"spots","anchor":{"free":{"x":3,"y":3,"z":1.5}},"pattern":0.5}},
+            {"op":"add","mic":{"id":"c","group":"room","anchor":{"main":true},"pan":1,"pattern":0}}])")).ok);
+    });
+
+    REQUIRE (p->laneRunning (0));
+    REQUIRE (p->laneRunning (1));
+    host.play (0.25);
+    host.check ("two lanes playing");
+
+    host.play (0.1, 4096); // more than a lane takes at once
+    host.play (0.1, 7);
+    host.check ("odd block sizes");
+
+    for (const auto* id : { ParamIDs::micGroupLevel[0], ParamIDs::micGroupMute[1], ParamIDs::closeFar })
+    {
+        auto* control = find (*p, id);
+
+        for (const auto value : { 0.0f, 1.0f, 0.5f })
+        {
+            control->setValueNotifyingHost (value);
+            host.play (0.05);
+        }
+    }
+
+    host.check ("lane controls");
+
+    // A mic moved rebuilds its lane; a group taken out glides its lane to silence.
+    host.playThrough ([&] { REQUIRE (p->applyRigMessage (rigMessage (R"([{"op":"move","id":"b","aim":{"az":40}}])")).ok); });
+    host.check ("a mic moved");
+
+    host.playThrough ([&] { REQUIRE (p->applyRigMessage (rigMessage (R"([{"op":"remove","id":"spots"}])")).ok); });
+    CHECK_FALSE (p->laneRunning (1));
+    host.play (0.2);
+    host.check ("a lane stopped");
+
+    host.playThrough ([&] { REQUIRE (p->applyRigMessage (rigMessage (R"([{"op":"assignGroup","group":"room","slot":3}])")).ok); });
+    CHECK (p->laneRunning (2));
+    CHECK_FALSE (p->laneRunning (0));
+    host.play (0.2);
+    host.check ("a group moved to another lane");
+}

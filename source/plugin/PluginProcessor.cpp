@@ -30,9 +30,23 @@ namespace
 {
     const juce::Identifier stateVersionID { "version" };
     // The oldest version that plays the session as saved (written only when that is
-    // later than 2: algorithms need 3). Older readers say the session plays differently.
+    // later than 2: algorithms need 3, a mic rig 4). Older readers say the session plays differently.
     const juce::Identifier minReaderID { "minReader" };
     constexpr int algorithmReader = 3;
+    constexpr int rigReader = 4; // a session with a mic rig needs 4
+
+    /** Whether the session or any of its scenes has a mic rig. */
+    bool usesRig (const juce::ValueTree& tree)
+    {
+        if (tree.hasType (drenched::rig::tree))
+            return true;
+
+        for (const auto& child : tree)
+            if (usesRig (child))
+                return true;
+
+        return false;
+    }
 
     /** Whether the session or any of its scenes plays an algorithm. */
     bool usesAlgorithm (const juce::ValueTree& tree)
@@ -105,6 +119,13 @@ DrenchedProcessor::DrenchedProcessor()
     params.crossFeed = raw (ParamIDs::crossFeed);
     params.diffusion = raw (ParamIDs::diffusion);
     params.density = raw (ParamIDs::density);
+    params.closeFar = raw (ParamIDs::closeFar);
+
+    for (size_t g = 0; g < params.micGroupLevel.size(); ++g)
+    {
+        params.micGroupLevel[g] = raw (ParamIDs::micGroupLevel[g]);
+        params.micGroupMute[g] = raw (ParamIDs::micGroupMute[g]);
+    }
     params.cloudSize = raw (ParamIDs::cloudSize);
     params.listenerX = raw (ParamIDs::listenerX);
     params.sourceX = raw (ParamIDs::sourceX);
@@ -144,6 +165,9 @@ DrenchedProcessor::DrenchedProcessor()
     state.state.setProperty (loadedLevelID, fileRateLevel, nullptr);
 
     builder = std::make_unique<KernelBuilder> (reverb);
+
+    for (size_t slot = 0; slot < laneBuilders.size(); ++slot)
+        laneBuilders[slot] = std::make_unique<KernelBuilder> (laneReverbs[slot]);
     cacheUiState();
     state.state.addListener (this);
     keepSessionForSaving();
@@ -201,7 +225,7 @@ bool DrenchedProcessor::knownSpaceId (const juce::String& id)
 
 bool DrenchedProcessor::savedByNewer()
 {
-    return newerSession.load() || ! knownSpaceId (chosenSpaceId());
+    return newerSession.load() || ! knownSpaceId (chosenSpaceId()) || ! rig::readable (getUiState());
 }
 
 juce::String DrenchedProcessor::chosenSpaceId()
@@ -271,6 +295,8 @@ void DrenchedProcessor::cacheUiState()
         speakerLevelDb[k].store (juce::jlimit (SpeakerTrim::minLevelDb, SpeakerTrim::maxLevelDb, std::isfinite (level) ? level : 0.0f));
         speakerDelayMs[k].store (juce::jlimit (0.0f, SpeakerTrim::maxDelayMs, std::isfinite (delay) ? delay : 0.0f));
     }
+
+    cacheRig();
 }
 
 std::optional<ImpulseResponseRequest> DrenchedProcessor::currentRequest (double sampleRate) const
@@ -346,7 +372,105 @@ std::optional<ImpulseResponseRequest> DrenchedProcessor::currentRequest (double 
         for (size_t band = 0; band < params.decayRight.size(); ++band)
             request.rightDecaySeconds[band] = params.decayRight[band].load();
 
+    // A modelled room is heard through the rig's mics, when the session has any.
+    if (request.recorded == nullptr && ! request.algorithmic)
+    {
+        const std::lock_guard lock (rigLock);
+        request.mics = rigMics;
+    }
+
     return request;
+}
+
+std::optional<ImpulseResponseRequest> DrenchedProcessor::laneRequest (int slot, double sampleRate) const
+{
+    auto request = currentRequest (sampleRate);
+
+    if (! request || ! playsMics (*request)
+        || std::none_of (request->mics.begin(), request->mics.end(), [slot] (const VirtualMic& m) { return m.slot == slot; }))
+        return std::nullopt;
+
+    request->micSlot = slot;
+    return request;
+}
+
+void DrenchedProcessor::requestLanes (double sampleRate, bool settle, bool now)
+{
+    for (int slot = 0; slot < micGroupSlots; ++slot)
+    {
+        const auto s = static_cast<size_t> (slot);
+        const auto request = laneRequest (slot, sampleRate);
+
+        // A lane that starts again starts from silence, not from where it stopped.
+        if (request && ! laneActive[s].load())
+            laneRestart[s].store (true);
+
+        if (request)
+        {
+            try
+            {
+                if (now)
+                {
+                    if (request != laneBuilders[s]->lastBuilt())
+                        laneBuilders[s]->buildNow (*request);
+                }
+                else
+                {
+                    laneBuilders[s]->request (*request, settle);
+                }
+            }
+            catch (const std::exception&)
+            {
+                // Out of memory: the lane keeps what it had.
+            }
+        }
+
+        laneActive[s].store (request.has_value());
+    }
+}
+
+void DrenchedProcessor::cacheRig()
+{
+    auto ui = getUiState();
+    auto mics = rig::micsOf (ui);
+    const auto lanes = rig::lanesOf (ui);
+
+    for (size_t slot = 0; slot < lanes.size(); ++slot)
+        laneSide[slot].store (lanes[slot].side);
+
+    const std::lock_guard lock (rigLock);
+
+    if (mics != rigMics)
+        rigMics = std::move (mics);
+}
+
+std::vector<VirtualMic> DrenchedProcessor::playingMics() const
+{
+    const std::lock_guard lock (rigLock);
+    return rigMics;
+}
+
+rig::Ack DrenchedProcessor::applyRigMessage (const juce::var& message)
+{
+    auto ui = getUiState();
+    rigAck = rig::apply (ui, message);
+
+    if (rigAck.ok)
+    {
+        cacheRig();
+        hostShouldMarkChanged = true;
+
+        // At once: a mic added or moved is heard without waiting for the timer.
+        if (const auto rate = preparedRate.load(); rate > 0.0 && ! isNonRealtime())
+        {
+            if (auto request = currentRequest (rate))
+                builder->request (*request, false);
+
+            requestLanes (rate, false, false);
+        }
+    }
+
+    return rigAck;
 }
 
 int DrenchedProcessor::wantedLatency (double sampleRate) const
@@ -379,8 +503,12 @@ void DrenchedProcessor::timerCallback()
 
     // Bouncing offline, render() builds changes itself, at the block they happen.
     if (const auto rate = preparedRate.load(); rate > 0.0 && ! isNonRealtime())
+    {
         if (auto request = currentRequest (rate))
             builder->request (*request);
+
+        requestLanes (rate, true, false);
+    }
 
     // Once a tick, however many changes there were.
     if (std::exchange (hostShouldMarkChanged, false))
@@ -2014,6 +2142,13 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
     }
 
     reverb.prepare (sampleRate, inputs, outputs);
+
+    for (auto& lane : laneReverbs)
+        lane.prepare (sampleRate, inputs, outputs);
+
+    laneInput.setSize (static_cast<int> (std::max (inputs.size(), outputs.size())), laneChunk);
+    laneWork.setSize (laneInput.getNumChannels(), laneChunk);
+    laneGainNow.fill (0.0f);
     preparedRate.store (sampleRate);
     updateLatency (sampleRate);
 
@@ -2049,6 +2184,7 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
         // Out of memory: the builder thread retries on the next change.
     }
 
+    requestLanes (sampleRate, false, true);
     offlineSinceBuild = 0;
 
     for (auto& peak : peaks)
@@ -2186,8 +2322,12 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
         buildChangedRoom (numSamples);
     }
 
-    reverb.process (buffer.getArrayOfWritePointers(), static_cast<size_t> (buffer.getNumChannels()),
-                    static_cast<size_t> (numSamples), controls);
+    if (std::any_of (laneActive.begin(), laneActive.end(), [] (const auto& a) { return a.load (std::memory_order_relaxed); })
+        || std::any_of (laneGainNow.begin(), laneGainNow.end(), [] (float g) { return g > 0.0f; }))
+        renderWithLanes (buffer, numSamples, controls);
+    else
+        reverb.process (buffer.getArrayOfWritePointers(), static_cast<size_t> (buffer.getNumChannels()),
+                        static_cast<size_t> (numSamples), controls);
 
     notePeak (2, numOutputs);
 
@@ -2222,11 +2362,86 @@ void DrenchedProcessor::buildChangedRoom (int numSamples)
     try
     {
         builder->buildNow (*request);
+        requestLanes (rate, false, true);
         offlineSinceBuild = 0;
     }
     catch (const std::exception&)
     {
         // Out of memory: the current room plays on.
+    }
+}
+
+void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int numSamples, const ReverbControls& controls) noexcept
+{
+    // The lanes hear the block as it came in, so it is kept a stretch at a time while the
+    // main reverb plays over it. The reverb plays the same whatever stretches it is
+    // given, so a session sounds the same with lanes as without, apart from the lanes.
+    const auto channels = std::min (buffer.getNumChannels(), laneInput.getNumChannels());
+    std::array<float*, maxChannels> at {}, laneAt {};
+
+    auto laneControls = controls;
+    laneControls.mix = 1.0f; // wet only: the main reverb plays the dry sound once
+    const auto wet = equalPowerMix (controls.mix).wet;
+
+    // Each lane's gain glides to where its group's controls are, about 10 ms to settle,
+    // the same in any block size.
+    const auto rate = std::max (1.0, preparedRate.load());
+    const auto coef = static_cast<float> (1.0 - std::exp (-1.0 / (0.01 * rate)));
+    std::array<float, micGroupSlots> target {};
+
+    for (size_t slot = 0; slot < target.size(); ++slot)
+    {
+        const auto active = laneActive[slot].load (std::memory_order_relaxed);
+        target[slot] = active ? wet * rig::laneGain (params.micGroupLevel[slot].load(), params.micGroupMute[slot].load() >= 0.5f,
+                                                     params.closeFar.load(), laneSide[slot].load (std::memory_order_relaxed))
+                              : 0.0f;
+
+        if (laneRestart[slot].exchange (false, std::memory_order_relaxed))
+        {
+            laneReverbs[slot].reset();
+            laneGainNow[slot] = 0.0f;
+        }
+    }
+
+    for (int start = 0; start < numSamples; start += laneChunk)
+    {
+        const auto n = std::min (laneChunk, numSamples - start);
+
+        for (int c = 0; c < buffer.getNumChannels() && c < static_cast<int> (maxChannels); ++c)
+            at[static_cast<size_t> (c)] = buffer.getWritePointer (c, start);
+
+        for (int c = 0; c < channels; ++c)
+            laneInput.copyFrom (c, 0, buffer, c, start, n);
+
+        reverb.process (at.data(), static_cast<size_t> (std::min (buffer.getNumChannels(), static_cast<int> (maxChannels))),
+                        static_cast<size_t> (n), controls);
+
+        for (size_t slot = 0; slot < laneReverbs.size(); ++slot)
+        {
+            if (! laneActive[slot].load (std::memory_order_relaxed) && laneGainNow[slot] <= 0.0f)
+                continue;
+
+            for (int c = 0; c < channels; ++c)
+            {
+                laneWork.copyFrom (c, 0, laneInput, c, 0, n);
+                laneAt[static_cast<size_t> (c)] = laneWork.getWritePointer (c);
+            }
+
+            laneReverbs[slot].process (laneAt.data(), static_cast<size_t> (channels), static_cast<size_t> (n), laneControls);
+
+            // A lane on its way out glides to silence, then stops (and starts afresh).
+            auto gain = laneGainNow[slot];
+
+            for (int i = 0; i < n; ++i)
+            {
+                gain += coef * (target[slot] - gain);
+
+                for (int c = 0; c < channels; ++c)
+                    at[static_cast<size_t> (c)][i] += gain * laneAt[static_cast<size_t> (c)][i];
+            }
+
+            laneGainNow[slot] = gain < 1.0e-6f && target[slot] == 0.0f ? 0.0f : gain;
+        }
     }
 }
 
@@ -2335,7 +2550,7 @@ void DrenchedProcessor::getStateInformation (juce::MemoryBlock& destData)
     // A session from a newer Drenched keeps the reader it asked for.
     const auto kept = newerSession.load() ? static_cast<int> (session.getProperty (minReaderID, 0)) : 0;
 
-    if (const auto reader = std::max (kept, usesAlgorithm (session) ? algorithmReader : 0); reader > 0)
+    if (const auto reader = std::max ({ kept, usesAlgorithm (session) ? algorithmReader : 0, usesRig (session) ? rigReader : 0 }); reader > 0)
         session.setProperty (minReaderID, reader, nullptr);
     else
         session.removeProperty (minReaderID, nullptr);

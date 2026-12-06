@@ -8,6 +8,7 @@ add_executable(drenched_tests
     ConvolutionReverbTests.cpp
     LivingTailTests.cpp
     LoadMeterTests.cpp
+    MicRigTests.cpp
     AlgorithmTests.cpp
     RecordedResponseTests.cpp
     ResponseEnvelopeTests.cpp
