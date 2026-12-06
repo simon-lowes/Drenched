@@ -96,6 +96,7 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
             } },
         { "pasteText",  [] (M& m, V v) { m.onPasteText (v); } },
         { "tipsSeen",   [] (M& m, V)   { m.window.tipsSeen(); } },
+        { "prefs",      [] (M& m, V v) { m.onPrefs (v); } },
     };
 
     return handlers;
@@ -179,6 +180,23 @@ void PageMessages::onGesture (const juce::var& payload)
                 held.release (idVar.toString());
         }
     }
+}
+
+/** A preference the page keeps per computer: only the keys the settings know, each read as a
+    boolean, so the page can never write anything else into the settings file. */
+void PageMessages::onPrefs (const juce::var& payload)
+{
+    static const juce::StringArray known { "helpTags" };
+    auto out = std::make_unique<juce::DynamicObject>();
+
+    forEachProperty (payload, [&out] (const juce::String& key, const juce::var& value)
+    {
+        if (known.contains (key) && (value.isBool() || value.isInt() || value.isDouble()))
+            out->setProperty (key, static_cast<bool> (value));
+    });
+
+    if (out->getProperties().size() > 0)
+        window.prefsChanged (juce::var (out.release()));
 }
 
 void PageMessages::onUi (const juce::var& payload)

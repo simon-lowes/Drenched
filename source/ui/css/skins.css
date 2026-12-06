@@ -291,6 +291,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .brw .brw-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 4px;margin:0 -8px;padding:10px 0 0;border-top:1px solid var(--ln)}
 .brw .brw-tools button{display:flex;flex-direction:column;gap:1px;align-items:flex-start;padding:6px 10px;border:0;border-radius:var(--rad,6px);background:transparent;color:var(--tx);text-align:left;min-width:0;width:100%}
 .brw .brw-tools button:hover{background:var(--r)}
+.brw .brw-tools button[aria-pressed="true"] b::after{content:" \2713";color:var(--ac)}
 .brw .brw-tools b{font-size:12.5px;font-weight:500;white-space:nowrap}.brw .brw-tools small{font-size:11px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 /* The tips: a spot on one control, the rest of the screen veiled, and a card beside it in the
    look's own panel. The spot's shadow is the veil (the screen clips it); the welcome has no
@@ -361,6 +362,24 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 @media (prefers-reduced-motion: reduce){.phi{transition:none}.phi.ph-old{display:none}}
 .hint{font-size:12px;color:var(--tx2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;line-height:1.4}
 .hint b{color:var(--tx);font-weight:600}
+.hint em{font-style:normal;color:var(--tx);font-variant-numeric:tabular-nums}
+/* The help tag (app.js tagFit): one inverse surface beside the control, the look's text colour
+   under its ground colour, so every look gets it from its own tokens; a look may set --tip-bg
+   and --tip-tx. The arrow points at the control; the invisible band bridges the gap so the
+   pointer can travel onto the tag. While the control is adjusted (.val) only the name and
+   value stay. */
+.screen{--tip-bg:var(--tx);--tip-tx:var(--g)}
+.tip{position:absolute;left:0;top:0;z-index:12;max-width:380px;padding:7px 11px 8px;border-radius:var(--rad,6px);background:var(--tip-bg);color:var(--tip-tx);font:12px/1.4 var(--fui);font-weight:400;letter-spacing:0;text-transform:none;text-align:left;text-shadow:none;box-shadow:0 8px 28px rgba(0,0,0,.28);animation:tipin .1s linear}
+.tip::before{content:"";position:absolute;left:0;right:0;height:10px}
+.tip.up::before{bottom:-10px}.tip.dn::before{top:-10px}
+.tip::after{content:"";position:absolute;left:var(--ax,50%);width:8px;height:8px;margin-left:-4px;background:var(--tip-bg);transform:rotate(45deg)}
+.tip.up::after{bottom:-4px}.tip.dn::after{top:-4px}
+.tip .t1{display:flex;gap:12px;justify-content:space-between;font-weight:600;white-space:nowrap}
+.tip .tv{font-weight:400;font-variant-numeric:tabular-nums}
+.tip .t2{margin-top:2px}
+.tip.val .t2{display:none}
+@keyframes tipin{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion:reduce){.tip{animation:none}}
 .hint-more{flex:none;background:none;border:0;padding:0 2px;font:inherit;font-size:12px;color:var(--tx);text-decoration:underline;text-underline-offset:2px}
 .hint-more[hidden]{display:none}
 .sys .hint.open{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:6;display:block;white-space:normal;overflow:visible;text-overflow:clip;-webkit-line-clamp:unset;max-height:none;height:auto;background:var(--g);color:var(--tx);padding:8px 12px;border:1px solid var(--tx2);border-radius:4px;line-height:1.45;text-shadow:none;box-shadow:0 6px 24px rgba(0,0,0,.35)}
@@ -544,7 +563,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .s-catalogue.stage .ca-photo .phi{filter:url(#duo-cat-n)}
 /* The plate has no hint line; notes (a loaded file, a matched room) sit on the photograph like a caption. */
 .ca-foot{position:absolute;left:0;right:0;bottom:0;min-height:40px;padding:10px 24px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;z-index:2;box-sizing:border-box;background:linear-gradient(to top,rgba(14,8,7,.72),rgba(14,8,7,0));color:#D9D0C6}
-.ca-foot .hint{flex:1 1 calc(100% - 50px);color:#D9D0C6}.ca-foot .licchip{margin-left:0}.ca-foot .hint b{color:#fff}.ca-foot .mm{color:#D9D0C6;--r:rgba(255,255,255,.18);--ln:rgba(255,255,255,.3);--mtr:#F3ECE4;--tx:#fff}.ca-foot .mm em{color:#F3ECE4}
+.ca-foot .hint{flex:1 1 calc(100% - 50px);color:#D9D0C6}.ca-foot .licchip{margin-left:0}.ca-foot .hint b,.ca-foot .hint em{color:#fff}.ca-foot .mm{color:#D9D0C6;--r:rgba(255,255,255,.18);--ln:rgba(255,255,255,.3);--mtr:#F3ECE4;--tx:#fff}.ca-foot .mm em{color:#F3ECE4}
 .ca-foot .licchip{background:rgba(14,8,7,.55);border-color:rgba(255,255,255,.3);color:#E8E0D6}.ca-foot .licchip u{color:#F3C5B8}
 .ca-foot .hint.open{background:rgba(24,14,12,.92);color:#f3ece6}
 .ca-photo::after{content:"";position:absolute;top:0;bottom:0;right:0;width:1px;background:var(--ln)}

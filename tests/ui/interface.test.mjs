@@ -1992,6 +1992,117 @@ test ('The tips light a control in every look, Studio and Stage, and are offered
     assert.deepEqual (errors, []);
 });
 
+test ('A help tag names the control under the pointer or the keyboard in every look, says the same in the strip, and turns off', async (t) =>
+{
+    await page.goto ('about:blank');
+    await open ('aperture');
+    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+
+    /** The tag on the 1200x760 screen, its words, and the box of the control it is for. */
+    const tag = (sel) => page.evaluate ((sel) =>
+    {
+        const screen = document.querySelector ('#live .screen'), d = screen.querySelector ('.tip'), k = screen.getBoundingClientRect().width / 1200;
+        const box = (e) => { const r = e.getBoundingClientRect(), s = screen.getBoundingClientRect(); return { l: (r.left - s.left) / k, t: (r.top - s.top) / k, r: (r.right - s.left) / k, b: (r.bottom - s.top) / k }; };
+        const ctl = [...screen.querySelectorAll (sel)].find (e => e.getBoundingClientRect().width > 0);
+        return { tag: d ? box (d) : null, cls: d ? d.className : '', name: d ? d.querySelector ('.tn').textContent : '', value: d ? (d.querySelector ('.tv') || {}).textContent || '' : '',
+                 words: d ? d.querySelector ('.t2').textContent : '', strip: screen.querySelector ('.hint').textContent, ctl: ctl ? box (ctl) : null,
+                 described: ctl ? (document.getElementById (ctl.getAttribute ('aria-describedby') || (ctl.querySelector ('[aria-describedby]') || {}).getAttribute?.('aria-describedby') || '') || {}).textContent || '' : '' };
+    }, sel);
+    const apart = (a, b) => a.r <= b.l || a.l >= b.r || a.b <= b.t || a.t >= b.b;
+    const onScreen = (a) => a.l >= 0 && a.t >= 0 && a.r <= 1200 && a.b <= 760;
+    const mixTip = await page.evaluate (() => HELP.mix.tip), freezeTip = await page.evaluate (() => HELP['act:freeze'].tip);
+
+    for (const look of looks)
+        for (const mode of ['studio', 'stage'])
+            await t.test (look + ', ' + mode, async () =>
+            {
+                await open (look);
+                if (mode === 'stage') { await page.click ('[data-act="mode"][data-v="stage"]'); await page.waitForTimeout (600); }
+                // the pointer rests somewhere else first (Escape puts away a tag that spot may have), and
+                // past the warm 1.5 s, so the first tag waits its full 0.7 s
+                await page.mouse.move (600, 2);
+                await page.waitForTimeout (900);
+                await page.keyboard.press ('Escape');
+                await page.waitForTimeout (1600);
+                const sel = mode === 'stage' ? '[data-act="freeze"]' : '[data-knob="mix"]', words = mode === 'stage' ? freezeTip : mixTip;
+                await page.locator (sel).first().hover();
+                await page.waitForTimeout (400);
+                assert.equal ((await tag (sel)).tag, null, look + ': no tag yet at 0.4 s');
+                await page.waitForTimeout (500);
+                let at = await tag (sel);
+                assert.ok (at.tag, look + ': a tag at 0.9 s');
+                assert.equal (at.words, words, look + ': the catalogue sentence');
+                assert.ok (at.strip.includes (words), look + ': the strip says the same: ' + at.strip);
+                assert.equal (at.described, words, look + ': aria-describedby says the same');
+                assert.ok (onScreen (at.tag) && apart (at.tag, at.ctl), look + ': the tag is on the screen and off its control: ' + JSON.stringify (at));
+                if (mode === 'studio')
+                {
+                    assert.equal (at.name, 'Mix');
+                    assert.equal (at.value, '30%', look + ': the live value');
+                    // moving on to another control, the next tag comes after 0.1 s
+                    await page.locator ('[data-act="freeze"]').first().hover();
+                    await page.waitForTimeout (250);
+                    at = await tag ('[data-act="freeze"]');
+                    assert.equal (at.words, freezeTip, look + ': the next tag within 0.25 s');
+                    assert.equal (at.value, 'Off', look + ': a button says whether it is on');
+                }
+                // Escape hides the tag and nothing else; the strip keeps the words
+                await page.keyboard.press ('Escape');
+                await page.waitForTimeout (50);
+                at = await tag (sel);
+                assert.equal (at.tag, null, look + ': Escape hid the tag');
+                assert.ok (at.strip.includes (mode === 'stage' ? freezeTip : freezeTip), look + ': the strip still describes the control');
+                assert.equal (await page.evaluate (() => !! document.querySelector ('#live [role="dialog"]')), false, look + ': nothing else closed');
+            });
+
+    // Dragging shrinks the tag to the name and value, which follows the drag
+    await open ('aperture');
+    const hit = await page.locator ('[data-knob="size"] .kn-hit').first().boundingBox();
+    await page.mouse.move (hit.x + hit.width / 2, hit.y + hit.height - 6);
+    await page.waitForTimeout (900);
+    await page.mouse.down();
+    for (let i = 1; i <= 6; i++) { await page.mouse.move (hit.x + hit.width / 2 + i * 10, hit.y + hit.height - 6 - i * 10); await page.waitForTimeout (20); }
+    let at = await tag ('[data-knob="size"]');
+    assert.ok (/\bval\b/.test (at.cls) && at.name === 'Size' && at.value !== '100%', 'while dragging, only the name and the live value: ' + JSON.stringify (at));
+    await page.mouse.up();
+
+    // The keyboard gets a tag too, once the pointer is out of the way
+    await open ('aperture');
+    await page.mouse.move (1199, 759);
+    await page.waitForTimeout (100);
+    let knob = null;
+    for (let i = 0; i < 60 && ! knob; i++) { await page.keyboard.press ('Tab'); knob = await page.evaluate (() => (document.activeElement.closest ('[data-knob]') || {}).getAttribute?.('data-knob') || null); }
+    assert.ok (knob, 'Tab reaches a knob');
+    await page.waitForTimeout (900);
+    at = await tag ('[data-knob="' + knob + '"]');
+    assert.ok (at.tag && at.words === await page.evaluate (k => HELP[k].tip, knob), 'a tag for the focused knob ' + knob + ': ' + JSON.stringify (at));
+
+    // Help tags in the Spaces window turns the tags off, tells the plugin, and leaves the strip
+    await page.click ('[data-act="browse"]');
+    await page.waitForTimeout (100);
+    await page.click ('.brw [data-act="helptags"]');
+    assert.equal (await page.getAttribute ('.brw [data-act="helptags"]', 'aria-pressed'), 'false');
+    assert.deepEqual (await page.evaluate (() => window.__sent.filter (s => s[0] === 'prefs')), [['prefs', { helpTags: false }]], 'the plugin keeps the choice');
+    await page.keyboard.press ('Escape');
+    await page.waitForTimeout (1600); // the note about the change has been read
+    await page.locator ('[data-knob="mix"]').first().hover();
+    await page.waitForTimeout (1000);
+    at = await tag ('[data-knob="mix"]');
+    assert.equal (at.tag, null, 'no tag with Help tags off');
+    assert.ok (at.strip.includes (mixTip), 'the strip still explains: ' + at.strip);
+    assert.equal (at.described, mixTip, 'aria-describedby stays');
+
+    // and the plugin's saved choice arrives with the first message
+    await page.goto ('about:blank');
+    await page.addInitScript (() => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: {}, prefs: { helpTags: false }, tipsSeen: true, library: [] }] }; });
+    await open ('aperture');
+    assert.equal (await page.evaluate (() => st.helpTags), false, 'tags off from the initialisation data');
+    await page.locator ('[data-knob="mix"]').first().hover();
+    await page.waitForTimeout (1000);
+    assert.equal ((await tag ('[data-knob="mix"]')).tag, null, 'no tag after the plugin said so');
+    assert.deepEqual (errors, []);
+});
+
 test ('Tips opened from the Spaces window light only controls on the screen, as ? does, in every look', async () =>
 {
     // The tips are listed while the Spaces window is still drawn; a control only that window

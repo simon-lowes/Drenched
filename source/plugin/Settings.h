@@ -53,6 +53,31 @@ namespace settings
         file.saveIfNeeded();
     }
 
+    /** The interface's own preferences, kept per computer and never in a session: whether the
+        help tags show beside a control (helpTags, on by default). The page gets them in its
+        initialisation data as an object and sends the ones it changes (the prefs event). */
+    inline juce::var loadPrefs()
+    {
+        juce::PropertiesFile file (options());
+        auto o = std::make_unique<juce::DynamicObject>();
+        o->setProperty ("helpTags", file.getBoolValue ("helpTags", true));
+        return juce::var (o.release());
+    }
+
+    /** Keeps the preferences the page sent: only the keys loadPrefs() knows, as booleans. */
+    inline void savePrefs (const juce::var& prefs)
+    {
+        if (auto* o = prefs.getDynamicObject())
+        {
+            juce::PropertiesFile file (options());
+
+            if (o->hasProperty ("helpTags"))
+                file.setValue ("helpTags", static_cast<bool> (o->getProperty ("helpTags")));
+
+            file.saveIfNeeded();
+        }
+    }
+
     /** The folder impulse responses were last loaded from, so the file chooser opens there. */
     inline juce::File loadIrFolder()
     {
