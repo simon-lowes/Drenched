@@ -3,6 +3,7 @@
 #include "Library.h"
 #include "LicenceManager.h"
 #include "Parameters.h"
+#include "RigState.h"
 
 #include <drenched/ConvolutionReverb.h>
 #include <drenched/KernelBuilder.h>
@@ -78,7 +79,7 @@ public:
         saved state changes, and teach migrateState() to bring older sessions up to it.
         1: the first versioned sessions (0.1); sessions without a version are from the
         betas before it and need nothing else. */
-    static constexpr int stateVersion = 3;
+    static constexpr int stateVersion = 4;
 
     /** A session saved by a newer Drenched (its minReader is above stateVersion) or one
         naming a space this build doesn't have plays differently here; the interface says so.
@@ -88,6 +89,17 @@ public:
 
     /** The rates the plugin prepares at: a host's rate outside them is taken as the nearest. */
     static constexpr double lowestRate = 8000.0, highestRate = 768000.0;
+
+    /** The page changed the mic rig (RigState.h): applies the message, all or nothing, and
+        keeps the outcome for the page (rigAck). Message thread. */
+    rig::Ack applyRigMessage (const juce::var& message);
+    juce::var lastRigAck() const { return rigAck.toVar(); }
+
+    /** The mics the main kernel and the lanes play, as built from the session. */
+    std::vector<VirtualMic> playingMics() const;
+
+    /** Whether a group lane is running (a group with mics is in it). */
+    bool laneRunning (int slot) const noexcept { return laneActive[static_cast<size_t> (slot)].load(); }
 
     /** Brings a loaded session up to date before it replaces the current state. */
     void migrateState (juce::ValueTree& session) const;
@@ -226,7 +238,15 @@ public:
     /** For tests: waits up to timeoutMs until the builder has built every room asked of it
         so far (see KernelBuilder::waitUntilIdle); whether it has. A moved control reaches
         the builder from the timer, so run that first. Never on the audio thread. */
-    bool waitForBuilder (int timeoutMs) const { return builder->waitUntilIdle (std::chrono::milliseconds (timeoutMs)); }
+    bool waitForBuilder (int timeoutMs) const
+    {
+        auto idle = builder->waitUntilIdle (std::chrono::milliseconds (timeoutMs));
+
+        for (const auto& lane : laneBuilders)
+            idle = lane->waitUntilIdle (std::chrono::milliseconds (timeoutMs)) && idle;
+
+        return idle;
+    }
 
     /** For tests: whether the room built last is the one the settings, the space and the
         output speakers ask for now. False before anything is prepared and while the
@@ -419,6 +439,8 @@ private:
         Setting crossFeed;
         Setting diffusion;
         Setting density;
+        Setting closeFar;
+        std::array<Setting, micGroupSlots> micGroupLevel {}, micGroupMute {};
         Setting cloudSize;
         Setting listenerX;
         Setting sourceX;
@@ -511,6 +533,27 @@ private:
 
     ConvolutionReverb reverb;
     std::unique_ptr<KernelBuilder> builder; // after reverb: stops before it is destroyed
+
+    // The mic rig (RigState.h). The mics the kernels play, as the message thread last read
+    // them from the session; the main kernel plays those in no group lane, and each lane
+    // has its own wet-only reverb, summed at its group's level (micGroupNLevel, Mute and
+    // Close/Far). A lane no group uses is not run.
+    mutable std::mutex rigLock;
+    std::vector<VirtualMic> rigMics;                          // guarded by rigLock
+    std::array<ConvolutionReverb, micGroupSlots> laneReverbs;
+    std::array<std::unique_ptr<KernelBuilder>, micGroupSlots> laneBuilders; // after laneReverbs
+    std::array<std::atomic<bool>, micGroupSlots> laneActive {};
+    std::array<std::atomic<bool>, micGroupSlots> laneRestart {};
+    std::array<std::atomic<int>, micGroupSlots> laneSide {};
+    std::array<float, micGroupSlots> laneGainNow {};           // audio thread: each lane's gain, gliding
+    juce::AudioBuffer<float> laneInput, laneWork;              // a stretch of the block's input, and a lane's copy of it
+    static constexpr int laneChunk = 2048;                     // the most samples the lanes take at a time
+    rig::Ack rigAck;                                           // the last rig message's outcome (message thread)
+
+    void cacheRig();
+    std::optional<ImpulseResponseRequest> laneRequest (int slot, double sampleRate) const;
+    void requestLanes (double sampleRate, bool settle, bool now);
+    void renderWithLanes (juce::AudioBuffer<float>& buffer, int numSamples, const ReverbControls& controls) noexcept;
 
     std::array<std::atomic<float>, 4> peaks { 0.0f, 0.0f, 0.0f, 0.0f };
     LoadMeter loadMeter;

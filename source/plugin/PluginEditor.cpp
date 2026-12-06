@@ -236,6 +236,8 @@ juce::var DrenchedEditor::uiValues()
     object->setProperty ("irEvent", static_cast<int> (ui.getProperty (UiIDs::irEvent, 0)));
     object->setProperty ("scenes", processor.sceneList());
     object->setProperty ("newer", processor.savedByNewer());
+    object->setProperty ("rig", rig::snapshot (ui));
+    object->setProperty ("rigAck", processor.lastRigAck());
     sentShortened = processor.shortenedSeconds();
     object->setProperty ("shortened", sentShortened);
     sentTempo = std::round (processor.hostTempoBpm() * 100.0) / 100.0;

@@ -41,6 +41,7 @@ window that should be silent but sounds at -100 dB (or the other way round) stil
 | `v0.2-file-level.session` | 0.2 before release (session version 2, with `loadedLevel`) | The first session to say a loaded response plays at the level it has at its own rate (`loadedLevel="fileRate"`): a 96 kHz file of the person's own (`v0.2-file-level.wav`), heard here at 48 kHz, where the sessions before it play 3 dB quieter; Size, early/late balance, mix and pre-delay moved |
 | `v0.2-described.session` | 0.2 before release (session version 2, the first build with Describe a room) | A room described in words playing ("stone chapel with wooden pews, 12 m long", named Village chapel, Mix 70%, 8 kHz decay shortened); scene 1 a described bathroom, scene 2 a modelled space. The room is kept as it was described then, so the sound must stay the same however the describer changes |
 | `v0.3-algorithm.session` | 0.3 before release (session version 3, the first build with algorithms) | The Hall algorithm playing with Diffusion 40% and Density 75%, Mix 60%; scene 1 the Plate algorithm, scene 2 a modelled space. It says `minReader="3"`, so a version before algorithms can tell the person it plays the session differently |
+| `v0.4-rig.session` | 0.4 before release (session version 4, the first build with mic rigs) | A modelled hall heard through a mic rig: two omnis where the main pair stands (no lane, so the main kernel), a spot cardioid in lane 1 at -3 dB with a delay, and a far pair of near-omnis in lane 2, one with its polarity inverted; Close/Far 30% towards far, Mix 50%. It says `minReader="4"` |
 
 The beta 1 sessions were made by building the beta 1 source and saving from it; their
 `.expected` sound matched what beta 1 itself rendered to 0.00 dB in every band. The 0.2
@@ -50,7 +51,8 @@ session was saved by the build that first wrote `loadedLevel` (branch
 `claude/loaded-room-level`), before 0.2 was released. The described-room session
 was saved by the build that first wrote described rooms (branch
 `claude/project-thread-yahae3`), by its own test with `DRENCHED_UPDATE_SESSIONS=1`. The algorithm session was saved the same way by the build that first wrote algorithms
-(branch `claude/project-thread-85cxxz`).
+(branch `claude/project-thread-85cxxz`), and the rig session by the build that first wrote
+mic rigs (the same branch, after PR #152).
 
 Sessions without `loadedLevel` (every one before it) play a loaded file or library
 recording at unit energy at the session's rate, which differs from its level at its own
