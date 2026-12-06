@@ -20,6 +20,7 @@ const page0 = pathToFileURL (path.resolve (here, '../../source/ui/index.html')).
 const bridge = JSON.parse (fs.readFileSync (path.resolve (here, 'bridge.json'), 'utf8'));
 const params = new Map (bridge.parameters.map (p => [p.id, p]));
 const toPlugin = new Set (bridge.toPlugin), toPage = new Set (bridge.toPage), uiKeys = new Set (bridge.interfaceKeys);
+const rigOps = new Set (bridge.rigOps);
 
 /** Stands in for JUCE's bridge, as interface.test.mjs does, and also records the events the
     page listens for. What the page sends crosses as JSON, as it does in the plugin. */
@@ -126,6 +127,17 @@ function problems (sent)
                 if (! uiKeys.has (key))
                     out.push ('ui: the plugin doesn\'t keep "' + key + '"');
         }
+        else if (name === 'rig')
+        {
+            const ops = payload && payload.ops;
+
+            if (! Number.isInteger (payload && payload.seq) || ! Array.isArray (ops) || ops.length === 0)
+                out.push ('rig: ' + JSON.stringify (payload));
+            else
+                for (const op of ops)
+                    if (! op || ! rigOps.has (op.op))
+                        out.push ('rig: an op the plugin doesn\'t take: ' + JSON.stringify (op));
+        }
         else if (name.startsWith ('scene'))
         {
             if (! Number.isInteger (payload.number) || payload.number < 0 || payload.number > params.get ('scene').max || typeof payload.name !== 'string')
@@ -139,10 +151,10 @@ function problems (sent)
 /** What the page shows in turn: each window open, Studio and Stage, All parameters. */
 const STATES = [
     {}, { adv: true }, { mode: 'stage' }, { mode: 'stage', adv: true }, { eq: true }, { wf: true }, { scn: true }, { spk: true },
-    { capture: true }, { lic: true }, { lic: true, licOff: true }, { credits: true }, { skins: true }, { browse: true },
+    { capture: true }, { mics: true }, { lic: true }, { lic: true, licOff: true }, { credits: true }, { skins: true }, { browse: true },
     { rep: true, repShow: true }, { rep: true, report: { state: 'idle', message: '', crash: '4 Nov 2026, 18:00', details: 'Drenched', steps: '', crashText: 'crashed' } },
 ];
-const CLOSED = { adv: false, mode: 'studio', eq: false, wf: false, scn: false, spk: false, capture: false, lic: false, licOff: false, credits: false, skins: false, browse: false,
+const CLOSED = { adv: false, mode: 'studio', eq: false, wf: false, mics: false, scn: false, spk: false, capture: false, lic: false, licOff: false, credits: false, skins: false, browse: false,
                  rep: false, repShow: false, report: { state: 'idle', message: '', crash: false, details: '', steps: '', crashText: '' } };
 
 /** Puts the page in one of STATES, in its look. */
@@ -182,6 +194,11 @@ test ('The page listens for every event the plugin sends, and only those', async
 const app = fs.readFileSync (path.resolve (here, '../../source/ui/js/app.js'), 'utf8');
 const clickAt = app.indexOf ('live.addEventListener(\'click\'');
 const handled = new Set ([...app.slice (app.indexOf ('switch(a){', clickAt), app.indexOf ('\n }\n', clickAt)).matchAll (/case '([^']+)':/g)].map (m => m[1]));
+// The Mics window's buttons go to rigAct in rig.js before that switch.
+const rig = fs.readFileSync (path.resolve (here, '../../source/ui/js/rig.js'), 'utf8');
+const rigAt = rig.indexOf ('function rigAct(');
+for (const m of rig.slice (rigAt, rig.indexOf ('\n}', rigAt)).matchAll (/case '([^']+)':/g))
+    handled.add (m[1]);
 
 // What each kind of control is, in the page. What tells one from another of its kind is in
 // fakePlugin (window.__keyOf), since it runs in the page.
