@@ -2227,7 +2227,7 @@ test ('The tips\' spot keeps its veil and ring in a web view without color-mix()
     {
         document.querySelector ('link[rel="stylesheet"]').remove();
         const style = document.createElement ('style');
-        style.textContent = text.replace (/url\((['"]?)(?!data:|https?:|\/)/g, 'url($1css/'); // the sheet's own paths, from the page
+        style.textContent = text.replace (/url\((?!['"]?(?:data:|https?:|\/))(['"]?)/g, 'url($1css/'); // the sheet's own paths, from the page
         document.head.appendChild (style);
     }, bare);
     await page.keyboard.press ('?');
@@ -2529,5 +2529,35 @@ test ('Pre-delay syncs to the host tempo from the note button beside it, in ever
             assert.match (await page.locator ('input[data-type="pre"]').first().inputValue(), /^140\sms$/, where);
             assert.deepEqual (errors, [], where);
         }
+    }
+});
+
+test ('An algorithm picked in Spaces asks the plugin for it, with its own diffusion and density', async () =>
+{
+    for (const look of ['aperture', 'folio', 'signal'])
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.evaluate (() => { window.__sent = []; });
+        await page.$eval ('[data-act="browse"]', e => e.click());
+        await page.$eval ('[data-act="brwkind"][data-v="algorithm"]', e => e.click());
+        const shown = await page.$$eval ('[data-act="pick"]', els => els.map (e => e.textContent));
+        assert.equal (shown.length, 5, look + ': ' + JSON.stringify (shown));
+        await page.$$eval ('[data-act="pick"]', els => els.find (e => /Plate/.test (e.textContent)).click());
+
+        const ui = await sentWith ('ui', 'spaceId');
+        assert.equal (ui.at (-1).spaceId, 'algorithm-plate', look);
+        const params = await sentWith ('params', 'diffusion');
+        assert.equal (params.at (-1).diffusion, 90, look);
+        assert.equal (params.at (-1).density, 90, look);
+
+        // All parameters shows the algorithm's own controls in place of the early pattern.
+        await page.$eval ('[data-act="adv"]', e => e.click());
+        await drawn();
+        const text = await page.$eval ('.adv', e => e.textContent);
+        assert.match (text, /Diffusion/, look);
+        assert.match (text, /Density/, look);
+        assert.doesNotMatch (text, /Early pattern/, look);
+        assert.deepEqual (errors, [], look);
     }
 });

@@ -52,6 +52,9 @@ namespace ParamIDs
     inline constexpr auto listenerX = "listenerX";
     inline constexpr auto sourceX = "sourceX";
     inline constexpr auto scene = "scene";
+    // An algorithm's character (see algorithmSpaces); no other space hears them.
+    inline constexpr auto diffusion = "diffusion";
+    inline constexpr auto density = "density";
 
     inline constexpr std::array<const char*, 8> decay { "decay63",  "decay125", "decay250", "decay500",
                                                         "decay1k",  "decay2k",  "decay4k",  "decay8k" };
@@ -96,7 +99,7 @@ namespace ParamIDs
     inline constexpr bool eqOnByDefault (std::size_t band) noexcept { return band < 6; }
 
     /** Every id, in a fixed order, for code that keeps per-parameter state. */
-    inline constexpr std::array<const char*, 109> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
+    inline constexpr std::array<const char*, 111> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
                                                            predelaySync, crossover, wetLowCut, wetHighCut, width, ducking, monoBelow,
                                                            decay[0], decay[1], decay[2], decay[3], decay[4], decay[5], decay[6], decay[7],
                                                            living, movement, movementRate, reverse, gate, attack, directLevel, directDelay,
@@ -115,7 +118,7 @@ namespace ParamIDs
                                                            eqShape[6], eqShape[7], eqShape[8], eqShape[9], eqShape[10], eqShape[11],
                                                            eqOn[0], eqOn[1], eqOn[2], eqOn[3], eqOn[4], eqOn[5],
                                                            eqOn[6], eqOn[7], eqOn[8], eqOn[9], eqOn[10], eqOn[11],
-                                                           bypass, predelayNote };
+                                                           bypass, predelayNote, diffusion, density };
 
     /** The same, as strings. */
     inline const juce::StringArray& all()
@@ -504,6 +507,14 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
 
     layout.add (std::make_unique<Choice> ("PD note", ParameterID { ParamIDs::predelayNote, 1 }, "Pre-delay note",
                                           noteNames, tempoSync::nearest64th, noteText));
+
+    // An algorithm's character: how quickly its first echoes smear into a wash, and how
+    // closely its echoes follow one another. Only algorithms hear them, and no session
+    // saved before them chose one, so they change nothing that played before.
+    layout.add (std::make_unique<Float> ("Diffuse", ParameterID { ParamIDs::diffusion, 1 }, "Diffusion",
+                                         NormalisableRange<float> (0.0f, 100.0f, 1.0f), 70.0f, percent));
+    layout.add (std::make_unique<Float> ("Density", ParameterID { ParamIDs::density, 1 }, "Density",
+                                         NormalisableRange<float> (0.0f, 100.0f, 1.0f), 50.0f, percent));
 
     return layout;
 }

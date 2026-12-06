@@ -47,6 +47,13 @@ struct ImpulseResponseRequest
     float sourceX = 0.5f;                  // 0 .. 1, the sound's place across the stage
     float earlyLatePercent = 55.0f;        // 0 = all early, 100 = all late
     float livingPercent = 0.0f;            // 0 = the recorded tail, 100 = the living tail
+    // An algorithm (see algorithmSpaces): roomMetres hold its shoebox, the early
+    // reflections are convolved and the whole late field is the living tail,
+    // whatever livingPercent says. Diffusion and density shape that tail; they
+    // mean nothing for any other space, and requests for one leave them as they are.
+    bool algorithmic = false;
+    float diffusionPercent = 70.0f;        // 0 .. 100, how quickly the first echoes smear into a wash
+    float densityPercent = 50.0f;          // 0 .. 100, how closely the echoes follow one another
 
     // How the response is played (see applyEnvelope()). These shape any
     // response, bundled or loaded.

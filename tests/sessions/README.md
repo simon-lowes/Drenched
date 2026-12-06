@@ -40,6 +40,7 @@ window that should be silent but sounds at -100 dB (or the other way round) stil
 | `v0.2-everything.session` | 0.2 before release (session version 2) | Every parameter off its default but Freeze (which would leave the impulse dry), the right decays unlinked, the wet EQ, cloud size, listener and source positions, playing a file of the person's own (`v0.2-everything.wav`) with speaker trims and locks; three scenes: a modelled space, a library space and that file, scene 3 playing and changed since |
 | `v0.2-file-level.session` | 0.2 before release (session version 2, with `loadedLevel`) | The first session to say a loaded response plays at the level it has at its own rate (`loadedLevel="fileRate"`): a 96 kHz file of the person's own (`v0.2-file-level.wav`), heard here at 48 kHz, where the sessions before it play 3 dB quieter; Size, early/late balance, mix and pre-delay moved |
 | `v0.2-described.session` | 0.2 before release (session version 2, the first build with Describe a room) | A room described in words playing ("stone chapel with wooden pews, 12 m long", named Village chapel, Mix 70%, 8 kHz decay shortened); scene 1 a described bathroom, scene 2 a modelled space. The room is kept as it was described then, so the sound must stay the same however the describer changes |
+| `v0.3-algorithm.session` | 0.3 before release (session version 3, the first build with algorithms) | The Hall algorithm playing with Diffusion 40% and Density 75%, Mix 60%; scene 1 the Plate algorithm, scene 2 a modelled space. It says `minReader="3"`, so a version before algorithms can tell the person it plays the session differently |
 
 The beta 1 sessions were made by building the beta 1 source and saving from it; their
 `.expected` sound matched what beta 1 itself rendered to 0.00 dB in every band. The 0.2
@@ -48,7 +49,8 @@ in full (scenes, the wet EQ, unlinked decays), before 0.2 was released. The file
 session was saved by the build that first wrote `loadedLevel` (branch
 `claude/loaded-room-level`), before 0.2 was released. The described-room session
 was saved by the build that first wrote described rooms (branch
-`claude/project-thread-yahae3`), by its own test with `DRENCHED_UPDATE_SESSIONS=1`.
+`claude/project-thread-yahae3`), by its own test with `DRENCHED_UPDATE_SESSIONS=1`. The algorithm session was saved the same way by the build that first wrote algorithms
+(branch `claude/project-thread-85cxxz`).
 
 Sessions without `loadedLevel` (every one before it) play a loaded file or library
 recording at unit energy at the session's rate, which differs from its level at its own
@@ -92,3 +94,8 @@ Rules:
   parameter instead of interface state), `DrenchedProcessor::migrateState()` converts
   older sessions, and `savedValues()` in `tests/plugin/SessionTests.cpp` reads the
   setting from where those sessions kept it.
+
+A session that plays an algorithm, as its space or in any scene, says `minReader="3"`:
+the first session version that can play it. A version that loads a session with a
+`minReader` or `version` above its own, or a space id it doesn't know, says the session
+was saved by a newer Drenched, and saving it again keeps the `minReader` it was given.

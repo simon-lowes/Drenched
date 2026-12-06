@@ -114,3 +114,5 @@ eq11On 0 0 1 0 1 1
 eq12On 0 0 1 0 1 1
 bypass 0 0 1 0 1 1
 predelayNote 0 0 15 4 8 11
+diffusion 70 0 100 25 50 75
+density 50 0 100 25 50 75

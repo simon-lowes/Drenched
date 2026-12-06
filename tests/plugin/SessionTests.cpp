@@ -9,6 +9,7 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <functional>
 #include <map>
 #include <numbers>
 #include <optional>
@@ -694,6 +695,96 @@ TEST_CASE ("A session saved now loads back exactly", "[sessions]")
     file.deleteFile();
 }
 
+TEST_CASE ("A session that plays an algorithm tells older versions it needs a newer one", "[sessions][algorithm]")
+{
+    // A version without algorithms would play the first modelled space instead, so the
+    // session says which version it needs (minReader) and that version can say so.
+    testing::Plugin first;
+    juce::MemoryBlock withAlgorithm, without;
+
+    const auto readerOf = [] (const juce::MemoryBlock& block)
+    {
+        auto xml = juce::AudioProcessor::getXmlFromBinary (block.getData(), static_cast<int> (block.getSize()));
+        REQUIRE (xml != nullptr);
+        return xml->getIntAttribute ("minReader", 0);
+    };
+
+    testing::onMessageThread ([&]
+    {
+        first->getUiState().setProperty (UiIDs::spaceId, "algorithm-plate", nullptr);
+        first->getStateInformation (withAlgorithm);
+        CHECK_FALSE (first->savedByNewer());
+
+        first->getUiState().setProperty (UiIDs::spaceId, "modelled-hall", nullptr);
+        first->getStateInformation (without);
+    });
+
+    CHECK (readerOf (withAlgorithm) == DrenchedProcessor::stateVersion);
+    CHECK (readerOf (without) == 0);
+
+    // An algorithm kept only in a scene counts too.
+    {
+        testing::Plugin p;
+        juce::MemoryBlock saved;
+        testing::onMessageThread ([&]
+        {
+            p->getUiState().setProperty (UiIDs::spaceId, "algorithm-hall", nullptr);
+            REQUIRE (p->storeScene (0, "Hall") == 1);
+            p->getUiState().setProperty (UiIDs::spaceId, "modelled-room", nullptr);
+            p->getStateInformation (saved);
+        });
+        CHECK (readerOf (saved) == DrenchedProcessor::stateVersion);
+    }
+
+    // This version plays it, and says nothing.
+    {
+        testing::Plugin p;
+        load (*p, withAlgorithm);
+        testing::onMessageThread ([&]
+        {
+            CHECK (p->chosenSpaceId() == "algorithm-plate");
+            CHECK_FALSE (p->savedByNewer());
+        });
+    }
+
+    // A session from a newer version (a later reader, or a space this one has never heard
+    // of) is flagged, and saving it again keeps what the newer version asked for.
+    const auto edited = [&] (std::function<void (juce::XmlElement&)> change)
+    {
+        auto xml = juce::AudioProcessor::getXmlFromBinary (without.getData(), static_cast<int> (without.getSize()));
+        REQUIRE (xml != nullptr);
+        change (*xml);
+        juce::MemoryBlock block;
+        juce::AudioProcessor::copyXmlToBinary (*xml, block);
+        return block;
+    };
+
+    for (const auto& session : { edited ([] (juce::XmlElement& x) { x.setAttribute ("minReader", 9); }),
+                                 edited ([] (juce::XmlElement& x) { x.setAttribute ("version", 9); }) })
+    {
+        testing::Plugin p;
+        load (*p, session);
+        juce::MemoryBlock again;
+        testing::onMessageThread ([&]
+        {
+            CHECK (p->savedByNewer());
+            p->getStateInformation (again);
+        });
+        CHECK (readerOf (again) == readerOf (session));
+    }
+
+    {
+        auto session = edited ([] (juce::XmlElement& x)
+        {
+            if (auto* ui = x.getChildByName (UiIDs::tree))
+                ui->setAttribute (UiIDs::spaceId, "algorithm-from-the-future");
+        });
+        testing::Plugin p;
+        load (*p, session);
+        testing::onMessageThread ([&] { CHECK (p->savedByNewer()); });
+    }
+}
+
 namespace
 {
     /** The 1 kHz octave of what both outputs played, in dB per second: an impulse of one
@@ -844,9 +935,66 @@ TEST_CASE ("The session saved with loaded files at their own level would sound d
     for (const auto& file : savedSessions())
     {
         INFO (file.getFileName());
-        const auto since = file.getFileName() == "v0.2-file-level.session" || file.getFileName() == "v0.2-described.session";
+        const auto since = file.getFileName() == "v0.2-file-level.session" || file.getFileName() == "v0.2-described.session"
+                        || file.getFileName() == "v0.3-algorithm.session";
         CHECK (hasLoadedLevel (bytesOf (file)) == since);
     }
+}
+
+TEST_CASE ("The session saved with an algorithm brings it back, with its diffusion and density", "[sessions][algorithm]")
+{
+    // tests/sessions/v0.3-algorithm.session: the Hall algorithm playing with diffusion and
+    // density moved, scene 1 the Plate algorithm, scene 2 a modelled space. Its .expected
+    // sound checks the algorithm is built the same; here, that it comes back and tells
+    // older versions it needs this one. DRENCHED_UPDATE_SESSIONS=1 writes the session when
+    // it is missing: the fixture is made by the build that first saved algorithms.
+    const auto file = sessionsDir().getChildFile ("v0.3-algorithm.session");
+
+    if (updating() && ! file.existsAsFile())
+    {
+        testing::Plugin plugin;
+        testing::onMessageThread ([&]
+        {
+            auto ui = plugin->getUiState();
+            ui.setProperty (UiIDs::spaceId, "algorithm-plate", nullptr);
+            REQUIRE (plugin->storeScene (0, "Plate") == 1);
+            ui.setProperty (UiIDs::spaceId, bundledSpaces[1].id, nullptr);
+            REQUIRE (plugin->storeScene (0, "Chapel") == 2);
+            ui.setProperty (UiIDs::spaceId, "algorithm-hall", nullptr);
+
+            for (const auto& [id, value] : { std::pair { ParamIDs::diffusion, 40.0f }, { ParamIDs::density, 75.0f }, { ParamIDs::mix, 60.0f } })
+            {
+                auto* param = plugin->getState().getParameter (id);
+                param->setValueNotifyingHost (param->convertTo0to1 (value));
+            }
+
+            juce::MemoryBlock saved;
+            plugin->getStateInformation (saved);
+            REQUIRE (file.replaceWithData (saved.getData(), saved.getSize()));
+        });
+    }
+
+    REQUIRE (file.existsAsFile());
+    const auto session = bytesOf (file);
+    auto xml = juce::AudioProcessor::getXmlFromBinary (session.getData(), static_cast<int> (session.getSize()));
+    REQUIRE (xml != nullptr);
+    CHECK (xml->getIntAttribute ("minReader") == 3);
+
+    testing::Plugin plugin;
+    load (*plugin, session);
+
+    testing::onMessageThread ([&]
+    {
+        CHECK (plugin->chosenSpaceId() == "algorithm-hall");
+        CHECK_FALSE (plugin->savedByNewer());
+        CHECK (std::abs (plugin->getState().getRawParameterValue (ParamIDs::diffusion)->load() - 40.0f) < 1.0e-3f);
+        CHECK (std::abs (plugin->getState().getRawParameterValue (ParamIDs::density)->load() - 75.0f) < 1.0e-3f);
+
+        plugin->recallScene (1, true);
+        CHECK (plugin->chosenSpaceId() == "algorithm-plate");
+        plugin->recallScene (2, true);
+        CHECK (plugin->chosenSpaceId() == juce::String (bundledSpaces[1].id));
+    });
 }
 
 TEST_CASE ("The session saved with a described room brings the room back as described", "[sessions][describe]")
@@ -1105,7 +1253,7 @@ TEST_CASE ("Every space a session or scene can name is still there, the same", "
 
     juce::StringArray listed, lines;
     lines.addLines (listFile.loadFileAsString());
-    int modelled = 0;
+    int modelled = 0, algorithms = 0;
 
     for (const auto& line : lines)
     {
@@ -1117,6 +1265,14 @@ TEST_CASE ("Every space a session or scene can name is still there, the same", "
         const auto& id = fields[0];
         INFO (id);
         listed.add (id);
+
+        if (id.startsWith ("algorithm-"))
+        {
+            // In their original order too, kept with the modelled spaces.
+            REQUIRE (algorithms < static_cast<int> (algorithmSpaces.size()));
+            CHECK (id == algorithmSpaces[static_cast<size_t> (algorithms++)].id);
+            continue;
+        }
 
         if (id.startsWith ("modelled-"))
         {
@@ -1136,6 +1292,12 @@ TEST_CASE ("Every space a session or scene can name is still there, the same", "
 
     CHECK (modelled == static_cast<int> (bundledSpaces.size()));
 
+    if (! updating())
+    {
+        INFO ("An algorithm is missing from tests/sessions/spaces.txt (run with DRENCHED_UPDATE_SESSIONS=1 to add)");
+        CHECK (algorithms == static_cast<int> (algorithmSpaces.size()));
+    }
+
     // A space added since is listed too, so it is kept from now on.
     juce::StringArray unlisted, rewritten;
 
@@ -1154,6 +1316,9 @@ TEST_CASE ("Every space a session or scene can name is still there, the same", "
         for (const auto& line : lines)
             if (line.trim().startsWith ("#") || line.startsWith ("modelled-"))
                 kept.add (line);
+
+        for (const auto& algorithm : algorithmSpaces)
+            kept.add (algorithm.id);
 
         kept.addArray (rewritten);
         listFile.replaceWithText (kept.joinIntoString ("\n") + "\n");

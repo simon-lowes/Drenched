@@ -235,6 +235,31 @@ int main (int argc, char** argv)
         benchPlay ("6 s recording, stereo, changing", recorded, block, seconds, true, true);
     benchPlay ("6 s recording, 7.1.4, changing", recordedSurround, 256, seconds, true, true);
 
+    // Algorithms: a short early kernel and the living tail's network for the late field.
+    for (const auto which : { std::size_t { 0 }, std::size_t { 3 } })
+    {
+        const auto& a = algorithmSpaces[which];
+        auto algorithm = requestFor (0, stereo);
+        algorithm.algorithmic = true;
+        algorithm.roomMetres = { a.width, a.depth, a.height };
+        algorithm.decaySeconds = a.decaySeconds;
+        algorithm.diffusionPercent = a.diffusionPercent;
+        algorithm.densityPercent = a.densityPercent;
+        const auto label = std::string ("Algorithm, ") + a.name + ", stereo";
+
+        for (size_t block : { 64, 256 })
+            benchPlay (label.c_str(), algorithm, block, seconds);
+
+        if (which == 0)
+        {
+            benchPlay ("Algorithm, Hall, silent", algorithm, 256, seconds, false, false, true);
+            benchPlay ("Algorithm, Hall, changing", algorithm, 256, seconds, false, true);
+            auto surround = algorithm;
+            surround.outputs = recordedSurround.outputs;
+            benchPlay ("Algorithm, Hall, 7.1.4", surround, 256, seconds);
+        }
+    }
+
     // A cathedral: a response long enough for the largest stage to be used.
     auto cathedral = requestFor (0, stereo);
     cathedral.recorded = fakeRecording (20.0, 10.0);

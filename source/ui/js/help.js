@@ -39,6 +39,8 @@ var HELP={
  xfeed:{tip:'Sends each side of the input into the opposite side of the room too.',more:'At 0 the left and right get separate reverbs.'},
  duck:{tip:'Turns the tail down while the dry signal plays, then lets it return.'},
  mono:{tip:'Sums the reverb to mono below this frequency to keep the bass centred.'},
+ diff:{tip:'Sets how quickly the first echoes smear into a smooth wash.',more:'Only algorithms have it.'},
+ dens:{tip:'Sets how closely the echoes follow one another, grainy to smooth.',more:'Only algorithms have it.'},
  living:{tip:'Blends in a tail that keeps moving and never repeats the same way.',more:'It is fitted to the same room.'},
  move:{tip:'Lets the living tail drift slowly, like air moving through the room.',more:'Turn up Living tail to hear it.'},
  moveRate:{tip:'Sets how fast the living tail drifts, from a slow swell to a flutter.'},

@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <exception>
+#include <optional>
 #include <numbers>
 
 namespace drenched
@@ -32,6 +33,28 @@ namespace
                 path[length - 1 - i] *= static_cast<float> (0.5 - 0.5 * std::cos (std::numbers::pi * x));
             }
         }
+    }
+
+    /** Drops the silence an algorithm's response ends with once its late part has
+        gone to the living tail, so its kernel holds only the early reflections. */
+    void trimSilentEnd (ImpulseResponseSet& responses)
+    {
+        std::size_t last = 0;
+
+        for (const auto& path : responses.paths)
+            for (std::size_t n = path.size(); n-- > last;)
+                if (std::abs (path[n]) > 1.0e-6f)
+                {
+                    last = n + 1;
+                    break;
+                }
+
+        // A few milliseconds past the last sound, and never empty.
+        const auto keep = std::max<std::size_t> (last + static_cast<std::size_t> (0.002 * responses.sampleRate), 64);
+
+        if (keep < responses.length())
+            for (auto& path : responses.paths)
+                path.resize (keep);
     }
 
     /** A surround recording's channels, four to a set, so the shaping steps
@@ -209,12 +232,32 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
     // The tail is fitted to the whole response, so Freeze still holds the
     // room when the response is gated or reversed.
     const auto tail = designLivingTail (wanted, responses);
+
+    // An algorithm hands its whole late field to the living tail, and the kernel keeps
+    // only the early reflections, so it costs little to play. Before the direct sound
+    // goes in, so a late direct sound (directDelay) is kept. Reversed or gated, the
+    // response plays whole, as a modelled room's does.
+    const auto algorithm = wanted.algorithmic && ! cutsTail (wanted);
+
+    // The displays show the whole room the algorithm plays, tail and all.
+    std::optional<ImpulseResponseSet> shown;
+
+    if (algorithm)
+    {
+        shown = responses;
+        applyLivingBlend (responses, 100.0f, mixingTimeSeconds (wanted));
+    }
+
     applyDirect (responses, wanted);
     applyCrossFeed (responses, wanted.crossFeedPercent);
     applyEnvelope (responses, wanted);
 
     const auto living = cutsTail (wanted) ? 0.0f
-                                          : applyLivingBlend (responses, wanted.livingPercent, mixingTimeSeconds (wanted));
+                        : algorithm      ? 1.0f
+                                         : applyLivingBlend (responses, wanted.livingPercent, mixingTimeSeconds (wanted));
+
+    if (algorithm)
+        trimSilentEnd (responses);
 
     const auto stereo = wanted.outputs == layouts::stereo();
     const auto paths = stereo ? responses.paths.size() : 2 * wanted.outputs.size();
@@ -287,7 +330,7 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
     reverb.submit (std::move (kernel));
     shortened.store (shortenedSeconds, std::memory_order_relaxed);
 
-    auto played = std::make_shared<const ImpulseResponseSet> (std::move (responses));
+    auto played = std::make_shared<const ImpulseResponseSet> (shown.has_value() ? std::move (*shown) : std::move (responses));
 
     const std::lock_guard lock (mutex);
     built = wanted;

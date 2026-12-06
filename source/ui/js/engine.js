@@ -18,7 +18,18 @@ var MODELLED=[
  {id:'modelled-garage',name:'Car Park Level 2',no:'Modelled',kind:'garage',img:'garage',place:'Underground deck',W:44,D:58,H:3.2,mat:'Bare concrete',bands:[1.5,1.8,2.0,1.9,1.8,1.6,1.3,0.9],pre:9,rec:'Modelled from the room\u2019s size and decay',date:'synthesised'},
  {id:'modelled-room',name:'Live Room B',no:'Modelled',kind:'room',img:'room',place:'Studio live room',W:9,D:12,H:4.2,mat:'Timber and diffusers',bands:[0.72,0.66,0.6,0.55,0.52,0.5,0.45,0.38],pre:4,rec:'Modelled from the room\u2019s size and decay',date:'synthesised'}
 ];
-var LIBRARY=[],SPACES=MODELLED.slice(),USER=SPACES.length,DESCRIBED=-1,userRec=null,roomRec=null;
+/* The algorithms: reverbs drawn rather than places. Their early reflections come from a small
+   shoebox and their whole late field from the living tail's network, shaped by diffusion and
+   density, which choosing one sets. Same ids as the engine (Spaces.h, algorithmSpaces). Each
+   shows a drawn type plate in the photograph's place, never an invented photograph. */
+var ALGORITHMS=[
+ {id:'algorithm-hall',name:'Hall',no:'Algorithm',kind:'hall',img:'alg-hall',place:'A wide, smooth hall that blooms slowly',W:30,D:40,H:18,mat:'Drawn, not a place',bands:[2.8,2.7,2.5,2.3,2.1,1.8,1.4,1.0],pre:22,rec:'Early reflections and a living tail',date:'synthesised',algorithm:true,diff:70,dens:55},
+ {id:'algorithm-room',name:'Room',no:'Algorithm',kind:'room',img:'alg-room',place:'A tight room, close walls, quick reflections',W:8,D:10,H:3.5,mat:'Drawn, not a place',bands:[0.85,0.8,0.72,0.66,0.6,0.55,0.48,0.4],pre:5,rec:'Early reflections and a living tail',date:'synthesised',algorithm:true,diff:55,dens:50},
+ {id:'algorithm-chamber',name:'Chamber',no:'Algorithm',kind:'room',img:'alg-chamber',place:'A hard, bright echo chamber',W:6,D:9,H:5,mat:'Drawn, not a place',bands:[1.6,1.6,1.5,1.4,1.3,1.15,0.95,0.75],pre:10,rec:'Early reflections and a living tail',date:'synthesised',algorithm:true,diff:80,dens:65},
+ {id:'algorithm-plate',name:'Plate',no:'Algorithm',kind:'room',img:'alg-plate',place:'A hung metal sheet: dense from the first moment',W:2,D:1.5,H:0.6,mat:'Drawn, not a place',bands:[1.8,2.0,2.2,2.3,2.3,2.2,2.0,1.7],pre:0,rec:'Dense early wash and a living tail',date:'synthesised',algorithm:true,diff:90,dens:90},
+ {id:'algorithm-ambience',name:'Ambience',no:'Algorithm',kind:'room',img:'alg-ambience',place:'A short wash of early reflections, little tail',W:5,D:6,H:3,mat:'Drawn, not a place',bands:[0.5,0.48,0.45,0.42,0.4,0.37,0.33,0.28],pre:2,rec:'Early reflections and a short tail',date:'synthesised',algorithm:true,diff:60,dens:45}
+];
+var LIBRARY=[],SPACES=MODELLED.concat(ALGORITHMS),USER=SPACES.length,DESCRIBED=-1,userRec=null,roomRec=null;
 /* The kinds a space can be. They pick the plan and section drawing, the pixel room, the
    Material palette and the photograph: garage is any bare concrete or industrial space,
    outdoor is open to the sky, underground is a tunnel, mine, cave, kiln or buried hall.
@@ -34,10 +45,10 @@ function setLibrary(list){LIBRARY=(list||[]).filter(function(x){return x&&x.id&&
    credit:String(x.credit||''),licence:String(x.licence||''),source:String(x.source||''),changes:String(x.changes||''),words:String(x.words||''),recorded:true,
    room:x.room?String(x.room):'',position:x.position?String(x.position):'',mics:x.mics?String(x.mics):'',atM:isFinite(+x.atM)&&x.atM!=null?+x.atM:null};});
  composeSpaces();}
-/* The list in order: the recorded spaces, the modelled ones, a described room if there is
+/* The list in order: the recorded spaces, the modelled ones, the algorithms, a described room if there is
    one (DESCRIBED is its index, else -1), and a loaded impulse response last (USER is its
    index; SPACES.length>USER says there is one). */
-function composeSpaces(){SPACES.length=0;LIBRARY.concat(MODELLED).forEach(function(x){SPACES.push(x);});DESCRIBED=roomRec?SPACES.length:-1;if(roomRec)SPACES.push(roomRec);USER=SPACES.length;if(userRec)SPACES.push(userRec);}
+function composeSpaces(){SPACES.length=0;LIBRARY.concat(MODELLED,ALGORITHMS).forEach(function(x){SPACES.push(x);});DESCRIBED=roomRec?SPACES.length:-1;if(roomRec)SPACES.push(roomRec);USER=SPACES.length;if(userRec)SPACES.push(userRec);}
 /* Up to four spaces for a row of swatches: the chosen one and those after it, wrapping. */
 function swatchWindow(s){var n=Math.min(4,SPACES.length),out=[];for(var j=0;j<n;j++)out.push((s.sp+j)%SPACES.length);return out;}
 function spaceIndex(id){for(var i=0;i<SPACES.length;i++)if(SPACES[i].id===id)return i;return -1;}
@@ -102,6 +113,8 @@ var P={
  duck:{l:'Ducking',min:0,max:100,st:1},
  mono:{l:'Mono below',min:0,max:500,st:1},
  living:{l:'Living tail',min:0,max:100,st:1},
+ diff:{l:'Diffusion',min:0,max:100,st:1},
+ dens:{l:'Density',min:0,max:100,st:1},
  move:{l:'Movement',min:0,max:100,st:1},
  moveRate:{l:'Movement rate',min:0.05,max:5,st:0.01,log:1},
  cpu:{l:'Low CPU',min:0,max:1,st:1}
@@ -167,7 +180,7 @@ function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').repl
 var UID=0;function uid(){return 'u'+(++UID);}
 /* the page resets the count before each drawing, so the same element gets the same id each time */
 function resetIds(){UID=0;}
-function vol(sp){var v=sp.W*sp.D*sp.H;v=v>2000?Math.round(v/100)*100:Math.round(v/10)*10;return v.toLocaleString('en-GB')+' m\u00b3';}
+function vol(sp){var v=sp.W*sp.D*sp.H;v=v>2000?Math.round(v/100)*100:v<10?Math.round(v*10)/10:Math.round(v/10)*10;return v.toLocaleString('en-GB')+' m\u00b3';}
 function decayOf(b){return (b[3]+b[4])/2;}
 /* The decay curve is one for both sides while linked. Unlinked, bands is the left side's and
    rbands the right's; side says which one the graph, its points and its readouts edit, and the
@@ -177,7 +190,7 @@ function ghostBands(s){return s.link?null:s.side==='R'?s.bands:s.rbands;}
 function sideName(s){return s.side==='R'?'Right':'Left';}
 /* the aria label of a point or a typed band value, with its side while unlinked */
 function bandLabel(s,i){return (s.link?'':sideName(s)+' ')+(s.link?'Decay':'decay')+' at '+FREQ[i]+'Hz';}
-function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,xover:320,locut:80,hicut:14000,width:100,duck:0,mono:0,living:0,move:20,moveRate:0.7,rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{}});}
+function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,xover:320,locut:80,hicut:14000,width:100,duck:0,mono:0,living:0,move:20,moveRate:0.7,rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{}});}
 var st=newState();
 function spOf(s){return SPACES[s.sp];}
 function getV(s,k){return k==='decay'?decayOf(curBands(s)):s[k];}
@@ -234,7 +247,7 @@ function fmt(s,k,v){if(v==null){k=vk(s,k);v=getV(s,k);}
  case 'output':return dbSigned(v);case 'preSync':case 'rev':case 'cpu':return v>=0.5?'On':'Off';
  case 'xover':case 'locut':return Math.round(v)+TS+'Hz';case 'hicut':return (v/1000).toFixed(1)+TS+'kHz';
  case 'lx':case 'sx':var off=Math.round((v-50)*2);return off===0?'Centre':Math.abs(off)+'% '+(off<0?'left':'right');case 'width':case 'cloud':case 'xfeed':return Math.round(v)+'%';case 'duck':return v>0?Math.round(v)+'%':'Off';case 'mono':return v>0?Math.round(v)+TS+'Hz':'Off';
- case 'living':return v>0?Math.round(v)+'%':'Off';case 'move':return v>0?Math.round(v)+'%':'Still';
+ case 'living':return v>0?Math.round(v)+'%':'Off';case 'diff':case 'dens':return Math.round(v)+'%';case 'move':return v>0?Math.round(v)+'%':'Still';
  case 'moveRate':return (v<1?v.toFixed(2):v.toFixed(1))+TS+'Hz';case 'gate':case 'attack':return v>0?Math.round(v)+TS+'ms':'Off';
  case 'dLvl':return v<=-60?'Off':dbSigned(v);case 'dDel':return f1(v)+TS+'ms';
  case 'dCol':return dbSigned(v);}}
@@ -618,11 +631,11 @@ function meters(){return meterEl('in','In',st.inL,st.inR)+meterEl('out','Out',st
    listed as industrial, which is what the warehouses and stairwells are), the modelled ones
    and a loaded impulse response get a group each, so every space is in exactly one and the
    counts add up. */
-var BRW_KINDS=[['all','All'],['hall','Halls'],['chapel','Churches'],['room','Rooms'],['garage','Industrial'],['outdoor','Outdoors'],['underground','Underground'],['modelled','Modelled'],['user','Your IR']];
-function brwKind(sp){return sp.kind==='user'?'user':sp.recorded?sp.kind:'modelled';}
+var BRW_KINDS=[['all','All'],['hall','Halls'],['chapel','Churches'],['room','Rooms'],['garage','Industrial'],['outdoor','Outdoors'],['underground','Underground'],['modelled','Modelled'],['algorithm','Algorithms'],['user','Your IR']];
+function brwKind(sp){return sp.kind==='user'?'user':sp.recorded?sp.kind:sp.algorithm?'algorithm':'modelled';}
 /* words a search finds a space by, beyond what its row says */
 var BRW_WORDS={hall:'hall',chapel:'church chapel cathedral',garage:'industrial garage car park concrete',room:'room',outdoor:'outdoor outdoors open air courtyard gorge',underground:'underground tunnel mine cave kiln',user:'your own impulse response file'};
-function brwText(sp){return (sp.name+' '+sp.place+' '+sp.mat+' '+sp.rec+' '+sp.date+' '+sp.no+' '+(BRW_WORDS[sp.kind]||'')+' '+(sp.recorded?'recorded':sp.kind==='user'?'':'modelled')+(sp.described?' described words photograph':'')+' '+(sp.words||'')).toLowerCase();}
+function brwText(sp){return (sp.name+' '+sp.place+' '+sp.mat+' '+sp.rec+' '+sp.date+' '+sp.no+' '+(BRW_WORDS[sp.kind]||'')+' '+(sp.recorded?'recorded':sp.kind==='user'?'':sp.algorithm?'algorithm algorithmic plate synthetic':'modelled')+(sp.described?' described words photograph':'')+' '+(sp.words||'')).toLowerCase();}
 function brwMatch(sp,q){var t=brwText(sp),w=q.toLowerCase().split(/\s+/);for(var i=0;i<w.length;i++)if(w[i]&&t.indexOf(w[i])<0)return false;return true;}
 /* How far apart two spaces sound, for the Similar ordering. Each octave band's decay is
    compared on a log scale, so 1 s against 2 s counts as much as 4 s against 8 s, and the mid
@@ -675,7 +688,11 @@ function browserHTML(s){var R=browseResults(s),n=R.rows.length,cur=clamp(s.brwCu
   '<div class="brw-tools">'+tools+'</div></div></div>';}
 function advRows(s){
  var deepRow=function(k){if(TOGGLES.indexOf(k)>=0)return '<div class="row"><span>'+P[k].l+'</span><button class="tg" data-act="toggle" data-k="'+k+'" aria-pressed="'+(s[k]>=0.5)+'">'+fmt(s,k)+'</button></div>';return '<div class="row"><span>'+P[k].l+'</span>'+roEl(s,k)+'</div>';};
- return '<div class="ph"><span class="lbl">All parameters</span><span class="ph-r"><button data-act="skins" aria-expanded="'+s.skins+'">Look: '+esc(skinOf(s.skin).name)+'</button><button data-act="adv" aria-label="Close all parameters">Close</button></span></div>'+MAIN.map(function(k){return '<div class="row"><span>'+P[k].l+'</span>'+roEl(s,k)+'</div>';}).join('')+DEEP.map(deepRow).join('')+'<div class="row"><span>Early pattern</span><em>As captured</em></div>';}
+ return '<div class="ph"><span class="lbl">All parameters</span><span class="ph-r"><button data-act="skins" aria-expanded="'+s.skins+'">Look: '+esc(skinOf(s.skin).name)+'</button><button data-act="adv" aria-label="Close all parameters">Close</button></span></div>'+MAIN.map(function(k){return '<div class="row"><span>'+P[k].l+'</span>'+roEl(s,k)+'</div>';}).join('')+deepOf(s).map(deepRow).join('')+(isAlgorithm(s)?deepRow('dens'):'<div class="row"><span>Early pattern</span><em>As captured</em></div>');}
+/* An algorithm has no recorded tail to blend with, so its character rows take the living tail's
+   row and the early pattern's: the panel keeps its length. */
+function isAlgorithm(s){var sp=spOf(s);return !!(sp&&sp.algorithm);}
+function deepOf(s){return isAlgorithm(s)?DEEP.map(function(k){return k==='living'?'diff':k;}):DEEP;}
 function prevNext(s){return '<button class="ib" data-act="prev" aria-label="Previous space">'+ICON.prev+'</button><button class="ib" data-act="next" aria-label="Next space">'+ICON.next+'</button>';}
 
 /* ---- stage (shared composition, styled by each system) ---- */
@@ -702,7 +719,7 @@ var COMPOSE={
  anodised:function(s){var sp=spOf(s),e=eqp(s.el),CP=positionsOf(s);
   var ctl=function(k){return '<div class="an-ctl">'+roEl(s,k)+knobEl(s,k,72,'anodised')+'<span class="an-lab">'+P[k].l+ovrEl(s,k)+'</span></div>';};
   var top='<div class="an-top">'+wordmark(s,'an-wm','DRENCHED')+prevNext(s)+'<button class="an-sel" data-act="browse" aria-expanded="'+s.browse+'"><span class="st"><b>'+esc(sp.name)+'</b><small>'+esc(sp.place)+', '+vol(sp)+'</small></span><span class="vh">, choose a space</span>'+ICON.down+'</button><span style="flex:1"></span>'+segMode(s)+segAB(s)+'</div>';
-  var win='<div class="an-win">'+photoEl(s,0,0,'position:absolute;inset:0')+'<div class="scrim"></div><div class="an-name"><b>'+esc(sp.name)+'</b><span>'+esc(sp.mat)+', '+vol(sp)+', captured '+esc(sp.date)+'</span></div>'+(CP?posCtl(s,CP,'an-cp'):'')+
+  var win='<div class="an-win">'+photoEl(s,0,0,'position:absolute;inset:0')+'<div class="scrim"></div><div class="an-name"><b>'+esc(sp.name)+'</b><span>'+esc(sp.mat)+', '+vol(sp)+(sp.algorithm?'':', captured '+esc(sp.date))+'</span></div>'+(CP?posCtl(s,CP,'an-cp'):'')+
    '<div class="an-ro"><div>'+roEl(s,'decay')+'<span>RT60'+(isOver(s,'decay')?', changed':'')+'</span></div><div>'+roEl(s,'pre')+'<span>Pre-delay</span></div><div><span class="ro an-rov">'+e.e+' dB</span><span>Early</span></div><div><span class="ro an-rov">'+e.t+' dB</span><span>Tail</span></div></div>'+
    '<div class="an-graph">'+graphSVG('anodised',s,568,292,{m:[40,20,14,26]})+'</div><div class="an-link">'+linkCtl(s)+'</div>'+
    '<div class="an-bands">'+bandInputs(s,sp,false)+'</div><div class="glass"></div></div>';
@@ -818,7 +835,7 @@ var COMPOSE={
 
  folio:function(s){var sp=spOf(s),e=eqp(s.el),parts=sp.name.split(' '),last=parts.pop(),CP=positionsOf(s);
   var row=function(k){return '<div class="fo-row'+(k==='pre'?' pre':'')+'"><span class="nm">'+P[k].l+ovrEl(s,k)+'</span>'+slideEl(s,k)+roEl(s,k)+lockBtn(s,k,P[k].l)+'</div>';};
-  var page=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="fo-page"><div class="fo-col"><span class="hd">'+esc(sp.no)+'</span><p><b>'+esc(sp.place)+'.</b> '+esc(sp.mat)+', '+vol(sp)+'. Captured '+esc(sp.date)+' with '+esc(sp.rec.toLowerCase())+'.</p><div class="dl"><span>Listener</span><span>'+esc(fmt(s,'dist'))+' from the source</span><span>Early</span><span>'+e.e+' dB</span><span>Tail</span><span>'+e.t+' dB</span><span>Pre-delay</span><span>'+esc(fmt(s,'pre'))+'</span></div></div>'+
+  var page=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="fo-page"><div class="fo-col"><span class="hd">'+esc(sp.no)+'</span><p><b>'+esc(sp.place)+'.</b> '+esc(sp.mat)+', '+vol(sp)+'. '+(sp.algorithm?esc(sp.rec):'Captured '+esc(sp.date)+' with '+esc(sp.rec.toLowerCase()))+'.</p><div class="dl"><span>Listener</span><span>'+esc(fmt(s,'dist'))+' from the source</span><span>Early</span><span>'+e.e+' dB</span><span>Tail</span><span>'+e.t+' dB</span><span>Pre-delay</span><span>'+esc(fmt(s,'pre'))+'</span></div></div>'+
    '<div class="fo-col fo-fig"><span class="hd">'+gt(s,'Fig. 1, decay time by frequency','Fig. 1, wet EQ')+linkCtl(s,'end')+'</span>'+graphSVG('folio',s,468,236,{m:[48,14,12,24]})+'<p class="fc">'+gt(s,'Solid as set, dashed as captured'+(s.link?'':', faint the other side')+'. Drag a point to change one band.','The reverb alone, shaped band by band. Double-click to add a band.')+'</p></div>'+
    '<div class="fo-col"><span class="hd">Settings</span>'+MAIN.map(row).join('')+'<div class="fo-mix">'+knobEl(s,'mix',44,'folio')+'<div class="ml">'+roEl(s,'mix')+'<span>Mix, dry to wet '+lockBtn(s,'mix','Mix')+'</span></div><div class="fo-acts"><button class="fo-btn" data-act="freeze" aria-pressed="'+s.freeze+'">Freeze</button><button class="fo-btn" data-act="match">Match</button><button class="fo-btn" data-act="adv" aria-expanded="'+s.adv+'">More</button>'+eqBtn(s,'fo-btn','EQ')+wfBtn(s,'fo-btn')+'</div></div></div></div>';
   return '<div class="fo-hero">'+photoEl(s,0,0,'position:absolute;inset:0')+'<div class="fo-top">'+wordmark(s,'fo-wm','Drenched')+segMode(s)+segAB(s)+'</div><div class="fo-title"><div><span class="kick">'+esc(sp.place)+'</span><h3>'+esc(parts.join(' '))+(parts.length?' ':'')+'<em>'+esc(last)+'</em></h3></div><div class="fo-side">'+(CP?posCtl(s,CP,'fo-cp'):'')+'<div class="nav">'+prevNext(s)+'<button class="fo-link" data-act="browse" aria-expanded="'+s.browse+'">All spaces</button></div></div></div></div>'+page+
