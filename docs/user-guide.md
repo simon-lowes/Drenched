@@ -354,6 +354,16 @@ Drenched normally runs with no latency. **Low CPU** runs the reverb on about a t
 
 On a track with nothing playing, Drenched rests once the room has died away, so it takes next to no processing. It wakes the moment sound arrives, with nothing lost.
 
+### The CPU readout
+
+Beside the meters, **CPU** shows how much of each audio block this Drenched takes, as an average over the last ten seconds. It times its own work only, not your host's or other plug-ins'.
+
+- **Near limit, 62%**, with a dashed outline and a triangle, means the slowest block in a thousand took more than half its time, or a block ran late in the last ten seconds. It goes back to the plain figure after five seconds under 35%.
+- **Ran late 3 times. Clear**, a solid block, means blocks did not finish in time: you may have heard a click or dropout. It stays until you click it, so you see it even if you missed the moment. Clearing it changes nothing else.
+- **Paused for bounce** shows while your host renders offline, which can take as long as it needs.
+
+The readout only warns; Drenched never turns anything down by itself. If it runs late, try **Low CPU**, a larger buffer in your host, or fewer instances.
+
 ## Sessions and automation
 
 - Every setting, the space, locks, the view, the look, the speaker settings, the scenes and the window size are saved with the session.

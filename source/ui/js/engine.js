@@ -190,7 +190,7 @@ function ghostBands(s){return s.link?null:s.side==='R'?s.bands:s.rbands;}
 function sideName(s){return s.side==='R'?'Right':'Left';}
 /* the aria label of a point or a typed band value, with its side while unlinked */
 function bandLabel(s,i){return (s.link?'':sideName(s)+' ')+(s.link?'Decay':'decay')+' at '+FREQ[i]+'Hz';}
-function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,xover:320,locut:80,hicut:14000,width:100,duck:0,mono:0,living:0,move:20,moveRate:0.7,rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{}});}
+function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,xover:320,locut:80,hicut:14000,width:100,duck:0,mono:0,living:0,move:20,moveRate:0.7,rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0});}
 var st=newState();
 function spOf(s){return SPACES[s.sp];}
 function getV(s,k){return k==='decay'?decayOf(curBands(s)):s[k];}
@@ -625,7 +625,30 @@ function meterPct(v){return clamp(1+v/60,0,1)*100;}
    lights when a side reaches full scale (the page moves the marks and the lamp in place) */
 function meterEl(n,lab,l,r){var h=function(k,v){var m=st.mh[k];return m&&m.v>v?m.v:v;},hl=h(n+'L',l),hr=h(n+'R',r),pk=Math.max(hl,hr),lit=Date.now()-(st.clip[n]||0)<2000;
  return '<div class="mm'+(lit?' clip':'')+'" data-mch="'+n+'" role="img" aria-label="'+lab+' '+dbText(pk).replace('\u2212','-')+' dB"><span class="mm-l">'+lab+'</span><span class="mm-t"><span class="mm-b"><i data-m="'+n+'L" style="width:'+meterPct(l).toFixed(0)+'%"></i><b data-mp="'+n+'L" style="left:'+meterPct(hl).toFixed(0)+'%"></b></span><span class="mm-b"><i data-m="'+n+'R" style="width:'+meterPct(r).toFixed(0)+'%"></i><b data-mp="'+n+'R" style="left:'+meterPct(hr).toFixed(0)+'%"></b></span></span><em data-mt="'+n+'">'+dbText(pk)+'</em><u class="mm-c" title="Reached full scale"></u></div>';}
-function meters(){return meterEl('in','In',st.inL,st.inR)+meterEl('out','Out',st.outL,st.outR);}
+function meters(){return loadChip()+meterEl('in','In',st.inL,st.inR)+meterEl('out','Out',st.outL,st.outR);}
+/* ---- the CPU readout: what this Drenched costs, from the plugin's own timing of every
+   block. State is carried by words and shape (a dashed outline near the limit, a solid
+   block once blocks ran late); colour only reinforces. It warns, never changes anything,
+   and "ran late" stays until the person clears it. ---- */
+function loadState(s){var c=s.load;if(!c)return 'unknown';if(c.paused)return 'paused';if(s.loadOver)return 'over';if(!c.valid)return 'unknown';if(s.loadNear)return 'near';return 'normal';}
+function loadWords(s){var c=s.load,k=loadState(s),pc=function(v){return Math.round(v)+'%';};
+ if(k==='paused')return 'Paused for bounce';if(k==='unknown')return 'CPU \u2013';
+ if(k==='over')return 'Ran late '+s.loadOver+(s.loadOver===1?' time':' times')+'. Clear';
+ if(k==='near')return 'Near limit, '+pc(c.worst);
+ return 'CPU '+pc(c.mean);}
+function loadChip(){var k=loadState(st),t=loadWords(st);
+ return k==='over'?'<button class="ld ld-over" data-ld="1" data-act="loadclear" aria-label="Drenched ran late '+st.loadOver+' times. Clear">'+t+'</button>'
+  :'<span class="ld ld-'+k+'" data-ld="1" role="img" aria-label="'+(k==='normal'?'This Drenched uses '+Math.round(st.load.mean)+'% of each block':t.replace('\u2013','unknown'))+'">'+t+'</span>';}
+/* What the plugin's timing says: near the limit when the worst block in a thousand passes
+   half the deadline or a block ran late in the last 10 s; ran late, latched, at 80% or three
+   late blocks in 10 s. Near clears after 5 s back under 35%. */
+function noteLoad(s,c,now){if(!c||typeof c!=='object')return;
+ s.load={mean:+c.mean||0,worst:+c.worst||0,overruns:+c.overruns||0,paused:!!c.paused,valid:!!c.valid};
+ if(s.load.paused||!s.load.valid)return;
+ s.loadLog.push([now,s.load.overruns]);while(s.loadLog.length&&now-s.loadLog[0][0]>10000)s.loadLog.shift();
+ var late=s.load.overruns-s.loadLog[0][1];
+ if(s.load.worst>=80||late>=3)s.loadOver=Math.max(s.loadOver,late,1);
+ if(s.load.worst>=50||late>=1)s.loadNear=now;else if(s.loadNear&&s.load.worst<35&&now-s.loadNear>5000)s.loadNear=0;}
 /* ---- the space browser: search, kinds, Similar, and the tools in a strip of their own ---- */
 /* The kinds the browser filters by. A recorded space goes under its own kind (a garage is
    listed as industrial, which is what the warehouses and stairwells are), the modelled ones

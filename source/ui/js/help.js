@@ -72,6 +72,7 @@ var HELP={
  'act:pos':{n:'Captured position',tip:'Moves you to where this recording was made; the old spot rings out.'},
  'act:posmenu':{n:'Captured positions',tip:'Lists the places and mic setups this room was recorded from.'},
  'act:report':{n:'Report a bug',tip:'Sends what went wrong to the developer, with the details it needs.',more:'Version, host, computer, audio settings, space and look.'},
+ 'act:loadclear':{n:'CPU warning',tip:'Clears the warning that this Drenched ran late; nothing else changes.',more:'Blocks run late when the computer cannot keep up. Low CPU needs about a third of the work.'},
  'act:licence':{n:'Licence',tip:'Activates Drenched with its licence number, or shows the trial left.'},
  'act:lock':{n:'Lock',tip:'Keeps this value when you change space instead of loading the room\u2019s.',on:'Lets the next space bring its own value here again when you change.'},
  'act:helptags':{n:'Help tags',tip:'Shows a short explanation beside each control you rest on.',on:'Hides the explanations beside the controls; the strip still has them.'}

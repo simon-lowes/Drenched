@@ -89,6 +89,7 @@ private:
     std::array<float, 4> meterDb { -60.0f, -60.0f, -60.0f, -60.0f };
     std::array<float, maxChannels> speakerDb = [] { std::array<float, maxChannels> a {}; a.fill (-60.0f); return a; }();
     bool metersWereLive = false;
+    int ticksSinceCpu = 0; // the CPU readout goes out at 4 Hz or less, levels or not
 
     // The decay displays, while the page has one open: the live spectrum every tick, and
     // the response's analysis whenever a new response plays.

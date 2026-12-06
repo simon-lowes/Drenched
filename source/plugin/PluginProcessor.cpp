@@ -1988,6 +1988,7 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
     // value it failed to read. Building a room for that could take forever, so the plugin
     // prepares at the nearest rate it can play; the host prepares it again before playing.
     const auto sampleRate = std::isfinite (hostRate) && hostRate > 0.0 ? std::clamp (hostRate, lowestRate, highestRate) : 48000.0;
+    loadMeter.prepare (sampleRate);
     crashReports::step ("host prepared " + juce::String (hostRate, 0) + " Hz, buffer " + juce::String (getBlockSize()));
 
     // A capture can't carry on across new audio settings: the audio thread is stopped now,
@@ -2072,6 +2073,15 @@ juce::AudioProcessorParameter* DrenchedProcessor::getBypassParameter() const
 void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
 {
     juce::ScopedNoDenormals noDenormals;
+
+    // Every block is timed for the CPU readout, however it ends; an offline render isn't.
+    struct Timed
+    {
+        Timed (LoadMeter& m, bool offline, int n) : meter (m), samples (n) { meter.setNonRealtime (offline); meter.beginBlock(); }
+        ~Timed() { meter.endBlock (samples); }
+        LoadMeter& meter;
+        int samples;
+    } timed (loadMeter, isNonRealtime(), buffer.getNumSamples());
 
     // A host can hand over fewer channels than the buses have (a bus switched off, a call
     // only to pass on automation): only the channels that are there are read or written.

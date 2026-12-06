@@ -914,3 +914,41 @@ TEST_CASE ("Changes outside the parameters mark the host's project as changed", 
 
     p->removeListener (&host);
 }
+
+TEST_CASE ("The CPU readout times real-time blocks and pauses for an offline bounce", "[plugin][host][load]")
+{
+    constexpr double rate = 48000.0;
+    constexpr int block = 256;
+
+    for (const auto offline : { false, true })
+    {
+        testing::Plugin p;
+        testing::onMessageThread ([&] { p->setNonRealtime (offline); });
+        prepare (*p, rate, block);
+        CHECK_FALSE (p->load().valid);
+
+        juce::MidiBuffer midi;
+        const auto input = noiseBurst (block);
+
+        for (int pos = 0; pos < static_cast<int> (rate * 0.6); pos += block)
+        {
+            juce::AudioBuffer<float> buffer (2, block);
+
+            for (int ch = 0; ch < 2; ++ch)
+                buffer.copyFrom (ch, 0, input.data(), block);
+
+            p->processBlock (buffer, midi);
+        }
+
+        const auto load = p->load();
+        INFO ((offline ? "offline" : "real time") << ": mean " << load.meanPercent << "%, worst " << load.worstPercent << "%");
+        CHECK (load.paused == offline);
+        CHECK (load.valid == ! offline);
+
+        if (! offline)
+        {
+            CHECK (load.meanPercent > 0.0f);
+            CHECK (load.worstPercent >= load.meanPercent * 0.5f);
+        }
+    }
+}

@@ -2561,3 +2561,67 @@ test ('An algorithm picked in Spaces asks the plugin for it, with its own diffus
         assert.deepEqual (errors, [], look);
     }
 });
+
+test ('The CPU readout says what this Drenched costs, warns near the limit and keeps a late block until cleared', async () =>
+{
+    for (const look of ['aperture', 'folio', 'signal', 'catalogue'])
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        const chip = () => page.$eval ('[data-ld]', e => ({ text: e.textContent, cls: e.className, tag: e.tagName }));
+        const cpu = (c) => fromPlugin ('meters', { cpu: { mean: 3, worst: 6, overruns: 0, paused: false, valid: true, ...c } });
+
+        assert.match ((await chip()).text, /CPU/, look);
+        await cpu ({});
+        await drawn();
+        assert.equal ((await chip()).text, 'CPU 3%', look);
+
+        // A CPU-only message leaves the level meters alone.
+        assert.ok (await page.evaluate (() => [...document.querySelectorAll ('[data-mt]')].every (e => !/NaN/.test (e.textContent))), look);
+
+        await cpu ({ worst: 62 });
+        await drawn();
+        assert.deepEqual (await chip(), { text: 'Near limit, 62%', cls: 'ld ld-near', tag: 'SPAN' }, look);
+
+        await cpu ({ worst: 20, overruns: 3 });
+        await drawn();
+        let c = await chip();
+        assert.equal (c.tag, 'BUTTON', look);
+        assert.match (c.text, /Ran late 3 times/, look);
+
+        // It stays after the load falls, until cleared, and clearing changes nothing else.
+        await cpu ({ worst: 5, overruns: 3 });
+        await drawn();
+        assert.match ((await chip()).text, /Ran late/, look);
+        await page.evaluate (() => { window.__sent = []; });
+        await page.$eval ('[data-act="loadclear"]', e => e.click());
+        await drawn();
+        assert.equal ((await chip()).tag, 'SPAN', look);
+        assert.deepEqual (await page.evaluate (() => window.__sent.filter (([n]) => n === 'params')), [], look);
+
+        await cpu ({ paused: true });
+        await drawn();
+        assert.equal ((await chip()).text, 'Paused for bounce', look);
+        assert.deepEqual (errors, [], look);
+    }
+
+    // The solid late-block warning must read in every look (its text once took the
+    // background's colour from a look's button rule).
+    for (const look of await page.evaluate (() => SKINS.map (x => x.id)))
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await fromPlugin ('meters', { cpu: { mean: 3, worst: 6, overruns: 0, paused: false, valid: true } });
+        await fromPlugin ('meters', { cpu: { mean: 3, worst: 6, overruns: 3, paused: false, valid: true } });
+        await drawn();
+        const ratio = await page.$eval ('[data-ld]', e =>
+        {
+            const rgb = (v) => v.match (/[\d.]+/g).slice (0, 3).map (Number);
+            const lum = (c) => { const [r, g, b] = c.map (x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+            const s = getComputedStyle (e);
+            const [a, b] = [lum (rgb (s.color)), lum (rgb (s.backgroundColor))];
+            return (Math.max (a, b) + 0.05) / (Math.min (a, b) + 0.05);
+        });
+        assert.ok (ratio >= 4.5, look + ': ' + ratio.toFixed (2) + ':1');
+    }
+});
