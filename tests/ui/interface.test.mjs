@@ -2694,7 +2694,7 @@ test ('Mics: placed, dragged, turned and removed in a modelled room, each change
     }
 });
 
-test ('Mics: the plugin\'s refusal is shown once, its rig wins once nothing is pending, and recorded rooms say why mics are silent', async () =>
+test ('Mics: the plugin\'s refusal is shown once, its rig wins once nothing is pending, and a room mics can\'t play in says why', async () =>
 {
     await page.goto ('about:blank');
     await open ('aperture');
@@ -2717,10 +2717,11 @@ test ('Mics: the plugin\'s refusal is shown once, its rig wins once nothing is p
     await fromPlugin ('state', { ui: { rigAck: { seq, ok: false, code: 'LIMIT', message: 'Too many mics.' } } });
     assert.equal (await page.evaluate (() => st.note), null, 'shown once');
 
-    // A recorded room keeps the rig but greys the plan and says why.
-    await page.evaluate (() => { st.sp = SPACES.findIndex (x => x.recorded); window.schedule(); });
+    // A room mics can't play in (an algorithm here: always present, where the recorded
+    // rooms wait for the library) keeps the rig but greys the plan and says why.
+    await page.evaluate (() => { st.sp = SPACES.findIndex (x => x.algorithm); window.schedule(); });
     await page.waitForSelector ('.rg-plan.off', { timeout: 2000 });
-    assert.match (await page.$eval ('.rmd', e => e.textContent), /Recorded rooms play as they were captured/);
+    assert.match (await page.$eval ('.rmd', e => e.textContent), /Algorithms have no room to place mics in/);
     assert.deepEqual (errors, []);
 });
 
