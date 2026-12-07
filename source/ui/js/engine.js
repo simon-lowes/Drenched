@@ -42,7 +42,7 @@ function phc(x){return 'ph-'+x.img+(x.pic?' pp-'+x.pic:'');}
 function setLibrary(list){LIBRARY=(list||[]).filter(function(x){return x&&x.id&&x.name;}).map(function(x){var k=KINDS[x.kind]?x.kind:'hall';
   return {id:String(x.id),name:String(x.name),no:String(x.no||'Recorded'),kind:k,img:KINDS[x.img]?x.img:k,pic:/^[a-z0-9-]+$/.test(x.pic||'')?x.pic:'',place:String(x.place||''),W:+x.W||14,D:+x.D||20,H:+x.H||8,
    mat:String(x.mat||''),bands:(x.bands||[2,2,2,2,2,2,2,2]).map(function(b){return clamp(+b||1,0.1,20);}),pre:+x.pre||0,rec:String(x.rec||''),date:String(x.date||''),
-   credit:String(x.credit||''),licence:String(x.licence||''),source:String(x.source||''),changes:String(x.changes||''),words:String(x.words||''),recorded:true,
+   credit:String(x.credit||''),licence:String(x.licence||''),source:String(x.source||''),changes:String(x.changes||''),words:String(x.words||''),recorded:true,spatial:!!x.spatial,
    room:x.room?String(x.room):'',position:x.position?String(x.position):'',mics:x.mics?String(x.mics):'',atM:isFinite(+x.atM)&&x.atM!=null?+x.atM:null};});
  composeSpaces();}
 /* The list in order: the recorded spaces, the modelled ones, the algorithms, a described room if there is
@@ -665,7 +665,7 @@ var BRW_KINDS=[['all','All'],['hall','Halls'],['chapel','Churches'],['room','Roo
 function brwKind(sp){return sp.kind==='user'?'user':sp.recorded?sp.kind:sp.algorithm?'algorithm':'modelled';}
 /* words a search finds a space by, beyond what its row says */
 var BRW_WORDS={hall:'hall',chapel:'church chapel cathedral',garage:'industrial garage car park concrete',room:'room',outdoor:'outdoor outdoors open air courtyard gorge',underground:'underground tunnel mine cave kiln',user:'your own impulse response file'};
-function brwText(sp){return (sp.name+' '+sp.place+' '+sp.mat+' '+sp.rec+' '+sp.date+' '+sp.no+' '+(BRW_WORDS[sp.kind]||'')+' '+(sp.recorded?'recorded':sp.kind==='user'?'':sp.algorithm?'algorithm algorithmic plate synthetic':'modelled')+(sp.described?' described words photograph':'')+' '+(sp.words||'')).toLowerCase();}
+function brwText(sp){return (sp.name+' '+sp.place+' '+sp.mat+' '+sp.rec+' '+sp.date+' '+sp.no+' '+(BRW_WORDS[sp.kind]||'')+' '+(sp.recorded?'recorded':sp.kind==='user'?'':sp.algorithm?'algorithm algorithmic plate synthetic':'modelled')+(sp.described?' described words photograph':'')+(sp.spatial?' spot mics b-format ambisonic':'')+' '+(sp.words||'')).toLowerCase();}
 function brwMatch(sp,q){var t=brwText(sp),w=q.toLowerCase().split(/\s+/);for(var i=0;i<w.length;i++)if(w[i]&&t.indexOf(w[i])<0)return false;return true;}
 /* How far apart two spaces sound, for the Similar ordering. Each octave band's decay is
    compared on a log scale, so 1 s against 2 s counts as much as 4 s against 8 s, and the mid
@@ -699,7 +699,7 @@ function browserHTML(s){var R=browseResults(s),n=R.rows.length,cur=clamp(s.brwCu
  var chips=BRW_KINDS.map(function(k){var c=R.counts[k[0]]||0;if(k[0]==='user'&&!user)return '';return '<button data-act="brwkind" data-v="'+k[0]+'" aria-pressed="'+((s.brwKind||'all')===k[0])+'">'+k[1]+'<em>'+c+'</em></button>';}).join('');
  var rows=R.rows.map(function(r,j){var x=r.sp,on=r.i===s.sp,key=j===cur;
   return '<div class="brw-row'+(on?' on':'')+(key?' key':'')+'"><button class="brw-pick" role="option" tabindex="-1" id="brw-r'+j+'" aria-selected="'+key+'" aria-current="'+on+'" data-act="pick" data-v="'+r.i+'"><span class="brw-ph"><i class="'+phc(x)+'"></i></span>'+
-   '<span class="brw-nm"><b>'+esc(x.name)+'</b><small>'+esc(x.place)+(x.room&&roomSpaces(x).length>1?' \u00b7 one of '+roomSpaces(x).length+' recordings of this room':'')+'</small></span>'+(R.ref?'<span class="brw-why">'+similarWhy(R.ref,x)+'</span>':'')+
+   '<span class="brw-nm"><b>'+esc(x.name)+'</b><small>'+esc(x.place)+(x.room&&roomSpaces(x).length>1?' \u00b7 one of '+roomSpaces(x).length+' recordings of this room':'')+(x.spatial?' \u00b7 Spot mics':'')+'</small></span>'+(R.ref?'<span class="brw-why">'+similarWhy(R.ref,x)+'</span>':'')+
    '<span class="brw-rt">'+f1(decayOf(x.bands))+' s</span><span class="brw-vol">'+vol(x)+'</span>'+sparkSVG(x.bands)+'</button>'+
    '<button class="brw-sim" data-act="brwsim" data-v="'+r.i+'" tabindex="-1" aria-label="Spaces that sound like '+esc(x.name)+'" title="Spaces that sound like this one">\u2248</button></div>';}).join('');
  if(!n)rows='<div class="brw-empty">'+(q?'Nothing matches \u201c'+esc(q)+'\u201d. Try a place, a kind such as church, or a microphone such as ORTF.':'Nothing of this kind'+(R.ref?' sounds like '+esc(R.ref.name)+'.':' is here.'))+'<br><button data-act="brwclear">Show every space</button></div>';

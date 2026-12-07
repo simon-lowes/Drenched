@@ -323,6 +323,7 @@ std::optional<ImpulseResponseRequest> DrenchedProcessor::currentRequest (double 
         request.space = 0;
         const std::lock_guard lock (recordedLock);
         request.recorded = libraryResponse;
+        request.spatial = librarySpatial;
 
         if (libraryResponse == nullptr || libraryLoadedId != libraryWanted)
             return std::nullopt;
@@ -372,8 +373,9 @@ std::optional<ImpulseResponseRequest> DrenchedProcessor::currentRequest (double 
         for (size_t band = 0; band < params.decayRight.size(); ++band)
             request.rightDecaySeconds[band] = params.decayRight[band].load();
 
-    // A modelled room is heard through the rig's mics, when the session has any.
-    if (request.recorded == nullptr && ! request.algorithmic)
+    // A modelled room is heard through the rig's mics, when the session has any, and so is
+    // a recorded one captured in B-format, with every mic at the captured spot.
+    if (! request.algorithmic && (request.recorded == nullptr || request.spatial != nullptr))
     {
         const std::lock_guard lock (rigLock);
         request.mics = rigMics;
@@ -630,6 +632,42 @@ std::shared_ptr<const RecordedResponse> DrenchedProcessor::readImpulseResponseFi
                               channelLayouts::bFormatOf (file, reader->metadataValues, static_cast<int> (reader->numChannels)));
 }
 
+namespace
+{
+    juce::String spatialKey (const juce::String& id) { return RecordingCache::keyOf (id + ".foa"); }
+
+    /** A library space's recording and its B-format original (null if it has none, or
+        if that file can't be read: the room then plays its main pair alone), from the
+        cache where they are still there. Allocates; not on the audio thread. */
+    std::pair<std::shared_ptr<const RecordedResponse>, std::shared_ptr<const RecordedResponse>> loadLibraryPair (const LibrarySpace& space)
+    {
+        auto& cache = RecordingCache::shared();
+        juce::String error;
+        auto main = cache.find (RecordingCache::keyOf (space.id));
+
+        if (main == nullptr)
+        {
+            main = library::load (space, error);
+            cache.add (RecordingCache::keyOf (space.id), main);
+        }
+
+        std::shared_ptr<const RecordedResponse> spatial;
+
+        if (space.spatialData != nullptr && main != nullptr)
+        {
+            spatial = cache.find (spatialKey (space.id));
+
+            if (spatial == nullptr)
+            {
+                spatial = library::loadSpatial (space, error);
+                cache.add (spatialKey (space.id), spatial);
+            }
+        }
+
+        return { std::move (main), std::move (spatial) };
+    }
+}
+
 void DrenchedProcessor::loadLibrarySpace (const juce::String& id, bool now)
 {
     const auto* space = library::find (id);
@@ -657,19 +695,24 @@ void DrenchedProcessor::loadLibrarySpace (const juce::String& id, bool now)
     // A space played recently is still prepared.
     if (auto kept = RecordingCache::shared().find (RecordingCache::keyOf (id)))
     {
-        const std::lock_guard lock (recordedLock);
-        libraryResponse = std::move (kept);
-        libraryLoadedId = id;
-        return;
+        auto keptSpatial = RecordingCache::shared().find (spatialKey (id));
+
+        if (space->spatialData == nullptr || keptSpatial != nullptr)
+        {
+            const std::lock_guard lock (recordedLock);
+            libraryResponse = std::move (kept);
+            librarySpatial = std::move (keptSpatial);
+            libraryLoadedId = id;
+            return;
+        }
     }
 
     if (now)
     {
-        juce::String error;
-        auto loaded = library::load (*space, error);
-        RecordingCache::shared().add (RecordingCache::keyOf (id), loaded);
+        auto loaded = loadLibraryPair (*space);
         const std::lock_guard lock (recordedLock);
-        libraryResponse = std::move (loaded);
+        libraryResponse = std::move (loaded.first);
+        librarySpatial = std::move (loaded.second);
         libraryLoadedId = id;
         return;
     }
@@ -688,9 +731,7 @@ void DrenchedProcessor::loadLibrarySpace (const juce::String& id, bool now)
                 return;
         }
 
-        juce::String error;
-        auto loaded = library::load (*space, error);
-        RecordingCache::shared().add (RecordingCache::keyOf (id), loaded);
+        auto loaded = loadLibraryPair (*space);
 
         juce::MessageManager::callAsync ([this, id, alive, loaded = std::move (loaded)]() mutable
         {
@@ -706,7 +747,8 @@ void DrenchedProcessor::loadLibrarySpace (const juce::String& id, bool now)
                 if (libraryWanted != id || (libraryLoadedId == id && libraryResponse != nullptr))
                     return;
 
-                libraryResponse = std::move (loaded);
+                libraryResponse = std::move (loaded.first);
+                librarySpatial = std::move (loaded.second);
                 libraryLoadedId = id;
             }
 

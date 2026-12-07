@@ -278,7 +278,8 @@ ListeningPositions listeningPositionsOf (const ImpulseResponseRequest& request) 
 
 bool playsMics (const ImpulseResponseRequest& request) noexcept
 {
-    return ! request.mics.empty() && request.recorded == nullptr && ! request.algorithmic;
+    return ! request.mics.empty() && ! request.algorithmic
+        && (request.recorded == nullptr || request.spatial != nullptr);
 }
 
 namespace
@@ -636,7 +637,7 @@ ImpulseResponseSet synthesiseMics (const ImpulseResponseRequest& request)
 
 ImpulseResponseSet synthesiseImpulseResponse (const ImpulseResponseRequest& request)
 {
-    if (playsMics (request))
+    if (playsMics (request) && request.recorded == nullptr)
         return synthesiseMics (request);
 
     const auto sr = request.sampleRate;

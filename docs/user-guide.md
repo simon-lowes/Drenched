@@ -262,7 +262,7 @@ The response you are hearing, measured: **Energy over time** (a ridge per moment
 
 ### Mics
 
-**Mics** opens a plan of the room, seen from above with the stage on the left, and lets you place your own mics in it. They play in the modelled rooms; in a recorded room, an algorithm or your own impulse response the plan is greyed and says why, and your mics come back when you choose a modelled room.
+**Mics** opens a plan of the room, seen from above with the stage on the left, and lets you place your own mics in it. They play in the modelled rooms, and in the recorded rooms marked **Spot mics** in Spaces. Those rooms were captured in B-format, a recording of the sound arriving from every direction at one spot, so there every mic stands at that spot: you can't move it, but you can turn and tilt it and choose any pattern, and it sounds as that mic would have at the recording. In the other recorded rooms, an algorithm or your own impulse response the plan is greyed and says why, and your mics come back when you choose a room they play in.
 
 - **Add mic** puts a cardioid where the main pair stands, facing the stage. Drag it on the plan, or type where it stands (From stage, Across, Height, in metres), where it points (Aim and Tilt, in degrees), its Pattern (Omni, Wide cardioid, Cardioid, Supercardioid, Figure-eight), Pan, Delay and Invert.
 - With a mic focused (Tab to it), the arrow keys move it half a metre (Shift: 10 cm), **[** and **]** turn it 15 degrees (Shift: 5) and Delete removes it.

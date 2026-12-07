@@ -111,6 +111,9 @@ private:
     std::shared_ptr<const RecordedResponse> resampledFrom;
     ImpulseResponseSet resampled;
     std::vector<ImpulseResponseSet> resampledSpeakers; // a surround recording's channels, four to a set
+    std::shared_ptr<const RecordedResponse> spatialFrom;
+    double spatialRate = 0.0;
+    std::vector<std::vector<float>> resampledSpatial; // a recorded room's B-format capture (W Y Z X) at the session rate
     std::thread worker;
 };
 

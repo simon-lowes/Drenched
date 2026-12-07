@@ -510,6 +510,7 @@ private:
     // The chosen library recording, shared with the builder the same way. libraryWanted is
     // the id asked for most recently, so a slow load that is no longer wanted is dropped.
     std::shared_ptr<const RecordedResponse> libraryResponse;
+    std::shared_ptr<const RecordedResponse> librarySpatial; // its B-format original, or null
     juce::String libraryLoadedId, libraryWanted;
 
     // chosenSpaceId() as cacheUiState last read it, for a host that prepares on its own

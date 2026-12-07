@@ -444,7 +444,7 @@ def build (space_id, recipe, source_dir):
         channels, trimmed = list (audio), True
     elif "bformat" in recipe:
         audio, rate = read (local (source_dir, recipe["bformat"]), 4)
-        channels, trimmed = decode_bformat (audio, rate), True
+        channels, trimmed = decode_bformat (audio, rate), True # and its original, below
     elif "left_bformat" in recipe:
         (left, rate), (right, other) = (read (local (source_dir, recipe[side]), 4) for side in ("left_bformat", "right_bformat"))
         if other != rate:
@@ -472,9 +472,31 @@ def build (space_id, recipe, source_dir):
     audio[:, n - fade:] *= np.linspace (1.0, 0.0, fade)
 
     audio *= 10 ** (-1 / 20) / max (np.max (np.abs (audio)), 1e-9)
+    write_flac (OUT / f"{space_id}.flac", audio, rate)
 
+    if "bformat" in recipe:
+        build_spatial (space_id, recipe, source_dir, n, fade)
+
+
+def build_spatial (space_id, recipe, source_dir, n, fade):
+    """The B-format original of a space decoded from one, as <id>.foa.flac: AmbiX
+    channel order (W, Y, Z, X) with W scaled to the pressure X, Y and Z are measured
+    against, as decode_bformat scales it, so the plugin can stand a virtual microphone
+    of any pattern, turned any way, at the captured spot. Trimmed and faded as the
+    stereo file is, and peak-normalised on its own (the plugin matches the levels)."""
+    (w, x, y, z), rate = read (local (source_dir, recipe["bformat"]), 4)
+    onset = int (np.argmax (np.abs (w) > 0.3 * np.max (np.abs (w))))
+    late = slice (onset + int (0.08 * rate), onset + int (0.4 * rate))
+    gain = np.sqrt ((np.sum (x[late] ** 2) + np.sum (y[late] ** 2) + np.sum (z[late] ** 2)) / np.sum (w[late] ** 2))
+    audio = np.stack ([w * gain, y, z, x])[:, :n].copy()
+    audio[:, n - fade:] *= np.linspace (1.0, 0.0, fade)
+    audio *= 10 ** (-1 / 20) / max (np.max (np.abs (audio)), 1e-9)
+    write_flac (OUT / f"{space_id}.foa.flac", audio, rate)
+
+
+def write_flac (target, audio, rate):
     OUT.mkdir (parents=True, exist_ok=True)
-    target = OUT / f"{space_id}.flac"
+    n = audio.shape[1]
     subprocess.run (["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str (rate), "-ac", str (audio.shape[0]),
                      "-ch_layout", "quad" if audio.shape[0] == 4 else "stereo",
                      "-i", "-", "-map_metadata", "-1", "-c:a", "flac", "-sample_fmt", "s32", "-bits_per_raw_sample", "24",

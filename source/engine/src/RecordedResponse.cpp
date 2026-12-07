@@ -870,6 +870,118 @@ ImpulseResponseSet shapeRecordedResponse (ImpulseResponseSet set, const Recorded
     return set;
 }
 
+SpotMics spotMics (const std::vector<std::vector<float>>& ambiX, double sampleRate, const std::vector<VirtualMic>& mics,
+                   int slot, const ImpulseResponseSet& reference)
+{
+    using P = ImpulseResponseSet::Path;
+
+    SpotMics out;
+    out.responses.sampleRate = sampleRate;
+
+    if (ambiX.size() < 4)
+        return out;
+
+    auto length = ambiX[0].size();
+
+    for (std::size_t c = 1; c < 4; ++c)
+        length = std::min (length, ambiX[c].size());
+
+    const auto count = std::min (mics.size(), static_cast<std::size_t> (maxMics));
+    const auto longest = static_cast<std::size_t> (std::lround (0.05 * sampleRate)); // delays reach 50 ms
+    std::array<std::vector<float>, 2> all { std::vector<float> (length + longest, 0.0f), std::vector<float> (length + longest, 0.0f) };
+    std::array<std::vector<float>, 2> lane = all;
+
+    for (std::size_t i = 0; i < count; ++i)
+    {
+        const auto& mic = mics[i];
+        const auto pattern = std::clamp (std::isfinite (mic.pattern) ? mic.pattern : 0.0f, 0.0f, 1.0f);
+        const auto heard = virtualMicrophone (ambiX, Speaker { std::isfinite (mic.azimuthDegrees) ? mic.azimuthDegrees : 0.0f,
+                                                               std::clamp (std::isfinite (mic.elevationDegrees) ? mic.elevationDegrees : 0.0f, -90.0f, 90.0f) },
+                                              pattern);
+        const auto delayMs = std::clamp (std::isfinite (mic.delayMs) ? static_cast<double> (mic.delayMs) : 0.0, 0.0, 50.0);
+        const auto delay = std::min (longest, static_cast<std::size_t> (std::lround (delayMs * 0.001 * sampleRate)));
+        const auto pan = std::clamp (std::isfinite (mic.pan) ? static_cast<double> (mic.pan) : 0.0, -1.0, 1.0);
+        const auto angle = (pan + 1.0) * std::numbers::pi / 4.0;
+        const auto sign = mic.invert ? -1.0 : 1.0;
+        const std::array<float, 2> gains { static_cast<float> (sign * std::cos (angle)), static_cast<float> (sign * std::sin (angle)) };
+        const auto mine = mic.slot == slot;
+
+        for (std::size_t o = 0; o < 2; ++o)
+        {
+            for (std::size_t n = 0; n < length && n < heard.size(); ++n)
+            {
+                const auto v = gains[o] * heard[n];
+                all[o][n + delay] += v;
+
+                if (mine)
+                    lane[o][n + delay] += v;
+            }
+        }
+    }
+
+    // Both inputs feed both outputs, so each output's energy counts twice in the
+    // paths, as it does in the main pair's.
+    const auto allEnergy = 2.0 * (bands::energyOf (all[0]) + bands::energyOf (all[1]));
+    const auto laneEnergy = 2.0 * (bands::energyOf (lane[0]) + bands::energyOf (lane[1]));
+    auto target = 0.0;
+
+    for (const auto& p : reference.paths)
+        target += bands::energyOf (p);
+
+    const auto gain = allEnergy > 0.0 ? static_cast<float> (std::sqrt (target / allEnergy)) : 0.0f;
+
+    for (auto& o : lane)
+        for (auto& v : o)
+            v *= gain;
+
+    out.share = allEnergy > 0.0 ? laneEnergy / allEnergy : 0.0;
+    out.responses.paths[P::leftToLeft] = lane[0];
+    out.responses.paths[P::rightToLeft] = std::move (lane[0]);
+    out.responses.paths[P::leftToRight] = lane[1];
+    out.responses.paths[P::rightToRight] = std::move (lane[1]);
+    return out;
+}
+
+std::vector<std::vector<float>> resampleChannels (const std::vector<std::vector<float>>& channels, double fromRate, double toRate)
+{
+    std::vector<std::vector<float>> out;
+    const auto length = channels.empty() ? 0 : channels[0].size();
+
+    for (std::size_t c = 0; c < channels.size(); c += 4)
+    {
+        ImpulseResponseSet set;
+        set.sampleRate = fromRate;
+
+        for (std::size_t p = 0; p < 4; ++p)
+            set.paths[p] = c + p < channels.size() ? channels[c + p] : std::vector<float> (length, 0.0f);
+
+        auto resampled = resampleResponses (set, toRate);
+
+        for (std::size_t p = 0; p < 4 && c + p < channels.size(); ++p)
+            out.push_back (std::move (resampled.paths[p]));
+    }
+
+    return out;
+}
+
+ImpulseResponseSet shapeSpotMics (const ImpulseResponseRequest& request, const ImpulseResponseSet& stereoAtRate,
+                                  const std::vector<std::vector<float>>& ambiXAtRate)
+{
+    auto spot = spotMics (ambiXAtRate, request.sampleRate, request.mics, request.micSlot, stereoAtRate);
+
+    if (spot.share <= 0.0)
+    {
+        // A lane with nothing to play stays silent, as long as the room is.
+        for (auto& p : spot.responses.paths)
+            p.assign (std::max<std::size_t> (1, stereoAtRate.length()), 0.0f);
+
+        return spot.responses;
+    }
+
+    const auto energy = shapedEnergy (*request.recorded, stereoAtRate, request) * spot.share;
+    return shapeRecordedResponse (std::move (spot.responses), *request.spatial, request, stereoPathSides, energy);
+}
+
 ImpulseResponseSet renderImpulseResponse (const ImpulseResponseRequest& request)
 {
     const ScopedFlushDenormals flush;
@@ -877,7 +989,13 @@ ImpulseResponseSet renderImpulseResponse (const ImpulseResponseRequest& request)
     if (request.recorded == nullptr)
         return synthesiseImpulseResponse (request);
 
-    return shapeRecordedResponse (resampleResponses (request.recorded->responses, request.sampleRate), *request.recorded, request);
+    auto stereo = resampleResponses (request.recorded->responses, request.sampleRate);
+
+    if (playsMics (request))
+        return shapeSpotMics (request, stereo,
+                              resampleChannels (request.spatial->speakers, request.spatial->responses.sampleRate, request.sampleRate));
+
+    return shapeRecordedResponse (std::move (stereo), *request.recorded, request);
 }
 
 } // namespace drenched

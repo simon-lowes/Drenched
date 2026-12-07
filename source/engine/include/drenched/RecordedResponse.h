@@ -119,6 +119,38 @@ ImpulseResponseSet shapeRecordedResponse (ImpulseResponseSet atRate, const Recor
     own rate both give exactly 1. */
 double shapedEnergy (const RecordedResponse& recorded, const ImpulseResponseSet& resampled, const ImpulseResponseRequest& request);
 
+/** The mics of one lane at the spot a B-format response was captured: each picks
+    up the recording as a first-order mic aimed and patterned as it asks (see
+    virtualMicrophone()), delayed, inverted and panned equal power between the left
+    and right outputs. Where they stand is the captured spot, whatever their places
+    say: a recording holds the room heard from there alone. The recording is one
+    source, so both inputs feed both outputs, as a stereo capture does.
+
+    `ambiX` is the four channels W Y Z X at `sampleRate`. The mics with `slot` are
+    returned, scaled so that all of `mics` together have the energy of `reference`
+    (true-stereo paths at the same rate, as the main pair plays): `share` is the
+    part of that energy this lane has, 0 when it has no mics. Allocates; never on
+    the audio thread. */
+struct SpotMics
+{
+    ImpulseResponseSet responses;
+    double share = 0.0;
+};
+
+SpotMics spotMics (const std::vector<std::vector<float>>& ambiX, double sampleRate, const std::vector<VirtualMic>& mics,
+                   int slot, const ImpulseResponseSet& reference);
+
+/** A recording's channels (a B-format one's W Y Z X, say) at another sample rate. */
+std::vector<std::vector<float>> resampleChannels (const std::vector<std::vector<float>>& channels, double fromRate, double toRate);
+
+/** What a request's lane (micSlot) plays in a recorded room heard through mics at
+    its captured spot: spotMics() on `ambiXAtRate` (request.spatial's channels at the
+    request's rate), shaped as the room is (shapeRecordedResponse()), all the mics
+    together at the level `stereoAtRate` (request.recorded's paths at that rate) is
+    shaped to. Needs request.recorded and request.spatial. */
+ImpulseResponseSet shapeSpotMics (const ImpulseResponseRequest& request, const ImpulseResponseSet& stereoAtRate,
+                                  const std::vector<std::vector<float>>& ambiXAtRate);
+
 /** The response a request asks for: the recorded one if it carries one,
     otherwise a synthesised bundled space. */
 ImpulseResponseSet renderImpulseResponse (const ImpulseResponseRequest& request);
