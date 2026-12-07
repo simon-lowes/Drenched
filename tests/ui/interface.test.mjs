@@ -2725,6 +2725,45 @@ test ('Mics: the plugin\'s refusal is shown once, its rig wins once nothing is p
     assert.deepEqual (errors, []);
 });
 
+test ('Mics: in a recorded room captured in B-format every mic stands at the spot, and only turns', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('aperture');
+    // A room as the plugin passes it (earlier tests leave the page an empty library).
+    const library = JSON.parse (fs.readFileSync (path.resolve (here, '../../library/library.json'), 'utf8'));
+    const tunnel = { ...library.find (x => x.id === 'edinburgh-tunnel'), spatial: true };
+    await page.evaluate ((room) => { setLibrary ([room]); st.sp = SPACES.findIndex (x => x.spatial); window.__sent = []; }, tunnel);
+    await page.$eval ('[data-act="mics"]', e => e.click());
+    await page.$eval ('.rmd [data-act="micadd"]', e => e.click());
+    await drawn();
+    assert.equal (await page.$ ('.rg-plan.off'), null, 'the mics play there');
+    assert.match (await page.$eval ('.rmd', e => e.textContent), /captured in B-format at one spot/);
+    assert.match (await page.$eval ('.rmd .rp', e => e.textContent), /Captured spot/);
+    assert.deepEqual (await page.$$eval ('.rmd input[data-rig="x"], .rmd input[data-rig="y"], .rmd input[data-rig="z"]', l => l.map (e => e.disabled)), [true, true, true]);
+
+    // An arrow key says why the mic stays put; ] still turns it. A drag doesn't move it.
+    const sel = await page.evaluate (() => st.micSel);
+    const where = () => page.evaluate ((id) => JSON.stringify (st.rig.mics.find (m => m.id === id).anchor), sel);
+    const before = await where();
+    await page.focus ('.rmd .mg.sel');
+    await page.keyboard.press ('ArrowRight');
+    assert.match (await page.evaluate (() => st.note), /captured spot/);
+    await page.keyboard.press (']');
+    const bb = await (await page.$ ('.rmd .mg.sel .mg-hit')).boundingBox();
+    await page.mouse.move (bb.x + bb.width / 2, bb.y + bb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move (bb.x + bb.width / 2 + 90, bb.y + bb.height / 2 + 40, { steps: 5 });
+    await page.mouse.up();
+    assert.equal (await where(), before);
+    assert.equal (await page.evaluate ((id) => st.rig.mics.find (m => m.id === id).aim.az, sel), 15);
+    const ops = await page.evaluate (() => window.__sent.filter (([n]) => n === 'rig').flatMap (([, p]) => p.ops.map (o => o.op)));
+    assert.ok (! ops.includes ('dragBegin'), ops.join());
+
+    // The Spaces window marks such rooms, and finds them.
+    assert.deepEqual (await page.evaluate (() => browseResults ({ brwQ: 'spot mics', brwKind: 'all' }).rows.map (r => r.sp.id)), ['edinburgh-tunnel']);
+    assert.deepEqual (errors, []);
+});
+
 test ('Mics: the window fits and reads in every look', async () =>
 {
     for (const look of await page.evaluate (() => SKINS.map (x => x.id)))

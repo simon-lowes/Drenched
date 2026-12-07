@@ -23,12 +23,16 @@ function rigMic(r,id){for(var i=0;i<r.mics.length;i++)if(r.mics[i].id===id)retur
 function rigFreeId(r,stem){for(var n=1;;n++){var id=stem+n;if(!rigGroup(r,id)&&!rigMic(r,id))return id;}}
 function patternName(p){for(var i=0;i<MIC_PATTERNS.length;i++)if(Math.abs(MIC_PATTERNS[i][1]-p)<0.005)return MIC_PATTERNS[i][0];return 'Pattern '+Math.round(p*100)+'%';}
 
-/* Whether the space playing hears mics: modelled rooms only. Recorded rooms, your own files
-   and algorithms keep the rig but play as they always did. */
-function micsPlay(sp){return !!sp&&!sp.recorded&&!sp.algorithm&&sp.kind!=='user';}
+/* Whether the space playing hears mics: modelled rooms, and recorded rooms captured in
+   B-format, where every mic stands at the captured spot (atSpot) and only turns, changes
+   pattern, pans and delays. Other recorded rooms, your own files and algorithms keep the rig
+   but play as they always did. */
+function atSpot(sp){return !!sp&&!!sp.recorded&&!!sp.spatial;}
+function micsPlay(sp){return !!sp&&!sp.algorithm&&sp.kind!=='user'&&(!sp.recorded||atSpot(sp));}
+var SPOT_FIXED='In this room every mic stands at the captured spot. Turn it with [ and ], or set its aim, tilt and pattern.';
 function micsSilentWhy(sp){if(!sp)return '';if(sp.algorithm)return 'Algorithms have no room to place mics in. Your mics return when you choose a room.';
  if(sp.kind==='user')return 'Your own impulse response is one fixed recording, so mics can\u2019t be placed in it. Your mics return when you choose a modelled room.';
- return 'Recorded rooms play as they were captured for now. Your mics play in the modelled rooms, and return when you choose one.';}
+ return 'This room was recorded in stereo, so it plays as it was captured. Your mics play in the modelled rooms and in recorded rooms marked Spot mics, and return when you choose one.';}
 
 /* The room as the engine builds it (ImpulseResponseSynth.cpp, listening positions): its size
    at the Size setting, where the sound starts and where the main pair listens. */
@@ -36,10 +40,11 @@ function roomGeom(s){var sp=spOf(s),ss=s.size/100,W=sp.W*ss,D=sp.D*ss,H=sp.H*ss,
  var sy=roomy?clamp(D*0.12,0.5,4):Math.min(0.5,0.4*D),spread=Math.min(1.5,W*0.15),sx=clamp(s.sx/100*W,Math.min(spread+0.3,W/2),Math.max(W-spread-0.3,W/2));
  var near=Math.min(1.5,D*0.15),ld=near+clamp(s.dist,0,100)/100*(D*0.85-near);
  var ly=roomy?clamp(ld,sy+0.5,Math.max(sy+0.5,D-0.3)):0.5*(sy+D),lx=clamp(s.lx/100*W,Math.min(0.6,W/2),Math.max(W-0.6,W/2));
- return {W:W,D:D,H:H,src:[sx,sy],main:[lx,ly,Math.min(1.4,H*0.5)]};}
+ return {W:W,D:D,H:H,src:[sx,sy],main:[lx,ly,Math.min(1.4,H*0.5)],spot:atSpot(sp)};}
 
-/* Where a mic stands, in metres: free mics where they were put, the others at the main pair. */
-function micWhere(m,g){var a=m.anchor||{};if(a.free)return [+a.free.x||0,+a.free.y||0,+a.free.z||0];var t=0.5*(clamp(+m.pan||0,-1,1)+1);
+/* Where a mic stands, in metres: free mics where they were put, the others (and every mic in a
+   room played from its captured spot) at the main pair. */
+function micWhere(m,g){var a=m.anchor||{};if(a.free&&!g.spot)return [+a.free.x||0,+a.free.y||0,+a.free.z||0];var t=0.5*(clamp(+m.pan||0,-1,1)+1);
  return [g.main[0]-0.3+0.6*t,g.main[1],g.main[2]];}
 
 /* ---- ops, applied here as RigState applies them: all of a message or none of it ---- */
@@ -101,7 +106,7 @@ function micPlan(s,r,sel){var g=roomGeom(s),pm=planMap(g),sc=pm.sc,X=pm.X,Y=pm.Y
  o+='<text class="rp-t" x="'+x0.toFixed(1)+'" y="'+(y0-8).toFixed(1)+'">Stage</text>';
  var S=[X(g.src[1]),Y(g.src[0])],M=[X(g.main[1]),Y(g.main[0])],ear=0.3*sc;
  o+='<g class="rp-src" aria-hidden="true"><circle cx="'+S[0].toFixed(1)+'" cy="'+S[1].toFixed(1)+'" r="6"/><path d="M'+(S[0]-3).toFixed(1)+' '+S[1].toFixed(1)+'h6M'+S[0].toFixed(1)+' '+(S[1]-3).toFixed(1)+'v6"/></g><text class="rp-t" x="'+S[0].toFixed(1)+'" y="'+(S[1]+20).toFixed(1)+'" text-anchor="middle">Source</text>';
- o+='<g class="rp-main" aria-hidden="true"><circle cx="'+M[0].toFixed(1)+'" cy="'+(M[1]-ear).toFixed(1)+'" r="3"/><circle cx="'+M[0].toFixed(1)+'" cy="'+(M[1]+ear).toFixed(1)+'" r="3"/></g><text class="rp-t" x="'+(M[0]-10).toFixed(1)+'" y="'+(M[1]+4).toFixed(1)+'" text-anchor="end">Main pair</text>';
+ o+='<g class="rp-main" aria-hidden="true"><circle cx="'+M[0].toFixed(1)+'" cy="'+(M[1]-ear).toFixed(1)+'" r="3"/><circle cx="'+M[0].toFixed(1)+'" cy="'+(M[1]+ear).toFixed(1)+'" r="3"/></g><text class="rp-t" x="'+(M[0]-10).toFixed(1)+'" y="'+(M[1]+4).toFixed(1)+'" text-anchor="end">'+(g.spot?'Captured spot':'Main pair')+'</text>';
  var many=r.mics.length>12,R=many?10:14;
  r.mics.forEach(function(mc,i){var w=micWhere(mc,g),x=X(clamp(w[1],0,g.D)),y=Y(clamp(w[0],0,g.W)),cur=mc.id===sel,lab=String(i+1)+(cur?' '+micLabel(r,mc):'');
   o+='<g class="mg'+(cur?' sel':'')+(mc.solo?' solo':'')+'" data-mic="'+esc(mc.id)+'" data-fid="mic-'+esc(mc.id)+'" tabindex="'+(cur||(!sel&&i===0)?0:-1)+'" role="button" aria-pressed="'+cur+'" aria-label="'+esc(micAria(r,mc,w))+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')">'+
@@ -125,12 +130,12 @@ function micRow(r,m,sel){var cur=m.id===sel,id=esc(m.id);
   '<button class="rg-tg" data-act="micsolo" data-v="'+id+'" aria-pressed="'+!!m.solo+'" aria-label="Solo '+esc(micLabel(r,m))+'">S</button></div>';}
 
 function micInspector(s,r,m){if(!m)return '<div class="rg-in"><p class="rg-none">'+(r.mics.length?'Choose a mic to set it.':'No mics yet. Add one: it starts at the main pair, as a cardioid facing the stage.')+'</p></div>';
- var g=roomGeom(s),w=micWhere(m,g),id=esc(m.id),f=function(k,lab,v,unit){return '<label class="rg-f"><span>'+lab+'</span><input data-rig="'+k+'" data-v="'+id+'" data-fid="rf-'+k+'" value="'+esc(v)+'" inputmode="decimal" aria-label="'+lab+(unit?', '+unit:'')+'"></label>';};
+ var g=roomGeom(s),w=micWhere(m,g),id=esc(m.id),f=function(k,lab,v,unit,off){return '<label class="rg-f"><span>'+lab+'</span><input data-rig="'+k+'" data-v="'+id+'" data-fid="rf-'+k+'" value="'+esc(v)+'" inputmode="decimal" aria-label="'+lab+(unit?', '+unit:'')+'"'+(off?' disabled':'')+'></label>';};
  var pat='<select data-rig="pattern" data-v="'+id+'" aria-label="Pattern">'+MIC_PATTERNS.map(function(p){return '<option value="'+p[1]+'"'+(Math.abs(p[1]-m.pattern)<0.005?' selected':'')+'>'+p[0]+'</option>';}).join('')+(MIC_PATTERNS.some(function(p){return Math.abs(p[1]-m.pattern)<0.005;})?'':'<option selected>'+esc(patternName(m.pattern))+'</option>')+'</select>';
  var grp='<select data-rig="group" data-v="'+id+'" aria-label="Group">'+r.groups.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===m.group?' selected':'')+'>'+esc(groupName(x))+'</option>';}).join('')+'</select>';
  var pan=Math.round((+m.pan||0)*100),panTxt=pan===0?'C':(pan<0?'L'+(-pan):'R'+pan);
  return '<div class="rg-in"><div class="rg-ih">'+f('name','Name',micLabel(r,m))+grp+pat+'</div>'+
-  '<div class="rg-fs">'+f('y','From stage, m',f1(w[1]),'metres')+f('x','Across, m',f1(w[0]),'metres')+f('z','Height, m',f1(w[2]),'metres')+f('az','Aim, \u00b0',Math.round(m.aim.az),'degrees')+
+  '<div class="rg-fs">'+f('y','From stage, m',f1(w[1]),'metres',g.spot)+f('x','Across, m',f1(w[0]),'metres',g.spot)+f('z','Height, m',f1(w[2]),'metres',g.spot)+f('az','Aim, \u00b0',Math.round(m.aim.az),'degrees')+
   f('el','Tilt, \u00b0',Math.round(m.aim.el),'degrees')+f('pan','Pan',panTxt,'L100 to R100')+f('delay','Delay, ms',f1(+m.delayMs||0),'milliseconds')+'</div>'+
   '<div class="rg-ia"><button class="rg-b" data-act="micinvert" data-v="'+id+'" aria-pressed="'+!!m.polarity+'">Invert polarity</button><button class="rg-b" data-act="micremove" data-v="'+id+'">Remove</button></div></div>';}
 
@@ -138,11 +143,11 @@ function micsHTML(s){var r=s.rig||rigEmpty(),sp=spOf(s),plays=micsPlay(sp),sel=r
  var list=r.groups.map(function(g){return groupHead(s,r,g)+r.mics.filter(function(x){return x.group===g.id;}).map(function(x){return micRow(r,x,sel);}).join('');}).join('');
  var solo=r.mics.some(function(x){return x.solo;}),full=r.mics.length>=RIG_MAX_MICS;
  return '<div class="cap rmd" role="dialog" aria-modal="true" aria-labelledby="rm-h" tabindex="-1" data-fid="dlg-mics"><div class="cbox"><div class="chd"><h2 id="rm-h">Mics<small>'+esc(sp.name)+'</small></h2><button class="cx" data-act="mics" aria-label="Close">Close</button></div>'+
-  '<p>'+(plays?'Place mics in the room, as many as your computer can play. Mics in Main mix are heard together in place of the main pair; a group in Group 1 to 4 gets its own level and mute, which your host can automate, and Close/Far balances close groups against far ones.':esc(micsSilentWhy(sp)))+'</p>'+
+  '<p>'+(plays&&atSpot(sp)?'This room was captured in B-format at one spot, so every mic stands there: turn each one and choose its pattern, as many as your computer can play. Mics in Main mix are heard together in place of the main pair; a group in Group 1 to 4 gets its own level and mute, which your host can automate.':plays?'Place mics in the room, as many as your computer can play. Mics in Main mix are heard together in place of the main pair; a group in Group 1 to 4 gets its own level and mute, which your host can automate, and Close/Far balances close groups against far ones.':esc(micsSilentWhy(sp)))+'</p>'+
   '<div class="rg"><div class="rg-plan'+(plays?'':' off')+'">'+micPlan(s,r,sel)+'</div><div class="rg-side">'+
   '<div class="rg-top"><b>'+r.mics.length+(r.mics.length===1?' mic':' mics')+'</b>'+(solo?'<small>Solo: only soloed mics play</small>':'')+'<button class="rg-b" data-act="grpadd"'+(r.groups.length>=RIG_MAX_GROUPS?' disabled':'')+'>Add group</button><button class="cgo" data-act="micadd"'+(full?' disabled':'')+'>Add mic</button></div>'+
   '<div class="rg-list" role="group" aria-label="Mics by group">'+(list||'<p class="rg-none">No groups yet. Add mic makes one.</p>')+'</div>'+micInspector(s,r,m)+'</div></div>'+
-  '<div class="cft"><span class="ct">'+(plays?'Drag a mic to move it, or choose it and use the arrow keys (Shift for 10 cm steps); [ and ] turn it. With no mics, the main pair plays as before.':'Your rig is kept with the session.')+'</span>'+
+  '<div class="cft"><span class="ct">'+(plays&&atSpot(sp)?'Choose a mic and use [ and ] to turn it (Shift for 5 degree steps). With no mics, the main pair plays as before.':plays?'Drag a mic to move it, or choose it and use the arrow keys (Shift for 10 cm steps); [ and ] turn it. With no mics, the main pair plays as before.':'Your rig is kept with the session.')+'</span>'+
   '<label class="rg-cf"><span>Close/Far</span>'+roEl(s,'cf')+'</label></div></div></div>';}
 
 /* ---- the window's actions (app.js calls these, and hands over what they need from inside it in rigEnv) ---- */
@@ -208,7 +213,7 @@ function rigChange(t){var k=t.getAttribute&&t.getAttribute('data-rig');if(!k)ret
 function rigPoint(sv,e){var rc=sv.getBoundingClientRect(),k=PLAN_W/rc.width,px=(e.clientX-rc.left)*k,py=(e.clientY-rc.top)*k,g=roomGeom(st),pm=planMap(g);
  return [clamp(g.W-(py-pm.oy)/pm.sc,0,g.W),clamp((px-pm.ox)/pm.sc,0,g.D)];}
 function rigDown(e){var mg=e.target.closest&&e.target.closest('.mg[data-mic]');if(!mg)return false;var id=mg.getAttribute('data-mic'),sv=mg.closest('svg[data-rp]'),m=rigMic(st.rig,id);if(!m||!sv)return false;
- st.micSel=id;st.micGroup=m.group;st.hint=null;if(!micsPlay(spOf(st))){rigEnv.render();return true;}
+ st.micSel=id;st.micGroup=m.group;st.hint=null;if(!micsPlay(spOf(st))||atSpot(spOf(st))){rigEnv.render();return true;}
  var w=micWhere(m,roomGeom(st)),at=rigPoint(sv,e);rigDrag={id:id,sv:sv,dx:w[0]-at[0],dy:w[1]-at[1],z:w[2],sent:0,moved:false};
  rigSend([{op:'dragBegin',id:id}]);try{rigEnv.live.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();rigEnv.render();return true;}
 function rigMoveTo(e,final){var d=rigDrag,sv=rigEnv.live.querySelector('svg[data-rp]')||d.sv,at=rigPoint(sv,e),gm=roomGeom(st),x=clamp(at[0]+d.dx,0,gm.W),y=clamp(at[1]+d.dy,0,gm.D),m=rigMic(st.rig,d.id);
@@ -222,7 +227,7 @@ function rigUp(e){if(!rigDrag)return false;var d=rigDrag;if(d.moved&&e&&e.client
 function rigKey(e){var t=e.target,mg=t.closest&&t.closest('.mg[data-mic]');if(!mg)return false;var id=mg.getAttribute('data-mic'),m=rigMic(st.rig,id);if(!m)return false;
  var g=roomGeom(st),w=micWhere(m,g),step=e.shiftKey?0.1:0.5,mv={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[1,0],ArrowDown:[-1,0]}[e.key],turn={'[':-1,']':1,'{':-1,'}':1}[e.key];
  st.micSel=id;
- if(mv){if(!micsPlay(spOf(st)))return false;rigSend([{op:'move',id:id,anchor:{free:{x:+clamp(w[0]+mv[0]*step,0,g.W).toFixed(2),y:+clamp(w[1]+mv[1]*step,0,g.D).toFixed(2),z:+w[2].toFixed(2)}}}]);}
+ if(mv){if(!micsPlay(spOf(st)))return false;if(g.spot){st.hint=null;st.note=SPOT_FIXED;e.preventDefault();rigEnv.render();var fs=rigEnv.live.querySelector('[data-fid="mic-'+id+'"]');if(fs)fs.focus({preventScroll:true});return true;}rigSend([{op:'move',id:id,anchor:{free:{x:+clamp(w[0]+mv[0]*step,0,g.W).toFixed(2),y:+clamp(w[1]+mv[1]*step,0,g.D).toFixed(2),z:+w[2].toFixed(2)}}}]);}
  else if(turn)rigSend([{op:'move',id:id,aim:{az:(+m.aim.az||0)+turn*(e.shiftKey?5:15)}}]);
  else if(e.key==='Delete'||e.key==='Backspace'){rigAct('micremove',id);e.preventDefault();rigEnv.render();rigEnv.sync();var nm=st.micSel?rigEnv.live.querySelector('[data-fid="mic-'+st.micSel+'"]'):rigEnv.live.querySelector('.rmd [data-act="micadd"]');if(nm)nm.focus({preventScroll:true});return true;}
  else if(e.key==='Enter'||e.key===' '){st.hint=null;}

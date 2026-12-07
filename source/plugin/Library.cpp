@@ -92,20 +92,25 @@ namespace
         for (const auto& entry : *entries.getArray())
         {
             const auto id = entry["id"].toString();
-            const auto fileName = id + ".flac";
+            LibrarySpace space;
+            space.id = id;
+            space.info = entry;
 
             for (int i = 0; i < DrenchedLibrary::namedResourceListSize; ++i)
             {
-                if (fileName != DrenchedLibrary::originalFilenames[i])
-                    continue;
-
-                LibrarySpace space;
-                space.id = id;
-                space.info = entry;
-                space.data = DrenchedLibrary::getNamedResource (DrenchedLibrary::namedResourceList[i], space.size);
-                result.push_back (space);
-                break;
+                if (id + ".flac" == DrenchedLibrary::originalFilenames[i])
+                    space.data = DrenchedLibrary::getNamedResource (DrenchedLibrary::namedResourceList[i], space.size);
+                else if (id + ".foa.flac" == DrenchedLibrary::originalFilenames[i])
+                    space.spatialData = DrenchedLibrary::getNamedResource (DrenchedLibrary::namedResourceList[i], space.spatialSize);
             }
+
+            if (space.data == nullptr)
+                continue;
+
+            if (auto* fields = entry.getDynamicObject())
+                fields->setProperty ("spatial", space.spatialData != nullptr);
+
+            result.push_back (space);
         }
 
         return result;
@@ -137,29 +142,46 @@ juce::var forInterface()
     return list;
 }
 
+namespace
+{
+    std::shared_ptr<const RecordedResponse> decode (const LibrarySpace& space, const char* data, int size, juce::String& error,
+                                                    std::optional<AmbisonicFormat> bFormat)
+    {
+        const auto name = space.info["name"].toString();
+        juce::FlacAudioFormat flac;
+        std::unique_ptr<juce::AudioFormatReader> reader (flac.createReaderFor (new juce::MemoryInputStream (data, static_cast<size_t> (size), false), true));
+
+        if (reader == nullptr)
+        {
+            error = "The recording of " + name + " is damaged. Reinstall Drenched.";
+            return nullptr;
+        }
+
+        // A long recording decoded in a 32-bit host can run out of memory; nothing above
+        // expects an exception, and on a loader thread it would end the host.
+        try
+        {
+            return prepareFromReader (*reader, name, name, error, bFormat);
+        }
+        catch (const std::exception&)
+        {
+            error = "There isn't enough memory to load " + name + ".";
+            return nullptr;
+        }
+    }
+}
+
 std::shared_ptr<const RecordedResponse> load (const LibrarySpace& space, juce::String& error)
 {
-    const auto name = space.info["name"].toString();
-    juce::FlacAudioFormat flac;
-    std::unique_ptr<juce::AudioFormatReader> reader (flac.createReaderFor (new juce::MemoryInputStream (space.data, static_cast<size_t> (space.size), false), true));
+    return decode (space, space.data, space.size, error, std::nullopt);
+}
 
-    if (reader == nullptr)
-    {
-        error = "The recording of " + name + " is damaged. Reinstall Drenched.";
+std::shared_ptr<const RecordedResponse> loadSpatial (const LibrarySpace& space, juce::String& error)
+{
+    if (space.spatialData == nullptr)
         return nullptr;
-    }
 
-    // A long recording decoded in a 32-bit host can run out of memory; nothing above
-    // expects an exception, and on a loader thread it would end the host.
-    try
-    {
-        return prepareFromReader (*reader, name, name, error);
-    }
-    catch (const std::exception&)
-    {
-        error = "There isn't enough memory to load " + name + ".";
-        return nullptr;
-    }
+    return decode (space, space.spatialData, space.spatialSize, error, AmbisonicFormat::ambiX);
 }
 
 } // namespace library

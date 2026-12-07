@@ -21,6 +21,11 @@ out, and so is anything made for or taken from another reverb product.
 - `ir/<id>.flac`: the response, 24-bit, at 44.1 or 48 kHz. Two channels are one
   source recorded in stereo; four are true stereo (left to left, left to right,
   right to left, right to right).
+- `ir/<id>.foa.flac`: for a space captured in first-order B-format, its original
+  at the same spot, trimmed like the stereo file, in AmbiX order (W, Y, Z, X)
+  with W scaled to the pressure the others are measured against. The plugin
+  stands the Mics window's mics there, turned and patterned as asked, and tells
+  the interface (`spatial`). About 5.9 MB for the ten such spaces.
 
 ## Rebuilding
 

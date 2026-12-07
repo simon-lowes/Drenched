@@ -1,5 +1,6 @@
 #include "PluginTestHelpers.h"
 
+#include <Library.h>
 #include <RigState.h>
 
 #include <catch2/catch_approx.hpp>
@@ -368,4 +369,61 @@ TEST_CASE ("An empty rig plays the main pair exactly as no rig does", "[rig][aud
     const auto empty = play (true);
     REQUIRE (none.size() == empty.size());
     CHECK (none == empty);
+}
+
+TEST_CASE ("A recorded room captured in B-format plays the rig at its spot; a stereo one keeps its main pair", "[rig][audio][library]")
+{
+    // Every room with a B-format original says so to the interface, and its file reads.
+    int spatial = 0;
+
+    for (const auto& space : library::spaces())
+    {
+        INFO (space.id.toStdString());
+        CHECK (static_cast<bool> (space.info["spatial"]) == (space.spatialData != nullptr));
+
+        if (space.spatialData != nullptr)
+        {
+            ++spatial;
+            juce::String error;
+            const auto response = library::loadSpatial (space, error);
+            REQUIRE (response != nullptr);
+            CHECK (response->ambisonic);
+            CHECK (response->speakers.size() == 4);
+        }
+    }
+
+    CHECK (spatial >= 10);
+
+    const auto play = [] (const juce::String& id, bool withRig)
+    {
+        testing::Plugin p;
+
+        testing::onMessageThread ([&]
+        {
+            p->getUiState().setProperty (UiIDs::spaceId, id, nullptr);
+            p->storeScene (8, id);
+            p->recallScene (8, true);
+            set (*p, ParamIDs::mix, 100.0f);
+
+            // One figure-eight facing the sides: nothing like the main pair's supercardioids.
+            if (withRig)
+                REQUIRE (p->applyRigMessage (message (1, "[" + roomGroup + "," + micOp ("a", "room", R"(,"pattern":1,"aim":{"az":90,"el":0})") + "]")).ok);
+
+            p->prepareToPlay (48000.0, 512);
+        });
+
+        REQUIRE (testing::builderIdle (*p));
+        return playImpulse (*p, 512, 24000);
+    };
+
+    // A stereo-only room: the rig is kept but the room plays exactly as before.
+    CHECK (play ("stpauls-ortf", false) == play ("stpauls-ortf", true));
+
+    // A B-format room: the mic is heard in place of the main pair, at about the room's level.
+    const auto main = play ("york-dixon", false), mics = play ("york-dixon", true);
+    REQUIRE (main.size() == mics.size());
+    CHECK (main != mics);
+    const auto ratio = tailEnergy (mics, 512) / tailEnergy (main, 512);
+    CHECK (ratio > 0.25);
+    CHECK (ratio < 4.0);
 }
