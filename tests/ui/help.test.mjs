@@ -27,7 +27,7 @@ const P = sandbox.P;
 const WINDOW_ONLY = new Set (['brwclear', 'brwkind', 'brwsim', 'capopt', 'capstart', 'capstop', 'capture', 'credits', 'eqreset',
     'findir', 'liccode', 'liccopy', 'licgo', 'licoff', 'licoffline', 'licpage', 'licpaste', 'loadir', 'note', 'repcopy', 'repdismiss',
     'repsend', 'repshow', 'scdelete', 'scenes', 'screcall', 'scstore', 'scupdate', 'skin', 'speakers', 'spkreset', 'tips', 'tourback',
-    'tournext', 'tourskip']);
+    'tournext', 'tourskip', 'micadd', 'grpadd', 'micpick', 'micsolo', 'micinvert', 'micremove', 'grpremove']);
 
 const sentences = (e) => [e.tip, e.on, ...(e.v ? Object.values (e.v) : [])].filter (s => s != null);
 
@@ -43,7 +43,7 @@ test ('every parameter and every button on the screen has a sentence', () =>
         assert.ok (HELP[k] && HELP[k].tip, 'no help for parameter ' + k);
 
     const acts = new Set();
-    for (const f of ['engine.js', 'app.js'])
+    for (const f of ['engine.js', 'app.js', 'rig.js'])
         for (const m of read (f).matchAll (/data-act="([a-z]+)"|\btool\('([a-z]+)'/g))
             acts.add (m[1] || m[2]);
     acts.add ('toggle'); // toggle reads its parameter's entry

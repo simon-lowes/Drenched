@@ -3,6 +3,7 @@
 #include <catch2/catch_session.hpp>
 
 #include <atomic>
+#include <csignal>
 #include <cstdlib>
 #include <iostream>
 
@@ -56,6 +57,16 @@ int main (int argc, char* argv[])
         _putenv_s ("DRENCHED_CRASH_REPORTS", "0");
    #else
     setenv ("DRENCHED_CRASH_REPORTS", "0", 0);
+   #endif
+
+    // A write to a pipe or socket whose other end has closed raises SIGPIPE, which ends
+    // the process. JUCE's message queue on Linux is a socketpair, and twice in the
+    // sanitizer job (2026-11-05, 2026-12-06) a test case died this way as it closed, with
+    // no sanitizer report: a message posted after the queue's reading end had gone.
+    // Ignored, that late write fails with EPIPE, which JUCE's postMessage already
+    // disregards (it never reads write's result).
+   #if ! JUCE_WINDOWS
+    std::signal (SIGPIPE, SIG_IGN);
    #endif
 
     // Never deleted: the leak detector reports once main has returned.

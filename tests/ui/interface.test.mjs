@@ -2625,3 +2625,136 @@ test ('The CPU readout says what this Drenched costs, warns near the limit and k
         assert.ok (ratio >= 4.5, look + ': ' + ratio.toFixed (2) + ':1');
     }
 });
+
+test ('Mics: placed, dragged, turned and removed in a modelled room, each change sent as one rig message', async () =>
+{
+    for (const look of ['aperture', 'folio', 'signal'])
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.evaluate (() => { st.sp = SPACES.findIndex (x => ! x.recorded && ! x.algorithm && x.kind === 'hall'); window.__sent = []; });
+        await page.$eval ('[data-act="mics"]', e => e.click());
+        await drawn();
+        assert.ok (await page.$ ('.rmd svg[data-rp]'), look + ': the plan');
+        assert.equal (await page.$ ('.rg-plan.off'), null, look + ': mics play in a modelled room');
+
+        for (let i = 0; i < 2; i++)
+            await page.$eval ('.rmd [data-act="micadd"]', e => e.click());
+        await page.$eval ('.rmd [data-act="grpadd"]', e => e.click());
+        await page.$eval ('.rmd [data-act="micadd"]', e => e.click());
+        await drawn();
+
+        const rig = () => page.evaluate (() => JSON.parse (JSON.stringify (st.rig)));
+        let r = await rig();
+        assert.equal (r.mics.length, 3, look);
+        assert.equal (r.groups.length, 2, look);
+        assert.deepEqual (r.groups.map (g => g.slot).filter (s => s != null), [1], look + ': the first group plays in Main mix, the new one takes the first free lane');
+        assert.equal (r.mics[2].group, r.groups[1].id, look + ': a mic added after a group goes in it');
+
+        const sent = () => page.evaluate (() => window.__sent.filter (([n]) => n === 'rig').map (([, p]) => p));
+        let msgs = await sent();
+        assert.equal (msgs.length, 4, look);
+        assert.deepEqual (msgs.map (m => m.seq), [1, 2, 3, 4].map (n => msgs[0].seq + n - 1), look + ': numbered in order');
+        assert.deepEqual (msgs[0].ops.map (o => o.op), ['add', 'add'], look + ': the first mic brings its group');
+
+        // Dragging the selected mic moves it and brackets the moves for the host's undo.
+        const sel = await page.evaluate (() => st.micSel);
+        const before = r.mics.find (m => m.id === sel).anchor.free;
+        await page.evaluate (() => { window.__sent = []; });
+        const bb = await (await page.$ ('.rmd .mg.sel .mg-hit')).boundingBox();
+        await page.mouse.move (bb.x + bb.width / 2, bb.y + bb.height / 2);
+        await page.mouse.down();
+        await page.mouse.move (bb.x + bb.width / 2 + 90, bb.y + bb.height / 2 + 40, { steps: 5 });
+        await page.mouse.up();
+        msgs = await sent();
+        const ops = msgs.flatMap (m => m.ops.map (o => o.op));
+        assert.equal (ops[0], 'dragBegin', look + ': ' + ops);
+        assert.equal (ops.at (-1), 'dragEnd', look + ': ' + ops);
+        assert.ok (ops.includes ('move'), look + ': ' + ops);
+        r = await rig();
+        const after = r.mics.find (m => m.id === sel).anchor.free;
+        assert.ok (after.y > before.y + 0.5, look + ': right on the plan is away from the stage');
+        assert.ok (after.x < before.x - 0.2, look + ': down on the plan is across the room');
+
+        // The keyboard: ] turns it, arrows move it, Delete removes it. (A click leaves the host
+        // its keys, so the mic is focused as Tab would, once the click has settled.)
+        await drawn();
+        await page.focus ('.rmd .mg.sel');
+        await page.keyboard.press (']');
+        await page.keyboard.press ('ArrowRight');
+        r = await rig();
+        const m = r.mics.find (x => x.id === sel);
+        assert.equal (m.aim.az, 15, look);
+        assert.ok (Math.abs (m.anchor.free.y - after.y - 0.5) < 1e-6, look + ': ' + JSON.stringify ([after, m.anchor]));
+        await page.keyboard.press ('Delete');
+        r = await rig();
+        assert.equal (r.mics.length, 2, look);
+        assert.ok (! r.mics.some (x => x.id === sel), look);
+        assert.deepEqual (errors, [], look);
+    }
+});
+
+test ('Mics: the plugin\'s refusal is shown once, its rig wins once nothing is pending, and a room mics can\'t play in says why', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('aperture');
+    await page.evaluate (() => { st.sp = SPACES.findIndex (x => ! x.recorded && ! x.algorithm && x.kind === 'hall'); });
+    await page.$eval ('[data-act="mics"]', e => e.click());
+    await page.$eval ('.rmd [data-act="micadd"]', e => e.click());
+    const seq = await page.evaluate (() => window.__sent.filter (([n]) => n === 'rig').at (-1)[1].seq);
+
+    // While the message is pending, a snapshot from the plugin doesn't undo the mic.
+    const empty = { version: 1, rev: 0, groups: [], mics: [], arrays: [] };
+    await fromPlugin ('state', { ui: { rig: empty } });
+    await drawn();
+    assert.equal (await page.evaluate (() => st.rig.mics.length), 1);
+
+    await fromPlugin ('state', { ui: { rigAck: { seq, ok: false, code: 'LIMIT', message: 'Too many mics.', fix: 'Remove one first.' }, rig: empty } });
+    await drawn();
+    assert.equal (await page.evaluate (() => st.rig.mics.length), 0, 'the plugin\'s rig wins');
+    assert.match (await page.evaluate (() => st.note), /Too many mics\. Remove one first\./);
+    await page.evaluate (() => { st.note = null; });
+    await fromPlugin ('state', { ui: { rigAck: { seq, ok: false, code: 'LIMIT', message: 'Too many mics.' } } });
+    assert.equal (await page.evaluate (() => st.note), null, 'shown once');
+
+    // A room mics can't play in (an algorithm here: always present, where the recorded
+    // rooms wait for the library) keeps the rig but greys the plan and says why.
+    await page.evaluate (() => { st.sp = SPACES.findIndex (x => x.algorithm); window.schedule(); });
+    await page.waitForSelector ('.rg-plan.off', { timeout: 2000 });
+    assert.match (await page.$eval ('.rmd', e => e.textContent), /Algorithms have no room to place mics in/);
+    assert.deepEqual (errors, []);
+});
+
+test ('Mics: the window fits and reads in every look', async () =>
+{
+    for (const look of await page.evaluate (() => SKINS.map (x => x.id)))
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.evaluate (() => { st.sp = SPACES.findIndex (x => ! x.recorded && ! x.algorithm && x.kind === 'hall'); });
+        await page.$eval ('[data-act="mics"]', e => e.click());
+        await page.$eval ('.rmd [data-act="micadd"]', e => e.click());
+        await drawn();
+        const box = await page.$eval ('.rmd .cbox', e => { const b = e.getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom]; });
+        assert.ok (box[0] >= 0 && box[1] >= 0 && box[2] <= 1200 && box[3] <= 760, look + ': ' + box);
+        const worst = await page.evaluate (() =>
+        {
+            const rgb = (v) => v.match (/[\d.]+/g).slice (0, 4).map (Number);
+            const lum = (c) => { const [r, g, b] = c.map (x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+            const bg = (e) => { for (; e; e = e.parentElement) { const c = rgb (getComputedStyle (e).backgroundColor); if (c.length < 4 || c[3] > 0.9) return c.slice (0, 3); } return [255, 255, 255]; };
+            let low = [99, ''];
+            for (const e of document.querySelectorAll ('.rmd .rg-side *, .rmd .chd *, .rmd .cft *'))
+            {
+                if (! [...e.childNodes].some (n => n.nodeType === 3 && n.textContent.trim()) || e.getBoundingClientRect().width === 0 || e.closest ('[disabled]'))
+                    continue;
+                const [a, b] = [lum (rgb (getComputedStyle (e).color).slice (0, 3)), lum (bg (e))];
+                const ratio = (Math.max (a, b) + 0.05) / (Math.min (a, b) + 0.05);
+                if (ratio < low[0])
+                    low = [ratio, e.className + ' ' + e.textContent.trim().slice (0, 30)];
+            }
+            return low;
+        });
+        assert.ok (worst[0] >= 4.5, look + ': ' + worst[0].toFixed (2) + ':1, ' + worst[1]);
+        assert.deepEqual (errors, [], look);
+    }
+});

@@ -260,6 +260,15 @@ The EQ is worked in two places with the same points: on the main display, where 
 
 The response you are hearing, measured: **Energy over time** (a ridge per moment in third-octave bands, 0 to -72 dB), the broadband **Decay**, **RT60 by octave** (a dash means a band couldn't be measured) and the **Live spectrum** of the reverb alone, whatever the mix. Drenched only analyses while this window or the Wet EQ is open. After a change it shows "Measuring the new response" until the new one is ready.
 
+### Mics
+
+**Mics** opens a plan of the room, seen from above with the stage on the left, and lets you place your own mics in it. They play in the modelled rooms; in a recorded room, an algorithm or your own impulse response the plan is greyed and says why, and your mics come back when you choose a modelled room.
+
+- **Add mic** puts a cardioid where the main pair stands, facing the stage. Drag it on the plan, or type where it stands (From stage, Across, Height, in metres), where it points (Aim and Tilt, in degrees), its Pattern (Omni, Wide cardioid, Cardioid, Supercardioid, Figure-eight), Pan, Delay and Invert.
+- With a mic focused (Tab to it), the arrow keys move it half a metre (Shift: 10 cm), **[** and **]** turn it 15 degrees (Shift: 5) and Delete removes it.
+- **Add group** makes a group of mics. Each group plays in the Main mix or through one of four lanes, Group 1 to 4, whose level and mute are host parameters you can automate. A group in a lane can be marked Close or Far for the **Close/Far** control in the window's footer. **Solo** (S) beside a mic hears it alone.
+- Each mic costs some CPU; the CPU readout shows the total.
+
 ### Scenes
 
 A scene stores every setting and the space under a name, up to 32 per session: one per shot or location.
@@ -372,7 +381,7 @@ The readout only warns; Drenched never turns anything down by itself. If it runs
 - A session saved by a newer Drenched than yours still opens, with a note that this version plays it differently. Saving it again keeps what the newer version asked for, so it plays right when it goes back.
 - Sessions saved before this version play your own files and the recorded spaces at the level they always did, saved again or not: louder when the session runs above the file's own rate (a 44.1 kHz file 3.4 dB louder at 96 kHz, 6.5 dB at 192 kHz), and usually quieter below it (a 96 kHz file about 3 dB quieter at 48 kHz). New sessions play each at the level it has at its own rate, at any session rate.
 - Bouncing offline, changes to the room (decay, size and the other settings that reshape it) take effect at the moment they are automated, so a bounce sounds the same every time. Rebuilding the room makes a bounce with a lot of room automation take a little longer.
-- Mic groups (coming with the Room view): your host also lists **Close/Far** and four mic groups, each with a level and a mute (**Mic group 1 level**, **Mic group 1 mute** and so on). They do nothing until a modelled space has mics placed in groups, so older sessions sound as they did. Moving Close/Far towards far turns the close groups down, and towards close turns the far ones down; groups set to neither, and the Main mix, stay as they are. A session with mics placed needs this version of Drenched or later.
+- Mic groups (see Mics under Windows): your host also lists **Close/Far** and four mic groups, each with a level and a mute (**Mic group 1 level**, **Mic group 1 mute** and so on). They do nothing until a modelled space has mics placed in groups, so older sessions sound as they did. Moving Close/Far towards far turns the close groups down, and towards close turns the far ones down; groups set to neither, and the Main mix, stay as they are. A session with mics placed needs this version of Drenched or later.
 - Every parameter can be automated except Low CPU. Decay is shaped through its eight bands, as hosts see them; the positions, the wet EQ and Scene are all automatable.
 - Values you type into your host's own fields (an automation lane or its parameter list) read as they do in Drenched: "12k", "0.1 s", "1,5", "off" and "20% left" all work. Hosts and control surfaces with room for only a few characters show short names, such as "Dcy 1k" and "RDcy 1k", so no two controls look the same.
 - Your own IR files and captures are files on disk, and a session remembers where. If a file has moved, or the session came from another computer, Drenched looks for it in the same place under your home folder, in the folder you last loaded an IR from, and in your captures. If it still can't find it, open **Spaces** and choose **Find** with the file's name: your decay and other settings stay as the session saved them.
