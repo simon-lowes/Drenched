@@ -23,9 +23,11 @@ out, and so is anything made for or taken from another reverb product.
   right to left, right to right).
 - `ir/<id>.foa.flac`: for a space captured in first-order B-format, its original
   at the same spot, trimmed like the stereo file, in AmbiX order (W, Y, Z, X)
-  with W scaled to the pressure the others are measured against. The plugin
-  stands the Mics window's mics there, turned and patterned as asked, and tells
-  the interface (`spatial`). About 5.9 MB for the ten such spaces.
+  with W scaled to the pressure the others are measured against; eight channels,
+  the left source's four then the right's, for a space recorded with a source on
+  each side. The plugin stands the Mics window's mics there, turned and patterned
+  as asked, and tells the interface (`spatial`). About 7 MB for the twelve such
+  spaces.
 
 ## Rebuilding
 
