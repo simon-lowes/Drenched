@@ -24,14 +24,14 @@ function rigFreeId(r,stem){for(var n=1;;n++){var id=stem+n;if(!rigGroup(r,id)&&!
 function patternName(p){for(var i=0;i<MIC_PATTERNS.length;i++)if(Math.abs(MIC_PATTERNS[i][1]-p)<0.005)return MIC_PATTERNS[i][0];return 'Pattern '+Math.round(p*100)+'%';}
 
 /* Whether the space playing hears mics: modelled rooms, and recorded rooms captured in
-   B-format, where every mic stands at the captured spot (atSpot) and only turns, changes
-   pattern, pans and delays. Other recorded rooms, your own files and algorithms keep the rig
-   but play as they always did. */
-function atSpot(sp){return !!sp&&!!sp.recorded&&!!sp.spatial;}
-function micsPlay(sp){return !!sp&&!sp.algorithm&&sp.kind!=='user'&&(!sp.recorded||atSpot(sp));}
+   B-format and your own B-format files, where every mic stands at the captured spot (atSpot)
+   and only turns, changes pattern, pans and delays. Other recorded rooms, your other files and
+   algorithms keep the rig but play as they always did. */
+function atSpot(sp){return !!sp&&!!sp.spatial&&(!!sp.recorded||sp.kind==='user');}
+function micsPlay(sp){return !!sp&&!sp.algorithm&&(atSpot(sp)||(!sp.recorded&&sp.kind!=='user'));}
 var SPOT_FIXED='In this room every mic stands at the captured spot. Turn it with [ and ], or set its aim, tilt and pattern.';
 function micsSilentWhy(sp){if(!sp)return '';if(sp.algorithm)return 'Algorithms have no room to place mics in. Your mics return when you choose a room.';
- if(sp.kind==='user')return 'Your own impulse response is one fixed recording, so mics can\u2019t be placed in it. Your mics return when you choose a modelled room.';
+ if(sp.kind==='user')return 'Your own impulse response is one fixed recording, so mics can\u2019t be placed in it. A B-format file gets mics at its captured spot. Your mics return when you choose a modelled room.';
  return 'This room was recorded in stereo, so it plays as it was captured. Your mics play in the modelled rooms and in recorded rooms marked Spot mics, and return when you choose one.';}
 
 /* The room as the engine builds it (ImpulseResponseSynth.cpp, listening positions): its size
@@ -143,7 +143,7 @@ function micsHTML(s){var r=s.rig||rigEmpty(),sp=spOf(s),plays=micsPlay(sp),sel=r
  var list=r.groups.map(function(g){return groupHead(s,r,g)+r.mics.filter(function(x){return x.group===g.id;}).map(function(x){return micRow(r,x,sel);}).join('');}).join('');
  var solo=r.mics.some(function(x){return x.solo;}),full=r.mics.length>=RIG_MAX_MICS;
  return '<div class="cap rmd" role="dialog" aria-modal="true" aria-labelledby="rm-h" tabindex="-1" data-fid="dlg-mics"><div class="cbox"><div class="chd"><h2 id="rm-h">Mics<small>'+esc(sp.name)+'</small></h2><button class="cx" data-act="mics" aria-label="Close">Close</button></div>'+
-  '<p>'+(plays&&atSpot(sp)?'This room was captured in B-format at one spot, so every mic stands there: turn each one and choose its pattern, as many as your computer can play. Mics in Main mix are heard together in place of the main pair; a group in Group 1 to 4 gets its own level and mute, which your host can automate.':plays?'Place mics in the room, as many as your computer can play. Mics in Main mix are heard together in place of the main pair; a group in Group 1 to 4 gets its own level and mute, which your host can automate, and Close/Far balances close groups against far ones.':esc(micsSilentWhy(sp)))+'</p>'+
+  '<p>'+(plays&&atSpot(sp)?(sp.kind==='user'?'Your file was captured in B-format at one spot':'This room was captured in B-format at one spot')+', so every mic stands there: turn each one and choose its pattern, as many as your computer can play. Mics in Main mix are heard together in place of the main pair; a group in Group 1 to 4 gets its own level and mute, which your host can automate.':plays?'Place mics in the room, as many as your computer can play. Mics in Main mix are heard together in place of the main pair; a group in Group 1 to 4 gets its own level and mute, which your host can automate, and Close/Far balances close groups against far ones.':esc(micsSilentWhy(sp)))+'</p>'+
   '<div class="rg"><div class="rg-plan'+(plays?'':' off')+'">'+micPlan(s,r,sel)+'</div><div class="rg-side">'+
   '<div class="rg-top"><b>'+r.mics.length+(r.mics.length===1?' mic':' mics')+'</b>'+(solo?'<small>Solo: only soloed mics play</small>':'')+'<button class="rg-b" data-act="grpadd"'+(r.groups.length>=RIG_MAX_GROUPS?' disabled':'')+'>Add group</button><button class="cgo" data-act="micadd"'+(full?' disabled':'')+'>Add mic</button></div>'+
   '<div class="rg-list" role="group" aria-label="Mics by group">'+(list||'<p class="rg-none">No groups yet. Add mic makes one.</p>')+'</div>'+micInspector(s,r,m)+'</div></div>'+

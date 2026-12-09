@@ -136,7 +136,7 @@ Three rooms were recorded from several places or with several microphone setups:
 Choose **Load your own IR...** in the browser, or drop a file anywhere on the window. Drenched reads WAV, AIFF, FLAC, SOFA and .amb files: mono, stereo, true stereo (four channels), surround up to 9.1.6, or B-format.
 
 - The file is resampled to the session rate and its decay is measured into the graph, so you can reshape it, and use Size, like any other space. It plays at the same level at any session rate, the level it has at its own. Anything past 30 seconds is cut.
-- **B-format** (first-order ambisonics) is recognised by its metadata, the .amb type, or "AmbiX", "B-format" or "FuMa" in the name. Higher-order AmbiX plays at first order. Any other four-channel file is true stereo.
+- **B-format** (first-order ambisonics) is recognised by its metadata, the .amb type, or "AmbiX", "B-format" or "FuMa" in the name. Higher-order AmbiX plays at first order. Your mics play at the spot it was captured (see Mics). Any other four-channel file is true stereo.
 - **Surround files** play their own channels on a surround track and fold down on a stereo one.
 - **SOFA** files play a pair of sources about 30 degrees either side of the listener as true stereo, or else the source closest to straight ahead. Ambisonic SOFA plays as B-format. The limit is 512 MB.
 
@@ -262,7 +262,7 @@ The response you are hearing, measured: **Energy over time** (a ridge per moment
 
 ### Mics
 
-**Mics** opens a plan of the room, seen from above with the stage on the left, and lets you place your own mics in it. They play in the modelled rooms, and in the recorded rooms marked **Spot mics** in Spaces. Those rooms were captured in B-format, a recording of the sound arriving from every direction at one spot, so there every mic stands at that spot: you can't move it, but you can turn and tilt it and choose any pattern, and it sounds as that mic would have at the recording. In the other recorded rooms, an algorithm or your own impulse response the plan is greyed and says why, and your mics come back when you choose a room they play in.
+**Mics** opens a plan of the room, seen from above with the stage on the left, and lets you place your own mics in it. They play in the modelled rooms, in the recorded rooms marked **Spot mics** in Spaces, and in your own B-format files. Those were captured in B-format, a recording of the sound arriving from every direction at one spot, so there every mic stands at that spot: you can't move it, but you can turn and tilt it and choose any pattern, and it sounds as that mic would have at the recording. In the other recorded rooms, an algorithm or your own impulse response in any other format the plan is greyed and says why, and your mics come back when you choose a room they play in.
 
 - **Add mic** puts a cardioid where the main pair stands, facing the stage. Drag it on the plan, or type where it stands (From stage, Across, Height, in metres), where it points (Aim and Tilt, in degrees), its Pattern (Omni, Wide cardioid, Cardioid, Supercardioid, Figure-eight), Pan, Delay and Invert.
 - With a mic focused (Tab to it), the arrow keys move it half a metre (Shift: 10 cm), **[** and **]** turn it 15 degrees (Shift: 5) and Delete removes it.
