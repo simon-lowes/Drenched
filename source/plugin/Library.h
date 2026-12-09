@@ -49,10 +49,12 @@ namespace library
 }
 
 /** Reads an impulse response from an audio reader and prepares it, up to 31 seconds of
-    it, as B-format when `bFormat` says so. `displayName` names it in error messages. On
-    failure returns null and says why. */
+    it, as B-format when `bFormat` says so, or as a library space's spot capture (four or
+    eight AmbiX channels, prepareSpotCapture()) with `spotCapture`. `displayName` names it
+    in error messages. On failure returns null and says why. */
 std::shared_ptr<const RecordedResponse> prepareFromReader (juce::AudioFormatReader& reader, const juce::String& name,
                                                            const juce::String& displayName, juce::String& error,
-                                                           std::optional<AmbisonicFormat> bFormat = std::nullopt);
+                                                           std::optional<AmbisonicFormat> bFormat = std::nullopt,
+                                                           bool spotCapture = false);
 
 } // namespace drenched

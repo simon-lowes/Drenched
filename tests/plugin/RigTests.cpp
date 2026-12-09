@@ -388,11 +388,12 @@ TEST_CASE ("A recorded room captured in B-format plays the rig at its spot; a st
             const auto response = library::loadSpatial (space, error);
             REQUIRE (response != nullptr);
             CHECK (response->ambisonic);
-            CHECK (response->speakers.size() == 4);
+            CHECK ((response->speakers.size() == 4 || response->speakers.size() == 8));
         }
     }
 
-    CHECK (spatial >= 10);
+    // Each room recorded in B-format, both with one source and with a source on each side.
+    CHECK (spatial >= 12);
 
     const auto play = [] (const juce::String& id, bool withRig)
     {
@@ -426,4 +427,11 @@ TEST_CASE ("A recorded room captured in B-format plays the rig at its spot; a st
     const auto ratio = tailEnergy (mics, 512) / tailEnergy (main, 512);
     CHECK (ratio > 0.25);
     CHECK (ratio < 4.0);
+
+    // A room recorded with a source on each side plays its spot mics in true stereo.
+    const auto twoMain = play ("york-guildhall", false), twoMics = play ("york-guildhall", true);
+    CHECK (twoMain != twoMics);
+    const auto twoRatio = tailEnergy (twoMics, 512) / tailEnergy (twoMain, 512);
+    CHECK (twoRatio > 0.25);
+    CHECK (twoRatio < 4.0);
 }

@@ -83,6 +83,16 @@ std::shared_ptr<const RecordedResponse> prepareAmbisonicResponse (const std::vec
                                                                   std::string name,
                                                                   AmbisonicFormat format);
 
+/** A recorded room's B-format capture for its spot mics (ImpulseResponseRequest::spatial):
+    four AmbiX channels (W, Y, Z, X) for a room recorded with one source, or eight for a
+    room recorded with a source on each side, the left source's four then the right's. The
+    channels are kept in `speakers` with the same trim, fade and gain; `responses` is the
+    usual pair of virtual microphones, from each source's capture to each side (true
+    stereo, for eight). Throws std::invalid_argument like prepareRecordedResponse(). */
+std::shared_ptr<const RecordedResponse> prepareSpotCapture (const std::vector<std::vector<float>>& ambiX,
+                                                            double sampleRate,
+                                                            std::string name);
+
 /** How a surround channel at this speaker folds down to stereo: its gains
     into the left and right. */
 std::array<float, 2> foldDownGains (const Speaker& speaker) noexcept;
@@ -126,7 +136,10 @@ double shapedEnergy (const RecordedResponse& recorded, const ImpulseResponseSet&
     say: a recording holds the room heard from there alone. The recording is one
     source, so both inputs feed both outputs, as a stereo capture does.
 
-    `ambiX` is the four channels W Y Z X at `sampleRate`. The mics with `slot` are
+    `ambiX` is the four channels W Y Z X at `sampleRate`, or eight for a room recorded
+    with a source on each side (prepareSpotCapture()): then each mic hears the left
+    input through the first four and the right input through the second, in true
+    stereo. The mics with `slot` are
     returned, scaled so that all of `mics` together have the energy of `reference`
     (true-stereo paths at the same rate, as the main pair plays): `share` is the
     part of that energy this lane has, 0 when it has no mics. Allocates; never on

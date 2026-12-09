@@ -258,3 +258,46 @@ TEST_CASE ("A recorded room plays its main pair unless it has its B-format captu
     request.algorithmic = true;
     CHECK_FALSE (playsMics (request));
 }
+
+TEST_CASE ("A room recorded with a source on each side plays each input through its own capture", "[spotmics]")
+{
+    // The left source's capture has its click from the left at 10 samples, the right
+    // source's from the right at 30, so each input's path tells which capture it came from.
+    auto both = clickFrom (Speaker { -90.0f, 0.0f }, 10);
+    const auto right = clickFrom (Speaker { 90.0f, 0.0f }, 30);
+    both.insert (both.end(), right.begin(), right.end());
+    REQUIRE (both.size() == 8);
+
+    // A figure-eight facing left, panned centre.
+    const auto spot = spotMics (both, rate, { micAimed (-90.0f, 1.0f) }, -1, reference (1.0));
+    REQUIRE (spot.share == Catch::Approx (1.0));
+    CHECK (energy (spot.responses) == Catch::Approx (1.0).epsilon (1.0e-4));
+
+    for (auto p : { P::leftToLeft, P::leftToRight })
+    {
+        CHECK (spot.responses.paths[p][10] > 0.0f); // the left source, heard from the left
+        CHECK (spot.responses.paths[p][30] == 0.0f);
+    }
+
+    for (auto p : { P::rightToLeft, P::rightToRight })
+    {
+        CHECK (spot.responses.paths[p][10] == 0.0f);
+        CHECK (spot.responses.paths[p][30] < 0.0f); // the right source, on the mic's back
+    }
+
+    // Prepared, the capture keeps all eight channels and its main pair is true stereo.
+    std::vector<std::vector<float>> long8;
+
+    for (auto& c : both)
+    {
+        auto x = c;
+        x.resize (4800, 0.0f);
+        long8.push_back (std::move (x));
+    }
+
+    const auto prepared = prepareSpotCapture (long8, rate, "two sources");
+    CHECK (prepared->ambisonic);
+    CHECK (prepared->speakers.size() == 8);
+    CHECK (prepared->responses.paths[P::leftToLeft] != prepared->responses.paths[P::rightToLeft]);
+    CHECK_THROWS_AS (prepareSpotCapture (std::vector<std::vector<float>> (5, std::vector<float> (4800, 0.1f)), rate, "five"), std::invalid_argument);
+}

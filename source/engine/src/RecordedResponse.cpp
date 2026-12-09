@@ -608,19 +608,33 @@ std::shared_ptr<RecordedResponse> prepare (const std::vector<std::vector<float>>
 
     if (ambisonic)
     {
-        auto left = virtualMicrophone (channels, Speaker { -ambisonicStereoAzimuth, 0.0f }, ambisonicPattern);
-        auto right = virtualMicrophone (channels, Speaker { ambisonicStereoAzimuth, 0.0f }, ambisonicPattern);
-        left.resize (length);
-        right.resize (length);
+        // Eight channels: a capture of a source on each side (prepareSpotCapture), heard
+        // in true stereo, each source's capture to both sides.
+        const auto sources = count >= 8 ? std::size_t { 2 } : std::size_t { 1 };
 
-        for (std::size_t c = 0; c < 4; ++c)
+        for (std::size_t s = 0; s < sources; ++s)
+        {
+            const std::vector<std::vector<float>> capture (channels.begin() + static_cast<std::ptrdiff_t> (4 * s),
+                                                           channels.begin() + static_cast<std::ptrdiff_t> (4 * s + 4));
+            auto left = virtualMicrophone (capture, Speaker { -ambisonicStereoAzimuth, 0.0f }, ambisonicPattern);
+            auto right = virtualMicrophone (capture, Speaker { ambisonicStereoAzimuth, 0.0f }, ambisonicPattern);
+            left.resize (length);
+            right.resize (length);
+
+            if (sources == 1)
+            {
+                set.paths[P::rightToLeft] = left;
+                set.paths[P::rightToRight] = right;
+            }
+
+            set.paths[s == 0 ? P::leftToLeft : P::rightToLeft] = std::move (left);
+            set.paths[s == 0 ? P::leftToRight : P::rightToRight] = std::move (right);
+        }
+
+        for (std::size_t c = 0; c < 4 * sources; ++c)
             recorded->speakers.push_back (source (c));
 
         recorded->ambisonic = true;
-        set.paths[P::leftToLeft] = left;
-        set.paths[P::rightToLeft] = std::move (left);
-        set.paths[P::leftToRight] = right;
-        set.paths[P::rightToRight] = std::move (right);
     }
     else if (surround)
     {
@@ -739,6 +753,16 @@ std::shared_ptr<const RecordedResponse> prepareAmbisonicResponse (const std::vec
     auto recorded = prepare (toAmbiX (channels, format), sampleRate, std::move (name), {}, true);
     recorded->channels = static_cast<int> (channels.size());
     return recorded;
+}
+
+std::shared_ptr<const RecordedResponse> prepareSpotCapture (const std::vector<std::vector<float>>& ambiX,
+                                                            double sampleRate,
+                                                            std::string name)
+{
+    if (ambiX.size() != 4 && ambiX.size() != 8)
+        throw std::invalid_argument ("A spot capture has four B-format channels, or eight for a source on each side.");
+
+    return prepare (ambiX, sampleRate, std::move (name), {}, true);
 }
 
 ImpulseResponseSet resampleResponses (const ImpulseResponseSet& responses, double newRate)
@@ -881,48 +905,76 @@ SpotMics spotMics (const std::vector<std::vector<float>>& ambiX, double sampleRa
     if (ambiX.size() < 4)
         return out;
 
+    // Eight channels are a capture of each of two sources, left then right: each mic hears
+    // the left input through the first and the right input through the second.
+    const auto sources = ambiX.size() >= 8 ? std::size_t { 2 } : std::size_t { 1 };
     auto length = ambiX[0].size();
 
-    for (std::size_t c = 1; c < 4; ++c)
+    for (std::size_t c = 1; c < 4 * sources; ++c)
         length = std::min (length, ambiX[c].size());
+
+    std::array<std::vector<std::vector<float>>, 2> captures;
+
+    for (std::size_t s = 0; s < sources; ++s)
+        captures[s].assign (ambiX.begin() + static_cast<std::ptrdiff_t> (4 * s), ambiX.begin() + static_cast<std::ptrdiff_t> (4 * s + 4));
 
     const auto count = std::min (mics.size(), static_cast<std::size_t> (maxMics));
     const auto longest = static_cast<std::size_t> (std::lround (0.05 * sampleRate)); // delays reach 50 ms
-    std::array<std::vector<float>, 2> all { std::vector<float> (length + longest, 0.0f), std::vector<float> (length + longest, 0.0f) };
-    std::array<std::vector<float>, 2> lane = all;
+
+    // [source][output]
+    std::array<std::array<std::vector<float>, 2>, 2> all;
+
+    for (std::size_t s = 0; s < sources; ++s)
+        for (auto& o : all[s])
+            o.assign (length + longest, 0.0f);
+
+    auto lane = all;
 
     for (std::size_t i = 0; i < count; ++i)
     {
-        const auto& mic = mics[i];
-        const auto pattern = std::clamp (std::isfinite (mic.pattern) ? mic.pattern : 0.0f, 0.0f, 1.0f);
-        const auto heard = virtualMicrophone (ambiX, Speaker { std::isfinite (mic.azimuthDegrees) ? mic.azimuthDegrees : 0.0f,
-                                                               std::clamp (std::isfinite (mic.elevationDegrees) ? mic.elevationDegrees : 0.0f, -90.0f, 90.0f) },
-                                              pattern);
-        const auto delayMs = std::clamp (std::isfinite (mic.delayMs) ? static_cast<double> (mic.delayMs) : 0.0, 0.0, 50.0);
-        const auto delay = std::min (longest, static_cast<std::size_t> (std::lround (delayMs * 0.001 * sampleRate)));
-        const auto pan = std::clamp (std::isfinite (mic.pan) ? static_cast<double> (mic.pan) : 0.0, -1.0, 1.0);
-        const auto angle = (pan + 1.0) * std::numbers::pi / 4.0;
-        const auto sign = mic.invert ? -1.0 : 1.0;
-        const std::array<float, 2> gains { static_cast<float> (sign * std::cos (angle)), static_cast<float> (sign * std::sin (angle)) };
-        const auto mine = mic.slot == slot;
-
-        for (std::size_t o = 0; o < 2; ++o)
+        for (std::size_t s = 0; s < sources; ++s)
         {
-            for (std::size_t n = 0; n < length && n < heard.size(); ++n)
-            {
-                const auto v = gains[o] * heard[n];
-                all[o][n + delay] += v;
+            const auto& mic = mics[i];
+            const auto pattern = std::clamp (std::isfinite (mic.pattern) ? mic.pattern : 0.0f, 0.0f, 1.0f);
+            const auto heard = virtualMicrophone (captures[s], Speaker { std::isfinite (mic.azimuthDegrees) ? mic.azimuthDegrees : 0.0f,
+                                                                         std::clamp (std::isfinite (mic.elevationDegrees) ? mic.elevationDegrees : 0.0f, -90.0f, 90.0f) },
+                                                  pattern);
+            const auto delayMs = std::clamp (std::isfinite (mic.delayMs) ? static_cast<double> (mic.delayMs) : 0.0, 0.0, 50.0);
+            const auto delay = std::min (longest, static_cast<std::size_t> (std::lround (delayMs * 0.001 * sampleRate)));
+            const auto pan = std::clamp (std::isfinite (mic.pan) ? static_cast<double> (mic.pan) : 0.0, -1.0, 1.0);
+            const auto angle = (pan + 1.0) * std::numbers::pi / 4.0;
+            const auto sign = mic.invert ? -1.0 : 1.0;
+            const std::array<float, 2> gains { static_cast<float> (sign * std::cos (angle)), static_cast<float> (sign * std::sin (angle)) };
+            const auto mine = mic.slot == slot;
 
-                if (mine)
-                    lane[o][n + delay] += v;
+            for (std::size_t o = 0; o < 2; ++o)
+            {
+                for (std::size_t n = 0; n < length && n < heard.size(); ++n)
+                {
+                    const auto v = gains[o] * heard[n];
+                    all[s][o][n + delay] += v;
+
+                    if (mine)
+                        lane[s][o][n + delay] += v;
+                }
             }
         }
     }
 
-    // Both inputs feed both outputs, so each output's energy counts twice in the
-    // paths, as it does in the main pair's.
-    const auto allEnergy = 2.0 * (bands::energyOf (all[0]) + bands::energyOf (all[1]));
-    const auto laneEnergy = 2.0 * (bands::energyOf (lane[0]) + bands::energyOf (lane[1]));
+    // With one source both inputs feed both outputs, so each output's energy counts
+    // twice in the paths, as it does in the main pair's.
+    const auto energyOf = [sources] (const auto& paths)
+    {
+        auto e = 0.0;
+
+        for (std::size_t s = 0; s < sources; ++s)
+            e += bands::energyOf (paths[s][0]) + bands::energyOf (paths[s][1]);
+
+        return sources == 1 ? 2.0 * e : e;
+    };
+
+    const auto allEnergy = energyOf (all);
+    const auto laneEnergy = energyOf (lane);
     auto target = 0.0;
 
     for (const auto& p : reference.paths)
@@ -930,15 +982,17 @@ SpotMics spotMics (const std::vector<std::vector<float>>& ambiX, double sampleRa
 
     const auto gain = allEnergy > 0.0 ? static_cast<float> (std::sqrt (target / allEnergy)) : 0.0f;
 
-    for (auto& o : lane)
-        for (auto& v : o)
-            v *= gain;
+    for (auto& source : lane)
+        for (auto& o : source)
+            for (auto& v : o)
+                v *= gain;
 
     out.share = allEnergy > 0.0 ? laneEnergy / allEnergy : 0.0;
-    out.responses.paths[P::leftToLeft] = lane[0];
-    out.responses.paths[P::rightToLeft] = std::move (lane[0]);
-    out.responses.paths[P::leftToRight] = lane[1];
-    out.responses.paths[P::rightToRight] = std::move (lane[1]);
+    const auto& fromRight = lane[sources - 1];
+    out.responses.paths[P::rightToLeft] = fromRight[0];
+    out.responses.paths[P::rightToRight] = fromRight[1];
+    out.responses.paths[P::leftToLeft] = std::move (lane[0][0]);
+    out.responses.paths[P::leftToRight] = std::move (lane[0][1]);
     return out;
 }
 

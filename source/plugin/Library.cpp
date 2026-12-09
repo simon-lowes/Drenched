@@ -10,7 +10,7 @@ namespace drenched
 
 std::shared_ptr<const RecordedResponse> prepareFromReader (juce::AudioFormatReader& reader, const juce::String& name,
                                                            const juce::String& displayName, juce::String& error,
-                                                           std::optional<AmbisonicFormat> bFormat)
+                                                           std::optional<AmbisonicFormat> bFormat, bool spotCapture)
 {
     constexpr double maxSeconds = 31.0; // the engine keeps 30 s once the silence is trimmed
 
@@ -53,6 +53,9 @@ std::shared_ptr<const RecordedResponse> prepareFromReader (juce::AudioFormatRead
             for (int c = 0; c < channels; ++c)
                 std::copy_n (buffer.getReadPointer (c), n, audio[static_cast<size_t> (c)].begin() + pos);
         }
+
+        if (spotCapture)
+            return prepareSpotCapture (audio, reader.sampleRate, name.toStdString());
 
         if (bFormat.has_value())
             return prepareAmbisonicResponse (audio, reader.sampleRate, name.toStdString(), *bFormat);
@@ -145,7 +148,7 @@ juce::var forInterface()
 namespace
 {
     std::shared_ptr<const RecordedResponse> decode (const LibrarySpace& space, const char* data, int size, juce::String& error,
-                                                    std::optional<AmbisonicFormat> bFormat)
+                                                    bool spotCapture)
     {
         const auto name = space.info["name"].toString();
         juce::FlacAudioFormat flac;
@@ -161,7 +164,7 @@ namespace
         // expects an exception, and on a loader thread it would end the host.
         try
         {
-            return prepareFromReader (*reader, name, name, error, bFormat);
+            return prepareFromReader (*reader, name, name, error, std::nullopt, spotCapture);
         }
         catch (const std::exception&)
         {
@@ -173,7 +176,7 @@ namespace
 
 std::shared_ptr<const RecordedResponse> load (const LibrarySpace& space, juce::String& error)
 {
-    return decode (space, space.data, space.size, error, std::nullopt);
+    return decode (space, space.data, space.size, error, false);
 }
 
 std::shared_ptr<const RecordedResponse> loadSpatial (const LibrarySpace& space, juce::String& error)
@@ -181,7 +184,7 @@ std::shared_ptr<const RecordedResponse> loadSpatial (const LibrarySpace& space, 
     if (space.spatialData == nullptr)
         return nullptr;
 
-    return decode (space, space.spatialData, space.spatialSize, error, AmbisonicFormat::ambiX);
+    return decode (space, space.spatialData, space.spatialSize, error, true);
 }
 
 } // namespace library
