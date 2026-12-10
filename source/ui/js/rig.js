@@ -163,7 +163,8 @@ function micsHTML(s){var r=s.rig||rigEmpty(),sp=spOf(s),plays=micsPlay(sp),_w=sp
   '<p>'+(plays&&atSpot(sp)?(sp.kind==='user'?'Your file was captured in B-format at one spot':'This room was captured in B-format at one spot')+', so every mic stands there: turn each one and choose its pattern, as many as your computer can play. Mics in Main mix are heard together in place of the main pair; a group in Group 1 to 4 gets its own level and mute, which your host can automate.':plays?'Place mics in the room, as many as your computer can play. Mics in Main mix are heard together in place of the main pair; a group in Group 1 to 4 gets its own level and mute, which your host can automate, and Close/Far balances close groups against far ones.':esc(micsSilentWhy(sp)))+'</p>'+
   (plays?spotRow(sp):'')+
   '<div class="rg"><div class="rg-plan'+(plays?'':' off')+'">'+micPlan(s,r,sel)+'</div><div class="rg-side">'+
-  '<div class="rg-top"><b>'+r.mics.length+(r.mics.length===1?' mic':' mics')+'</b>'+(solo?'<small>Solo: only soloed mics play</small>':'')+'<button class="rg-b" data-act="grpadd"'+(r.groups.length>=RIG_MAX_GROUPS?' disabled':'')+'>Add group</button><button class="cgo" data-act="micadd"'+(full?' disabled':'')+'>Add mic</button></div>'+
+  '<div class="rg-top"><b>'+r.mics.length+(r.mics.length===1?' mic':' mics')+'</b>'+(solo?'<small>Solo: only soloed mics play</small>':'')+'<button class="rg-b" data-act="grpadd"'+(r.groups.length>=RIG_MAX_GROUPS?' disabled':'')+'>Add group</button><button class="cgo" data-act="micadd" aria-describedby="rg-cost"'+(full?' disabled':'')+'>Add mic</button></div>'+
+  (plays&&!full?'<small class="rg-cost" id="rg-cost">'+costLine(s,r)+'</small>':'')+
   '<div class="rg-list" role="group" aria-label="Mics by group">'+(list||'<p class="rg-none">No groups yet. Add mic makes one.</p>')+'</div>'+micInspector(s,r,m)+'</div></div>'+
   '<div class="cft"><span class="ct">'+(plays&&atSpot(sp)?'Choose a mic and use [ and ] to turn it (Shift for 5 degree steps). With no mics, the main pair plays as before.':plays?'Drag a mic to move it, or choose it and use the arrow keys (Shift for 10 cm steps); [ and ] turn it. With no mics, the main pair plays as before.':'Your rig is kept with the session.')+'</span>'+
   '<label class="rg-cf"><span>Close/Far</span>'+roEl(s,'cf')+'</label></div></div></div>';}
@@ -184,12 +185,34 @@ function rigFromHost(u){var a=u.rigAck;
   if(!a.ok&&a.code&&sq>rigAckSeen){st.hint=null;st.note='<b>That didn\u2019t change the mics.</b> '+esc(a.message||'')+(a.fix?' '+esc(a.fix):'');}if(sq>rigAckSeen)rigAckSeen=sq;}
  if(u.rig&&typeof u.rig==='object'&&Array.isArray(u.rig.groups)&&Array.isArray(u.rig.mics)&&!rigPending&&!rigDrag)st.rig=u.rig;}
 
-function rigNewMic(){var r=st.rig,ops=[],g=roomGeom(st),grp=null,sel=rigMic(r,st.micSel);
- if(st.micGroup&&rigGroup(r,st.micGroup))grp=st.micGroup;else if(sel)grp=sel.group;else if(r.groups.length)grp=r.groups[r.groups.length-1].id;
- else{grp=rigFreeId(r,'g');ops.push({op:'add',group:{id:grp,name:'Main',role:'custom'}});}
- var id=rigFreeId(r,'m'),n=r.mics.length,st_,st_=Math.max(0.6,Math.min(g.W,g.D)/12),x=clamp(g.main[0]+((n%5)-2)*st_,0.1,g.W-0.1),y=clamp(g.main[1]+(1+Math.floor(n/5))*st_,0.1,g.D-0.1);
+/* The group a new mic goes in: the one chosen, else the selected mic's, else the last; null
+   when there is none yet and Add mic makes a Main group. */
+function rigTarget(r){var sel=rigMic(r,st.micSel);
+ if(st.micGroup&&rigGroup(r,st.micGroup))return rigGroup(r,st.micGroup);if(sel)return rigGroup(r,sel.group);return r.groups.length?r.groups[r.groups.length-1]:null;}
+
+/* ---- what a mic costs before it's added. Mics cost nothing while playing on their own: those
+   in Main mix share the main reverb, and a group in Group 1 to 4 runs one reverb of its own
+   however many mics it holds. So a mic costs only when it starts a group's reverb, about one
+   main reverb's share of what this Drenched uses now. It warns near the limit and never
+   refuses (S, 2026-12-06). ---- */
+function rigLanes(r){var on={};r.mics.forEach(function(m){var g=rigGroup(r,m.group);if(g&&g.slot!=null)on[g.slot]=1;});return on;}
+/* the words for starting lane `slot`, or '' when it already runs */
+function laneCost(s,r,slot){var lanes=rigLanes(r);if(slot==null||lanes[slot])return '';
+ var n=Object.keys(lanes).length,c=s.load,known=c&&c.valid&&!c.paused&&c.mean>=0.5,pc=function(v){return Math.max(1,Math.round(v))+'%';};
+ var t=known?'starts Group '+slot+'\u2019s own reverb: about +'+pc(c.mean/(1+n))+' CPU while it plays':'starts Group '+slot+'\u2019s own reverb, about as much CPU again as the main reverb';
+ var worst=known?c.worst*(n+2)/(n+1):0;
+ if(s.loadOver||worst>=80)t+='. That is likely to make audio run late on this computer; you can still add it, or put the mic in a group in Main mix';
+ else if(s.loadNear||worst>=50)t+='. That takes this Drenched near its limit; you can still add it, or put the mic in a group in Main mix';
+ return t+'.';}
+function costLine(s,r){var g=rigTarget(r),t=g?laneCost(s,r,g.slot):'';
+ if(t)return 'Next mic '+t;
+ return 'Next mic: no extra CPU while playing. It shares '+(g&&g.slot!=null?'Group '+g.slot+'\u2019s':'the main')+' reverb.';}
+
+function rigNewMic(){var r=st.rig,ops=[],g=roomGeom(st),tg=rigTarget(r),grp=tg?tg.id:null,cost=tg?laneCost(st,r,tg.slot):'';
+ if(!grp){grp=rigFreeId(r,'g');ops.push({op:'add',group:{id:grp,name:'Main',role:'custom'}});}
+ var id=rigFreeId(r,'m'),n=r.mics.length,st_=Math.max(0.6,Math.min(g.W,g.D)/12),x=clamp(g.main[0]+((n%5)-2)*st_,0.1,g.W-0.1),y=clamp(g.main[1]+(1+Math.floor(n/5))*st_,0.1,g.D-0.1);
  ops.push({op:'add',mic:{id:id,group:grp,name:'Mic '+(n+1),anchor:{free:{x:+x.toFixed(2),y:+y.toFixed(2),z:+g.main[2].toFixed(2)}},aim:{az:0,el:0},pattern:0.5,pan:+clamp((x/g.W-0.5)*2,-1,1).toFixed(2)}});
- if(rigSend(ops)){st.micSel=id;st.hint=null;st.note='<b>Mic '+(n+1)+' added</b> where the main pair stands, a cardioid facing the stage. Drag it, or set it below.';}}
+ if(rigSend(ops)){st.micSel=id;st.hint=null;st.note='<b>Mic '+(n+1)+' added</b> where the main pair stands, a cardioid facing the stage. Drag it, or set it below.'+(cost?' It '+cost:'');}}
 function rigNewGroup(){var r=st.rig,id=rigFreeId(r,'g'),used={},slot=null;r.groups.forEach(function(x){if(x.slot!=null)used[x.slot]=1;});
  for(var k=1;k<=RIG_SLOTS;k++)if(!used[k]){slot=k;break;}
  var op={op:'add',group:{id:id,name:'Group '+(slot!=null?slot:r.groups.length+1),role:'custom'}};if(slot!=null)op.group.slot=slot;
@@ -216,7 +239,7 @@ function typedPan(raw){var t=String(raw).trim().toUpperCase();if(/^C/.test(t)||t
 /* fields and menus of the window (data-rig); true when handled */
 function rigChange(t){var k=t.getAttribute&&t.getAttribute('data-rig');if(!k)return false;var r=st.rig,v=t.value;
  if(k==='spot'){if(st.spots){st.spots.chosen=v;if(rigEnv.JUCE)rigEnv.JUCE.emitEvent('spotChoose',{room:st.spots.room,spot:v});}rigEnv.render();rigEnv.sync();return true;}
- if(k==='slot'||k==='side'){var gid=t.getAttribute('data-g');if(k==='slot')rigSend([{op:'assignGroup',group:gid,slot:v===''?null:+v}]);else rigSend([{op:'set',id:gid,fields:{closeFar:v}}]);st.note=null;rigEnv.render();rigEnv.sync();return true;}
+ if(k==='slot'||k==='side'){var gid=t.getAttribute('data-g');var lc=k==='slot'&&v!==''&&st.rig.mics.some(function(m){return m.group===gid;})?laneCost(st,st.rig,+v):'';st.note=null;if(k==='slot'){if(rigSend([{op:'assignGroup',group:gid,slot:v===''?null:+v}])&&lc)st.note='<b>Group '+v+' now plays this group.</b> It '+lc;}else rigSend([{op:'set',id:gid,fields:{closeFar:v}}]);rigEnv.render();rigEnv.sync();return true;}
  var id=t.getAttribute('data-v'),m=rigMic(r,id);if(!m){rigEnv.render();return true;}
  var nums=rigEnv.typed(v),num=nums.length?nums[nums.length-1]:null,g=roomGeom(st),w=micWhere(m,g);
  if(k==='name')rigSend([{op:'set',id:id,fields:{name:v.trim()||micLabel(r,m)}}]);
