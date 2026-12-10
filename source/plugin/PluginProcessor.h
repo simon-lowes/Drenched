@@ -21,6 +21,7 @@
 #include <atomic>
 #include <cmath>
 #include <functional>
+#include <map>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -122,6 +123,25 @@ public:
     /** The id of the chosen space: a library id, a modelled id or "user". */
     juce::String chosenSpaceId();
     static juce::String chosenSpaceId (const juce::ValueTree& ui);
+
+    /** The extra spot chosen in a library room (an id from spots.json), or empty for its
+        bundled spot. It plays once it has been downloaded. */
+    static juce::String chosenSpot (const juce::ValueTree& ui, const juce::String& room);
+
+    /** Chooses which captured spot of a library room the rig's mics stand at: an extra
+        spot's id, or empty for the bundled one. Saved with the session. Message thread. */
+    void chooseSpot (const juce::String& room, const juce::String& spot);
+
+    /** Starts downloading an extra spot, if it isn't downloaded or downloading already.
+        Message thread. */
+    void downloadSpot (const juce::String& room, const juce::String& spot);
+
+    /** A room's spots for the interface: which is chosen, which are downloaded, and how a
+        download is going. Message thread. */
+    juce::var spotsInfo (const juce::String& room);
+
+    /** Goes up whenever spotsInfo() would answer differently (a download moved on). */
+    int spotsVersion() const noexcept { return spotsChanged.load(); }
 
     /** Reads and analyses an impulse response file on a background thread, then (on the
         message thread) plays it, sets the decay graph to its measured decay (unless
@@ -348,7 +368,7 @@ private:
 
     /** Makes sure the chosen library recording is the one loaded: at once when `now` (a
         session loading before playback), otherwise on the loader thread. */
-    void loadLibrarySpace (const juce::String& id, bool now);
+    void loadLibrarySpace (const juce::String& id, bool now, const juce::String& spot);
 
     void applyLoadedImpulseResponse (const juce::File& file, std::shared_ptr<const RecordedResponse> loaded, const juce::String& error,
                                      bool measuredDecay = true);
@@ -512,10 +532,18 @@ private:
     std::shared_ptr<const RecordedResponse> libraryResponse;
     std::shared_ptr<const RecordedResponse> librarySpatial; // its B-format original, or null
     juce::String libraryLoadedId, libraryWanted;
+    juce::String libraryLoadedSpot, libraryWantedSpot; // the extra spot with them, or empty for the bundled one
 
     // chosenSpaceId() as cacheUiState last read it, for a host that prepares on its own
     // thread: only the message thread may read the interface state.
-    juce::String keptSpaceId;
+    juce::String keptSpaceId, keptSpot;
+
+    // Extra spot downloads, by "room/spot": bytes so far and the total, or what went wrong.
+    struct SpotDownload { juce::int64 done = 0, total = 0; bool going = false; juce::String error; };
+    std::map<juce::String, SpotDownload> spotDownloads; // message thread
+    std::atomic<int> spotsChanged { 0 };
+    std::atomic<bool> spotsClosing { false };
+    juce::ThreadPool downloader { juce::ThreadPoolOptions{}.withThreadName ("Drenched spots").withNumberOfThreads (1) };
 
     juce::ThreadPool loader { juce::ThreadPoolOptions{}.withThreadName ("Drenched IR loader").withNumberOfThreads (1) };
     juce::ThreadPool analyser { juce::ThreadPoolOptions{}.withThreadName ("Drenched analysis").withNumberOfThreads (1) };

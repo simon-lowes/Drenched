@@ -30,13 +30,14 @@ namespace PageEvents
     inline const juce::Identifier report { "report" };
     inline const juce::Identifier described { "described" };
     inline const juce::Identifier tempo { "tempo" };
+    inline const juce::Identifier spots { "spots" };
 
     /** Every one, for the record the interface tests check the page against. */
     inline juce::StringArray all()
     {
         return { state.toString(), meters.toString(), capture.toString(), licence.toString(), matched.toString(),
                  analysis.toString(), spectrum.toString(), pasted.toString(), dropFailed.toString(), report.toString(),
-                 described.toString(), tempo.toString() };
+                 described.toString(), tempo.toString(), spots.toString() };
     }
 }
 
@@ -123,6 +124,10 @@ public:
     /** The report as plain text, for Copy instead (and the clipboard when sending fails). */
     juce::String reportText (const juce::String& description, bool crash) const;
 
+    /** Sends the page the spots of the room it last asked about again, if they have
+        changed since (a download moved on). The window's timer calls this. */
+    void refreshSpots();
+
 private:
     void onReady (const juce::var&);
     void onParams (const juce::var&);
@@ -147,6 +152,8 @@ private:
     ParameterWatch& watch;
     Window& window;
     const juce::File importFolder, crashFolder;
+    juce::String spotsRoom; // the room whose spots the page has open, if any
+    int sentSpotsVersion = -1;
 
     HeldControls held { state };
     DroppedFile dropped;

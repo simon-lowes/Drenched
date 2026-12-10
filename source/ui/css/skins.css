@@ -284,6 +284,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .rmd .rg-ia{display:flex;gap:8px;justify-content:flex-end}
 .rmd .cft{justify-content:space-between;margin-top:10px}
 .rmd .rg-cf{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--tx2)}
+.rmd .rg-spot{display:flex;align-items:flex-end;gap:12px;margin:0 0 10px;flex-wrap:wrap}.rmd .rg-spot .rg-f{min-width:220px;max-width:340px}.rmd .rg-spot select{height:28px}.rmd .rg-spot small{flex:1;min-width:200px;font-size:11.5px;color:var(--tx2);line-height:1.4}.rmd .rg-spot small .rg-b{margin-right:6px}
 .rmd .rg-cf .ro{width:96px;height:26px;font-size:12.5px;text-align:center;border-color:var(--ln)}
 .wfd p{max-width:none}
 .wfd .wfg{display:grid;grid-template-columns:1fr 292px;grid-template-rows:auto auto auto;gap:14px 18px;margin-top:14px}

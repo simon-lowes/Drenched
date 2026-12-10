@@ -139,11 +139,29 @@ function micInspector(s,r,m){if(!m)return '<div class="rg-in"><p class="rg-none"
   f('el','Tilt, \u00b0',Math.round(m.aim.el),'degrees')+f('pan','Pan',panTxt,'L100 to R100')+f('delay','Delay, ms',f1(+m.delayMs||0),'milliseconds')+'</div>'+
   '<div class="rg-ia"><button class="rg-b" data-act="micinvert" data-v="'+id+'" aria-pressed="'+!!m.polarity+'">Invert polarity</button><button class="rg-b" data-act="micremove" data-v="'+id+'">Remove</button></div></div>';}
 
-function micsHTML(s){var r=s.rig||rigEmpty(),sp=spOf(s),plays=micsPlay(sp),sel=r.mics.some(function(m){return m.id===s.micSel;})?s.micSel:null,m=sel?rigMic(r,sel):null;
+/* The other spots a recorded room was captured at, which the plugin downloads when one is chosen
+   (it says which it has, and how a download is going, in its spots event). */
+function spotsWanted(sp){var room=sp&&sp.recorded&&atSpot(sp)?sp.id:'';if(st.spotsAsked!==room){st.spotsAsked=room;if(rigEnv.JUCE)rigEnv.JUCE.emitEvent('spots',{room:room});}}
+function onSpots(x){if(!x||typeof x!=='object')return;st.spots=x;rigEnv.render();}
+function spotMB(b){return (Math.max(0.1,(+b||0)/1e6)).toFixed(1)+' MB';}
+function spotRow(sp){var x=st.spots;if(!x||x.room!==sp.id||!Array.isArray(x.spots)||!x.spots.length)return '';
+ var ch=String(x.chosen||''),cur=null;x.spots.forEach(function(o){if(o.id===ch)cur=o;});
+ var sel='<select data-rig="spot" data-fid="rg-spot" aria-label="Captured spot"><option value=""'+(ch?'':' selected')+'>'+esc(x.bundled||'Built-in spot')+' (built in)</option>'+
+  x.spots.map(function(o){return '<option value="'+esc(o.id)+'"'+(o.id===ch?' selected':'')+'>'+esc(o.name)+(o.have?'':' ('+spotMB(o.bytes)+' download)')+'</option>';}).join('')+'</select>';
+ var why='';
+ if(cur&&cur.error)why='<b>'+esc(cur.name)+' didn\u2019t download.</b> '+esc(cur.error)+' <button class="rg-b" data-act="spotget" data-v="'+esc(cur.id)+'">Try again</button>';
+ else if(cur&&cur.going)why='Downloading '+esc(cur.name)+': '+Math.floor(100*(+cur.done||0)/Math.max(1,+cur.bytes||1))+'%. The built-in spot plays until it arrives.';
+ else if(cur&&!cur.have&&!x.canDownload)why='Extra spots can be downloaded from a later update. The built-in spot plays until then.';
+ else if(cur&&!cur.have)why='<button class="rg-b" data-act="spotget" data-v="'+esc(cur.id)+'">Download '+esc(cur.name)+'</button> The built-in spot plays until it arrives.';
+ else if(cur&&x.playing!==ch)why='Loading '+esc(cur.name)+'\u2026';
+ return '<div class="rg-spot"><label class="rg-f"><span>Spot</span>'+sel+'</label><small role="status">'+(why||(x.spots.length+' more spots were captured in this room. Choose one to stand your mics there.'))+'</small></div>';}
+
+function micsHTML(s){var r=s.rig||rigEmpty(),sp=spOf(s),plays=micsPlay(sp),_w=spotsWanted(sp),sel=r.mics.some(function(m){return m.id===s.micSel;})?s.micSel:null,m=sel?rigMic(r,sel):null;
  var list=r.groups.map(function(g){return groupHead(s,r,g)+r.mics.filter(function(x){return x.group===g.id;}).map(function(x){return micRow(r,x,sel);}).join('');}).join('');
  var solo=r.mics.some(function(x){return x.solo;}),full=r.mics.length>=RIG_MAX_MICS;
  return '<div class="cap rmd" role="dialog" aria-modal="true" aria-labelledby="rm-h" tabindex="-1" data-fid="dlg-mics"><div class="cbox"><div class="chd"><h2 id="rm-h">Mics<small>'+esc(sp.name)+'</small></h2><button class="cx" data-act="mics" aria-label="Close">Close</button></div>'+
   '<p>'+(plays&&atSpot(sp)?(sp.kind==='user'?'Your file was captured in B-format at one spot':'This room was captured in B-format at one spot')+', so every mic stands there: turn each one and choose its pattern, as many as your computer can play. Mics in Main mix are heard together in place of the main pair; a group in Group 1 to 4 gets its own level and mute, which your host can automate.':plays?'Place mics in the room, as many as your computer can play. Mics in Main mix are heard together in place of the main pair; a group in Group 1 to 4 gets its own level and mute, which your host can automate, and Close/Far balances close groups against far ones.':esc(micsSilentWhy(sp)))+'</p>'+
+  (plays?spotRow(sp):'')+
   '<div class="rg"><div class="rg-plan'+(plays?'':' off')+'">'+micPlan(s,r,sel)+'</div><div class="rg-side">'+
   '<div class="rg-top"><b>'+r.mics.length+(r.mics.length===1?' mic':' mics')+'</b>'+(solo?'<small>Solo: only soloed mics play</small>':'')+'<button class="rg-b" data-act="grpadd"'+(r.groups.length>=RIG_MAX_GROUPS?' disabled':'')+'>Add group</button><button class="cgo" data-act="micadd"'+(full?' disabled':'')+'>Add mic</button></div>'+
   '<div class="rg-list" role="group" aria-label="Mics by group">'+(list||'<p class="rg-none">No groups yet. Add mic makes one.</p>')+'</div>'+micInspector(s,r,m)+'</div></div>'+
@@ -180,7 +198,8 @@ function rigNewGroup(){var r=st.rig,id=rigFreeId(r,'g'),used={},slot=null;r.grou
 /* data-act buttons of the window; true when handled */
 function rigAct(a,v){var r=st.rig,m=v!=null?rigMic(r,v):null;
  switch(a){
-  case 'mics':st.mics=!st.mics;st.browse=false;st.hint=null;if(st.mics&&!rigMic(r,st.micSel))st.micSel=r.mics.length?r.mics[0].id:null;return true;
+  case 'mics':st.mics=!st.mics;st.browse=false;st.hint=null;if(st.mics&&!rigMic(r,st.micSel))st.micSel=r.mics.length?r.mics[0].id:null;if(!st.mics)spotsWanted(null);return true;
+  case 'spotget':if(st.spots&&rigEnv.JUCE)rigEnv.JUCE.emitEvent('spotDownload',{room:st.spots.room,spot:v});return true;
   case 'micadd':rigNewMic();return true;
   case 'grpadd':rigNewGroup();return true;
   case 'micpick':st.micSel=v;st.micGroup=m?m.group:null;st.hint=null;return true;
@@ -196,6 +215,7 @@ function typedPan(raw){var t=String(raw).trim().toUpperCase();if(/^C/.test(t)||t
 
 /* fields and menus of the window (data-rig); true when handled */
 function rigChange(t){var k=t.getAttribute&&t.getAttribute('data-rig');if(!k)return false;var r=st.rig,v=t.value;
+ if(k==='spot'){if(st.spots){st.spots.chosen=v;if(rigEnv.JUCE)rigEnv.JUCE.emitEvent('spotChoose',{room:st.spots.room,spot:v});}rigEnv.render();rigEnv.sync();return true;}
  if(k==='slot'||k==='side'){var gid=t.getAttribute('data-g');if(k==='slot')rigSend([{op:'assignGroup',group:gid,slot:v===''?null:+v}]);else rigSend([{op:'set',id:gid,fields:{closeFar:v}}]);st.note=null;rigEnv.render();rigEnv.sync();return true;}
  var id=t.getAttribute('data-v'),m=rigMic(r,id);if(!m){rigEnv.render();return true;}
  var nums=rigEnv.typed(v),num=nums.length?nums[nums.length-1]:null,g=roomGeom(st),w=micWhere(m,g);

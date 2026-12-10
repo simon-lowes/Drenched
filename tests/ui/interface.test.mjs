@@ -2785,6 +2785,49 @@ test ('Mics: your own B-format file is a captured spot; your stereo file keeps i
     assert.deepEqual (errors, []);
 });
 
+test ('Mics: a room captured at more spots lists them, and choosing one asks the plugin for it', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('aperture');
+    const library = JSON.parse (fs.readFileSync (path.resolve (here, '../../library/library.json'), 'utf8'));
+    const room = { ...library.find (x => x.id === 'york-dixon'), spatial: true };
+    await page.evaluate ((x) => { setLibrary ([x]); st.sp = SPACES.findIndex (s => s.spatial); window.__sent = []; }, room);
+    await page.$eval ('[data-act="mics"]', e => e.click());
+    await drawn();
+    const sent = (name) => page.evaluate ((n) => window.__sent.filter (([e]) => e === n).map (([, p]) => p), name);
+    assert.deepEqual (await sent ('spots'), [{ room: 'york-dixon' }], 'the window asks for the room\'s spots');
+
+    const info = { room: 'york-dixon', bundled: 'Spot 3', chosen: '', playing: '', canDownload: true,
+                   spots: [{ id: 'r1', name: 'Spot 1', bytes: 473215, have: false }, { id: 'r2', name: 'Spot 2', bytes: 488322, have: true }] };
+    await page.evaluate ((x) => onSpots (x), info);
+    await drawn();
+    assert.deepEqual (await page.$$eval ('.rmd select[data-rig="spot"] option', l => l.map (o => o.textContent)),
+                      ['Spot 3 (built in)', 'Spot 1 (0.5 MB download)', 'Spot 2']);
+
+    // Choosing one asks for it; while it downloads, the window says how far it has got.
+    await page.selectOption ('.rmd select[data-rig="spot"]', 'r1');
+    assert.deepEqual (await sent ('spotChoose'), [{ room: 'york-dixon', spot: 'r1' }]);
+    await page.evaluate ((x) => onSpots ({ ...x, chosen: 'r1', spots: [{ ...x.spots[0], going: true, done: 236608 }, x.spots[1]] }), info);
+    await drawn();
+    assert.match (await page.$eval ('.rmd .rg-spot small', e => e.textContent), /Downloading Spot 1: 50%/);
+
+    // A failed download says why and offers to try again.
+    await page.evaluate ((x) => onSpots ({ ...x, chosen: 'r1', spots: [{ ...x.spots[0], error: 'Check your internet connection.' }, x.spots[1]] }), info);
+    await drawn();
+    await page.$eval ('.rmd [data-act="spotget"]', e => e.click());
+    assert.deepEqual (await sent ('spotDownload'), [{ room: 'york-dixon', spot: 'r1' }]);
+
+    // With nowhere to download from yet, it says so; the built-in spot plays.
+    await page.evaluate ((x) => onSpots ({ ...x, chosen: 'r1', canDownload: false }), info);
+    await drawn();
+    assert.match (await page.$eval ('.rmd .rg-spot small', e => e.textContent), /later update/);
+
+    // Closing the window stops the updates.
+    await page.$eval ('.rmd [data-act="mics"]', e => e.click());
+    assert.deepEqual ((await sent ('spots')).at (-1), { room: '' });
+    assert.deepEqual (errors, []);
+});
+
 test ('Mics: the window fits and reads in every look', async () =>
 {
     for (const look of await page.evaluate (() => SKINS.map (x => x.id)))

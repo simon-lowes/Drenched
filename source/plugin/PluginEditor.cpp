@@ -507,6 +507,7 @@ void DrenchedEditor::timerCallback()
 
     sendCaptureStatus();
     sendDisplays();
+    messages.refreshSpots();
 
     // Host automation, presets and the processor's own changes (a scene, a file's decay).
     if (watch.anyChanged())

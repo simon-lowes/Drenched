@@ -36,6 +36,7 @@ set_target_properties(DrenchedUI PROPERTIES POSITION_INDEPENDENT_CODE ON)
 # The recorded spaces: library/library.json and one FLAC file per space (see library/README.md).
 file(GLOB DRENCHED_LIBRARY_FILES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/library/library.json"
+    "${CMAKE_SOURCE_DIR}/library/spots.json"
     "${CMAKE_SOURCE_DIR}/library/ir/*.flac")
 
 juce_add_binary_data(DrenchedLibrary
@@ -115,6 +116,7 @@ target_sources(Drenched PRIVATE
     RecordingCache.cpp
     ReportSender.cpp
     RigState.cpp
+    Spots.cpp
     WebView.cpp)
 
 target_compile_definitions(Drenched PUBLIC
@@ -188,6 +190,7 @@ target_link_libraries(Drenched
         DrenchedScene
         DrenchedUI
         juce::juce_audio_utils
+        juce::juce_cryptography
         juce::juce_dsp
         juce::juce_gui_extra
         ${CMAKE_DL_LIBS}
