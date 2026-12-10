@@ -2092,8 +2092,15 @@ int DrenchedProcessor::storeScene (int number, const juce::String& name)
                 stored.setProperty (*property, ui.getProperty (*property), nullptr);
     }
 
+    // The mics, as they are now: a copy of the rig, or none, which recalls as no mics.
+    stored.setProperty (SceneIDs::keepsRig, true, nullptr);
+    stored.setProperty (SceneIDs::spots, ui.getProperty (UiIDs::spots, "").toString(), nullptr);
+
+    if (const auto rigNow = ui.getChildWithName (rig::tree); rigNow.isValid())
+        stored.appendChild (rigNow.createCopy(), nullptr);
+
     if (scene.isValid())
-        scene.copyPropertiesFrom (stored, nullptr);
+        scene.copyPropertiesAndChildrenFrom (stored, nullptr);
     else
         scenes().appendChild (stored, nullptr);
 
@@ -2213,6 +2220,27 @@ void DrenchedProcessor::recallScene (int number, bool loadNow)
     if (spaceId.isNotEmpty())
         ui.setProperty (UiIDs::spaceId, spaceId, nullptr);
 
+    // The mics the scene kept, and the spot they stood at. A scene stored before scenes
+    // kept the rig leaves the mics as they are, as it always did.
+    if (scene.getProperty (SceneIDs::keepsRig, false))
+    {
+        const auto oldRig = ui.getChildWithName (rig::tree);
+        const auto rev = oldRig.isValid() ? static_cast<juce::int64> (oldRig.getProperty ("rev", 0)) : juce::int64 { 0 };
+
+        if (oldRig.isValid())
+            ui.removeChild (oldRig, nullptr);
+
+        if (const auto kept = scene.getChildWithName (rig::tree); kept.isValid())
+        {
+            auto copy = kept.createCopy();
+            copy.setProperty ("rev", rev + 1, nullptr); // newer than the page's, so it takes it
+            ui.appendChild (copy, nullptr);
+        }
+
+        ui.setProperty (UiIDs::spots, scene.getProperty (SceneIDs::spots, "").toString(), nullptr);
+        cacheRig();
+    }
+
     if (loadNow)
         loadLibrarySpace (chosenSpaceId(), true, chosenSpot (getUiState(), chosenSpaceId()));
 
@@ -2226,6 +2254,8 @@ void DrenchedProcessor::recallScene (int number, bool loadNow)
 
         if (auto request = currentRequest (rate))
             builder->request (*request, false);
+
+        requestLanes (rate, false, false);
     }
 }
 

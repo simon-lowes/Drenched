@@ -209,6 +209,10 @@ namespace SceneIDs
     inline const juce::Identifier irPath { "irPath" };     // when spaceId is "user"
     inline const juce::Identifier irName { "irName" };
     inline const juce::Identifier speakers { "speakers" };
+    inline const juce::Identifier spots { "spots" };       // the extra spot chosen in each room, as UiIDs::spots
+    // Written by every scene stored since the mic rig was kept in scenes, with the rig (or
+    // none) as a child. A scene without it is older and leaves the mics as they are.
+    inline const juce::Identifier keepsRig { "keepsRig" };
 
     /** Parameters a scene leaves alone: the scene itself, Freeze and Bypass (performance
         controls, like the A/B compare leaves them) and Low CPU (a setting for the computer,

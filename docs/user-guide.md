@@ -272,7 +272,7 @@ The response you are hearing, measured: **Energy over time** (a ridge per moment
 
 ### Scenes
 
-A scene stores every setting and the space under a name, up to 32 per session: one per shot or location.
+A scene stores every setting, the space and your mics (with the spot they stand at) under a name, up to 32 per session: one per shot or location. Scenes stored before Drenched kept mics in scenes leave your mics as they are.
 
 - **Store as scene N** saves the current settings. Type in a name field to rename.
 - **Recall** loads it, **Update** overwrites it with the current settings, and **Delete** removes it (the others keep their numbers, so their automation still works).

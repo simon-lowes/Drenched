@@ -670,3 +670,84 @@ TEST_CASE ("Extra spots download, are checked before they play, and play when ch
     spots::useForTesting ({}, {});
     root.deleteRecursively();
 }
+
+TEST_CASE ("A scene keeps the mics and the spot, and an older scene leaves them alone", "[rig][scenes]")
+{
+    testing::Plugin p;
+
+    testing::onMessageThread ([&]
+    {
+        auto ui = p->getUiState();
+        ui.setProperty (UiIDs::spaceId, "modelled-chapel", nullptr);
+
+        // Scene 1: one mic in the Main mix; scene 2: two, the second on Group 1; scene 3: none.
+        REQUIRE (p->applyRigMessage (message (1, "[" + roomGroup + "," + micOp ("a", "room") + "]")).ok);
+        ui.setProperty (UiIDs::spots, "york-dixon/r1-rir-bformat", nullptr);
+        REQUIRE (p->storeScene (1, "One mic") == 1);
+
+        REQUIRE (p->applyRigMessage (message (2, "[" + closeGroup + R"(,{"op":"assignGroup","group":"spots","slot":1},)"
+                                                    + micOp ("b", "spots", R"(,"pattern":1)") + "]")).ok);
+        ui.setProperty (UiIDs::spots, "york-dixon/r2-rir-bformat", nullptr);
+        REQUIRE (p->storeScene (2, "Two mics") == 2);
+
+        ui.removeChild (ui.getChildWithName (rig::tree), nullptr);
+        ui.setProperty (UiIDs::spots, "", nullptr);
+        REQUIRE (p->storeScene (3, "No mics") == 3);
+
+        const auto micsNow = [&] { return rig::snapshot (p->getUiState())["mics"].size(); };
+
+        p->recallScene (1);
+        CHECK (micsNow() == 1);
+        CHECK (p->playingMics().size() == 1);
+        CHECK (chosenSpotOf (*p) == "r1-rir-bformat");
+
+        p->recallScene (2);
+        CHECK (micsNow() == 2);
+        CHECK (p->playingMics().size() == 2);
+        CHECK (chosenSpotOf (*p) == "r2-rir-bformat");
+        const auto rev = static_cast<juce::int64> (rig::snapshot (p->getUiState())["rev"]);
+
+        p->recallScene (3, true); // as an offline bounce recalls it
+        CHECK_FALSE (rig::exists (p->getUiState()));
+        CHECK (p->playingMics().empty());
+        CHECK (chosenSpotOf (*p).isEmpty());
+
+        // A recalled rig is newer than any the page holds, so the page takes it.
+        p->recallScene (2);
+        CHECK (static_cast<juce::int64> (rig::snapshot (p->getUiState())["rev"]) == 1);
+        p->recallScene (1);
+        CHECK (static_cast<juce::int64> (rig::snapshot (p->getUiState())["rev"]) == 2);
+        CHECK (rev >= 1);
+
+        // Updating a scene replaces the mics it kept, never adds to them.
+        p->recallScene (2);
+        REQUIRE (p->storeScene (1, {}) == 1);
+        p->recallScene (3);
+        p->recallScene (1);
+        CHECK (micsNow() == 2);
+
+        // A scene stored before scenes kept the mics (no keepsRig, no rig) leaves them as they are.
+        juce::ValueTree old (SceneIDs::scene);
+        old.setProperty (SceneIDs::number, 9, nullptr);
+        old.setProperty (SceneIDs::name, "Old", nullptr);
+        old.setProperty (SceneIDs::spaceId, "modelled-hall", nullptr);
+        p->getState().state.getOrCreateChildWithName (SceneIDs::tree, nullptr).appendChild (old, nullptr);
+        p->recallScene (9);
+        CHECK (micsNow() == 2);
+        CHECK (p->getUiState().getProperty (UiIDs::spaceId).toString() == "modelled-hall");
+    });
+
+    // The scenes' mics go with the session.
+    juce::MemoryBlock saved;
+    testing::onMessageThread ([&] { p->getStateInformation (saved); });
+    testing::Plugin q;
+
+    testing::onMessageThread ([&]
+    {
+        q->setStateInformation (saved.getData(), static_cast<int> (saved.getSize()));
+        q->recallScene (2);
+        CHECK (rig::snapshot (q->getUiState())["mics"].size() == 2);
+        q->recallScene (3);
+        CHECK_FALSE (rig::exists (q->getUiState()));
+    });
+}

@@ -339,7 +339,7 @@ function scenesHTML(){var rows=st.scenes.map(function(x){var cur=x.number===st.s
    '<button class="lsm" data-act="screcall" data-v="'+x.number+'" aria-label="Recall '+nm+'">Recall</button><button class="lsm" data-act="scupdate" data-v="'+x.number+'" aria-label="Update '+nm+' to the current settings">Update</button><button class="lsm scx" data-act="scdelete" data-v="'+x.number+'" aria-label="Delete '+nm+'">Delete</button></div>';}).join('');
  var next=freeScene();
  return '<div class="cap scn" role="dialog" aria-modal="true" aria-labelledby="scn-h" tabindex="-1" data-fid="dlg-scn"><div class="cbox"><div class="chd"><h2 id="scn-h">Scenes</h2><button class="cx" data-act="scenes" aria-label="Close">Close</button></div>'+
-  '<p>A scene keeps every setting and the space. Store one for each shot or location, then recall it here, or automate the Scene parameter in your DAW to change rooms on the cut. Freeze and Low CPU stay as they are.</p>'+
+  '<p>A scene keeps every setting, the space and your mics. Store one for each shot or location, then recall it here, or automate the Scene parameter in your DAW to change rooms on the cut. Freeze and Low CPU stay as they are.</p>'+
   (rows?'<div class="scl">'+rows+'</div>':'<p class="sce">No scenes yet. Set up the room for a shot, then store it.</p>')+
   '<div class="cft"><button class="cgo" data-act="scstore"'+(next?'':' disabled')+'>'+(next?'Store as scene '+next:'All 32 scenes are used')+'</button><span class="ct">Saved with the session. Scene Off leaves the settings alone.</span></div></div></div>';}
 
