@@ -435,3 +435,75 @@ TEST_CASE ("A recorded room captured in B-format plays the rig at its spot; a st
     CHECK (twoRatio > 0.25);
     CHECK (twoRatio < 4.0);
 }
+
+TEST_CASE ("Your own B-format file plays the rig at its spot; your stereo file keeps its main pair", "[rig][audio]")
+{
+    auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("drenched-own-spot");
+    dir.createDirectory();
+
+    // A decaying room, with sound from the sides in Y that the main pair barely hears.
+    const auto write = [&] (const juce::String& name, int channels)
+    {
+        const auto file = dir.getChildFile (name);
+        file.deleteFile();
+        constexpr int n = 24000;
+        juce::AudioBuffer<float> buffer (channels, n);
+        juce::Random random (7);
+        const float gains[] { 1.0f, 0.9f, 0.1f, 0.3f };
+
+        for (int c = 0; c < channels; ++c)
+            for (int i = 0; i < n; ++i)
+                buffer.setSample (c, i, gains[c] * (random.nextFloat() * 2.0f - 1.0f) * std::exp (-6.0f * static_cast<float> (i) / n));
+
+        juce::WavAudioFormat wav;
+        std::unique_ptr<juce::AudioFormatWriter> writer (wav.createWriterFor (new juce::FileOutputStream (file), 48000.0,
+                                                                              static_cast<unsigned int> (channels), 24, {}, 0));
+        REQUIRE (writer != nullptr);
+        writer->writeFromAudioSampleBuffer (buffer, 0, n);
+        return file;
+    };
+
+    const auto play = [] (const juce::File& file, bool withRig)
+    {
+        juce::MemoryBlock session;
+        {
+            testing::Plugin fresh;
+            auto ui = fresh->getUiState();
+            ui.setProperty (UiIDs::spaceId, "user", nullptr);
+            ui.setProperty (UiIDs::irPath, file.getFullPathName(), nullptr);
+            ui.setProperty (UiIDs::irName, file.getFileNameWithoutExtension(), nullptr);
+            testing::onMessageThread ([&] { fresh->getStateInformation (session); });
+        }
+
+        testing::Plugin p;
+
+        testing::onMessageThread ([&]
+        {
+            p->setStateInformation (session.getData(), static_cast<int> (session.getSize()));
+            set (*p, ParamIDs::mix, 100.0f);
+
+            if (withRig)
+                REQUIRE (p->applyRigMessage (message (1, "[" + roomGroup + "," + micOp ("a", "room", R"(,"pattern":1,"aim":{"az":90,"el":0})") + "]")).ok);
+
+            p->prepareToPlay (48000.0, 512);
+        });
+
+        REQUIRE (testing::builderIdle (*p));
+        return playImpulse (*p, 512, 24000);
+    };
+
+    // A stereo file: the rig is kept but the file plays exactly as before.
+    const auto stereo = write ("own-stereo.wav", 2);
+    CHECK (play (stereo, false) == play (stereo, true));
+
+    // A B-format file (known by its name): the mic is heard in place of the main pair.
+    const auto bFormat = write ("own-hall AmbiX.wav", 4);
+    const auto main = play (bFormat, false), mics = play (bFormat, true);
+    REQUIRE (main.size() == mics.size());
+    CHECK (main != mics);
+    const auto ratio = tailEnergy (mics, 512) / tailEnergy (main, 512);
+    CHECK (ratio > 0.25);
+    CHECK (ratio < 4.0);
+
+    dir.deleteRecursively();
+}

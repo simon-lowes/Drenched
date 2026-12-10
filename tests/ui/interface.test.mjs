@@ -2764,6 +2764,27 @@ test ('Mics: in a recorded room captured in B-format every mic stands at the spo
     assert.deepEqual (errors, []);
 });
 
+test ('Mics: your own B-format file is a captured spot; your stereo file keeps its main pair', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('aperture');
+    const ir = { name: 'Hall', ch: 4, rate: 48000, bands: [2, 2, 2, 2, 2, 2, 2, 2], W: 20, D: 30, H: 10 };
+    await page.evaluate ((x) => { setUserSpace (x); st.sp = USER; }, { ...ir, bformat: true });
+    await page.$eval ('[data-act="mics"]', e => e.click());
+    await page.$eval ('.rmd [data-act="micadd"]', e => e.click());
+    await drawn();
+    assert.equal (await page.$ ('.rg-plan.off'), null, 'the mics play there');
+    assert.match (await page.$eval ('.rmd', e => e.textContent), /Your file was captured in B-format at one spot/);
+    assert.match (await page.$eval ('.rmd .rp', e => e.textContent), /Captured spot/);
+
+    // A true-stereo file: the rig is kept but says why it is silent.
+    await page.evaluate ((x) => { setUserSpace (x); st.sp = USER; rigEnv.render(); }, ir);
+    await drawn();
+    assert.notEqual (await page.$ ('.rg-plan.off'), null, 'the mics are silent there');
+    assert.match (await page.$eval ('.rmd', e => e.textContent), /A B-format file gets mics at its captured spot/);
+    assert.deepEqual (errors, []);
+});
+
 test ('Mics: the window fits and reads in every look', async () =>
 {
     for (const look of await page.evaluate (() => SKINS.map (x => x.id)))

@@ -219,7 +219,8 @@ jobs:
           if [ "${{ matrix.pluginval }}" != "source" ]; then
             curl -fsSL -o pluginval.zip "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/${{ matrix.pluginval }}"
             echo "${{ matrix.pluginval_sha256 }}  pluginval.zip" | { if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi; }
-            unzip -q pluginval.zip
+            # Windows images from 2026-12-07 have no unzip in Git Bash.
+            if command -v unzip >/dev/null; then unzip -q pluginval.zip; else powershell -NoProfile -Command "Expand-Archive -Force -Path pluginval.zip -DestinationPath ."; fi
           fi
           file "${{ matrix.pluginval_bin }}" 2>/dev/null || true
           VST3=$(find build -type d -name "Drenched.vst3" -path "*Release*" | head -n 1)
@@ -265,7 +266,10 @@ jobs:
           esac
           curl -fsSL -o "$F" "https://github.com/free-audio/clap-validator/releases/download/$V/$F"
           echo "$SUM  $F" | { if command -v sha256sum >/dev/null; then sha256sum -c -; else shasum -a 256 -c -; fi; }
-          case "$F" in *.zip) unzip -q "$F" ;; *) tar xzf "$F" ;; esac
+          case "$F" in
+            *.zip) if command -v unzip >/dev/null; then unzip -q "$F"; else powershell -NoProfile -Command "Expand-Archive -Force -Path '$F' -DestinationPath ."; fi ;;
+            *) tar xzf "$F" ;;
+          esac
           CV=$(find . -maxdepth 3 -type f \( -name clap-validator -o -name clap-validator.exe \) | head -n 1)
           CLAP=$(find build -name "Drenched.clap" -path "*Release*" -prune | head -n 1)
           echo "Validating $CLAP with $CV"

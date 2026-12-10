@@ -313,6 +313,10 @@ std::optional<ImpulseResponseRequest> DrenchedProcessor::currentRequest (double 
         const std::lock_guard lock (recordedLock);
         request.recorded = recorded;
 
+        // A B-format file is its own captured spot: the rig's mics stand there.
+        if (recorded != nullptr && recorded->ambisonic)
+            request.spatial = recorded;
+
         if (recordedWanted.isNotEmpty())
             return std::nullopt;
     }
