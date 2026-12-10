@@ -2725,6 +2725,60 @@ test ('Mics: the plugin\'s refusal is shown once, its rig wins once nothing is p
     assert.deepEqual (errors, []);
 });
 
+test ('Mics: what the next mic costs is shown before it is added, with a warning near the limit, and it is never refused', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('aperture');
+    await page.evaluate (() => { st.sp = SPACES.findIndex (x => ! x.recorded && ! x.algorithm && x.kind === 'hall'); st.load = { mean: 10, worst: 20, overruns: 0, paused: false, valid: true }; });
+    await page.$eval ('[data-act="mics"]', e => e.click());
+    await drawn();
+    const line = () => page.$eval ('.rmd #rg-cost', e => e.textContent);
+    const redraw = async (f) => { await page.evaluate (f); await page.evaluate (() => window.schedule()); await drawn(); };
+    assert.match (await line(), /no extra CPU while playing\. It shares the main reverb/);
+    assert.equal (await page.$eval ('.rmd [data-act="micadd"]', e => e.getAttribute ('aria-describedby')), 'rg-cost');
+
+    // Main mix: mics share the main reverb.
+    await page.$eval ('.rmd [data-act="micadd"]', e => e.click());
+    await drawn();
+    assert.match (await line(), /shares the main reverb/);
+
+    // A new group takes Group 1, which runs a reverb of its own once a mic is in it.
+    await page.$eval ('.rmd [data-act="grpadd"]', e => e.click());
+    await drawn();
+    assert.match (await line(), /^Next mic starts Group 1\u2019s own reverb: about \+10% CPU while it plays\.$/);
+    await page.$eval ('.rmd [data-act="micadd"]', e => e.click());
+    await drawn();
+    assert.match (await page.evaluate (() => st.note), /It starts Group 1\u2019s own reverb/);
+    assert.match (await line(), /shares Group 1\u2019s reverb/);
+
+    // Group 2 near the limit: the worst block would pass half the deadline.
+    await redraw (() => { st.load.worst = 40; });
+    await page.$eval ('.rmd [data-act="grpadd"]', e => e.click());
+    await drawn();
+    assert.match (await line(), /Group 2\u2019s own reverb: about \+5% CPU while it plays\. That takes this Drenched near its limit; you can still add it/);
+
+    // Once blocks ran late, the warning is stronger, and the mic is still added.
+    await redraw (() => { st.loadOver = 1; });
+    assert.match (await line(), /likely to make audio run late on this computer; you can still add it/);
+    await page.$eval ('.rmd [data-act="micadd"]', e => e.click());
+    await drawn();
+    assert.equal (await page.evaluate (() => st.rig.mics.length), 3, 'never refused');
+
+    // With no timing yet, it says what the reverb costs in words.
+    await redraw (() => { st.load = null; st.loadOver = 0; st.micGroup = null; st.micSel = null; });
+    await page.$eval ('.rmd [data-act="grpadd"]', e => e.click());
+    await drawn();
+    assert.match (await line(), /Group 3\u2019s own reverb, about as much CPU again as the main reverb\.$/);
+
+    // Moving a group with mics onto a lane says what it costs.
+    await redraw (() => { st.load = { mean: 12, worst: 20, overruns: 0, paused: false, valid: true }; });
+    const main = await page.evaluate (() => st.rig.groups[0].id);
+    await page.$eval ('.rmd select[data-rig="slot"][data-g="' + main + '"]', e => { e.value = '4'; e.dispatchEvent (new Event ('change', { bubbles: true })); });
+    await drawn();
+    assert.match (await page.evaluate (() => st.note), /Group 4 now plays this group\.<\/b> It starts Group 4\u2019s own reverb: about \+4% CPU/);
+    assert.deepEqual (errors, []);
+});
+
 test ('Mics: in a recorded room captured in B-format every mic stands at the spot, and only turns', async () =>
 {
     await page.goto ('about:blank');
