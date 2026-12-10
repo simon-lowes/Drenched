@@ -10,8 +10,9 @@ is checked before it plays.
 
     python3 tools/library/build_spots.py OUT_DIR [--only ID ...] [--keep SOURCE_DIR]
 
-OUT_DIR gets <room>/<spot>.foa.flac. The files are uploaded as they are, to the place
-spots.json's "base" names. The source recordings come from audEERING's public copy of
+OUT_DIR gets <room>.<spot>.foa.flac, one flat folder, since a GitHub release holds no
+folders. The files are uploaded as they are, to the place spots.json's "base" names
+(.github/workflows/spots.yml builds and uploads them). The source recordings come from audEERING's public copy of
 OpenAIR (CC BY 4.0, credited as the room is), one at a time, and are deleted once
 built unless --keep names a folder for them.
 """
@@ -193,10 +194,10 @@ def main():
                     if not path.exists():
                         lib.download (f"{lib.AUDB}openair/media/1.0.0/{archive}.zip#{wav}#{md5}", path)
                     paths.append (path)
-                target = args.out_dir / room / f"{spot_id}.foa.flac"
+                target = args.out_dir / f"{room}.{spot_id}.foa.flac"
                 rate, channels, seconds = build_spot (target, paths)
                 data = target.read_bytes()
-                entries.append ({"id": spot_id, "name": name, "file": f"{room}/{spot_id}.foa.flac", "bytes": len (data),
+                entries.append ({"id": spot_id, "name": name, "file": f"{room}.{spot_id}.foa.flac", "bytes": len (data),
                                  "sha256": hashlib.sha256 (data).hexdigest(), "channels": channels, "rate": rate,
                                  "seconds": round (seconds, 2), "sources": [{"file": w, "md5": files[w][1]} for w in wavs]})
                 if not args.keep:
