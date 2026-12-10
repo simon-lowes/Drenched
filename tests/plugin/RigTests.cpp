@@ -2,6 +2,9 @@
 
 #include <Library.h>
 #include <RigState.h>
+#include <Spots.h>
+
+#include <juce_cryptography/juce_cryptography.h>
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -66,6 +69,11 @@ namespace
         }
 
         return out;
+    }
+
+    juce::String chosenSpotOf (DrenchedProcessor& p)
+    {
+        return DrenchedProcessor::chosenSpot (p.getUiState(), "york-dixon");
     }
 
     /** Energy of both outputs after the first 100 ms (the dry impulse long gone). */
@@ -506,4 +514,159 @@ TEST_CASE ("Your own B-format file plays the rig at its spot; your stereo file k
     CHECK (ratio < 4.0);
 
     dir.deleteRecursively();
+}
+
+TEST_CASE ("Extra spots download, are checked before they play, and play when chosen", "[rig][audio][spots]")
+{
+    const auto root = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("drenched-spots-test");
+    root.deleteRecursively();
+    const auto server = root.getChildFile ("server"), store = root.getChildFile ("store");
+    REQUIRE (server.getChildFile ("york-dixon").createDirectory());
+
+    // A spot for the Dixon Studio: St Margaret's capture, which sounds nothing like it.
+    const auto* other = library::find ("york-stmargarets");
+    REQUIRE (other != nullptr);
+    REQUIRE (other->spatialData != nullptr);
+    const juce::MemoryBlock bytes (other->spatialData, static_cast<size_t> (other->spatialSize));
+    REQUIRE (server.getChildFile ("york-dixon/test-spot.foa.flac").replaceWithData (bytes.getData(), bytes.getSize()));
+
+    Spot spot;
+    spot.room = "york-dixon";
+    spot.id = "test-spot";
+    spot.name = "Test spot";
+    spot.file = "york-dixon/test-spot.foa.flac";
+    spot.sha256 = juce::SHA256 (bytes).toHexString();
+    spot.bytes = static_cast<juce::int64> (bytes.getSize());
+    spots::addForTesting (spot);
+    const auto base = juce::URL (server).toString (false) + "/";
+
+    // Every listed spot is in a room with a bundled captured spot, under its own name.
+    for (const auto& listed : spots::all())
+    {
+        INFO ((listed.room + "/" + listed.id).toStdString());
+        REQUIRE (library::find (listed.room) != nullptr);
+        CHECK (library::find (listed.room)->spatialData != nullptr);
+        CHECK (listed.name.isNotEmpty());
+        CHECK (spots::bundledName (listed.room).isNotEmpty());
+    }
+
+    SECTION ("A download is checked, kept, read, and a damaged file is deleted")
+    {
+        // Nowhere to download from yet: said so, nothing kept.
+        spots::useForTesting ({}, store);
+        CHECK (spots::download (spot, {}).isNotEmpty());
+        CHECK_FALSE (spots::downloaded (spot));
+
+        spots::useForTesting (base, store);
+        juce::int64 seen = 0;
+        CHECK (spots::download (spot, [&] (juce::int64 done, juce::int64 total) { seen = done; CHECK (total == spot.bytes); return true; }) == "");
+        CHECK (seen == spot.bytes);
+        REQUIRE (spots::downloaded (spot));
+        juce::String error;
+        const auto loaded = spots::load (spot, error);
+        INFO (error);
+        REQUIRE (loaded != nullptr);
+        CHECK (loaded->ambisonic);
+        CHECK (loaded->speakers.size() == 4);
+
+        // The same size, other bytes: refused and deleted, so it can be fetched again.
+        juce::MemoryBlock damaged (bytes);
+        static_cast<char*> (damaged.getData())[1000] ^= 0x55;
+        REQUIRE (spots::fileOf (spot).replaceWithData (damaged.getData(), damaged.getSize()));
+        CHECK (spots::load (spot, error) == nullptr);
+        CHECK (error.contains ("damaged"));
+        CHECK_FALSE (spots::fileOf (spot).exists());
+
+        // A file on the server that isn't the one listed is never kept.
+        REQUIRE (server.getChildFile (spot.file).replaceWithData (damaged.getData(), damaged.getSize()));
+        CHECK (spots::download (spot, {}).isNotEmpty());
+        CHECK_FALSE (spots::fileOf (spot).exists());
+
+        // Stopped part way: nothing kept.
+        REQUIRE (server.getChildFile (spot.file).replaceWithData (bytes.getData(), bytes.getSize()));
+        CHECK (spots::download (spot, [] (juce::int64, juce::int64) { return false; }) == "Stopped.");
+        CHECK_FALSE (spots::fileOf (spot).exists());
+    }
+
+    SECTION ("A chosen spot plays once downloaded, and the session keeps it")
+    {
+        const auto play = [] (testing::Plugin& p, const juce::String& spotId)
+        {
+            testing::onMessageThread ([&]
+            {
+                p->getUiState().setProperty (UiIDs::spaceId, "york-dixon", nullptr);
+                p->chooseSpot ("york-dixon", spotId);
+                p->storeScene (8, "york-dixon");
+                p->recallScene (8, true);
+                set (*p, ParamIDs::mix, 100.0f);
+                REQUIRE (p->applyRigMessage (message (1, "[" + roomGroup + "," + micOp ("a", "room", R"(,"pattern":1,"aim":{"az":90,"el":0})") + "]")).ok);
+                p->prepareToPlay (48000.0, 512);
+            });
+
+            REQUIRE (testing::builderIdle (*p));
+            return playImpulse (*p, 512, 24000);
+        };
+
+        // Not downloaded (and nowhere to download it from): the bundled spot plays on.
+        spots::useForTesting ({}, store);
+        testing::Plugin a, b;
+        const auto bundled = play (a, {});
+        CHECK (play (b, "test-spot") == bundled);
+        CHECK (testing::onMessageThread ([&] { return b->spotsInfo ("york-dixon")["chosen"].toString(); }) == "test-spot");
+
+        // Downloaded: the mics stand at the chosen spot.
+        spots::useForTesting (base, store);
+        REQUIRE (spots::download (spot, {}) == "");
+        testing::Plugin c;
+        const auto chosen = play (c, "test-spot");
+        CHECK (chosen != bundled);
+
+        const auto info = testing::onMessageThread ([&] { return c->spotsInfo ("york-dixon"); });
+        CHECK (info["playing"].toString() == "test-spot");
+        CHECK (info["bundled"].toString() == spots::bundledName ("york-dixon"));
+        bool listed = false;
+
+        for (const auto& entry : *info["spots"].getArray())
+            if (entry["id"].toString() == "test-spot")
+                listed = static_cast<bool> (entry["have"]);
+
+        CHECK (listed);
+
+        // The session remembers the spot, and plays it when loaded again.
+        juce::MemoryBlock session;
+        testing::onMessageThread ([&] { c->getStateInformation (session); });
+        testing::Plugin d;
+        testing::onMessageThread ([&]
+        {
+            d->setStateInformation (session.getData(), static_cast<int> (session.getSize()));
+            d->prepareToPlay (48000.0, 512);
+        });
+        REQUIRE (testing::builderIdle (*d));
+        CHECK (testing::onMessageThread ([&] { return chosenSpotOf (*d); }) == "test-spot");
+        // As the chosen spot sounds (to rounding: a session builds its room its own way),
+        // not as the bundled one.
+        const auto restored = playImpulse (*d, 512, 24000);
+        const auto distance = [] (const std::vector<float>& x, const std::vector<float>& y)
+        {
+            double d = 0.0, e = 0.0;
+
+            for (size_t i = 0; i < x.size(); ++i)
+            {
+                d += (static_cast<double> (x[i]) - y[i]) * (static_cast<double> (x[i]) - y[i]);
+                e += static_cast<double> (y[i]) * y[i];
+            }
+
+            return d / e;
+        };
+        REQUIRE (restored.size() == chosen.size());
+        CHECK (distance (restored, chosen) < 1.0e-6);
+        CHECK (distance (bundled, chosen) > 0.01);
+
+        // Back to the bundled spot.
+        testing::Plugin e;
+        CHECK (play (e, {}) == bundled);
+    }
+
+    spots::useForTesting ({}, {});
+    root.deleteRecursively();
 }

@@ -1,0 +1,2734 @@
+{
+ "format": 1,
+ "rooms": {
+  "edinburgh-tunnel": {
+   "bundled": "Mid tunnel, 4-way source",
+   "spots": [
+    {
+     "id": "middle-tunnel-1way-bformat",
+     "name": "Mid tunnel, 1-way source",
+     "file": "edinburgh-tunnel/middle-tunnel-1way-bformat.foa.flac",
+     "bytes": 1112686,
+     "sha256": "9d2e72124cdd004984b1c4e704b08842a66e85464782458211a8ca69e263356e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 5.0,
+     "sources": [
+      {
+       "file": "innocent_railway_tunnel__b-format__middle_tunnel_1way_bformat.wav",
+       "md5": "6dcb9862da2e4bbe05133c6bf8ac6688"
+      }
+     ]
+    },
+    {
+     "id": "tunnel-entrance-a-1way-bformat",
+     "name": "Entrance A, 1-way source",
+     "file": "edinburgh-tunnel/tunnel-entrance-a-1way-bformat.foa.flac",
+     "bytes": 362199,
+     "sha256": "8f32e08b0c07300b9d0ab97e1024c1356df184c6b9374964371cdbbf489a66c9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.56,
+     "sources": [
+      {
+       "file": "innocent_railway_tunnel__b-format__tunnel_entrance_a_1way_bformat.wav",
+       "md5": "71f36fad8bd3ddad16d5c81207cbae68"
+      }
+     ]
+    },
+    {
+     "id": "tunnel-entrance-a-4way-bformat",
+     "name": "Entrance A, 4-way source",
+     "file": "edinburgh-tunnel/tunnel-entrance-a-4way-bformat.foa.flac",
+     "bytes": 424252,
+     "sha256": "f4152d124b2131e632eb4afb20f639696ee9f2934181976a199bdab01613ddaa",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.65,
+     "sources": [
+      {
+       "file": "innocent_railway_tunnel__b-format__tunnel_entrance_a_4way_bformat.wav",
+       "md5": "8267b2af1a29f7c20fef094e3cca0611"
+      }
+     ]
+    },
+    {
+     "id": "tunnel-entrance-b-1way-bformat",
+     "name": "Entrance B, 1-way source",
+     "file": "edinburgh-tunnel/tunnel-entrance-b-1way-bformat.foa.flac",
+     "bytes": 295782,
+     "sha256": "0291900223909d53867026e267a62a5488c0cf949a5cab99c6006644770f8ef1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.16,
+     "sources": [
+      {
+       "file": "innocent_railway_tunnel__b-format__tunnel_entrance_b_1way_bformat.wav",
+       "md5": "b56b95927c9a6cfcb812dc9140ca899c"
+      }
+     ]
+    },
+    {
+     "id": "tunnel-entrance-b-4way-bformat",
+     "name": "Entrance B, 4-way source",
+     "file": "edinburgh-tunnel/tunnel-entrance-b-4way-bformat.foa.flac",
+     "bytes": 430346,
+     "sha256": "ee689a526667732f113829e8ab8f9b604b9e679be33bdc278a4a138733bd2c1f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.58,
+     "sources": [
+      {
+       "file": "innocent_railway_tunnel__b-format__tunnel_entrance_b_4way_bformat.wav",
+       "md5": "745b695322b54c24452180a1ea63198b"
+      }
+     ]
+    },
+    {
+     "id": "tunnel-entrance-c-1way-bformat",
+     "name": "Entrance C, 1-way source",
+     "file": "edinburgh-tunnel/tunnel-entrance-c-1way-bformat.foa.flac",
+     "bytes": 383000,
+     "sha256": "8ffe9d6bbb76e596e18375274cabe1e1558b3d380f4c97e3ec34cb779b0b51b5",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.6,
+     "sources": [
+      {
+       "file": "innocent_railway_tunnel__b-format__tunnel_entrance_c_1way_bformat.wav",
+       "md5": "f7526aa716478dab65a1e42fd78db44f"
+      }
+     ]
+    },
+    {
+     "id": "tunnel-entrance-c-4way-bformat",
+     "name": "Entrance C, 4-way source",
+     "file": "edinburgh-tunnel/tunnel-entrance-c-4way-bformat.foa.flac",
+     "bytes": 497918,
+     "sha256": "a39e6634dbf4607e5ad492b5932970a1f399c5a9e5f75df25b327781ce6930db",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.9,
+     "sources": [
+      {
+       "file": "innocent_railway_tunnel__b-format__tunnel_entrance_c_4way_bformat.wav",
+       "md5": "699dac686fa35af0a3d840cd3de086c5"
+      }
+     ]
+    },
+    {
+     "id": "tunnel-entrance-d-1way-bformat",
+     "name": "Entrance D, 1-way source",
+     "file": "edinburgh-tunnel/tunnel-entrance-d-1way-bformat.foa.flac",
+     "bytes": 727674,
+     "sha256": "438a4ccea7aadeaa47bc2f7702495c73663f91ec3e48b96e5b2eea7ee7d6d131",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.29,
+     "sources": [
+      {
+       "file": "innocent_railway_tunnel__b-format__tunnel_entrance_d_1way_bformat.wav",
+       "md5": "2ab091c4f152e381d295fd671a981a30"
+      }
+     ]
+    },
+    {
+     "id": "tunnel-entrance-d-4way-bformat",
+     "name": "Entrance D, 4-way source",
+     "file": "edinburgh-tunnel/tunnel-entrance-d-4way-bformat.foa.flac",
+     "bytes": 609465,
+     "sha256": "7fba391030b9450b83a1e4547e5c9bc8b4ebe5f960a9e099cb0824e6592b1aa6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.33,
+     "sources": [
+      {
+       "file": "innocent_railway_tunnel__b-format__tunnel_entrance_d_4way_bformat.wav",
+       "md5": "fb9291d060e12b68b5c15cd38e54a546"
+      }
+     ]
+    },
+    {
+     "id": "tunnel-entrance-e-1way-bformat",
+     "name": "Entrance E, 1-way source",
+     "file": "edinburgh-tunnel/tunnel-entrance-e-1way-bformat.foa.flac",
+     "bytes": 491838,
+     "sha256": "faf185289aa77ae72b331d9e3d6f540924743cb6049bbdff0707245c95d9c106",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.02,
+     "sources": [
+      {
+       "file": "innocent_railway_tunnel__b-format__tunnel_entrance_e_1way_bformat.wav",
+       "md5": "a921e4f9f423a37b9f0f7cc18f7cc0c2"
+      }
+     ]
+    },
+    {
+     "id": "tunnel-entrance-e-4way-bformat",
+     "name": "Entrance E, 4-way source",
+     "file": "edinburgh-tunnel/tunnel-entrance-e-4way-bformat.foa.flac",
+     "bytes": 614515,
+     "sha256": "c3fdf8468478008c334c20593f514fbfe12367d4a69cfc32f1e02cb9f7bd7942",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.3,
+     "sources": [
+      {
+       "file": "innocent_railway_tunnel__b-format__tunnel_entrance_e_4way_bformat.wav",
+       "md5": "486865a89a7705309b0a5d66e26b4e91"
+      }
+     ]
+    },
+    {
+     "id": "tunnel-entrance-f-1way-bformat",
+     "name": "Entrance F, 1-way source",
+     "file": "edinburgh-tunnel/tunnel-entrance-f-1way-bformat.foa.flac",
+     "bytes": 975835,
+     "sha256": "b351ee90c669237454872de4eba7fae89f192ef5e4edc7852f987c8bfac2a681",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.48,
+     "sources": [
+      {
+       "file": "innocent_railway_tunnel__b-format__tunnel_entrance_f_1way_bformat.wav",
+       "md5": "ae11bf1e9565139290e49d5e9069884f"
+      }
+     ]
+    },
+    {
+     "id": "tunnel-entrance-f-4way-bformat",
+     "name": "Entrance F, 4-way source",
+     "file": "edinburgh-tunnel/tunnel-entrance-f-4way-bformat.foa.flac",
+     "bytes": 1013652,
+     "sha256": "a52be12bf1e24f6a60346062ef6dc90041c61a100659205d8631ce613512b359",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.16,
+     "sources": [
+      {
+       "file": "innocent_railway_tunnel__b-format__tunnel_entrance_f_4way_bformat.wav",
+       "md5": "6912759687d0547558c813acf56583d2"
+      }
+     ]
+    }
+   ]
+  },
+  "gillheads-mine": {
+   "bundled": "Site 2, 2-way source",
+   "spots": [
+    {
+     "id": "mine-site1-1way-bformat",
+     "name": "Site 1, 1-way source",
+     "file": "gillheads-mine/mine-site1-1way-bformat.foa.flac",
+     "bytes": 593341,
+     "sha256": "3436c1d94fd0ab3dff3ce50ff3b16f9ab354acfaba9a53584af14ced387b1d9d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.53,
+     "sources": [
+      {
+       "file": "gill_heads_mine__b-format__mine_site1_1way_bformat.wav",
+       "md5": "cab5449f250b9044cb8b18043f3f15aa"
+      }
+     ]
+    },
+    {
+     "id": "mine-site1-2way-bformat",
+     "name": "Site 1, 2-way source",
+     "file": "gillheads-mine/mine-site1-2way-bformat.foa.flac",
+     "bytes": 871551,
+     "sha256": "ec62d69333e547029fb21617626c74998561d8e40f486b314812b88a1d2b49f4",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.98,
+     "sources": [
+      {
+       "file": "gill_heads_mine__b-format__mine_site1_2way_bformat.wav",
+       "md5": "e8d0f1d842cf4bde9a1723800e963925"
+      }
+     ]
+    },
+    {
+     "id": "mine-site2-1way-bformat",
+     "name": "Site 2, 1-way source",
+     "file": "gillheads-mine/mine-site2-1way-bformat.foa.flac",
+     "bytes": 909857,
+     "sha256": "688a2db587d3d15cf8732f8c069d6501a593e7c7e64dff97c902ade800593f07",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.85,
+     "sources": [
+      {
+       "file": "gill_heads_mine__b-format__mine_site2_1way_bformat.wav",
+       "md5": "f141023db95d42183a9e1620888cf9c4"
+      }
+     ]
+    }
+   ]
+  },
+  "heslington-church": {
+   "bundled": "Spot 1",
+   "spots": [
+    {
+     "id": "impulseresponseheslingtonchurch-002",
+     "name": "Spot 2",
+     "file": "heslington-church/impulseresponseheslingtonchurch-002.foa.flac",
+     "bytes": 701880,
+     "sha256": "24b0931c4ffb31e889bbec6680d31a831eb208ba66c7bfe8603eec4b8d348467",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.47,
+     "sources": [
+      {
+       "file": "heslington_church_vaa_group_2__b-format__impulseresponseheslingtonchurch-002.wav",
+       "md5": "bbaf14ef1508420de673354bafce3fc7"
+      }
+     ]
+    },
+    {
+     "id": "impulseresponseheslingtonchurch-003",
+     "name": "Spot 3",
+     "file": "heslington-church/impulseresponseheslingtonchurch-003.foa.flac",
+     "bytes": 686876,
+     "sha256": "c95fb10e8c1277b58caf2a4dd11fc6db952af1948d2778c72a607aca59c181f4",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.47,
+     "sources": [
+      {
+       "file": "heslington_church_vaa_group_2__b-format__impulseresponseheslingtonchurch-003.wav",
+       "md5": "a83a96d0d10e984fbb4b3dcb4c30a046"
+      }
+     ]
+    },
+    {
+     "id": "impulseresponseheslingtonchurch-004",
+     "name": "Spot 4",
+     "file": "heslington-church/impulseresponseheslingtonchurch-004.foa.flac",
+     "bytes": 671878,
+     "sha256": "81dc680cb0857bb815c314e8ea94d19159f278825a5761f3a3155a487b034fd4",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.47,
+     "sources": [
+      {
+       "file": "heslington_church_vaa_group_2__b-format__impulseresponseheslingtonchurch-004.wav",
+       "md5": "7431c5e755eaf62eae1a1d37a186ec71"
+      }
+     ]
+    },
+    {
+     "id": "impulseresponseheslingtonchurch-005",
+     "name": "Spot 5",
+     "file": "heslington-church/impulseresponseheslingtonchurch-005.foa.flac",
+     "bytes": 640023,
+     "sha256": "54092101cad99cf6e0556b05ec6d7f1c2bf6e8d4c67a3159988c85a7b570e2be",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.26,
+     "sources": [
+      {
+       "file": "heslington_church_vaa_group_2__b-format__impulseresponseheslingtonchurch-005.wav",
+       "md5": "62644e9d19a2426e3326b24f7c1785bd"
+      }
+     ]
+    },
+    {
+     "id": "impulseresponseheslingtonchurch-006",
+     "name": "Spot 6",
+     "file": "heslington-church/impulseresponseheslingtonchurch-006.foa.flac",
+     "bytes": 680401,
+     "sha256": "bd452c6698b3c6bc44c4010b72feccdb1b23d52de80c7795a62cb4c057652a3f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.42,
+     "sources": [
+      {
+       "file": "heslington_church_vaa_group_2__b-format__impulseresponseheslingtonchurch-006.wav",
+       "md5": "d647226c6175e727fe5a7a45b034f2c8"
+      }
+     ]
+    },
+    {
+     "id": "impulseresponseheslingtonchurch-007",
+     "name": "Spot 7",
+     "file": "heslington-church/impulseresponseheslingtonchurch-007.foa.flac",
+     "bytes": 703470,
+     "sha256": "55f0bd0d95d6fac1ade23e811a89439f987ba72c9b5caa05790979209fb1d881",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.59,
+     "sources": [
+      {
+       "file": "heslington_church_vaa_group_2__b-format__impulseresponseheslingtonchurch-007.wav",
+       "md5": "43706b2ae19e3a9d5c1c7acf21ac44c7"
+      }
+     ]
+    }
+   ]
+  },
+  "hoffmann-kiln": {
+   "bundled": "Spot 2",
+   "spots": [
+    {
+     "id": "ir-p1",
+     "name": "Spot 1",
+     "file": "hoffmann-kiln/ir-p1.foa.flac",
+     "bytes": 414481,
+     "sha256": "29b6181eaede70525b8519ccff937cffbd62720cfc7350d9f78cf3d423fc4e33",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.44,
+     "sources": [
+      {
+       "file": "hoffmann_lime_kiln_langcliffeuk__b-format__ir_p1.wav",
+       "md5": "ff69fbdd8b02dba49f0aa5ff2fe5708d"
+      }
+     ]
+    },
+    {
+     "id": "ir-p3",
+     "name": "Spot 3",
+     "file": "hoffmann-kiln/ir-p3.foa.flac",
+     "bytes": 547914,
+     "sha256": "125c6a059ea638d46efda8f05e0619d80d1684de641373b63a7b6bbc0ffd9b32",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.78,
+     "sources": [
+      {
+       "file": "hoffmann_lime_kiln_langcliffeuk__b-format__ir_p3.wav",
+       "md5": "12b1323853029a35e01886e85b0f2c3f"
+      }
+     ]
+    },
+    {
+     "id": "ir-p4",
+     "name": "Spot 4",
+     "file": "hoffmann-kiln/ir-p4.foa.flac",
+     "bytes": 428908,
+     "sha256": "4b96b7bec893e990c44693b90e6b49c601fae72d57a1dd05e9a87530a15c2bc0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.38,
+     "sources": [
+      {
+       "file": "hoffmann_lime_kiln_langcliffeuk__b-format__ir_p4.wav",
+       "md5": "6111b0d6b342357108cf62b9de58c8a7"
+      }
+     ]
+    },
+    {
+     "id": "ir-p5",
+     "name": "Spot 5",
+     "file": "hoffmann-kiln/ir-p5.foa.flac",
+     "bytes": 402324,
+     "sha256": "5d98216567d123fef5561d2fc99c2104e9e1a29b58557439ac8666126132eb83",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.41,
+     "sources": [
+      {
+       "file": "hoffmann_lime_kiln_langcliffeuk__b-format__ir_p5.wav",
+       "md5": "e92238e405844b1cbae29930492e5dab"
+      }
+     ]
+    },
+    {
+     "id": "ir-p6",
+     "name": "Spot 6",
+     "file": "hoffmann-kiln/ir-p6.foa.flac",
+     "bytes": 438572,
+     "sha256": "cb8fc7f3b87a222925aacffaa8c49ee22bae5a05387f8d8d8b9d5a16ad47269e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.51,
+     "sources": [
+      {
+       "file": "hoffmann_lime_kiln_langcliffeuk__b-format__ir_p6.wav",
+       "md5": "a8ffc659639e4e29b6d13f75ed107e5a"
+      }
+     ]
+    }
+   ]
+  },
+  "newgrange": {
+   "bundled": "Spot 1, source 1",
+   "spots": [
+    {
+     "id": "newgrange-s1r1-2",
+     "name": "Spot 1, source 1, take 2",
+     "file": "newgrange/newgrange-s1r1-2.foa.flac",
+     "bytes": 175773,
+     "sha256": "736442d591dfb72be01b43130ec294ce324fa16aa94d4b014da5bce3bc09e64c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "newgrange__b-format__newgrange_s1r1_2.wav",
+       "md5": "74819f64b799cb652c25959e97c64683"
+      }
+     ]
+    },
+    {
+     "id": "newgrange-s1r2",
+     "name": "Spot 2, source 1",
+     "file": "newgrange/newgrange-s1r2.foa.flac",
+     "bytes": 220208,
+     "sha256": "2b087d4b517dfba3ead1c7a5c559fcb43e74a4029ea671d1c707508013e3e8ea",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.77,
+     "sources": [
+      {
+       "file": "newgrange__b-format__newgrange_s1r2.wav",
+       "md5": "3f932733fb75d9cd0aeddb864edf45b2"
+      }
+     ]
+    },
+    {
+     "id": "newgrange-s1r3",
+     "name": "Spot 3, source 1",
+     "file": "newgrange/newgrange-s1r3.foa.flac",
+     "bytes": 230126,
+     "sha256": "55d3f1fc3d4cd0524c3a22ad1933063fb6a1e07dce5826ddd2cb4c6aea11bcfe",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.72,
+     "sources": [
+      {
+       "file": "newgrange__b-format__newgrange_s1r3.wav",
+       "md5": "df4415558b8400aa4a923e8df11cc090"
+      }
+     ]
+    },
+    {
+     "id": "newgrange-s1r4",
+     "name": "Spot 4, source 1",
+     "file": "newgrange/newgrange-s1r4.foa.flac",
+     "bytes": 215166,
+     "sha256": "2c8d8c5474b67b9dfc87e051a6e91e1ded917dce5b1ba36a0a4b2aa72196f043",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.79,
+     "sources": [
+      {
+       "file": "newgrange__b-format__newgrange_s1r4.wav",
+       "md5": "6c087fde11539c642d661e5b3d482dd3"
+      }
+     ]
+    },
+    {
+     "id": "newgrange-s1r5",
+     "name": "Spot 5, source 1",
+     "file": "newgrange/newgrange-s1r5.foa.flac",
+     "bytes": 239477,
+     "sha256": "144ecb279d80385e4ca201f2fff1e9e966c73dada710b34e7e11a36fc6d3be4f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.81,
+     "sources": [
+      {
+       "file": "newgrange__b-format__newgrange_s1r5.wav",
+       "md5": "919e6db9d889c46d0e029354569ba82f"
+      }
+     ]
+    },
+    {
+     "id": "newgrange-s1r5-2",
+     "name": "Spot 5, source 1, take 2",
+     "file": "newgrange/newgrange-s1r5-2.foa.flac",
+     "bytes": 264317,
+     "sha256": "fc780f30bb9ecf37724f43fc1d482c926ef2c3c4998a8a677e917c8c52ca240d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.97,
+     "sources": [
+      {
+       "file": "newgrange__b-format__newgrange_s1r5_2.wav",
+       "md5": "6c94ea75b77e82b4dfd994d384a037e8"
+      }
+     ]
+    },
+    {
+     "id": "newgrange-s1r6",
+     "name": "Spot 6, source 1",
+     "file": "newgrange/newgrange-s1r6.foa.flac",
+     "bytes": 236800,
+     "sha256": "5184d63e32956966aa5b0d4dc8f5efb174b2f0b16dd909cd2e95c7d70b1dbe7d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.78,
+     "sources": [
+      {
+       "file": "newgrange__b-format__newgrange_s1r6.wav",
+       "md5": "f94dd0f02792281aa05c378aceb01b6c"
+      }
+     ]
+    },
+    {
+     "id": "newgrange-s2r1",
+     "name": "Spot 1, source 2",
+     "file": "newgrange/newgrange-s2r1.foa.flac",
+     "bytes": 191789,
+     "sha256": "9861992a4fff36e775041b26428d569aa6a3dcc5a98229f4a308d109e360daa0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.71,
+     "sources": [
+      {
+       "file": "newgrange__b-format__newgrange_s2r1.wav",
+       "md5": "10ba32953ff5b9db84ffe21cc5bce172"
+      }
+     ]
+    },
+    {
+     "id": "newgrange-s3r1",
+     "name": "Spot 1, source 3",
+     "file": "newgrange/newgrange-s3r1.foa.flac",
+     "bytes": 206816,
+     "sha256": "1c555d000b895d2d93d3b92481b2b93fa812c738bb9aae6975d803a494325fb9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "newgrange__b-format__newgrange_s3r1.wav",
+       "md5": "e84eeff11e1db74f57022ad98e786368"
+      }
+     ]
+    },
+    {
+     "id": "newgrange-s4r1",
+     "name": "Spot 1, source 4",
+     "file": "newgrange/newgrange-s4r1.foa.flac",
+     "bytes": 181149,
+     "sha256": "34ec9b79121ec42ebf1daa70903c0c8668c1b122b78100a1a25f181acd4e98b9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "newgrange__b-format__newgrange_s4r1.wav",
+       "md5": "aa635e36c3eb41f40fdcb30d2062170e"
+      }
+     ]
+    },
+    {
+     "id": "newgrange-s4r2",
+     "name": "Spot 2, source 4",
+     "file": "newgrange/newgrange-s4r2.foa.flac",
+     "bytes": 224703,
+     "sha256": "5861fd6621096606d7c89268dcd765ca425e0f6d66e7cdd453fd2abb40fc8b7d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.83,
+     "sources": [
+      {
+       "file": "newgrange__b-format__newgrange_s4r2.wav",
+       "md5": "a82c7165d433863f42e64e45cc7d92ab"
+      }
+     ]
+    },
+    {
+     "id": "newgrange-s5r1",
+     "name": "Spot 1, source 5",
+     "file": "newgrange/newgrange-s5r1.foa.flac",
+     "bytes": 204414,
+     "sha256": "d530db1283a3381dc911d8439356eeb340ff98f30d7603d677a59e23970f8b46",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "newgrange__b-format__newgrange_s5r1.wav",
+       "md5": "d67cbc4cb056b77c66a921e806552289"
+      }
+     ]
+    },
+    {
+     "id": "newgrange-s6r1",
+     "name": "Spot 1, source 6",
+     "file": "newgrange/newgrange-s6r1.foa.flac",
+     "bytes": 159432,
+     "sha256": "fd80be371e541b0817c1ce34c8e7d3dfe43df98dc9a5e8ee4a1779347cb253cd",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.62,
+     "sources": [
+      {
+       "file": "newgrange__b-format__newgrange_s6r1.wav",
+       "md5": "ac704667ddc0fb248e2b5a9ec711acfc"
+      }
+     ]
+    }
+   ]
+  },
+  "trollers-gill": {
+   "bundled": "Site 2, 4-way source",
+   "spots": [
+    {
+     "id": "dales-site1-1way-bformat",
+     "name": "Site 1, 1-way source",
+     "file": "trollers-gill/dales-site1-1way-bformat.foa.flac",
+     "bytes": 186209,
+     "sha256": "ee9fe5fceea01b41bbd04fc3aced155eb70440a91e35d19f2f69bdcf50f46e7e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "trollers_gill__b-format__dales_site1_1way_bformat.wav",
+       "md5": "d132acd051487dacf8f98e5e86475aba"
+      }
+     ]
+    },
+    {
+     "id": "dales-site1-4way-bformat",
+     "name": "Site 1, 4-way source",
+     "file": "trollers-gill/dales-site1-4way-bformat.foa.flac",
+     "bytes": 210315,
+     "sha256": "9b75bb8d3779fc43371777c50b49ad9271c170cbb5ebc82673fd6005e7e17a9c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.8,
+     "sources": [
+      {
+       "file": "trollers_gill__b-format__dales_site1_4way_bformat.wav",
+       "md5": "dd73d162ce02a5fac79408326616a778"
+      }
+     ]
+    },
+    {
+     "id": "dales-site2-1way-bformat",
+     "name": "Site 2, 1-way source",
+     "file": "trollers-gill/dales-site2-1way-bformat.foa.flac",
+     "bytes": 214328,
+     "sha256": "09ac14bf9b6c04a0f356b1a9cf36a09274ea567b9ddca4cc75af1b2297b27373",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.87,
+     "sources": [
+      {
+       "file": "trollers_gill__b-format__dales_site2_1way_bformat.wav",
+       "md5": "a16d63908b273947dd838b9fd7ce9153"
+      }
+     ]
+    },
+    {
+     "id": "dales-site3-1way-bformat",
+     "name": "Site 3, 1-way source",
+     "file": "trollers-gill/dales-site3-1way-bformat.foa.flac",
+     "bytes": 300868,
+     "sha256": "a1fb3d41c6333323e49f64195f55496ec8aea8a597fed7f77b5b1ea72d501980",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.31,
+     "sources": [
+      {
+       "file": "trollers_gill__b-format__dales_site3_1way_bformat.wav",
+       "md5": "376f1fa0e0e6afe089b037c6ec6a3cfa"
+      }
+     ]
+    },
+    {
+     "id": "dales-site3-4way-bformat",
+     "name": "Site 3, 4-way source",
+     "file": "trollers-gill/dales-site3-4way-bformat.foa.flac",
+     "bytes": 1006136,
+     "sha256": "6d75d7a850dffb54d61a77a90df8a1f3a528fcbda5cba4384d48244f35ce8146",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 5.0,
+     "sources": [
+      {
+       "file": "trollers_gill__b-format__dales_site3_4way_bformat.wav",
+       "md5": "df55795fb77eb299cad6e6be9de4cd70"
+      }
+     ]
+    }
+   ]
+  },
+  "york-alcuin-courtyard": {
+   "bundled": "Spot 1, source 2",
+   "spots": [
+    {
+     "id": "alcuin-s1r1-bformat",
+     "name": "Spot 1, source 1",
+     "file": "york-alcuin-courtyard/alcuin-s1r1-bformat.foa.flac",
+     "bytes": 1299710,
+     "sha256": "2c83c32f6732a43e5d42d336836c6aa8a5cd64eaabee371281aa2e6d7ba7b826",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.93,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__alcuin_s1r1_bformat.wav",
+       "md5": "54ab9bc886620d4b262ea35a4ad6b4da"
+      }
+     ]
+    },
+    {
+     "id": "alcuin-s1r1front-bformat",
+     "name": "Spot 1, source 1, front",
+     "file": "york-alcuin-courtyard/alcuin-s1r1front-bformat.foa.flac",
+     "bytes": 515252,
+     "sha256": "e0dafc2224a2029349631c2020c828e3e2ceb94c5693380c8d7210621c369b78",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.91,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__alcuin_s1r1front_bformat.wav",
+       "md5": "fc1d69738604eb50255851d05e10b43c"
+      }
+     ]
+    },
+    {
+     "id": "alcuin-s1r2-bformat",
+     "name": "Spot 2, source 1",
+     "file": "york-alcuin-courtyard/alcuin-s1r2-bformat.foa.flac",
+     "bytes": 612072,
+     "sha256": "eebea27cd6d0075c9d7519dbd8a57deff224d3ae07832b9ff2665a7374aec630",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.1,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__alcuin_s1r2_bformat.wav",
+       "md5": "85449a443eb1bc64fc8b13fe98268437"
+      }
+     ]
+    },
+    {
+     "id": "alcuin-s1r2front-bformat",
+     "name": "Spot 2, source 1, front",
+     "file": "york-alcuin-courtyard/alcuin-s1r2front-bformat.foa.flac",
+     "bytes": 567934,
+     "sha256": "4080dd434ea13e8e5d695c8e734b31c6f2580de314329db0af1866d7c6c7d916",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.05,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__alcuin_s1r2front_bformat.wav",
+       "md5": "c475a16956c84cc02a19f95d04d31177"
+      }
+     ]
+    },
+    {
+     "id": "alcuin-s1r3-bformat",
+     "name": "Spot 3, source 1",
+     "file": "york-alcuin-courtyard/alcuin-s1r3-bformat.foa.flac",
+     "bytes": 642659,
+     "sha256": "d7f1bb29a97643b07c2826b8e839903a2780a42160e3bb309252c087947d8229",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.08,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__alcuin_s1r3_bformat.wav",
+       "md5": "e1d32d3c143bc9cf9a815f7219741129"
+      }
+     ]
+    },
+    {
+     "id": "alcuin-s1r3front-bformat",
+     "name": "Spot 3, source 1, front",
+     "file": "york-alcuin-courtyard/alcuin-s1r3front-bformat.foa.flac",
+     "bytes": 614384,
+     "sha256": "452bcdc75d7a81fbcc2b5875f2d2d285fb6df8de1be75e48bce69f5e7fd45ac3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.11,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__alcuin_s1r3front_bformat.wav",
+       "md5": "262c42b1b98fdb6ea2cd89957f6bc57e"
+      }
+     ]
+    },
+    {
+     "id": "alcuin-s2r1front-bformat",
+     "name": "Spot 1, source 2, front",
+     "file": "york-alcuin-courtyard/alcuin-s2r1front-bformat.foa.flac",
+     "bytes": 505811,
+     "sha256": "d3e6737abad7668856a3730d04991e45dc57c4d429220398945f2341bc9a3e8c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.82,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__alcuin_s2r1front_bformat.wav",
+       "md5": "ff58449a8ac86fd288694ad0d9763fb6"
+      }
+     ]
+    },
+    {
+     "id": "alcuin-s2r2-bformat",
+     "name": "Spot 2, source 2",
+     "file": "york-alcuin-courtyard/alcuin-s2r2-bformat.foa.flac",
+     "bytes": 1074939,
+     "sha256": "cdfca1f549ec23433c1e67f93b4ecf351dc2ca9ee1b18628f74204a0e974bdfb",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.71,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__alcuin_s2r2_bformat.wav",
+       "md5": "72d317e433bc09da5582efd569b7e6b7"
+      }
+     ]
+    },
+    {
+     "id": "alcuin-s2r2front-bformat",
+     "name": "Spot 2, source 2, front",
+     "file": "york-alcuin-courtyard/alcuin-s2r2front-bformat.foa.flac",
+     "bytes": 1189116,
+     "sha256": "67bc04dd2220050e28935b981647e8593c177c3b364aac4b16be928040801077",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.5,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__alcuin_s2r2front_bformat.wav",
+       "md5": "63f42c78acf309b890f4a5e6ebbc1fe8"
+      }
+     ]
+    },
+    {
+     "id": "alcuin-s2r3-bformat",
+     "name": "Spot 3, source 2",
+     "file": "york-alcuin-courtyard/alcuin-s2r3-bformat.foa.flac",
+     "bytes": 648573,
+     "sha256": "a5dc851b54505cb55c65ac5d2987bd501ac597a324c0b7b28d6a0b43ba3065f0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.11,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__alcuin_s2r3_bformat.wav",
+       "md5": "b945ce4cb0d8eef7b19000dca3e68666"
+      }
+     ]
+    },
+    {
+     "id": "alcuin-s2r3front-bformat",
+     "name": "Spot 3, source 2, front",
+     "file": "york-alcuin-courtyard/alcuin-s2r3front-bformat.foa.flac",
+     "bytes": 558248,
+     "sha256": "66d15df6e071c94c03742c40a99fc9edda20683d411dc597a3fbb352cb5fc3d7",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.96,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__alcuin_s2r3front_bformat.wav",
+       "md5": "1847efeedb784d0ff2071e25e11319ec"
+      }
+     ]
+    },
+    {
+     "id": "alcuin-s3r1-bformat",
+     "name": "Spot 1, source 3",
+     "file": "york-alcuin-courtyard/alcuin-s3r1-bformat.foa.flac",
+     "bytes": 948276,
+     "sha256": "ef267b10f64c06ab57099d7b6d76577406173de1f7628ede623d9490e6608bba",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.07,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__alcuin_s3r1_bformat.wav",
+       "md5": "60ee79f25d83facfd5c4bdd696548257"
+      }
+     ]
+    },
+    {
+     "id": "alcuin-s3r1front-bformat",
+     "name": "Spot 1, source 3, front",
+     "file": "york-alcuin-courtyard/alcuin-s3r1front-bformat.foa.flac",
+     "bytes": 549856,
+     "sha256": "2b4184ba429dc67512ea960115b6708ec41a372c4e93aca3d0d3fad3f9dc9e07",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.83,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__alcuin_s3r1front_bformat.wav",
+       "md5": "7a36e797b3933179a62b71e90ec8771c"
+      }
+     ]
+    },
+    {
+     "id": "alcuin-s4r1-bformat",
+     "name": "Spot 1, source 4",
+     "file": "york-alcuin-courtyard/alcuin-s4r1-bformat.foa.flac",
+     "bytes": 1755762,
+     "sha256": "3dd0e2e07c5b06a185ea49dc8f4ce3e08f307f499bc18b5b44f5d5a7beb5f844",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 5.0,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__alcuin_s4r1_bformat.wav",
+       "md5": "af6c219e48f27b6da7d60d2d68c64e48"
+      }
+     ]
+    },
+    {
+     "id": "alcuin-s4r2-bformat",
+     "name": "Spot 2, source 4",
+     "file": "york-alcuin-courtyard/alcuin-s4r2-bformat.foa.flac",
+     "bytes": 943198,
+     "sha256": "41252eba22e6dbf1635d1f166becbff4fa9cb34c1fbeae6b9f4fb6f5c1f2e29d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.22,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__alcuin_s4r2_bformat.wav",
+       "md5": "ac19d376100b60a1dbff71a2117a997e"
+      }
+     ]
+    },
+    {
+     "id": "s1r1-spist-bform",
+     "name": "Spot 1, source 1, starting pistol",
+     "file": "york-alcuin-courtyard/s1r1-spist-bform.foa.flac",
+     "bytes": 1001909,
+     "sha256": "2c4932e4e0f9eea23c0bb221cdd36320f8a493af81c9d79e4a4f65f581c4a2ce",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.27,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__s1r1_spist_bform.wav",
+       "md5": "cd12f9095a56952f03f12abb5502a895"
+      }
+     ]
+    },
+    {
+     "id": "s1r2-spist-bform",
+     "name": "Spot 2, source 1, starting pistol",
+     "file": "york-alcuin-courtyard/s1r2-spist-bform.foa.flac",
+     "bytes": 720052,
+     "sha256": "6d86fafca5a11b1abb2b9419642b9b6a956577c6b9244e839c6e06e11734b4f6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.29,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__s1r2_spist_bform.wav",
+       "md5": "0df1cf42ef320b1444066f588d5a2623"
+      }
+     ]
+    },
+    {
+     "id": "s1r3-spist-bform",
+     "name": "Spot 3, source 1, starting pistol",
+     "file": "york-alcuin-courtyard/s1r3-spist-bform.foa.flac",
+     "bytes": 570490,
+     "sha256": "8f032ff5acd062d026035d2ffad12dcee5546950aa5ea3478ee93569102bc59b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.72,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__s1r3_spist_bform.wav",
+       "md5": "58d8522af66d3b3d48736369cadd6919"
+      }
+     ]
+    },
+    {
+     "id": "s2r1-spist-bform",
+     "name": "Spot 1, source 2, starting pistol",
+     "file": "york-alcuin-courtyard/s2r1-spist-bform.foa.flac",
+     "bytes": 567295,
+     "sha256": "2de2817e58e06913f895a4b79682af4167126cdad9411d9ad211efc71237052d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.75,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__s2r1_spist_bform.wav",
+       "md5": "a413f86b28496d1e917a3013b45b470a"
+      }
+     ]
+    },
+    {
+     "id": "s2r2-spist-bform",
+     "name": "Spot 2, source 2, starting pistol",
+     "file": "york-alcuin-courtyard/s2r2-spist-bform.foa.flac",
+     "bytes": 489612,
+     "sha256": "63ad9db768c0eeb3822788ff9b8587e889c8cfa8cb4af4f73452fa6453fc6f81",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__s2r2_spist_bform.wav",
+       "md5": "68d3e8faf75f376923eb842ba133e652"
+      }
+     ]
+    },
+    {
+     "id": "s2r3-spist-bform",
+     "name": "Spot 3, source 2, starting pistol",
+     "file": "york-alcuin-courtyard/s2r3-spist-bform.foa.flac",
+     "bytes": 616210,
+     "sha256": "f3e982c3cf0cc7af51d27bbf1270e6320fff50a6a20ff7aae624716405f2d92c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.84,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__s2r3_spist_bform.wav",
+       "md5": "f74b718f71e00986b5fbb2851c74c573"
+      }
+     ]
+    },
+    {
+     "id": "s3r1-spist-bform",
+     "name": "Spot 1, source 3, starting pistol",
+     "file": "york-alcuin-courtyard/s3r1-spist-bform.foa.flac",
+     "bytes": 603729,
+     "sha256": "2b1c00dcead83551a84c984f2f53a154e86d3329e07a66e2e9209d8b59099338",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.74,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__s3r1_spist_bform.wav",
+       "md5": "36e7b8ac28dc22b4c9ecdead7a2be4f3"
+      }
+     ]
+    },
+    {
+     "id": "s4r1-spist-bform",
+     "name": "Spot 1, source 4, starting pistol",
+     "file": "york-alcuin-courtyard/s4r1-spist-bform.foa.flac",
+     "bytes": 469209,
+     "sha256": "9009f829cd0d1a96c47ed4cdca0aca5f87519d799ebf1ba7ba0afbac79a64895",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.2,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__s4r1_spist_bform.wav",
+       "md5": "a7ff1e95cb6bb732f3ac47f28909e1fd"
+      }
+     ]
+    },
+    {
+     "id": "s4r2-spist-bform",
+     "name": "Spot 2, source 4, starting pistol",
+     "file": "york-alcuin-courtyard/s4r2-spist-bform.foa.flac",
+     "bytes": 307602,
+     "sha256": "0775d88991f2fe9e4f8fb4a0dc30ed826f8a8c14ace0f6bf756b73efe004f603",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.9,
+     "sources": [
+      {
+       "file": "alcuin_college_university_york__b-format__s4r2_spist_bform.wav",
+       "md5": "1621f7abab837ab6986287877b1f21ef"
+      }
+     ]
+    }
+   ]
+  },
+  "york-dixon": {
+   "bundled": "Spot 3",
+   "spots": [
+    {
+     "id": "r1-rir-bformat",
+     "name": "Spot 1",
+     "file": "york-dixon/r1-rir-bformat.foa.flac",
+     "bytes": 473215,
+     "sha256": "62f025596de7e94f0706f8b5ea37fe783bd455e16fa79e12cdd76b58e958c376",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.64,
+     "sources": [
+      {
+       "file": "dixon_studio_theatre_university_york__b-format__r1_rir_bformat.wav",
+       "md5": "91343130b76cb3609c77713ceb6b38a6"
+      }
+     ]
+    },
+    {
+     "id": "r2-rir-bformat",
+     "name": "Spot 2",
+     "file": "york-dixon/r2-rir-bformat.foa.flac",
+     "bytes": 488322,
+     "sha256": "1b82407dda3f54e658f3266665ee86b5ce94a5da0e77db9adb085b4bff135c7c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.63,
+     "sources": [
+      {
+       "file": "dixon_studio_theatre_university_york__b-format__r2_rir_bformat.wav",
+       "md5": "5f5e417d452be04928a9a364113b6e75"
+      }
+     ]
+    },
+    {
+     "id": "r4-rir-bformat",
+     "name": "Spot 4",
+     "file": "york-dixon/r4-rir-bformat.foa.flac",
+     "bytes": 439583,
+     "sha256": "33d9b9ca89cc26fb2c5a1f100803081af9ad9d89d19ec2d066a5a636574514f2",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.58,
+     "sources": [
+      {
+       "file": "dixon_studio_theatre_university_york__b-format__r4_rir_bformat.wav",
+       "md5": "0e32f79fe063a3a2a24b4ab056e65a44"
+      }
+     ]
+    },
+    {
+     "id": "r5-rir-bformat",
+     "name": "Spot 5",
+     "file": "york-dixon/r5-rir-bformat.foa.flac",
+     "bytes": 464815,
+     "sha256": "ebe594ea144ba8f473df26ce33a05dc926cb614000155d0d4dfb67b3053e229d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.63,
+     "sources": [
+      {
+       "file": "dixon_studio_theatre_university_york__b-format__r5_rir_bformat.wav",
+       "md5": "38e2e74fb24d5587ef2360abb75e1021"
+      }
+     ]
+    }
+   ]
+  },
+  "york-genesis-studio": {
+   "bundled": "Sources at the ride cymbal and the hi-hat",
+   "spots": [
+    {
+     "id": "crash-ir",
+     "name": "Source at the crash cymbal",
+     "file": "york-genesis-studio/crash-ir.foa.flac",
+     "bytes": 227164,
+     "sha256": "d58f1e97d7a00b7b20d115d28c528bc5b23092bb51cb7ee6702895f575c41754",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.84,
+     "sources": [
+      {
+       "file": "genesis_6_studio_live_room_drum_set__b-format__crash_ir.wav",
+       "md5": "923868c54559372d0ce50c112b7034b9"
+      }
+     ]
+    },
+    {
+     "id": "kick-ir",
+     "name": "Source at the kick drum",
+     "file": "york-genesis-studio/kick-ir.foa.flac",
+     "bytes": 258965,
+     "sha256": "fbb55e0b77d6651b7e1cd95596b5d2bac202078921ccc9d9538558e6e1ed5f33",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.04,
+     "sources": [
+      {
+       "file": "genesis_6_studio_live_room_drum_set__b-format__kick_ir.wav",
+       "md5": "326f68bf49ca34e4a56795ff3e588b7a"
+      }
+     ]
+    },
+    {
+     "id": "snare-ir",
+     "name": "Source at the snare",
+     "file": "york-genesis-studio/snare-ir.foa.flac",
+     "bytes": 232651,
+     "sha256": "6559d5618866bebaa3f6d4e91111e157e40a7e5dd59fc59319d20b370a35f1d3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.87,
+     "sources": [
+      {
+       "file": "genesis_6_studio_live_room_drum_set__b-format__snare_ir.wav",
+       "md5": "71d723dd4c5f351632033508f617cdc4"
+      }
+     ]
+    },
+    {
+     "id": "toma-ir",
+     "name": "Source at tom 1",
+     "file": "york-genesis-studio/toma-ir.foa.flac",
+     "bytes": 228664,
+     "sha256": "c23ba58984edf2f96c331a50e68ca14182fa713d3b4001e6ea39e57cb000f7d9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.83,
+     "sources": [
+      {
+       "file": "genesis_6_studio_live_room_drum_set__b-format__toma_ir.wav",
+       "md5": "c4a8912dbeac2568fdcaef5ae685f843"
+      }
+     ]
+    },
+    {
+     "id": "tomb-ir",
+     "name": "Source at tom 2",
+     "file": "york-genesis-studio/tomb-ir.foa.flac",
+     "bytes": 213148,
+     "sha256": "9f12a4d57ac884864e7e3bae6f3c18126235178ee76c1e0c87ae04e5660ab243",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "genesis_6_studio_live_room_drum_set__b-format__tomb_ir.wav",
+       "md5": "0ed247a6546926e31d5c426a1bad7b6f"
+      }
+     ]
+    },
+    {
+     "id": "tomc-ir",
+     "name": "Source at tom 3",
+     "file": "york-genesis-studio/tomc-ir.foa.flac",
+     "bytes": 232663,
+     "sha256": "151f863271652ee5a102c4f9cb8a5d516d52c4a9d5db47f26881ce2bed422c09",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.89,
+     "sources": [
+      {
+       "file": "genesis_6_studio_live_room_drum_set__b-format__tomc_ir.wav",
+       "md5": "c76d494be0064e3b1f3c97c43352bdad"
+      }
+     ]
+    }
+   ]
+  },
+  "york-guildhall": {
+   "bundled": "Spot 1, a source each side",
+   "spots": [
+    {
+     "id": "seat2-pair",
+     "name": "Spot 2, a source each side",
+     "file": "york-guildhall/seat2-pair.foa.flac",
+     "bytes": 663323,
+     "sha256": "21b35fde010641792ad4146fed67c853a6a99193e5dd00075c9dc1787a454af7",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 1.37,
+     "sources": [
+      {
+       "file": "york_guildhall_council_chamber__b-format__councilchamber_s2_r2_ir_1_96000.wav",
+       "md5": "d84475249ab44e46e9c9b408f3fa3f07"
+      },
+      {
+       "file": "york_guildhall_council_chamber__b-format__councilchamber_s3_r2_ir_1_96000.wav",
+       "md5": "56056666ae8e7e2871da8702aa8ee836"
+      }
+     ]
+    },
+    {
+     "id": "seat3-pair",
+     "name": "Spot 3, a source each side",
+     "file": "york-guildhall/seat3-pair.foa.flac",
+     "bytes": 645944,
+     "sha256": "324bda9916dc6a4d9df4b4a7a0a158e45157a020527eb073549202eafaa98ff9",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 1.39,
+     "sources": [
+      {
+       "file": "york_guildhall_council_chamber__b-format__councilchamber_s2_r3_ir_1_96000.wav",
+       "md5": "69c400ccd4ad484b6520390664b3a858"
+      },
+      {
+       "file": "york_guildhall_council_chamber__b-format__councilchamber_s3_r3_ir_1_96000.wav",
+       "md5": "7642979c89a4c2e304ba75d375e1e897"
+      }
+     ]
+    },
+    {
+     "id": "seat4-pair",
+     "name": "Spot 4, a source each side",
+     "file": "york-guildhall/seat4-pair.foa.flac",
+     "bytes": 620535,
+     "sha256": "00ae421184e310e849e88d5d810feb8d546e77e5fee5c6e61db2e6fd614b742b",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 1.4,
+     "sources": [
+      {
+       "file": "york_guildhall_council_chamber__b-format__councilchamber_s2_r4_ir_1_96000.wav",
+       "md5": "07a7e6df3a3ddd63ded28ae5d647d039"
+      },
+      {
+       "file": "york_guildhall_council_chamber__b-format__councilchamber_s3_r4_ir_1_96000.wav",
+       "md5": "077e23e168a3b8131495d6884a2cda41"
+      }
+     ]
+    },
+    {
+     "id": "councilchamber-s1-r1-ir-1-96000",
+     "name": "Spot 1, source 1",
+     "file": "york-guildhall/councilchamber-s1-r1-ir-1-96000.foa.flac",
+     "bytes": 959661,
+     "sha256": "206898bd1d70c723907ea7f0728be5bc9286f6b50bfd4e71625515f72383e57e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.58,
+     "sources": [
+      {
+       "file": "york_guildhall_council_chamber__b-format__councilchamber_s1_r1_ir_1_96000.wav",
+       "md5": "b9b1745fc27f7dbf2d4836bda6280aa1"
+      }
+     ]
+    },
+    {
+     "id": "councilchamber-s1-r2-ir-1-96000",
+     "name": "Spot 2, source 1",
+     "file": "york-guildhall/councilchamber-s1-r2-ir-1-96000.foa.flac",
+     "bytes": 372844,
+     "sha256": "ea7be56fb80ff740d275066c76ef115e5812cc332c872828e072c1a8406dcfa1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.52,
+     "sources": [
+      {
+       "file": "york_guildhall_council_chamber__b-format__councilchamber_s1_r2_ir_1_96000.wav",
+       "md5": "00b4b9db6b7c7a8c63c30e691c4ae5b9"
+      }
+     ]
+    },
+    {
+     "id": "councilchamber-s1-r3-ir-1-96000",
+     "name": "Spot 3, source 1",
+     "file": "york-guildhall/councilchamber-s1-r3-ir-1-96000.foa.flac",
+     "bytes": 344163,
+     "sha256": "4d05f2edde5ceb7f4107bd818c12aeafc14722b497acd7e39eca65a73a64d621",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.35,
+     "sources": [
+      {
+       "file": "york_guildhall_council_chamber__b-format__councilchamber_s1_r3_ir_1_96000.wav",
+       "md5": "158bd739f0e72b92a9dff5a66120b4a5"
+      }
+     ]
+    },
+    {
+     "id": "councilchamber-s1-r4-ir-1-96000",
+     "name": "Spot 4, source 1",
+     "file": "york-guildhall/councilchamber-s1-r4-ir-1-96000.foa.flac",
+     "bytes": 345734,
+     "sha256": "d79cfeabb355b875f5d6966eaa5fa42a863e366b30ef0dc3a14cbd0c6faa6beb",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.52,
+     "sources": [
+      {
+       "file": "york_guildhall_council_chamber__b-format__councilchamber_s1_r4_ir_1_96000.wav",
+       "md5": "2200f5e8e7912c9d885a62c4d7da9a95"
+      }
+     ]
+    }
+   ]
+  },
+  "york-jacklyons": {
+   "bundled": "Spot 1",
+   "spots": [
+    {
+     "id": "rir-jack-lyons-lp2-96k",
+     "name": "Spot 2",
+     "file": "york-jacklyons/rir-jack-lyons-lp2-96k.foa.flac",
+     "bytes": 745861,
+     "sha256": "1b38a943ca0e7125f87baf43b23cbd54712e8aa888ca6d6edf2c1c8f6b746b27",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.36,
+     "sources": [
+      {
+       "file": "jack_lyons_concert_hall_university_york__b-format__rir_jack_lyons_lp2_96k.wav",
+       "md5": "68036d332e8c06ac1a0b742a46d66769"
+      }
+     ]
+    },
+    {
+     "id": "rir-jack-lyons-lp3-96k",
+     "name": "Spot 3",
+     "file": "york-jacklyons/rir-jack-lyons-lp3-96k.foa.flac",
+     "bytes": 725041,
+     "sha256": "891d80a9d572ccf10fd5d37d847c1df4dbf48ef9428db69ee68a4cc08dc999cb",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.3,
+     "sources": [
+      {
+       "file": "jack_lyons_concert_hall_university_york__b-format__rir_jack_lyons_lp3_96k.wav",
+       "md5": "a4381bc215361b9d65b4c416eeec463b"
+      }
+     ]
+    },
+    {
+     "id": "rir-jack-lyons-lp4-96k",
+     "name": "Spot 4",
+     "file": "york-jacklyons/rir-jack-lyons-lp4-96k.foa.flac",
+     "bytes": 718436,
+     "sha256": "ae65a802fdf4a286d862465e9da3d9c099312b664e2a5b1bcc2090767f92dd77",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.28,
+     "sources": [
+      {
+       "file": "jack_lyons_concert_hall_university_york__b-format__rir_jack_lyons_lp4_96k.wav",
+       "md5": "ce2d4d6bdba2b0038a3ce1d16a3152cd"
+      }
+     ]
+    }
+   ]
+  },
+  "york-stmargarets": {
+   "bundled": "Spot 13, source 1",
+   "spots": [
+    {
+     "id": "r1-1st-configuration",
+     "name": "Spot 1, source 1",
+     "file": "york-stmargarets/r1-1st-configuration.foa.flac",
+     "bytes": 1916731,
+     "sha256": "d91be3dae34bf289195cefd53c4f1fa6f65d8c3f30cabe899aed8c2dbfee1c4d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.76,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r1_1st_configuration.wav",
+       "md5": "ad2b84fbd334cc27c68ba9992bbf3e48"
+      }
+     ]
+    },
+    {
+     "id": "r1-2nd-configuration",
+     "name": "Spot 1, source 2",
+     "file": "york-stmargarets/r1-2nd-configuration.foa.flac",
+     "bytes": 1962120,
+     "sha256": "b5335c4cdb77633012bcc76176af4323dd41a28271d864e1ef3d81138a4b85e9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.81,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r1_2nd_configuration.wav",
+       "md5": "091a3311103089971f7141333dfb550d"
+      }
+     ]
+    },
+    {
+     "id": "r1-3rd-configuration",
+     "name": "Spot 1, source 3",
+     "file": "york-stmargarets/r1-3rd-configuration.foa.flac",
+     "bytes": 1941496,
+     "sha256": "b6fddc536a24e7ee87044e7036f08658da909831549b2264b4116e3b7223666e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.72,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r1_3rd_configuration.wav",
+       "md5": "812ac43f780d6941324d0bbe0d9bb706"
+      }
+     ]
+    },
+    {
+     "id": "r2-1st-configuration",
+     "name": "Spot 2, source 1",
+     "file": "york-stmargarets/r2-1st-configuration.foa.flac",
+     "bytes": 1959631,
+     "sha256": "abd6c531322855b0d1ced3c3d82bc3e75af0a3b4e97f0023f58e6c659e04a0af",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.76,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r2_1st_configuration.wav",
+       "md5": "4d49f2482ac40bead35c319c00c99983"
+      }
+     ]
+    },
+    {
+     "id": "r2-2nd-configuration",
+     "name": "Spot 2, source 2",
+     "file": "york-stmargarets/r2-2nd-configuration.foa.flac",
+     "bytes": 1814589,
+     "sha256": "762e08e5b58671362c5df0917b1fa78f4ecd316fa60eac1489d58c3eec480d99",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.67,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r2_2nd_configuration.wav",
+       "md5": "cafea4f333dc2922752574528d01465b"
+      }
+     ]
+    },
+    {
+     "id": "r2-3rd-configuration",
+     "name": "Spot 2, source 3",
+     "file": "york-stmargarets/r2-3rd-configuration.foa.flac",
+     "bytes": 1885624,
+     "sha256": "348f4c6730a09ed8421c059fd8a2814cd91d4c8038bac94939039bb56a739b87",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.62,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r2_3rd_configuration.wav",
+       "md5": "17f984bbec711504d867c0f0878d7e4f"
+      }
+     ]
+    },
+    {
+     "id": "r3-1st-configuration",
+     "name": "Spot 3, source 1",
+     "file": "york-stmargarets/r3-1st-configuration.foa.flac",
+     "bytes": 1804507,
+     "sha256": "e090314ef4f402fa374c4de62899767aff77032d23fbcfc37049180c906f4fe5",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.73,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r3_1st_configuration.wav",
+       "md5": "6c570d80758a9aa1792fd1010aafafc2"
+      }
+     ]
+    },
+    {
+     "id": "r3-2nd-configuration",
+     "name": "Spot 3, source 2",
+     "file": "york-stmargarets/r3-2nd-configuration.foa.flac",
+     "bytes": 1682803,
+     "sha256": "8326235ea7ec9a46a1fe1b0eb2ef03cc98dfb82cfa8dfa51d2578ccafce9edd7",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.86,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r3_2nd_configuration.wav",
+       "md5": "772c9241ab782ff7431c4f8f523d86a6"
+      }
+     ]
+    },
+    {
+     "id": "r3-3rd-configuration",
+     "name": "Spot 3, source 3",
+     "file": "york-stmargarets/r3-3rd-configuration.foa.flac",
+     "bytes": 1802033,
+     "sha256": "6df6f5aa5146ae2010d377592369e40e8945dd95f405ceb912566aa027faa6fc",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.78,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r3_3rd_configuration.wav",
+       "md5": "c65a67b96735ee859e4f1c9edbfd666a"
+      }
+     ]
+    },
+    {
+     "id": "r4-1st-configuration",
+     "name": "Spot 4, source 1",
+     "file": "york-stmargarets/r4-1st-configuration.foa.flac",
+     "bytes": 1579521,
+     "sha256": "944d71e953044fd0fd624980735a591632f9e36299f3b6d22d27bd38a4d2a51f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.81,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r4_1st_configuration.wav",
+       "md5": "c8e59dd9d755ec933a0fa93a24951ac5"
+      }
+     ]
+    },
+    {
+     "id": "r4-2nd-configuration",
+     "name": "Spot 4, source 2",
+     "file": "york-stmargarets/r4-2nd-configuration.foa.flac",
+     "bytes": 1578587,
+     "sha256": "25afd8b20f9863c08a749ae1c883077115d25273d830ad67309e8db650575e94",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.85,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r4_2nd_configuration.wav",
+       "md5": "83f55df74027b233133c4bcfef1e31f8"
+      }
+     ]
+    },
+    {
+     "id": "r4-3rd-configuration",
+     "name": "Spot 4, source 3",
+     "file": "york-stmargarets/r4-3rd-configuration.foa.flac",
+     "bytes": 1646192,
+     "sha256": "aa105c271e05ccab2b833db3c70d1d4cc964ee225667420155ce1e13827455f5",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.61,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r4_3rd_configuration.wav",
+       "md5": "bb3d6222aeb6b80a4fd5c8aadae2b274"
+      }
+     ]
+    },
+    {
+     "id": "r5-1st-configuration",
+     "name": "Spot 5, source 1",
+     "file": "york-stmargarets/r5-1st-configuration.foa.flac",
+     "bytes": 1948156,
+     "sha256": "7a97cfae76abafd5c2ca9432ce11a298a45cc74a52171cbcc07279f2926a858b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.72,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r5_1st_configuration.wav",
+       "md5": "d47b828e1fe1b26884fae3614782402a"
+      }
+     ]
+    },
+    {
+     "id": "r5-2nd-configuration",
+     "name": "Spot 5, source 2",
+     "file": "york-stmargarets/r5-2nd-configuration.foa.flac",
+     "bytes": 1955323,
+     "sha256": "95bdba2f29574f20af9dea344172f3c6ed8522f9f83e94a53b1c4695249b3697",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.65,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r5_2nd_configuration.wav",
+       "md5": "6f0fce8766144bc6d75da03387802a06"
+      }
+     ]
+    },
+    {
+     "id": "r5-3rd-configuration",
+     "name": "Spot 5, source 3",
+     "file": "york-stmargarets/r5-3rd-configuration.foa.flac",
+     "bytes": 1984898,
+     "sha256": "56486e8556e0b67c0e58a96a4e645db371a8beea8f4489d65712530f01dd98a9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.58,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r5_3rd_configuration.wav",
+       "md5": "89d3bff5dde6180746638a7fbfa93553"
+      }
+     ]
+    },
+    {
+     "id": "r6-1st-configuration",
+     "name": "Spot 6, source 1",
+     "file": "york-stmargarets/r6-1st-configuration.foa.flac",
+     "bytes": 1791715,
+     "sha256": "db594d794c52a214f530a0ef98ba5aebbed476c1b7531beb9455b6df590ecde3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.7,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r6_1st_configuration.wav",
+       "md5": "0f3f2916c923c88ab6f074cb4b76e7e9"
+      }
+     ]
+    },
+    {
+     "id": "r6-2nd-configuration",
+     "name": "Spot 6, source 2",
+     "file": "york-stmargarets/r6-2nd-configuration.foa.flac",
+     "bytes": 1711840,
+     "sha256": "406811c992b50d1a911466d9f8cb72ae5389338fd3f7c3e6c566562408acf131",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.57,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r6_2nd_configuration.wav",
+       "md5": "2c4f2146bf9023d568ec9f7868a81799"
+      }
+     ]
+    },
+    {
+     "id": "r6-3rd-configuration",
+     "name": "Spot 6, source 3",
+     "file": "york-stmargarets/r6-3rd-configuration.foa.flac",
+     "bytes": 1815337,
+     "sha256": "e71a6f997691fb894bf03f2dd267555af126788961167fdcb9136b472df7d1d0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.77,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r6_3rd_configuration.wav",
+       "md5": "3067c5f680eedbc079162b1520ff957e"
+      }
+     ]
+    },
+    {
+     "id": "r7-1st-configuration",
+     "name": "Spot 7, source 1",
+     "file": "york-stmargarets/r7-1st-configuration.foa.flac",
+     "bytes": 1829259,
+     "sha256": "fbca3d128764e8632a0996bbd349821c8e90ed2bde83e185dddc275d3ddc3c28",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.78,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r7_1st_configuration.wav",
+       "md5": "03775916d302f746f6af2686660d4125"
+      }
+     ]
+    },
+    {
+     "id": "r7-2nd-configuration",
+     "name": "Spot 7, source 2",
+     "file": "york-stmargarets/r7-2nd-configuration.foa.flac",
+     "bytes": 1780634,
+     "sha256": "5854b24abc46c611fd7c46a1abedce3214ec192f2d0c95f5dbaececb3516fdfa",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.62,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r7_2nd_configuration.wav",
+       "md5": "7c370a02dbf7f1edaee2731a86250cd3"
+      }
+     ]
+    },
+    {
+     "id": "r7-3rd-configuration",
+     "name": "Spot 7, source 3",
+     "file": "york-stmargarets/r7-3rd-configuration.foa.flac",
+     "bytes": 1796833,
+     "sha256": "73f97f8ed4e79555c39508f6b77eab6993d44932fd42689aed9f381c326d8984",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.84,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r7_3rd_configuration.wav",
+       "md5": "87c82986d3958cdae9df6ce1d2a63c2f"
+      }
+     ]
+    },
+    {
+     "id": "r8-1st-configuration",
+     "name": "Spot 8, source 1",
+     "file": "york-stmargarets/r8-1st-configuration.foa.flac",
+     "bytes": 1847635,
+     "sha256": "bdc5897365a2c88732fca085f175b83f7340290d343ad308d865656f0882dedf",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.72,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r8_1st_configuration.wav",
+       "md5": "f1b19e9d78df31753cb5c1754af3de94"
+      }
+     ]
+    },
+    {
+     "id": "r8-2nd-configuration",
+     "name": "Spot 8, source 2",
+     "file": "york-stmargarets/r8-2nd-configuration.foa.flac",
+     "bytes": 1871226,
+     "sha256": "5c8da7c73fb9f78ce0f0f9b0746c29c60f40fd4ab7119858ef6bfe46564ee531",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.85,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r8_2nd_configuration.wav",
+       "md5": "0e6fb2e915b88db9292f63d0b9445218"
+      }
+     ]
+    },
+    {
+     "id": "r8-3rd-configuration",
+     "name": "Spot 8, source 3",
+     "file": "york-stmargarets/r8-3rd-configuration.foa.flac",
+     "bytes": 1834981,
+     "sha256": "01d8c20cb357fd563cb11ec5e063d11625b0f2d8c7e7a75cab93612fcba68cdc",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.55,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r8_3rd_configuration.wav",
+       "md5": "c53d77c76ad30b5964542c796bdca04a"
+      }
+     ]
+    },
+    {
+     "id": "r9-1st-configuration",
+     "name": "Spot 9, source 1",
+     "file": "york-stmargarets/r9-1st-configuration.foa.flac",
+     "bytes": 2071972,
+     "sha256": "29aedd3dfce51d6e77981cfdc4a85dafcf366f8d7250d5439ba8e46001e5127c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.82,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r9_1st_configuration.wav",
+       "md5": "de9e90a5ad9cc6276cf788b5f8ccd8dc"
+      }
+     ]
+    },
+    {
+     "id": "r9-2nd-configuration",
+     "name": "Spot 9, source 2",
+     "file": "york-stmargarets/r9-2nd-configuration.foa.flac",
+     "bytes": 1962813,
+     "sha256": "7e56e1d7ad273ad8f021ac296c7866126f09c8eb4e0561dd2d35c9101b09e262",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.68,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r9_2nd_configuration.wav",
+       "md5": "c321aeeac17a973185542b46b1c4d1c3"
+      }
+     ]
+    },
+    {
+     "id": "r9-3rd-configuration",
+     "name": "Spot 9, source 3",
+     "file": "york-stmargarets/r9-3rd-configuration.foa.flac",
+     "bytes": 2027438,
+     "sha256": "afe29a50993617ad87225dafc84db84b9662d1eebbeb050fe9360acdfa33ccb9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.84,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r9_3rd_configuration.wav",
+       "md5": "1c9771f87653ebc2c8d813e7f3234c43"
+      }
+     ]
+    },
+    {
+     "id": "r10-1st-configuration",
+     "name": "Spot 10, source 1",
+     "file": "york-stmargarets/r10-1st-configuration.foa.flac",
+     "bytes": 1929961,
+     "sha256": "7265e3b1757797c8603adfee7e2c5966aec02f2691e552e574f1ff6d14e85838",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.64,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r10_1st_configuration.wav",
+       "md5": "e473e9ee20200f9325d8c4934881eb65"
+      }
+     ]
+    },
+    {
+     "id": "r10-2nd-configuration",
+     "name": "Spot 10, source 2",
+     "file": "york-stmargarets/r10-2nd-configuration.foa.flac",
+     "bytes": 1846290,
+     "sha256": "516f808c5c9a52cd957148f7b5ff0341f4a835d4b1743ea0e2efc94b652aade8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.77,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r10_2nd_configuration.wav",
+       "md5": "3910ec9261718bee576e4edcf365914b"
+      }
+     ]
+    },
+    {
+     "id": "r10-3rd-configuration",
+     "name": "Spot 10, source 3",
+     "file": "york-stmargarets/r10-3rd-configuration.foa.flac",
+     "bytes": 1874796,
+     "sha256": "2b82217c75a4bc04ab3127f7d49a5b857839e74518747d978935d9c14d5b57ac",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.54,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r10_3rd_configuration.wav",
+       "md5": "99ba232ba8374ea2a8af738e1bfbd88e"
+      }
+     ]
+    },
+    {
+     "id": "r11-1st-configuration",
+     "name": "Spot 11, source 1",
+     "file": "york-stmargarets/r11-1st-configuration.foa.flac",
+     "bytes": 1755512,
+     "sha256": "3c4253212aa5c0ea1bc7329d835e86b856fbf656f0fabf8e80082830b849930f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.71,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r11_1st_configuration.wav",
+       "md5": "f66bc3af23a3c82ca3f96e07f073f790"
+      }
+     ]
+    },
+    {
+     "id": "r11-2nd-configuration",
+     "name": "Spot 11, source 2",
+     "file": "york-stmargarets/r11-2nd-configuration.foa.flac",
+     "bytes": 1722566,
+     "sha256": "b46bc7b8fde9ed37b7bfe56051611b310e005f458194a00440ac96c101c7cc88",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.69,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r11_2nd_configuration.wav",
+       "md5": "1dd19e4b69647f22df60da1dc90a55aa"
+      }
+     ]
+    },
+    {
+     "id": "r11-3rd-configuration",
+     "name": "Spot 11, source 3",
+     "file": "york-stmargarets/r11-3rd-configuration.foa.flac",
+     "bytes": 1710631,
+     "sha256": "80e29c3a3dbe7d69f366e25fb1d1b79609f8f34f5425c9c53cfb9877f7454708",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.56,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r11_3rd_configuration.wav",
+       "md5": "0c9789d52c8e9ffeb2e053bf239ac340"
+      }
+     ]
+    },
+    {
+     "id": "r12-1st-configuration",
+     "name": "Spot 12, source 1",
+     "file": "york-stmargarets/r12-1st-configuration.foa.flac",
+     "bytes": 1461368,
+     "sha256": "0bc466dac8974554717b921d78e81e9b8a02a1c4fddafd0c500a46b6b169fbed",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.58,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r12_1st_configuration.wav",
+       "md5": "9da6c69ef68d67e2ae0fcbb85e22d94c"
+      }
+     ]
+    },
+    {
+     "id": "r12-2nd-configuration",
+     "name": "Spot 12, source 2",
+     "file": "york-stmargarets/r12-2nd-configuration.foa.flac",
+     "bytes": 1476785,
+     "sha256": "09bff1c8200934a1bde81305ec478932b4fa95507ce9efcbc1247a1760e2fa10",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.61,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r12_2nd_configuration.wav",
+       "md5": "bf4bfe77d8881ece0f3aab120f391fd5"
+      }
+     ]
+    },
+    {
+     "id": "r12-3rd-configuration",
+     "name": "Spot 12, source 3",
+     "file": "york-stmargarets/r12-3rd-configuration.foa.flac",
+     "bytes": 1523613,
+     "sha256": "45769c6886212edbb81b6986f1e7e8ad9a0d337667e89c02e053fefabebe9c25",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.8,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r12_3rd_configuration.wav",
+       "md5": "b41991497bd34bdece439a2d35228e33"
+      }
+     ]
+    },
+    {
+     "id": "r13-2nd-configuration",
+     "name": "Spot 13, source 2",
+     "file": "york-stmargarets/r13-2nd-configuration.foa.flac",
+     "bytes": 1263066,
+     "sha256": "40be1c4740063557934ec94381578a0d0c5dbd52ae752d897f2049495f46794f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.75,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r13_2nd_configuration.wav",
+       "md5": "3d4abed45335d1a2178d93bcb2dd2e19"
+      }
+     ]
+    },
+    {
+     "id": "r13-3rd-configuration",
+     "name": "Spot 13, source 3",
+     "file": "york-stmargarets/r13-3rd-configuration.foa.flac",
+     "bytes": 1374118,
+     "sha256": "9e37dc3ce02dcdcf74311585d2958106a8e7bf0330f6aa001f12f4108f9cbd04",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.76,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r13_3rd_configuration.wav",
+       "md5": "c75c288c8c3a6a6f8e5eead6e60284aa"
+      }
+     ]
+    },
+    {
+     "id": "r14-1st-configuration",
+     "name": "Spot 14, source 1",
+     "file": "york-stmargarets/r14-1st-configuration.foa.flac",
+     "bytes": 1253501,
+     "sha256": "d5bb215bac68bff64994d136f7ea73423b7fb034f8cc60fc65db937db6d6acd3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.88,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r14_1st_configuration.wav",
+       "md5": "84aec6aa1abb016f26a8d8dfe64203fe"
+      }
+     ]
+    },
+    {
+     "id": "r14-2nd-configuration",
+     "name": "Spot 14, source 2",
+     "file": "york-stmargarets/r14-2nd-configuration.foa.flac",
+     "bytes": 1258713,
+     "sha256": "97dfd951414a739e0023e47383345d8b95665b71852ebb84047586236e18ab90",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.67,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r14_2nd_configuration.wav",
+       "md5": "1e37d1a4a403dc40c47f909a8b87e6d6"
+      }
+     ]
+    },
+    {
+     "id": "r14-3rd-configuration",
+     "name": "Spot 14, source 3",
+     "file": "york-stmargarets/r14-3rd-configuration.foa.flac",
+     "bytes": 1230491,
+     "sha256": "88fb24f01f05692df61aea05ab3e7d8d982c783abf5187b72c0dd1492520749e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.76,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r14_3rd_configuration.wav",
+       "md5": "7b394abb4496f138d4bbeaffed2ee4e8"
+      }
+     ]
+    },
+    {
+     "id": "r15-1st-configuration",
+     "name": "Spot 15, source 1",
+     "file": "york-stmargarets/r15-1st-configuration.foa.flac",
+     "bytes": 1417440,
+     "sha256": "5c6bad01598d5097bdff1b8c18bf18a7938aa6000a3a13fbc4b7be0a02eba02d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.81,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r15_1st_configuration.wav",
+       "md5": "404ed9e1881cf6abe1e4b12527b9e243"
+      }
+     ]
+    },
+    {
+     "id": "r15-2nd-configuration",
+     "name": "Spot 15, source 2",
+     "file": "york-stmargarets/r15-2nd-configuration.foa.flac",
+     "bytes": 1422198,
+     "sha256": "e5ae92e86bca321463aed9d452a241bf5eb7b514210bb7ef471364da194ed833",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.78,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r15_2nd_configuration.wav",
+       "md5": "4ef5d755f4b5df20c227f9b92f35eeaf"
+      }
+     ]
+    },
+    {
+     "id": "r15-3rd-configuration",
+     "name": "Spot 15, source 3",
+     "file": "york-stmargarets/r15-3rd-configuration.foa.flac",
+     "bytes": 1434197,
+     "sha256": "d5fd4cbbe2d2027b9e2a1f19aa60232781ed671199b65eb596a1591afe9db8df",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.75,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r15_3rd_configuration.wav",
+       "md5": "bda3d7e4e7001ed038e5b19bdb818549"
+      }
+     ]
+    },
+    {
+     "id": "r16-1st-configuration",
+     "name": "Spot 16, source 1",
+     "file": "york-stmargarets/r16-1st-configuration.foa.flac",
+     "bytes": 1602334,
+     "sha256": "676d170472bf5b39f4136912a3945986c32c39e6cb3ef1fede3e065d77d81525",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.57,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r16_1st_configuration.wav",
+       "md5": "3a58285a4d457a68b661f5d2b70bbb65"
+      }
+     ]
+    },
+    {
+     "id": "r16-2nd-configuration",
+     "name": "Spot 16, source 2",
+     "file": "york-stmargarets/r16-2nd-configuration.foa.flac",
+     "bytes": 1703722,
+     "sha256": "0f0b60e18d173353b88abe41ca29da15d6827bb376ed19726ec8d382d8b4cc97",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.71,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r16_2nd_configuration.wav",
+       "md5": "a58d9788027aace0e89b090be1516fd7"
+      }
+     ]
+    },
+    {
+     "id": "r16-3rd-configuration",
+     "name": "Spot 16, source 3",
+     "file": "york-stmargarets/r16-3rd-configuration.foa.flac",
+     "bytes": 1610892,
+     "sha256": "24bb0ad740a1c4c2c08ca929c895e3f856953b72496c6aec034b3937384c93b3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.55,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r16_3rd_configuration.wav",
+       "md5": "af0da6259838aea8eb0be7f0baaaadfb"
+      }
+     ]
+    },
+    {
+     "id": "r17-1st-configuration",
+     "name": "Spot 17, source 1",
+     "file": "york-stmargarets/r17-1st-configuration.foa.flac",
+     "bytes": 1856810,
+     "sha256": "4b17a45b815616c3e43ed477b37badb59c0f9af45259b582ced2d4be8bf84cb4",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.67,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r17_1st_configuration.wav",
+       "md5": "690cba4b3b12f26262c3a1558b0894ca"
+      }
+     ]
+    },
+    {
+     "id": "r17-2nd-configuration",
+     "name": "Spot 17, source 2",
+     "file": "york-stmargarets/r17-2nd-configuration.foa.flac",
+     "bytes": 1838509,
+     "sha256": "8c853fac1fad376a1b0fdb6f2758484d028acdb382b192b0fc174e606338abc7",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.7,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r17_2nd_configuration.wav",
+       "md5": "7dceaf867a2e17ff7f59821178a575b4"
+      }
+     ]
+    },
+    {
+     "id": "r17-3rd-configuration",
+     "name": "Spot 17, source 3",
+     "file": "york-stmargarets/r17-3rd-configuration.foa.flac",
+     "bytes": 1861425,
+     "sha256": "798a4a14fd2f3cb59352b2b243d4e7036fc14fce53e78a091ba4d21a0e7fff28",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.72,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r17_3rd_configuration.wav",
+       "md5": "ce45dd9d0ab1c8777b541a4a4a52bfef"
+      }
+     ]
+    },
+    {
+     "id": "r18-1st-configuration",
+     "name": "Spot 18, source 1",
+     "file": "york-stmargarets/r18-1st-configuration.foa.flac",
+     "bytes": 2001670,
+     "sha256": "218001e9cceb3649d07f361b69b33fc516c0ed209fc813b3956542514d7fdfca",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.67,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r18_1st_configuration.wav",
+       "md5": "235561fb9aedbf2a0534c50527a4c941"
+      }
+     ]
+    },
+    {
+     "id": "r18-2nd-configuration",
+     "name": "Spot 18, source 2",
+     "file": "york-stmargarets/r18-2nd-configuration.foa.flac",
+     "bytes": 2020495,
+     "sha256": "4139bd592823b83ae7613222b3a89a5bdcd2fac6ce1e2e0b90972ef93c580160",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.72,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r18_2nd_configuration.wav",
+       "md5": "48986c596d418ecacee8022ea5fb7d6c"
+      }
+     ]
+    },
+    {
+     "id": "r18-3rd-configuration",
+     "name": "Spot 18, source 3",
+     "file": "york-stmargarets/r18-3rd-configuration.foa.flac",
+     "bytes": 2060435,
+     "sha256": "0c71b82abae6e3b53238a166660880f22c21a4c351dcb1f2bece3f42d72c771a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.72,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r18_3rd_configuration.wav",
+       "md5": "914380cdb767defde45f9de4f870178f"
+      }
+     ]
+    },
+    {
+     "id": "r19-1st-configuration",
+     "name": "Spot 19, source 1",
+     "file": "york-stmargarets/r19-1st-configuration.foa.flac",
+     "bytes": 1843261,
+     "sha256": "31c669bcbf51f2675dd2b0648cfd41b94b2b7afd99a9951e836f1a9fd445e951",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.77,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r19_1st_configuration.wav",
+       "md5": "538624568242e915adc57d80806f4046"
+      }
+     ]
+    },
+    {
+     "id": "r19-2nd-configuration",
+     "name": "Spot 19, source 2",
+     "file": "york-stmargarets/r19-2nd-configuration.foa.flac",
+     "bytes": 1829783,
+     "sha256": "43359a617ea58644e00e7ce6ea9163eef3b3d26b3ca69b4e64387ff33b4e995e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.54,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r19_2nd_configuration.wav",
+       "md5": "de72be93a8a594b4ac93b88ec52e3451"
+      }
+     ]
+    },
+    {
+     "id": "r19-3rd-configuration",
+     "name": "Spot 19, source 3",
+     "file": "york-stmargarets/r19-3rd-configuration.foa.flac",
+     "bytes": 1856788,
+     "sha256": "7779d4f07e81e0babc47c00095adb59d0c2cf974a3526cb4bebbcefd2f4d1bc5",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.65,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r19_3rd_configuration.wav",
+       "md5": "2b99e92aa95b07a8d6b00ce3e2f823d2"
+      }
+     ]
+    },
+    {
+     "id": "r20-1st-configuration",
+     "name": "Spot 20, source 1",
+     "file": "york-stmargarets/r20-1st-configuration.foa.flac",
+     "bytes": 1735202,
+     "sha256": "7001cad5d9a0fd928c7e8fdc3e127e54f4d5391b3000785d0cdabc01a9b3b954",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.71,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r20_1st_configuration.wav",
+       "md5": "cc7f8cfb6aacc957f5fc11a93414898a"
+      }
+     ]
+    },
+    {
+     "id": "r20-2nd-configuration",
+     "name": "Spot 20, source 2",
+     "file": "york-stmargarets/r20-2nd-configuration.foa.flac",
+     "bytes": 1751784,
+     "sha256": "42c1794a888bd06a83ea8a56303bb4a4945ede01e41cfa8ca65ca330e1419bd3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.66,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r20_2nd_configuration.wav",
+       "md5": "acecd951cfa901562347a2d068d33d94"
+      }
+     ]
+    },
+    {
+     "id": "r20-3rd-configuration",
+     "name": "Spot 20, source 3",
+     "file": "york-stmargarets/r20-3rd-configuration.foa.flac",
+     "bytes": 1798511,
+     "sha256": "dfc5649c73fb5352203a887ab5065030329e65e5e5333975b8ff95f60a3256ca",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.77,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r20_3rd_configuration.wav",
+       "md5": "05d1b794d12562633c83e1146498df23"
+      }
+     ]
+    },
+    {
+     "id": "r21-1st-configuration",
+     "name": "Spot 21, source 1",
+     "file": "york-stmargarets/r21-1st-configuration.foa.flac",
+     "bytes": 1504077,
+     "sha256": "1b13d24d032bc78bb02c98af945ce8ebc6f038389f14303a73e123f2f55b1abf",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.86,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r21_1st_configuration.wav",
+       "md5": "8eab34080476f53dea8b4d994f32151e"
+      }
+     ]
+    },
+    {
+     "id": "r21-2nd-configuration",
+     "name": "Spot 21, source 2",
+     "file": "york-stmargarets/r21-2nd-configuration.foa.flac",
+     "bytes": 1490218,
+     "sha256": "41334013eb423b08fe89c167bbab837b48294e389fe1f9e8a28d5b4d931d7313",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.63,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r21_2nd_configuration.wav",
+       "md5": "a83f45e66d621f7fa1121f32124c2d41"
+      }
+     ]
+    },
+    {
+     "id": "r21-3rd-configuration",
+     "name": "Spot 21, source 3",
+     "file": "york-stmargarets/r21-3rd-configuration.foa.flac",
+     "bytes": 1497587,
+     "sha256": "6bfc601f8086e17d8f4462b7c573377d0ee62c4993c6322bee03e79e13f5877a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.61,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r21_3rd_configuration.wav",
+       "md5": "1cb30d6e90a80b8f0b34f4b70153eeab"
+      }
+     ]
+    },
+    {
+     "id": "r22-1st-configuration",
+     "name": "Spot 22, source 1",
+     "file": "york-stmargarets/r22-1st-configuration.foa.flac",
+     "bytes": 1466479,
+     "sha256": "f075f8704366b84dbbccc68e253007a5e2f3fbc4467311435372a6b99beb6e84",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.6,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r22_1st_configuration.wav",
+       "md5": "9182b959687380b0e9c49c1dacd7bbce"
+      }
+     ]
+    },
+    {
+     "id": "r22-2nd-configuration",
+     "name": "Spot 22, source 2",
+     "file": "york-stmargarets/r22-2nd-configuration.foa.flac",
+     "bytes": 1390236,
+     "sha256": "09c29faa539d3a37fa18a102c84c3cb0bd40c56ffb3331175a935ed3f63a3c30",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.63,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r22_2nd_configuration.wav",
+       "md5": "9df167e0e21ed9beafa92b4760ed7402"
+      }
+     ]
+    },
+    {
+     "id": "r22-3rd-configuration",
+     "name": "Spot 22, source 3",
+     "file": "york-stmargarets/r22-3rd-configuration.foa.flac",
+     "bytes": 1363392,
+     "sha256": "7a5db8a213c5e86bbce1f64c788da7180981764625de2d99248b00eaa0de3653",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.53,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r22_3rd_configuration.wav",
+       "md5": "6bcc15c166abae6470df89b2c4271908"
+      }
+     ]
+    },
+    {
+     "id": "r23-1st-configuration",
+     "name": "Spot 23, source 1",
+     "file": "york-stmargarets/r23-1st-configuration.foa.flac",
+     "bytes": 1491778,
+     "sha256": "5f8db10893c5e8a8fbfa90e26ae744e925bf7f6e6aceed71f4bfe2101b833c09",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.65,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r23_1st_configuration.wav",
+       "md5": "9180382b589b6f02a4ca0d85bc810ec1"
+      }
+     ]
+    },
+    {
+     "id": "r23-2nd-configuration",
+     "name": "Spot 23, source 2",
+     "file": "york-stmargarets/r23-2nd-configuration.foa.flac",
+     "bytes": 1523028,
+     "sha256": "29f8b0a118a37f763dfd7f53e0ae1b37ccd31ff2b0860b02316327b5a87bba0b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.51,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r23_2nd_configuration.wav",
+       "md5": "2c1a6e812c7b3038816ef763ed282b17"
+      }
+     ]
+    },
+    {
+     "id": "r23-3rd-configuration",
+     "name": "Spot 23, source 3",
+     "file": "york-stmargarets/r23-3rd-configuration.foa.flac",
+     "bytes": 1469813,
+     "sha256": "3bc7964f780f622c7fe7df69edfb95d1c7a45ba164852d0e467316d105b06592",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.67,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r23_3rd_configuration.wav",
+       "md5": "4a4ad98f1ba113ccbd9e247bbb18642b"
+      }
+     ]
+    },
+    {
+     "id": "r24-1st-configuration",
+     "name": "Spot 24, source 1",
+     "file": "york-stmargarets/r24-1st-configuration.foa.flac",
+     "bytes": 1592509,
+     "sha256": "7d0e61d32fb222d09c4980ebd6db51a0609e4312e00fe12acca1c46cf6cd8e52",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.67,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r24_1st_configuration.wav",
+       "md5": "341efa8d6c601871bd962075cfdf7fc3"
+      }
+     ]
+    },
+    {
+     "id": "r24-2nd-configuration",
+     "name": "Spot 24, source 2",
+     "file": "york-stmargarets/r24-2nd-configuration.foa.flac",
+     "bytes": 1604435,
+     "sha256": "d4c6e36ef38aede70aeccc3d7d48519cfdb6fb0a922837e5ebc6765eefea933b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.79,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r24_2nd_configuration.wav",
+       "md5": "7b7857884482e063d6b542c6269e3725"
+      }
+     ]
+    },
+    {
+     "id": "r24-3rd-configuration",
+     "name": "Spot 24, source 3",
+     "file": "york-stmargarets/r24-3rd-configuration.foa.flac",
+     "bytes": 1600737,
+     "sha256": "2f4a49ec941692aed819e44eac34890449f93bc94da7f7ca0e021e97cdd0e468",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.76,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r24_3rd_configuration.wav",
+       "md5": "6d53936c6a41f178d14c09079c0babd3"
+      }
+     ]
+    },
+    {
+     "id": "r25-1st-configuration",
+     "name": "Spot 25, source 1",
+     "file": "york-stmargarets/r25-1st-configuration.foa.flac",
+     "bytes": 1827652,
+     "sha256": "e8837feee7aca2697ada6a05a0a6563bb2794ec09f8abe6b28f87a12c1fda754",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.89,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r25_1st_configuration.wav",
+       "md5": "344b94a4e948fb0d41a9cf21b7c02d98"
+      }
+     ]
+    },
+    {
+     "id": "r25-2nd-configuration",
+     "name": "Spot 25, source 2",
+     "file": "york-stmargarets/r25-2nd-configuration.foa.flac",
+     "bytes": 1817089,
+     "sha256": "79bf5d99696f201b31ab2fbc82b2acdf27999e3ed85de6940fe1ed868694175f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.71,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r25_2nd_configuration.wav",
+       "md5": "5b08c4881ad44b838d00cf59938f1733"
+      }
+     ]
+    },
+    {
+     "id": "r25-3rd-configuration",
+     "name": "Spot 25, source 3",
+     "file": "york-stmargarets/r25-3rd-configuration.foa.flac",
+     "bytes": 1828671,
+     "sha256": "d58f19e2c43f8b7844bc8c9bb968675068caeb5c49c27c04ae1e203ba4a8183a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.78,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r25_3rd_configuration.wav",
+       "md5": "15c599291810eac86b8780765d23cba1"
+      }
+     ]
+    },
+    {
+     "id": "r26-1st-configuration",
+     "name": "Spot 26, source 1",
+     "file": "york-stmargarets/r26-1st-configuration.foa.flac",
+     "bytes": 1908751,
+     "sha256": "00bd9f3fd12c75c97b4482182d5a7a8137a1be6ff92c8903f9d4d451be663835",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.88,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r26_1st_configuration.wav",
+       "md5": "46dbf5dbe82ee40102719bd0f878c5eb"
+      }
+     ]
+    },
+    {
+     "id": "r26-2nd-configuration",
+     "name": "Spot 26, source 2",
+     "file": "york-stmargarets/r26-2nd-configuration.foa.flac",
+     "bytes": 1972982,
+     "sha256": "a865b45f70a1106e440cb413978c93d2233557746ef51404d4c385ee4f8e98a4",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.58,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r26_2nd_configuration.wav",
+       "md5": "17a8a8b0952041ca172c9e39adee7724"
+      }
+     ]
+    },
+    {
+     "id": "r26-3rd-configuration",
+     "name": "Spot 26, source 3",
+     "file": "york-stmargarets/r26-3rd-configuration.foa.flac",
+     "bytes": 1944802,
+     "sha256": "9a65f4023be758f8b49a6d6bf17bebb9098332517c6825f8f769a0798216abd8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 15.61,
+     "sources": [
+      {
+       "file": "st_margarets_church_national_centre_early_music__b-format__r26_3rd_configuration.wav",
+       "md5": "934333912a0b6d3f98441f248756db2f"
+      }
+     ]
+    }
+   ]
+  }
+ },
+ "base": ""
+}

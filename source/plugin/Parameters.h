@@ -151,6 +151,7 @@ namespace UiIDs
     inline const juce::Identifier tree { "ui" };
     inline const juce::Identifier space { "space" };     // sessions before space ids: an index
     inline const juce::Identifier spaceId { "spaceId" }; // a library id, a modelled id, or "user"
+    inline const juce::Identifier spots { "spots" };     // the extra spot chosen in each room: "room/spot;..."
     inline const juce::Identifier listenerX { "lx" };    // sessions before version 2: now the listenerX parameter
     inline const juce::Identifier locks { "locks" };
     inline const juce::Identifier mode { "mode" };

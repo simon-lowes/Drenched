@@ -95,6 +95,11 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
                     crashReports::handled (crash->file);
                 m.window.send (PageEvents::report, m.reportInfo (false));
             } },
+        // The extra captured spots of a library room: listed while the page shows them,
+        // chosen (downloaded first if need be), or downloaded.
+        { "spots",        [] (M& m, V v) { m.spotsRoom = v["room"].toString(); m.sentSpotsVersion = -1; m.refreshSpots(); } },
+        { "spotChoose",   [] (M& m, V v) { m.processor.chooseSpot (v["room"].toString(), v["spot"].toString()); m.refreshSpots(); } },
+        { "spotDownload", [] (M& m, V v) { m.processor.downloadSpot (v["room"].toString(), v["spot"].toString()); m.refreshSpots(); } },
         { "pasteText",  [] (M& m, V v) { m.onPasteText (v); } },
         { "tipsSeen",   [] (M& m, V)   { m.window.tipsSeen(); } },
         { "prefs",      [] (M& m, V v) { m.onPrefs (v); } },
@@ -391,6 +396,15 @@ void PageMessages::noteStep (const juce::String& name, const juce::var& payload)
     // A drag sends the same change many times; once is enough.
     if (what != lastStep)
         crashReports::step (lastStep = what);
+}
+
+void PageMessages::refreshSpots()
+{
+    if (spotsRoom.isEmpty() || processor.spotsVersion() == sentSpotsVersion)
+        return;
+
+    sentSpotsVersion = processor.spotsVersion();
+    window.send (PageEvents::spots, processor.spotsInfo (spotsRoom));
 }
 
 juce::var PageMessages::reportInfo (bool withDetails) const

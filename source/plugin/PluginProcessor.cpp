@@ -5,6 +5,7 @@
 #include "ChannelLayouts.h"
 #include "MovedFiles.h"
 #include "RecordingCache.h"
+#include "Spots.h"
 
 #include <drenched/ClapCapture.h>
 #include <drenched/Mix.h>
@@ -190,6 +191,8 @@ DrenchedProcessor::~DrenchedProcessor()
     // A capture still being worked out reads the recorder through this, so it has to end
     // before the recorder does: waiting for ever is better than freeing it under the job.
     loader.removeAllJobs (true, -1);
+    spotsClosing.store (true);
+    downloader.removeAllJobs (true, -1);
     builder.reset();
 }
 
@@ -269,8 +272,10 @@ void DrenchedProcessor::cacheUiState()
                 index = algorithmBase + static_cast<int> (i);
     }
 
+    const auto spot = chosenSpot (ui, id);
+
     if (index == librarySpace)
-        loadLibrarySpace (id, false);
+        loadLibrarySpace (id, false, spot);
 
     const auto metres = describedSize (ui, id);
     describedWidth.store (metres[0]);
@@ -280,6 +285,7 @@ void DrenchedProcessor::cacheUiState()
     {
         const std::lock_guard lock (recordedLock);
         keptSpaceId = id;
+        keptSpot = spot;
     }
 
     spaceIndex.store (index);
@@ -329,7 +335,7 @@ std::optional<ImpulseResponseRequest> DrenchedProcessor::currentRequest (double 
         request.recorded = libraryResponse;
         request.spatial = librarySpatial;
 
-        if (libraryResponse == nullptr || libraryLoadedId != libraryWanted)
+        if (libraryResponse == nullptr || libraryLoadedId != libraryWanted || libraryLoadedSpot != libraryWantedSpot)
             return std::nullopt;
     }
 
@@ -638,12 +644,24 @@ std::shared_ptr<const RecordedResponse> DrenchedProcessor::readImpulseResponseFi
 
 namespace
 {
-    juce::String spatialKey (const juce::String& id) { return RecordingCache::keyOf (id + ".foa"); }
+    juce::String spatialKey (const juce::String& id, const juce::String& spot)
+    {
+        return RecordingCache::keyOf (spot.isEmpty() ? id + ".foa" : id + ".spot." + spot);
+    }
+
+    /** The extra spot a library room plays at: the chosen one once it has been downloaded,
+        otherwise none (its bundled spot). */
+    juce::String spotToPlay (const juce::String& id, const juce::String& chosen)
+    {
+        const auto* spot = chosen.isEmpty() ? nullptr : spots::find (id, chosen);
+        return spot != nullptr && spots::downloaded (*spot) ? chosen : juce::String();
+    }
 
     /** A library space's recording and its B-format original (null if it has none, or
         if that file can't be read: the room then plays its main pair alone), from the
         cache where they are still there. Allocates; not on the audio thread. */
-    std::pair<std::shared_ptr<const RecordedResponse>, std::shared_ptr<const RecordedResponse>> loadLibraryPair (const LibrarySpace& space)
+    std::pair<std::shared_ptr<const RecordedResponse>, std::shared_ptr<const RecordedResponse>> loadLibraryPair (const LibrarySpace& space,
+                                                                                                                const juce::String& spot)
     {
         auto& cache = RecordingCache::shared();
         juce::String error;
@@ -657,14 +675,28 @@ namespace
 
         std::shared_ptr<const RecordedResponse> spatial;
 
-        if (space.spatialData != nullptr && main != nullptr)
+        // An extra spot that can't be read (damaged, say, and so deleted) plays the bundled one.
+        if (const auto* extra = spot.isEmpty() || main == nullptr ? nullptr : spots::find (space.id, spot))
         {
-            spatial = cache.find (spatialKey (space.id));
+            spatial = cache.find (spatialKey (space.id, spot));
+
+            if (spatial == nullptr)
+            {
+                spatial = spots::load (*extra, error);
+
+                if (spatial != nullptr)
+                    cache.add (spatialKey (space.id, spot), spatial);
+            }
+        }
+
+        if (spatial == nullptr && space.spatialData != nullptr && main != nullptr)
+        {
+            spatial = cache.find (spatialKey (space.id, {}));
 
             if (spatial == nullptr)
             {
                 spatial = library::loadSpatial (space, error);
-                cache.add (spatialKey (space.id), spatial);
+                cache.add (spatialKey (space.id, {}), spatial);
             }
         }
 
@@ -672,58 +704,64 @@ namespace
     }
 }
 
-void DrenchedProcessor::loadLibrarySpace (const juce::String& id, bool now)
+void DrenchedProcessor::loadLibrarySpace (const juce::String& id, bool now, const juce::String& chosen)
 {
     const auto* space = library::find (id);
 
     if (space == nullptr)
         return;
 
+    const auto spot = spotToPlay (id, chosen);
+
     {
         const std::lock_guard lock (recordedLock);
 
         // Chosen again while another space loads: that load is no longer wanted, and the
         // room this one plays is current again.
-        if (libraryLoadedId == id && libraryResponse != nullptr)
+        if (libraryLoadedId == id && libraryLoadedSpot == spot && libraryResponse != nullptr)
         {
             libraryWanted = id;
+            libraryWantedSpot = spot;
             return;
         }
 
-        if (! now && libraryWanted == id)
+        if (! now && libraryWanted == id && libraryWantedSpot == spot)
             return;
 
         libraryWanted = id;
+        libraryWantedSpot = spot;
     }
 
     // A space played recently is still prepared.
     if (auto kept = RecordingCache::shared().find (RecordingCache::keyOf (id)))
     {
-        auto keptSpatial = RecordingCache::shared().find (spatialKey (id));
+        auto keptSpatial = RecordingCache::shared().find (spatialKey (id, spot));
 
-        if (space->spatialData == nullptr || keptSpatial != nullptr)
+        if ((space->spatialData == nullptr && spot.isEmpty()) || keptSpatial != nullptr)
         {
             const std::lock_guard lock (recordedLock);
             libraryResponse = std::move (kept);
             librarySpatial = std::move (keptSpatial);
             libraryLoadedId = id;
+            libraryLoadedSpot = spot;
             return;
         }
     }
 
     if (now)
     {
-        auto loaded = loadLibraryPair (*space);
+        auto loaded = loadLibraryPair (*space, spot);
         const std::lock_guard lock (recordedLock);
         libraryResponse = std::move (loaded.first);
         librarySpatial = std::move (loaded.second);
         libraryLoadedId = id;
+        libraryLoadedSpot = spot;
         return;
     }
 
     std::weak_ptr<int> alive = lifetime;
 
-    loader.addJob ([this, space, id, alive]
+    loader.addJob ([this, space, id, spot, alive]
     {
         // Clicking quickly through the browser queues a load per space; only the last
         // one chosen is worth reading.
@@ -731,13 +769,14 @@ void DrenchedProcessor::loadLibrarySpace (const juce::String& id, bool now)
             const std::lock_guard lock (recordedLock);
 
             // Or it was read at once meanwhile, for a bounce.
-            if (libraryWanted != id || (libraryLoadedId == id && libraryResponse != nullptr))
+            if (libraryWanted != id || libraryWantedSpot != spot
+                || (libraryLoadedId == id && libraryLoadedSpot == spot && libraryResponse != nullptr))
                 return;
         }
 
-        auto loaded = loadLibraryPair (*space);
+        auto loaded = loadLibraryPair (*space, spot);
 
-        juce::MessageManager::callAsync ([this, id, alive, loaded = std::move (loaded)]() mutable
+        juce::MessageManager::callAsync ([this, id, spot, alive, loaded = std::move (loaded)]() mutable
         {
             if (alive.expired())
                 return;
@@ -748,12 +787,14 @@ void DrenchedProcessor::loadLibrarySpace (const juce::String& id, bool now)
                 // Another space was chosen meanwhile, or this one was read at once while
                 // this read was going (prepareToPlay, as a new plugin is): it plays already,
                 // so a second copy would only build the same room again.
-                if (libraryWanted != id || (libraryLoadedId == id && libraryResponse != nullptr))
+                if (libraryWanted != id || libraryWantedSpot != spot
+                    || (libraryLoadedId == id && libraryLoadedSpot == spot && libraryResponse != nullptr))
                     return;
 
                 libraryResponse = std::move (loaded.first);
                 librarySpatial = std::move (loaded.second);
                 libraryLoadedId = id;
+                libraryLoadedSpot = spot;
             }
 
             if (const auto rate = preparedRate.load(); rate > 0.0)
@@ -761,6 +802,140 @@ void DrenchedProcessor::loadLibrarySpace (const juce::String& id, bool now)
                     builder->request (*request, false); // a choice, not a drag
         });
     });
+}
+
+juce::String DrenchedProcessor::chosenSpot (const juce::ValueTree& ui, const juce::String& room)
+{
+    for (const auto& entry : juce::StringArray::fromTokens (ui.getProperty (UiIDs::spots, "").toString(), ";", ""))
+        if (entry.upToFirstOccurrenceOf ("/", false, false) == room)
+            if (const auto id = entry.fromFirstOccurrenceOf ("/", false, false); spots::find (room, id) != nullptr)
+                return id;
+
+    return {};
+}
+
+void DrenchedProcessor::chooseSpot (const juce::String& room, const juce::String& spot)
+{
+    if (library::find (room) == nullptr || (spot.isNotEmpty() && spots::find (room, spot) == nullptr))
+        return;
+
+    // One entry a room, so each remembers its own spot; the bundled one needs none.
+    auto ui = getUiState();
+    juce::StringArray kept;
+
+    for (const auto& entry : juce::StringArray::fromTokens (ui.getProperty (UiIDs::spots, "").toString(), ";", ""))
+        if (entry.upToFirstOccurrenceOf ("/", false, false) != room)
+            kept.add (entry);
+
+    if (spot.isNotEmpty())
+        kept.add (room + "/" + spot);
+
+    ui.setProperty (UiIDs::spots, kept.joinIntoString (";"), nullptr);
+    spotsChanged.fetch_add (1);
+    cacheUiState();
+
+    // Not yet downloaded: fetch it, and it plays when it arrives.
+    if (const auto* extra = spot.isEmpty() ? nullptr : spots::find (room, spot); extra != nullptr && ! spots::downloaded (*extra))
+        downloadSpot (room, spot);
+}
+
+void DrenchedProcessor::downloadSpot (const juce::String& room, const juce::String& spot)
+{
+    const auto* extra = spots::find (room, spot);
+
+    if (extra == nullptr || spots::downloaded (*extra))
+        return;
+
+    const auto key = room + "/" + spot;
+
+    if (spotDownloads[key].going)
+        return;
+
+    spotDownloads[key] = { 0, extra->bytes, true, {} };
+    spotsChanged.fetch_add (1);
+    std::weak_ptr<int> alive = lifetime;
+
+    downloader.addJob ([this, extra, key, alive]
+    {
+        // Progress posted at most every 64 KB read, and only while the plug-in is open.
+        const auto error = spots::download (*extra, [this, key, alive] (juce::int64 done, juce::int64 total)
+        {
+            if (spotsClosing.load())
+                return false;
+
+            juce::MessageManager::callAsync ([this, key, alive, done, total]
+            {
+                if (alive.expired())
+                    return;
+
+                auto& state = spotDownloads[key];
+                state.done = done;
+                state.total = total;
+                spotsChanged.fetch_add (1);
+            });
+            return true;
+        });
+
+        juce::MessageManager::callAsync ([this, key, alive, error]
+        {
+            if (alive.expired())
+                return;
+
+            auto& state = spotDownloads[key];
+            state.going = false;
+            state.error = error;
+            spotsChanged.fetch_add (1);
+
+            // The chosen spot has arrived: the room moves to it.
+            if (error.isEmpty())
+                cacheUiState();
+        });
+    });
+}
+
+juce::var DrenchedProcessor::spotsInfo (const juce::String& room)
+{
+    auto info = std::make_unique<juce::DynamicObject>();
+    const auto chosen = chosenSpot (getUiState(), room);
+    juce::String playing;
+
+    {
+        const std::lock_guard lock (recordedLock);
+
+        if (libraryLoadedId == room)
+            playing = libraryLoadedSpot;
+    }
+
+    info->setProperty ("room", room);
+    info->setProperty ("bundled", spots::bundledName (room));
+    info->setProperty ("chosen", chosen);
+    info->setProperty ("playing", playing);
+    info->setProperty ("canDownload", spots::base().isNotEmpty());
+
+    juce::Array<juce::var> list;
+
+    for (const auto* spot : spots::of (room))
+    {
+        auto entry = std::make_unique<juce::DynamicObject>();
+        entry->setProperty ("id", spot->id);
+        entry->setProperty ("name", spot->name);
+        entry->setProperty ("bytes", spot->bytes);
+        entry->setProperty ("have", spots::downloaded (*spot));
+
+        if (const auto found = spotDownloads.find (room + "/" + spot->id); found != spotDownloads.end())
+        {
+            entry->setProperty ("going", found->second.going);
+            entry->setProperty ("done", found->second.done);
+
+            if (found->second.error.isNotEmpty())
+                entry->setProperty ("error", found->second.error);
+        }
+
+        list.add (juce::var (entry.release()));
+    }
+
+    info->setProperty ("spots", list);
+    return juce::var (info.release());
 }
 
 void DrenchedProcessor::loadImpulseResponseAsync (const juce::File& file, bool keepSettings)
@@ -2039,7 +2214,7 @@ void DrenchedProcessor::recallScene (int number, bool loadNow)
         ui.setProperty (UiIDs::spaceId, spaceId, nullptr);
 
     if (loadNow)
-        loadLibrarySpace (chosenSpaceId(), true);
+        loadLibrarySpace (chosenSpaceId(), true, chosenSpot (getUiState(), chosenSpaceId()));
 
     cacheUiState();
 
@@ -2204,19 +2379,20 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
     if (const auto* messages = juce::MessageManager::getInstanceWithoutCreating();
         messages == nullptr || messages->isThisTheMessageThread())
     {
-        loadLibrarySpace (chosenSpaceId(), true);
+        loadLibrarySpace (chosenSpaceId(), true, chosenSpot (getUiState(), chosenSpaceId()));
         cacheUiState();
     }
     else
     {
-        juce::String id;
+        juce::String id, spot;
 
         {
             const std::lock_guard lock (recordedLock);
             id = keptSpaceId;
+            spot = keptSpot;
         }
 
-        loadLibrarySpace (id, true);
+        loadLibrarySpace (id, true, spot);
     }
 
     // Build the first response now, so playback (and offline bounces) start with the right sound.
@@ -2692,7 +2868,7 @@ void DrenchedProcessor::setStateInformation (const void* data, int sizeInBytes)
 
     auto ui = session.getOrCreateChildWithName (UiIDs::tree, nullptr);
     restoreImpulseResponse (ui);
-    loadLibrarySpace (chosenSpaceId (ui), true);
+    loadLibrarySpace (chosenSpaceId (ui), true, chosenSpot (ui, chosenSpaceId (ui)));
 
     const std::lock_guard lock (savedLock);
     pendingSession = session;
@@ -2771,7 +2947,7 @@ void DrenchedProcessor::applySession (const juce::ValueTree& session)
         state.replaceState (session);
 
     restoreImpulseResponse (getUiState());
-    loadLibrarySpace (chosenSpaceId(), true);
+    loadLibrarySpace (chosenSpaceId(), true, chosenSpot (getUiState(), chosenSpaceId()));
     cacheUiState();
     keepSessionForSaving();
 

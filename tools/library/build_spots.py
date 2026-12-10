@@ -1,0 +1,215 @@
+#!/usr/bin/env python3
+"""Build the extra captured spots of the B-format rooms, for download.
+
+Each room in the library that ships a captured spot (ir/<id>.foa.flac) was often
+recorded at more spots, or with the source in more places, than the one bundled.
+This writes each of the others as its own spot file, made the same way as the bundled
+one (four AmbiX channels, or eight for a source on each side), and the list the plugin
+offers them from, library/spots.json, with each file's size and SHA-256 so a download
+is checked before it plays.
+
+    python3 tools/library/build_spots.py OUT_DIR [--only ID ...] [--keep SOURCE_DIR]
+
+OUT_DIR gets <room>/<spot>.foa.flac. The files are uploaded as they are, to the place
+spots.json's "base" names. The source recordings come from audEERING's public copy of
+OpenAIR (CC BY 4.0, credited as the room is), one at a time, and are deleted once
+built unless --keep names a folder for them.
+"""
+
+import argparse
+import csv
+import hashlib
+import io
+import json
+import pathlib
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.request
+import zipfile
+
+import numpy as np
+
+sys.path.insert (0, str (pathlib.Path (__file__).resolve().parent))
+import build_library as lib  # noqa: E402
+
+SPOTS = lib.ROOT / "library" / "spots.json"
+INDEX = f"{lib.AUDB}openair/1.0.0/db.zip"
+FORMAT = 1
+
+
+def index():
+    """Every file of audEERING's OpenAIR copy: its archive and MD5, by file name."""
+    with urllib.request.urlopen (INDEX) as response:
+        packed = zipfile.ZipFile (io.BytesIO (response.read()))
+    rows = csv.DictReader (io.StringIO (packed.read ("db.csv").decode ("utf-8")))
+    return {row[""].split ("/")[-1]: (row["archive"], row["checksum"]) for row in rows if row[""].startswith ("wav/")}
+
+
+def natural (text):
+    return [int (part) if part.isdigit() else part for part in re.split (r"(\d+)", text)]
+
+
+ORDINALS = {"1st": 1, "2nd": 2, "3rd": 3}
+DRUMS = {"crash": "the crash cymbal", "kick": "the kick drum", "snare": "the snare", "ride": "the ride cymbal", "hh": "the hi-hat",
+         "toma": "tom 1", "tomb": "tom 2", "tomc": "tom 3"}
+
+
+def label (room, suffix):
+    """What the spot is called in the plugin, from how OpenAIR named its file. A spot
+    is where the B-format mic stood; a source is where the sound was played from."""
+    s = suffix.lower()
+    s = re.sub (r"_(rir_)?bform(at)?$|_ir_1_96000$|_96k$|^(rir|ir)_|_ir$", "", s)
+    take = ""
+    if m := re.search (r"_(\d)$", s):
+        s, take = s[:m.start()], f", take {m[1]}"
+    ways = ""
+    if m := re.search (r"_(\d)way$", s):
+        s, ways = s[:m.start()], f", {m[1]}-way source"
+    if m := re.fullmatch (r"r(\d+)_(1st|2nd|3rd)_configuration", s):
+        return f"Spot {m[1]}, source {ORDINALS[m[2]]}"
+    if m := re.search (r"s(\d+)_?r(\d+)(front)?(_spist)?$", s):
+        extra = (", front" if m[3] else "") + (", starting pistol" if m[4] else "")
+        return f"Spot {m[2]}, source {m[1]}{extra}{take}"
+    if m := re.fullmatch (r"(?:\w+_)?(?:lp|p|r)(\d+)", s):
+        return f"Spot {m[1]}{take}"
+    if m := re.fullmatch (r"impulseresponse\w*-0*(\d+)", s):
+        return f"Spot {m[1]}"
+    if s in DRUMS:
+        return f"Source at {DRUMS[s]}"
+    if m := re.fullmatch (r"tunnel_entrance_([a-z])", s):
+        return f"Entrance {m[1].upper()}{ways}"
+    if s == "middle_tunnel":
+        return f"Mid tunnel{ways}"
+    if m := re.fullmatch (r"\w+_site(\d)", s):
+        return f"Site {m[1]}{ways}"
+    text = s.replace ("_", " ")
+    return text[:1].upper() + text[1:] + ways + take
+
+
+def bundled_of (recipe):
+    return [u.split ("#")[1] for u in lib.urls ({k: v for k, v in recipe.items() if "bformat" in k})]
+
+
+def bundled_name (room, recipe):
+    """What the bundled spot is called, beside the others."""
+    names = bundled_of (recipe)
+    suffix = lambda n: n.split ("__b-format__")[1][:-len (".wav")]
+    if room == "york-guildhall":
+        return "Spot 1, a source each side"
+    if len (names) == 2:
+        return " and ".join (label (room, suffix (n)) for n in names).replace (" and Source at", " and").replace ("Source at", "Sources at", 1)
+    return label (room, suffix (names[0]))
+
+
+def spots_of (room, recipe, files):
+    """The room's spots other than the bundled one: (id, label, [file names])."""
+    bundled = bundled_of (recipe)
+    prefix = bundled[0].split ("__b-format__")[0] + "__b-format__"
+    names = sorted ((n for n in files if n.startswith (prefix) and n not in bundled), key=natural)
+    suffix = lambda n: n[len (prefix):-len (".wav")]
+
+    if room == "york-guildhall":
+        # As bundled, a source on each side (2 and 3) at each other seat; source 1, in
+        # the middle, on its own.
+        out, used = [], set()
+        for seat in sorted ({re.search (r"_r(\d)_", n)[1] for n in names}):
+            pair = [f"{prefix}councilchamber_s{s}_r{seat}_ir_1_96000.wav" for s in (2, 3)]
+            if all (p in files for p in pair) and pair != bundled:
+                out.append ((f"seat{seat}-pair", f"Spot {seat}, a source each side", pair))
+                used.update (pair)
+        out += [(suffix (n).replace ("_", "-"), label (room, suffix (n)), [n]) for n in names if n not in used and "_s1_" in n]
+        return out
+
+    return [(suffix (n).replace ("_", "-").lower(), label (room, suffix (n)), [n]) for n in names]
+
+
+def build_spot (target, wavs):
+    channels = []
+    for path in wavs:
+        audio, rate = lib.read (path, 4)
+        channels += lib.ambix (audio, rate)
+    m = max (len (c) for c in channels)
+    audio = np.stack ([np.pad (c, (0, m - len (c))) for c in channels])
+    n = min (lib.tail_end (audio, rate), int (30 * rate))
+    audio = audio[:, :n].copy()
+    fade = min (n, int (0.05 * rate))
+    audio[:, n - fade:] *= np.linspace (1.0, 0.0, fade)
+    audio *= 10 ** (-1 / 20) / max (np.max (np.abs (audio)), 1e-9)
+    target.parent.mkdir (parents=True, exist_ok=True)
+    subprocess.run (["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str (rate), "-ac", str (audio.shape[0]),
+                     "-ch_layout", {4: "quad", 8: "7.1"}[audio.shape[0]], "-i", "-", "-map_metadata", "-1", "-c:a", "flac",
+                     "-sample_fmt", "s32", "-bits_per_raw_sample", "24", "-compression_level", "12", str (target)],
+                    input=audio.T.astype ("<f4").tobytes(), check=True)
+    print (f"  {target.name}: {audio.shape[0]} channels, {rate} Hz, {n / rate:.2f} s, {target.stat().st_size // 1024} KB")
+    return rate, audio.shape[0], n / rate
+
+
+def main():
+    parser = argparse.ArgumentParser (description=__doc__.split ("\n")[0])
+    parser.add_argument ("out_dir", type=pathlib.Path)
+    parser.add_argument ("--only", action="append", metavar="ID", help="build only this room (repeat for more)")
+    parser.add_argument ("--keep", type=pathlib.Path, help="keep the source recordings in this folder")
+    parser.add_argument ("--list", action="store_true", help="only list the spots each room would get")
+    parser.add_argument ("--relabel", action="store_true", help="only rename the spots already in spots.json")
+    args = parser.parse_args()
+
+    files = index()
+    rooms = {room: recipe for room, recipe in lib.SOURCES.items()
+             if ("bformat" in recipe or "left_bformat" in recipe) and (not args.only or room in args.only)}
+    listed = json.loads (SPOTS.read_text (encoding="utf-8")) if SPOTS.exists() else {"format": FORMAT, "rooms": {}}
+    listed["format"] = FORMAT
+    listed.setdefault ("base", "")
+
+    if args.relabel:
+        for room, entry in listed["rooms"].items():
+            names = {spot_id: name for spot_id, name, _ in spots_of (room, lib.SOURCES[room], files)}
+            entry["bundled"] = bundled_name (room, lib.SOURCES[room])
+            for spot in entry["spots"]:
+                spot["name"] = names[spot["id"]]
+            listed["rooms"][room] = {"bundled": entry.pop ("bundled"), **entry}
+        SPOTS.write_text (json.dumps (listed, indent=1, ensure_ascii=True) + "\n", encoding="utf-8")
+        return
+
+    for room, recipe in rooms.items():
+        spots = spots_of (room, recipe, files)
+        print (f"{room}: {len (spots)} extra spots")
+        if args.list:
+            for spot_id, name, wavs in spots:
+                print (f"  {spot_id}: {name} ({len (wavs)} source{'s' if len (wavs) > 1 else ''})")
+            print (f"  (bundled: {bundled_name (room, recipe)})")
+            continue
+
+        entries = []
+        with tempfile.TemporaryDirectory() as scratch:
+            source_dir = args.keep or pathlib.Path (scratch)
+            source_dir.mkdir (parents=True, exist_ok=True)
+            for spot_id, name, wavs in spots:
+                paths = []
+                for wav in wavs:
+                    archive, md5 = files[wav]
+                    path = source_dir / wav
+                    if not path.exists():
+                        lib.download (f"{lib.AUDB}openair/media/1.0.0/{archive}.zip#{wav}#{md5}", path)
+                    paths.append (path)
+                target = args.out_dir / room / f"{spot_id}.foa.flac"
+                rate, channels, seconds = build_spot (target, paths)
+                data = target.read_bytes()
+                entries.append ({"id": spot_id, "name": name, "file": f"{room}/{spot_id}.foa.flac", "bytes": len (data),
+                                 "sha256": hashlib.sha256 (data).hexdigest(), "channels": channels, "rate": rate,
+                                 "seconds": round (seconds, 2), "sources": [{"file": w, "md5": files[w][1]} for w in wavs]})
+                if not args.keep:
+                    for path in paths:
+                        path.unlink()
+        listed["rooms"][room] = {"bundled": bundled_name (room, recipe), "spots": entries}
+
+    if not args.list:
+        listed["rooms"] = dict (sorted (listed["rooms"].items()))
+        SPOTS.write_text (json.dumps (listed, indent=1, ensure_ascii=True) + "\n", encoding="utf-8")
+        total = sum (s["bytes"] for r in listed["rooms"].values() for s in r["spots"])
+        print (f"{SPOTS.relative_to (lib.ROOT)}: {sum (len (r['spots']) for r in listed['rooms'].values())} spots, {total / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()
