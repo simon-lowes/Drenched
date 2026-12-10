@@ -266,6 +266,7 @@ The response you are hearing, measured: **Energy over time** (a ridge per moment
 
 - **Add mic** puts a cardioid where the main pair stands, facing the stage. Drag it on the plan, or type where it stands (From stage, Across, Height, in metres), where it points (Aim and Tilt, in degrees), its Pattern (Omni, Wide cardioid, Cardioid, Supercardioid, Figure-eight), Pan, Delay and Invert.
 - With a mic focused (Tab to it), the arrow keys move it half a metre (Shift: 10 cm), **[** and **]** turn it 15 degrees (Shift: 5) and Delete removes it.
+- Removed a mic or a group by mistake? **Undo** above the list brings back the last one you removed, exactly as it was, with a group's mics and its lane. It's there until you change the mics some other way or close the window.
 - **Add group** makes a group of mics. Each group plays in the Main mix or through one of four lanes, Group 1 to 4, whose level and mute are host parameters you can automate. A group in a lane can be marked Close or Far for the **Close/Far** control in the window's footer. **Solo** (S) beside a mic hears it alone.
 - Mics cost CPU only through the reverbs they play in. Mics in the Main mix share the main reverb, and each of Group 1 to 4 runs one reverb of its own, however many mics it holds. Under **Add mic**, the window says what the next mic will cost before you add it: nothing, or about how much more CPU when it starts a group's own reverb. Near the limit it warns you, but it always lets you add the mic. The CPU readout shows the total.
 

@@ -165,7 +165,7 @@ function micsHTML(s){var r=s.rig||rigEmpty(),sp=spOf(s),plays=micsPlay(sp),_w=sp
   '<div class="rg"><div class="rg-plan'+(plays?'':' off')+'">'+micPlan(s,r,sel)+'</div><div class="rg-side">'+
   '<div class="rg-top"><b>'+r.mics.length+(r.mics.length===1?' mic':' mics')+'</b>'+(solo?'<small>Solo: only soloed mics play</small>':'')+'<button class="rg-b" data-act="grpadd"'+(r.groups.length>=RIG_MAX_GROUPS?' disabled':'')+'>Add group</button><button class="cgo" data-act="micadd" aria-describedby="rg-cost"'+(full?' disabled':'')+'>Add mic</button></div>'+
   (plays&&!full?'<small class="rg-cost" id="rg-cost">'+costLine(s,r)+'</small>':'')+
-  '<div class="rg-list" role="group" aria-label="Mics by group">'+(list||'<p class="rg-none">No groups yet. Add mic makes one.</p>')+'</div>'+micInspector(s,r,m)+'</div></div>'+
+  undoRow(s)+'<div class="rg-list" role="group" aria-label="Mics by group">'+(list||'<p class="rg-none">No groups yet. Add mic makes one.</p>')+'</div>'+micInspector(s,r,m)+'</div></div>'+
   '<div class="cft"><span class="ct">'+(plays&&atSpot(sp)?'Choose a mic and use [ and ] to turn it (Shift for 5 degree steps). With no mics, the main pair plays as before.':plays?'Drag a mic to move it, or choose it and use the arrow keys (Shift for 10 cm steps); [ and ] turn it. With no mics, the main pair plays as before.':'Your rig is kept with the session.')+'</span>'+
   '<label class="rg-cf"><span>Close/Far</span>'+roEl(s,'cf')+'</label></div></div></div>';}
 
@@ -176,7 +176,7 @@ var rigSeq=0,rigPending=0,rigAckSeen=0,rigDrag=null;
 /* Applies ops here at once, then sends them; the plugin's own rig, when it comes back, is the one
    kept. Ops that can't be applied change nothing and say why. */
 function rigSend(ops){var next;try{next=rigApply(st.rig,ops);}catch(err){st.hint=null;st.note='<b>That didn\u2019t change the mics.</b> '+esc(err.message);return false;}
- var base=+st.rig.rev||0;st.rig=next;if(rigEnv.JUCE){rigPending=++rigSeq;rigEnv.JUCE.emitEvent('rig',{seq:rigSeq,base:base,ops:ops});}return true;}
+ var base=+st.rig.rev||0;st.rig=next;st.rigUndo=null;if(rigEnv.JUCE){rigPending=++rigSeq;rigEnv.JUCE.emitEvent('rig',{seq:rigSeq,base:base,ops:ops});}return true;}
 
 /* What the plugin sends: its answer to the last message, and the rig it keeps. While a message of
    ours is unanswered, or a mic is being dragged, the page's own copy stands. */
@@ -218,18 +218,32 @@ function rigNewGroup(){var r=st.rig,id=rigFreeId(r,'g'),used={},slot=null;r.grou
  var op={op:'add',group:{id:id,name:'Group '+(slot!=null?slot:r.groups.length+1),role:'custom'}};if(slot!=null)op.group.slot=slot;
  if(rigSend([op])){st.micGroup=id;st.hint=null;st.note='<b>'+esc(op.group.name)+' added</b>'+(slot!=null?', playing through Group '+slot+': its level and mute are host parameters.':'. All four lanes are taken, so it plays in Main mix.');}}
 
+/* ---- undoing a removal: the last mic or group removed comes back as it was, until the rig
+   changes some other way. A group gets its lane back only if no other group has taken it. ---- */
+function micSpec(m){var o={id:m.id,group:m.group,anchor:rigCopy(m.anchor),aim:{az:+m.aim.az||0,el:+m.aim.el||0},pattern:m.pattern,pan:m.pan,delayMs:m.delayMs||0,polarity:!!m.polarity,solo:!!m.solo};
+ if(m.name!=null)o.name=m.name;if(m.profile&&m.profile!=='pattern')o.profile=m.profile;return o;}
+function rigUndoNow(){var u=st.rigUndo;if(!u)return;var r=st.rig,ops=[],lane='';
+ if(u.group){var g=rigCopy(u.group),taken=g.slot!=null&&r.groups.some(function(x){return x.slot===g.slot;});
+  if(taken){lane=' Group '+g.slot+' is now played by another group, so it plays in Main mix.';g.slot=null;}
+  var spec={id:g.id,name:g.name,role:g.role,closeFar:g.closeFar||'neutral'};if(g.slot!=null)spec.slot=g.slot;ops.push({op:'add',group:spec});}
+ u.mics.forEach(function(m){ops.push({op:'add',mic:micSpec(m)});});
+ if(rigSend(ops)){st.micSel=u.mics.length?u.mics[0].id:st.micSel;if(u.group)st.micGroup=u.group.id;st.hint=null;st.note='<b>'+esc(u.label)+' is back.</b>'+lane;}}
+function undoRow(s){var u=s.rigUndo;if(!u)return '';
+ return '<div class="rg-undo" role="status"><span>'+esc(u.label)+' removed'+(u.group&&u.mics.length?', with '+u.mics.length+(u.mics.length===1?' mic':' mics'):'')+'.</span><button class="rg-b" data-act="rigundo" data-fid="rig-undo">Undo</button></div>';}
+
 /* data-act buttons of the window; true when handled */
 function rigAct(a,v){var r=st.rig,m=v!=null?rigMic(r,v):null;
  switch(a){
-  case 'mics':st.mics=!st.mics;st.browse=false;st.hint=null;if(st.mics&&!rigMic(r,st.micSel))st.micSel=r.mics.length?r.mics[0].id:null;if(!st.mics)spotsWanted(null);return true;
+  case 'mics':st.mics=!st.mics;st.browse=false;st.hint=null;if(st.mics&&!rigMic(r,st.micSel))st.micSel=r.mics.length?r.mics[0].id:null;if(!st.mics){spotsWanted(null);st.rigUndo=null;}return true;
   case 'spotget':if(st.spots&&rigEnv.JUCE)rigEnv.JUCE.emitEvent('spotDownload',{room:st.spots.room,spot:v});return true;
   case 'micadd':rigNewMic();return true;
+  case 'rigundo':rigUndoNow();return true;
   case 'grpadd':rigNewGroup();return true;
   case 'micpick':st.micSel=v;st.micGroup=m?m.group:null;st.hint=null;return true;
   case 'micsolo':if(m)rigSend([{op:'set',id:v,fields:{solo:!m.solo}}]);return true;
   case 'micinvert':if(m)rigSend([{op:'set',id:v,fields:{polarity:!m.polarity}}]);return true;
-  case 'micremove':if(m){var nm=micLabel(r,m),i=r.mics.indexOf(m);if(rigSend([{op:'remove',id:v}])){var nx=st.rig.mics[Math.min(i,st.rig.mics.length-1)];st.micSel=nx?nx.id:null;st.hint=null;st.note='<b>'+esc(nm)+' removed.</b>';}}return true;
-  case 'grpremove':var g=rigGroup(r,v);if(g){var nm2=groupName(g);if(rigSend([{op:'remove',id:v}])){if(!rigMic(st.rig,st.micSel))st.micSel=st.rig.mics.length?st.rig.mics[0].id:null;st.hint=null;st.note='<b>'+esc(nm2)+' removed</b>, with its mics.';}}return true;}
+  case 'micremove':if(m){var nm=micLabel(r,m),i=r.mics.indexOf(m),keep={label:nm,mics:[rigCopy(m)]};if(rigSend([{op:'remove',id:v}])){st.rigUndo=keep;var nx=st.rig.mics[Math.min(i,st.rig.mics.length-1)];st.micSel=nx?nx.id:null;st.hint=null;st.note='<b>'+esc(nm)+' removed.</b>';}}return true;
+  case 'grpremove':var g=rigGroup(r,v);if(g){var nm2=groupName(g),keep2={label:nm2,group:rigCopy(g),mics:rigCopy(r.mics.filter(function(x){return x.group===v;}))};if(rigSend([{op:'remove',id:v}])){st.rigUndo=keep2;if(!rigMic(st.rig,st.micSel))st.micSel=st.rig.mics.length?st.rig.mics[0].id:null;st.hint=null;st.note='<b>'+esc(nm2)+' removed</b>, with its mics.';}}return true;}
  return false;}
 
 /* "L30", "R 20", "C", "-30" or "30" (right) as a pan from -1 to 1 */

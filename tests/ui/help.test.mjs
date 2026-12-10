@@ -27,7 +27,7 @@ const P = sandbox.P;
 const WINDOW_ONLY = new Set (['brwclear', 'brwkind', 'brwsim', 'capopt', 'capstart', 'capstop', 'capture', 'credits', 'eqreset',
     'findir', 'liccode', 'liccopy', 'licgo', 'licoff', 'licoffline', 'licpage', 'licpaste', 'loadir', 'note', 'repcopy', 'repdismiss',
     'repsend', 'repshow', 'scdelete', 'scenes', 'screcall', 'scstore', 'scupdate', 'skin', 'speakers', 'spkreset', 'tips', 'tourback',
-    'tournext', 'tourskip', 'micadd', 'grpadd', 'micpick', 'micsolo', 'micinvert', 'micremove', 'grpremove', 'spotget']);
+    'tournext', 'tourskip', 'micadd', 'grpadd', 'micpick', 'micsolo', 'micinvert', 'micremove', 'grpremove', 'spotget', 'rigundo']);
 
 const sentences = (e) => [e.tip, e.on, ...(e.v ? Object.values (e.v) : [])].filter (s => s != null);
 

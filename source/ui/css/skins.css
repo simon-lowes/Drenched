@@ -256,6 +256,8 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .rmd .rg-top b{font-size:14px}.rmd .rg-top small{color:var(--tx2);font-size:11.5px}
 .rmd .rg-top .rg-b{margin-left:auto}
 .rmd .rg-top .cgo{padding:6px 14px}
+.rmd .rg-undo{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--ln);font-size:12px}
+.rmd .rg-undo span{flex:1;color:var(--tx2)}
 .rmd .rg-cost{display:block;padding:6px 10px;border-bottom:1px solid var(--ln);color:var(--tx2);font-size:11.5px;line-height:1.4}
 .rmd .rg-b{height:28px;padding:0 12px;border:1px solid var(--ln);border-radius:999px;background:transparent;color:var(--tx);font:12px var(--fui)}
 .rmd .rg-b[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--onac,#111)}
