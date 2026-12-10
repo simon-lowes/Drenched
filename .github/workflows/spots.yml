@@ -1,0 +1,56 @@
+name: Publish extra spots
+
+# Builds the extra captured spots (tools/library/build_spots.py) and uploads them, with the
+# spots.json that lists their sizes and SHA-256, as the assets of the prerelease "spots-1".
+# Commit that spots.json (it is also kept as a run artifact) so the plugin checks downloads
+# against the files actually served. Runs only by hand (Actions > Publish extra spots > Run workflow).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spots
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      TAG: spots-1
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg python3-numpy
+      - name: Build the spots
+        run: python3 tools/library/build_spots.py "$RUNNER_TEMP/spots"
+      - name: Point spots.json at the release
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          path = pathlib.Path ("library/spots.json")
+          listed = json.loads (path.read_text (encoding="utf-8"))
+          listed["base"] = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['TAG']}/"
+          path.write_text (json.dumps (listed, indent=1, ensure_ascii=True) + "\n", encoding="utf-8")
+          files = sorted (pathlib.Path (os.environ["RUNNER_TEMP"], "spots").glob ("*.foa.flac"))
+          assert len (files) == sum (len (r["spots"]) for r in listed["rooms"].values()), "spot count differs"
+          PY
+      - uses: actions/upload-artifact@v7
+        with:
+          name: spots-json
+          path: library/spots.json
+          retention-days: 30
+      - name: Upload to the release
+        run: |
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Extra captured spots (set 1)" \
+              --notes "Extra B-format captured spots that Drenched downloads by itself when one is chosen in the Mics window (Spot menu). Nothing here to install: each file is checked against library/spots.json before it plays. Recordings from the OpenAIR library (CC BY 4.0), credited in library/README.md and NOTICE.md."
+          fi
+          gh release upload "$TAG" --clobber "$RUNNER_TEMP"/spots/*.foa.flac library/spots.json
