@@ -2779,6 +2779,65 @@ test ('Mics: what the next mic costs is shown before it is added, with a warning
     assert.deepEqual (errors, []);
 });
 
+test ('Mics: a removed mic or group comes back as it was with Undo, until the rig changes another way', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('aperture');
+    await page.evaluate (() => { st.sp = SPACES.findIndex (x => ! x.recorded && ! x.algorithm && x.kind === 'hall'); });
+    await page.$eval ('[data-act="mics"]', e => e.click());
+    for (let i = 0; i < 2; i++)
+        await page.$eval ('.rmd [data-act="micadd"]', e => e.click());
+    await drawn();
+    const rig = () => page.evaluate (() => JSON.parse (JSON.stringify (st.rig)));
+    const click = async (sel) => { await page.$eval (sel, e => e.click()); await drawn(); };
+    const remove = async (m) => { await page.evaluate ((x) => { st.micSel = x; window.schedule(); }, m); await drawn(); await click ('.rmd [data-act="micremove"][data-v="' + m + '"]'); };
+
+    // Mic 1, turned and made a figure-eight, inverted, with a delay.
+    const id = (await rig()).mics[0].id;
+    await page.evaluate ((m) => { rigSend ([{ op: 'set', id: m, fields: { pattern: 1, pan: -0.4, delayMs: 7, polarity: true } }, { op: 'move', id: m, aim: { az: 40, el: -10 } }]); window.schedule(); }, id);
+    await drawn();
+    const before = (await rig()).mics[0];
+    assert.equal (await page.$ ('.rmd .rg-undo'), null, 'nothing to undo yet');
+
+    await remove (id);
+    assert.equal ((await rig()).mics.length, 1);
+    assert.match (await page.$eval ('.rmd .rg-undo', e => e.textContent), /^Mic 1 removed\.Undo$/);
+    await click ('.rmd [data-act="rigundo"]');
+    let r = await rig();
+    assert.equal (r.mics.length, 2);
+    assert.deepEqual (r.mics.find (m => m.id === id), before, 'back as it was');
+    assert.equal (await page.$ ('.rmd .rg-undo'), null);
+    assert.match (await page.evaluate (() => st.note), /Mic 1 is back/);
+    const last = await page.evaluate (() => window.__sent.filter (([n]) => n === 'rig').at (-1)[1].ops);
+    assert.deepEqual (last.map (o => o.op), ['add'], 'one message to the plugin');
+
+    // A group on a lane, with its mics.
+    await click ('.rmd [data-act="grpadd"]');
+    for (let i = 0; i < 2; i++)
+        await click ('.rmd [data-act="micadd"]');
+    r = await rig();
+    const g = r.groups[1];
+    assert.equal (g.slot, 1);
+    const kept = r.mics.filter (m => m.group === g.id);
+    await click ('.rmd [data-act="grpremove"][data-v="' + g.id + '"]');
+    assert.match (await page.$eval ('.rmd .rg-undo', e => e.textContent), /Group 1 removed, with 2 mics\./);
+    await click ('.rmd [data-act="rigundo"]');
+    r = await rig();
+    assert.equal (r.groups.find (x => x.id === g.id).slot, 1, 'its lane back');
+    assert.deepEqual (r.mics.filter (m => m.group === g.id), kept);
+
+    // Any other change, or closing the window, forgets it.
+    await remove (kept[0].id);
+    assert.ok (await page.$ ('.rmd .rg-undo'));
+    await click ('.rmd [data-act="micadd"]');
+    assert.equal (await page.$ ('.rmd .rg-undo'), null);
+    await remove (kept[1].id);
+    await click ('.rmd [data-act="mics"]');
+    await click ('[data-act="mics"]');
+    assert.equal (await page.$ ('.rmd .rg-undo'), null);
+    assert.deepEqual (errors, []);
+});
+
 test ('Mics: in a recorded room captured in B-format every mic stands at the spot, and only turns', async () =>
 {
     await page.goto ('about:blank');
