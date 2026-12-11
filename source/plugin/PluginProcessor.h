@@ -479,6 +479,8 @@ private:
         Setting diffusion;
         Setting density;
         Setting closeFar;
+        Setting shimmer;
+        Setting shimmerInterval;
         std::array<Setting, micGroupSlots> micGroupLevel {}, micGroupMute {};
         Setting cloudSize;
         Setting listenerX;

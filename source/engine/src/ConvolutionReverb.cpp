@@ -819,6 +819,8 @@ const ReverbControls& ConvolutionReverb::finiteControls (const ReverbControls& a
     keep (asked.crossoverHz, kept.crossoverHz);
     keep (asked.movement, kept.movement);
     keep (asked.movementRateHz, kept.movementRateHz);
+    keep (asked.shimmer, kept.shimmer);
+    keep (asked.shimmerSemitones, kept.shimmerSemitones);
 
     for (std::size_t band = 0; band < kept.eq.size(); ++band)
     {
@@ -1008,6 +1010,7 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
 
         runKernels (n);
         livingTail.setMovement (c.movement, c.movementRateHz);
+        livingTail.setShimmer (c.shimmer, c.shimmerSemitones);
         livingTail.process (tailInL.data(), tailInR.data(), tailPtr.data(), numOut, tailScale, n);
 
         // Crossfade between the convolution and the living tail. Out of a

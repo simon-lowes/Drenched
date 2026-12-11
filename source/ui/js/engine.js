@@ -117,6 +117,8 @@ var P={
  dens:{l:'Density',min:0,max:100,st:1},
  move:{l:'Movement',min:0,max:100,st:1},
  moveRate:{l:'Movement rate',min:0.05,max:5,st:0.01,log:1},
+ shim:{l:'Shimmer',min:0,max:100,st:1},
+ shimInt:{l:'Shimmer interval',min:0,max:5,st:1},
  cpu:{l:'Low CPU',min:0,max:1,st:1},
  cf:{l:'Close/Far',min:-100,max:100,st:1},
  g1l:{l:'Mic group 1 level',min:-60,max:12,st:0.1},g2l:{l:'Mic group 2 level',min:-60,max:12,st:0.1},g3l:{l:'Mic group 3 level',min:-60,max:12,st:0.1},g4l:{l:'Mic group 4 level',min:-60,max:12,st:0.1},
@@ -147,7 +149,7 @@ function eqUsed(s){var n=0;for(var i=0;i<EQ_N;i++)if(eqActive(s,i))n++;return n;
 /* the bands on the graph, in order of frequency; and the first band waiting to be added */
 function eqShown(s){var out=[];for(var i=0;i<EQ_N;i++)if(eqOn(s,i))out.push(i);return out.sort(function(a,b){return s['eq'+(a+1)+'f']-s['eq'+(b+1)+'f'];});}
 function eqFree(s){for(var i=0;i<EQ_N;i++)if(!eqOn(s,i))return i;return -1;}
-var DEEP=['lx','sx','output','preSync','rev','gate','attack','dLvl','dDel','dCol','xover','living','move','moveRate','locut','hicut','width','cloud','xfeed','duck','mono','cpu'];
+var DEEP=['lx','sx','output','preSync','rev','gate','attack','dLvl','dDel','dCol','xover','living','move','moveRate','shim','locut','hicut','width','cloud','xfeed','duck','mono','cpu'];
 var TOGGLES=['preSync','rev','cpu'];
 var MAIN=['decay','pre','size','bright','el','dist'];
 /* Pre-delay synced to the host tempo plays a note value: the same table as tempoSync::notes in
@@ -193,7 +195,7 @@ function ghostBands(s){return s.link?null:s.side==='R'?s.bands:s.rbands;}
 function sideName(s){return s.side==='R'?'Right':'Left';}
 /* the aria label of a point or a typed band value, with its side while unlinked */
 function bandLabel(s,i){return (s.link?'':sideName(s)+' ')+(s.link?'Decay':'decay')+' at '+FREQ[i]+'Hz';}
-function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,xover:320,locut:80,hicut:14000,width:100,duck:0,mono:0,living:0,move:20,moveRate:0.7,rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
+function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,xover:320,locut:80,hicut:14000,width:100,duck:0,mono:0,living:0,move:20,moveRate:0.7,shim:0,shimInt:3,rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
 var st=newState();
 function spOf(s){return SPACES[s.sp];}
 function getV(s,k){return k==='decay'?decayOf(curBands(s)):s[k];}
@@ -250,7 +252,7 @@ function fmt(s,k,v){if(v==null){k=vk(s,k);v=getV(s,k);}
  case 'output':return dbSigned(v);case 'preSync':case 'rev':case 'cpu':return v>=0.5?'On':'Off';
  case 'xover':case 'locut':return Math.round(v)+TS+'Hz';case 'hicut':return (v/1000).toFixed(1)+TS+'kHz';
  case 'lx':case 'sx':var off=Math.round((v-50)*2);return off===0?'Centre':Math.abs(off)+'% '+(off<0?'left':'right');case 'width':case 'cloud':case 'xfeed':return Math.round(v)+'%';case 'duck':return v>0?Math.round(v)+'%':'Off';case 'mono':return v>0?Math.round(v)+TS+'Hz':'Off';
- case 'living':return v>0?Math.round(v)+'%':'Off';case 'diff':case 'dens':return Math.round(v)+'%';case 'move':return v>0?Math.round(v)+'%':'Still';
+ case 'living':return v>0?Math.round(v)+'%':'Off';case 'diff':case 'dens':return Math.round(v)+'%';case 'move':return v>0?Math.round(v)+'%':'Still';case 'shim':return v>0?Math.round(v)+'%':'Off';case 'shimInt':return shimName(v);
  case 'moveRate':return (v<1?v.toFixed(2):v.toFixed(1))+TS+'Hz';case 'gate':case 'attack':return v>0?Math.round(v)+TS+'ms':'Off';
  case 'dLvl':return v<=-60?'Off':dbSigned(v);case 'dDel':return f1(v)+TS+'ms';
  case 'dCol':return dbSigned(v);
@@ -277,7 +279,12 @@ function ariaFor(s,k){k=vk(s,k);var p=P[k];return 'role="slider" tabindex="0" ar
 function knobHit(s,k){return '<div class="kn-hit" data-knob="'+k+'" data-fid="kn-'+k+'" '+ariaFor(s,k)+'></div>';}
 function knobEl(s,k,size,sysId){return '<div class="kn" data-knob="'+k+'" data-fid="kn-'+k+'" '+ariaFor(s,k)+'>'+knobSVG(to01(vk(s,k),getV(s,vk(s,k))),size,sysId)+'</div>';}
 function slideEl(s,k){var n=(clamp(to01(vk(s,k),getV(s,vk(s,k))),0,1)*100).toFixed(1);return '<div class="sl" data-knob="'+k+'" data-h="1" data-fid="kn-'+k+'" '+ariaFor(s,k)+'><div class="sl-t"></div><div class="sl-f" style="width:'+n+'%"></div><div class="sl-d" style="left:'+n+'%"></div></div>';}
-function roEl(s,k,cls){return '<input class="ro '+(cls||'')+'" data-type="'+k+'" data-fid="ro-'+k+'" value="'+esc(fmt(s,k))+'" aria-label="'+P[k].l+' value" spellcheck="false">'+(k==='pre'?syncBtn(s):'');}
+function roEl(s,k,cls){return '<input class="ro '+(cls||'')+'" data-type="'+k+'" data-fid="ro-'+k+'" value="'+esc(fmt(s,k))+'" aria-label="'+P[k].l+' value" spellcheck="false">'+(k==='pre'?syncBtn(s):k==='shim'?shimBtn(s):'');}
+/* shimmer's interval, beside its amount: each press steps to the next, as the plugin's choice lists them */
+var SHIM_INTS=[['\u221212','Octave down'],['+5','Fourth up'],['+7','Fifth up'],['+12','Octave up'],['+19','Octave and fifth up'],['+24','Two octaves up']];
+function shimIdx(s){return clamp(Math.round(+s.shimInt),0,SHIM_INTS.length-1);}
+function shimName(i){return SHIM_INTS[clamp(Math.round(+i),0,SHIM_INTS.length-1)][1];}
+function shimBtn(s){var i=SHIM_INTS[shimIdx(s)];return '<button class="shi'+(s.shim>0?'':' off')+'" data-act="shimint" aria-label="Shimmer interval: '+i[1]+' ('+i[0].replace('\u2212','minus ')+' semitones)" title="Shimmer interval: '+i[1]+'. Click for the next">'+i[0]+'</button>';}
 /* the note button on every pre-delay control: on, the pre-delay follows the host tempo as a note */
 function syncBtn(s){var on=preSynced(s);return '<button class="psy" data-act="toggle" data-k="preSync" aria-pressed="'+on+'" aria-label="Sync pre-delay to tempo" title="'+(on?'Synced to tempo: '+esc(preSyncedText(s))+'. Click for milliseconds':'Sync pre-delay to the host tempo')+'">'+ICON.note+'</button>';}
 function ovrEl(s,k){return isOver(s,k)?'<span class="ovr" title="Changed from the captured space" aria-label="changed from captured"></span>':'';}

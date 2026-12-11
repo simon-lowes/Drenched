@@ -7,7 +7,9 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include <algorithm>
 #include <array>
+#include <cmath>
 #include <type_traits>
 #include <utility>
 
@@ -55,6 +57,10 @@ namespace ParamIDs
     // An algorithm's character (see algorithmSpaces); no other space hears them.
     inline constexpr auto diffusion = "diffusion";
     inline constexpr auto density = "density";
+    // Shimmer: how much of the living tail comes back pitched each time round, and by
+    // which interval (one of shimmerIntervals). 0 % is off.
+    inline constexpr auto shimmer = "shimmer";
+    inline constexpr auto shimmerInterval = "shimmerInterval";
 
     // The mic rig's live controls (see MicRig.h): Close/Far leans the balance between the
     // groups marked close and those marked far, and each of the four group lanes has a level
@@ -112,7 +118,7 @@ namespace ParamIDs
     inline constexpr bool eqOnByDefault (std::size_t band) noexcept { return band < 6; }
 
     /** Every id, in a fixed order, for code that keeps per-parameter state. */
-    inline constexpr std::array<const char*, 120> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
+    inline constexpr std::array<const char*, 122> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
                                                            predelaySync, crossover, wetLowCut, wetHighCut, width, ducking, monoBelow,
                                                            decay[0], decay[1], decay[2], decay[3], decay[4], decay[5], decay[6], decay[7],
                                                            living, movement, movementRate, reverse, gate, attack, directLevel, directDelay,
@@ -133,7 +139,8 @@ namespace ParamIDs
                                                            eqOn[6], eqOn[7], eqOn[8], eqOn[9], eqOn[10], eqOn[11],
                                                            bypass, predelayNote, diffusion, density, closeFar,
                                                            micGroupLevel[0], micGroupMute[0], micGroupLevel[1], micGroupMute[1],
-                                                           micGroupLevel[2], micGroupMute[2], micGroupLevel[3], micGroupMute[3] };
+                                                           micGroupLevel[2], micGroupMute[2], micGroupLevel[3], micGroupMute[3],
+                                                           shimmer, shimmerInterval };
 
     /** The same, as strings. */
     inline const juce::StringArray& all()
@@ -300,6 +307,32 @@ public:
 };
 
 /** The default decay-by-frequency curve of the first bundled space (Grand Hall), in seconds. */
+/** The intervals shimmer pitches by, low to high: the choices of ParamIDs::shimmerInterval,
+    in order. Append only, so saved choices keep their meaning. */
+namespace shimmerIntervals
+{
+    struct Interval
+    {
+        float semitones;
+        const char* name;
+    };
+
+    inline constexpr std::array<Interval, 6> all { { { -12.0f, "Octave down" },
+                                                     { 5.0f, "Fourth up" },
+                                                     { 7.0f, "Fifth up" },
+                                                     { 12.0f, "Octave up" },
+                                                     { 19.0f, "Octave and fifth up" },
+                                                     { 24.0f, "Two octaves up" } } };
+    inline constexpr int octaveUp = 3;
+
+    /** The interval a choice index (as the parameter stores it) stands for. */
+    inline float semitonesOf (float index) noexcept
+    {
+        const auto i = std::clamp (static_cast<int> (std::lround (index)), 0, static_cast<int> (all.size()) - 1);
+        return all[static_cast<std::size_t> (i)].semitones;
+    }
+}
+
 inline constexpr std::array<float, 8> defaultDecay { 2.9f, 2.8f, 2.6f, 2.4f, 2.3f, 2.0f, 1.6f, 1.1f };
 
 inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
@@ -549,6 +582,26 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
         layout.add (std::make_unique<Bool> (ParamIDs::micGroupMuteShortNames[g], ParameterID { ParamIDs::micGroupMute[g], 1 },
                                             ParamIDs::micGroupMuteNames[g], false));
     }
+
+    // Shimmer: pitched feedback inside the living tail. 0 % is off, which is how every
+    // earlier session played; an octave up is the interval shimmer is known for.
+    layout.add (std::make_unique<Float> ("Shimmer", ParameterID { ParamIDs::shimmer, 1 }, "Shimmer",
+                                         NormalisableRange<float> (0.0f, 100.0f, 1.0f), 0.0f, percent));
+
+    StringArray intervalNames;
+
+    for (const auto& interval : shimmerIntervals::all)
+        intervalNames.add (interval.name);
+
+    // Cut short for a host's narrow display, a name still reads back as its choice.
+    const auto intervalText = AudioParameterChoiceAttributes().withStringFromValueFunction ([intervalNames] (int index, int maximumStringLength)
+    {
+        const auto& name = intervalNames[jlimit (0, intervalNames.size() - 1, index)];
+        return maximumStringLength > 0 ? name.substring (0, maximumStringLength) : name;
+    });
+
+    layout.add (std::make_unique<Choice> ("Shim int", ParameterID { ParamIDs::shimmerInterval, 1 }, "Shimmer interval",
+                                          intervalNames, shimmerIntervals::octaveUp, intervalText));
 
     return layout;
 }

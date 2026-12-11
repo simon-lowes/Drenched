@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numbers>
 
 namespace drenched
@@ -219,6 +220,18 @@ void LivingTail::prepare (double sampleRate)
 
     diffuserSmoothing = static_cast<float> (1.0 - std::exp (-1.0 / (0.05 * sampleRate))); // about 50 ms
 
+    shiftGrain = static_cast<float> (shimmerGrainSeconds * sampleRate);
+    shiftCapacity = nextPowerOfTwo (static_cast<std::size_t> (std::ceil (shiftGrain)) + 4);
+    shiftMask = shiftCapacity - 1;
+    shiftBuffer.assign (shiftCapacity * N, 0.0f);
+    shimmerStep = static_cast<float> (1.0 / (0.05 * sampleRate)); // full shimmer in 50 ms
+    shimmerNow = shimmerTarget = 0.0f;
+    shimmerSemitones = std::numeric_limits<float>::quiet_NaN(); // so the next call designs the shifters
+    setShimmer (0.0f, 12.0f);
+
+    for (std::size_t i = 0; i < N; ++i)
+        shiftPhase[i] = static_cast<float> (i) / static_cast<float> (N);
+
     if (current.valid && current.sampleRate != sampleRate)
         current = LivingTailDesign {};
 
@@ -247,6 +260,17 @@ void LivingTail::reset() noexcept
     diffuserWrite = 0;
     diffuserGain = diffuserTarget;
     diffuserQuiet = diffuserCapacity;
+
+    // Starting again from silence, shimmer fades back in as it does when first turned up.
+    std::fill (shiftBuffer.begin(), shiftBuffer.end(), 0.0f);
+    shiftWrite = 0;
+    shiftQuiet = shiftCapacity;
+    shiftFill = 0;
+    shimmerNow = 0.0f;
+
+    for (auto* state : { &shiftZ1, &shiftZ2 })
+        for (auto& filter : *state)
+            filter.fill (0.0f);
 }
 
 void LivingTail::setShelf (std::size_t shelf, std::size_t line, const Biquad::Coefficients& c) noexcept
@@ -305,6 +329,170 @@ void LivingTail::setDesign (const LivingTailDesign& design) noexcept
         glideRemaining = 0;
 
     applyLoopFilters (wasValid ? static_cast<std::size_t> (glideSeconds * rate) : 0);
+
+    // A sound waits up to a grain in the shifter before it goes round again, and
+    // a wait is a longer trip: it loses what the room's slowest decay would have
+    // taken in that time, so shimmer never makes the tail ring longer.
+    const auto ring = current.ringSeconds();
+    shimmerCompensation = ring > 0.0 ? static_cast<float> (std::pow (10.0, -3.0 * shimmerGrainSeconds / ring)) : 1.0f;
+
+    // Shimmer pitches a share of each trip against what the room loses on it
+    // in the middle of the range (500 Hz and 1 kHz), so it sounds alike in a
+    // short room and a long one.
+    for (std::size_t i = 0; i < N; ++i)
+        shimmerMidLoss[i] = std::min (0.0f, 0.5f * (current.bandLossDb[i][3] + current.bandLossDb[i][4]));
+
+    shimmerMixFor = -1.0f;
+}
+
+void LivingTail::setShimmer (float amount, float semitones) noexcept
+{
+    shimmerTarget = std::isfinite (amount) ? std::clamp (amount, 0.0f, 1.0f) : 0.0f;
+
+    if (! std::isfinite (semitones))
+        semitones = 12.0f;
+
+    semitones = std::clamp (semitones, -24.0f, 24.0f);
+
+    if (semitones == shimmerSemitones)
+        return;
+
+    shimmerSemitones = semitones;
+    const auto ratio = std::exp2 (static_cast<double> (semitones) / 12.0);
+    const auto up = ratio >= 1.0;
+
+    // A tap's delay is a grain times (1 - phase) going up and times phase going
+    // down, so turning round keeps every tap where it is.
+    if (up != shiftUp)
+        for (auto& phase : shiftPhase)
+            phase = phase > 0.0f ? 1.0f - phase : 0.0f;
+
+    shiftUp = up;
+    shiftIncrement = static_cast<float> (std::abs (ratio - 1.0) / static_cast<double> (shiftGrain));
+    designShimmerFilters();
+}
+
+void LivingTail::designShimmerFilters() noexcept
+{
+    const auto ratio = std::exp2 (static_cast<double> (shimmerSemitones) / 12.0);
+    const auto top = std::min (12000.0, 0.42 * rate / std::max (ratio, 1.0));
+    shiftFilters[0] = Biquad::highPass (rate, 120.0);
+    shiftFilters[1] = Biquad::lowPass (rate, top);
+}
+
+bool LivingTail::shimmerActive() const noexcept
+{
+    return shimmerNow > 0.0f || shiftFill > 0 || (shimmerTarget > 0.0f && ! frozen);
+}
+
+void LivingTail::shimmer (Lines& v) noexcept
+{
+    const auto wanted = frozen ? 0.0f : shimmerTarget;
+
+    // Turned up from off: whatever the shifters held is long stale, so they
+    // start again from silence, and fill for a whole grain before shimmer
+    // fades in. Heard sooner, a tap would step from that silence onto the
+    // first sound written.
+    if (shimmerNow == 0.0f && shiftFill == 0)
+    {
+        if (wanted == 0.0f)
+            return;
+
+        std::fill (shiftBuffer.begin(), shiftBuffer.end(), 0.0f);
+        shiftQuiet = shiftCapacity;
+        shiftFill = static_cast<std::size_t> (std::ceil (shiftGrain)) + 2;
+
+        for (auto* state : { &shiftZ1, &shiftZ2 })
+            for (auto& filter : *state)
+                filter.fill (0.0f);
+    }
+
+    if (shiftFill > 0)
+    {
+        if (wanted == 0.0f)
+        {
+            shiftFill = 0; // turned back down before anything was heard
+            return;
+        }
+
+        if (--shiftFill == 0)
+            shimmerNow = std::min (wanted, shimmerStep);
+    }
+    else
+    {
+        shimmerNow = shimmerNow < wanted ? std::min (wanted, shimmerNow + shimmerStep) : std::max (wanted, shimmerNow - shimmerStep);
+
+        if (shimmerNow == 0.0f)
+            return;
+    }
+
+    // Energy kept: what the shifted part gains, the rest gives up. At full
+    // shimmer the share a trip pitches costs the note half as much again as
+    // the room took from it on the way round.
+    if (shimmerMixFor != shimmerNow)
+    {
+        shimmerMixFor = shimmerNow;
+
+        for (std::size_t i = 0; i < N; ++i)
+        {
+            const auto share = std::min (0.5f, 1.0f - std::pow (10.0f, shimmerStrength * shimmerNow * shimmerMidLoss[i] / 10.0f));
+            shimmerKeep[i] = std::sqrt (1.0f - share);
+            shimmerGive[i] = std::sqrt (share) * shimmerCompensation;
+        }
+    }
+
+    const auto grain = shiftGrain;
+    bool wroteSilence = true;
+
+    for (std::size_t i = 0; i < N; ++i)
+    {
+        auto x = v[i];
+
+        for (std::size_t f = 0; f < shiftFilters.size(); ++f)
+        {
+            const auto& c = shiftFilters[f];
+            const auto y = c.b0 * x + shiftZ1[f][i];
+            shiftZ1[f][i] = c.b1 * x - c.a1 * y + shiftZ2[f][i];
+            shiftZ2[f][i] = c.b2 * x - c.a2 * y;
+            x = y;
+        }
+
+        if (std::abs (x) < 1.0e-10f)
+            x = 0.0f;
+
+        float* line = shiftBuffer.data() + i * shiftCapacity;
+        line[shiftWrite] = x;
+        wroteSilence = wroteSilence && x == 0.0f;
+
+        const auto read = [line, this] (float delay) noexcept
+        {
+            const auto whole = static_cast<std::size_t> (delay);
+            const auto fraction = delay - static_cast<float> (whole);
+            const auto a = line[(shiftWrite - whole) & shiftMask];
+            const auto b = line[(shiftWrite - whole - 1) & shiftMask];
+            return a + fraction * (b - a);
+        };
+
+        const auto phaseA = shiftPhase[i];
+        const auto phaseB = phaseA < 0.5f ? phaseA + 0.5f : phaseA - 0.5f;
+        const auto delayA = grain * (shiftUp ? 1.0f - phaseA : phaseA);
+        const auto delayB = grain * (shiftUp ? 1.0f - phaseB : phaseB);
+
+        // Each tap fades in and out over its sweep (a squared parabola, close to
+        // a Hann window); the two always add up to one, so the shifter never
+        // gains, whatever it is fed.
+        const auto pa = phaseA * (1.0f - phaseA), pb = phaseB * (1.0f - phaseB);
+        const auto weightA = pa * pa / (pa * pa + pb * pb);
+        const auto shifted = weightA * read (delayA) + (1.0f - weightA) * read (delayB);
+
+        v[i] = shimmerKeep[i] * v[i] + shimmerGive[i] * shifted;
+
+        auto next = phaseA + shiftIncrement;
+        shiftPhase[i] = next >= 1.0f ? next - 1.0f : next;
+    }
+
+    shiftQuiet = wroteSilence ? std::min (shiftQuiet + 1, shiftCapacity) : 0;
+    shiftWrite = (shiftWrite + 1) & shiftMask;
 }
 
 void LivingTail::setMovement (float depth, float rateHz) noexcept
@@ -528,6 +716,15 @@ bool LivingTail::atRest() const noexcept
     if (quietWrites < capacity || glideRemaining > 0 || filterGlideLength > 0 || depthNow != (frozen ? 0.0f : depthTarget))
         return false;
 
+    if (shimmerNow != (frozen ? 0.0f : shimmerTarget) || (shimmerNow > 0.0f && shiftQuiet < shiftCapacity))
+        return false;
+
+    for (const auto* state : { &shiftZ1, &shiftZ2 })
+        for (const auto& filter : *state)
+            for (auto z : filter)
+                if (z != 0.0f)
+                    return false;
+
     for (const auto* state : { &z1, &z2 })
         for (const auto& shelf : *state)
             for (auto z : shelf)
@@ -565,6 +762,19 @@ void LivingTail::rest (float* const* outputs, std::size_t numOutputs, std::size_
                 lfoSin[i] = s * rotCos[i] + c * rotSin[i];
                 lfoCos[i] = c * rotCos[i] - s * rotSin[i];
             }
+
+    // The shifters' sweeps too, step by step as playing would have moved them.
+    if (shimmerNow > 0.0f)
+    {
+        for (std::size_t n = 0; n < numSamples; ++n)
+            for (auto& phase : shiftPhase)
+            {
+                const auto next = phase + shiftIncrement;
+                phase = next >= 1.0f ? next - 1.0f : next;
+            }
+
+        shiftWrite = (shiftWrite + numSamples) & shiftMask;
+    }
 
     keepPhasorsRound();
 }
@@ -664,6 +874,9 @@ void LivingTail::process (const float* inL, const float* inR, float* const* outp
             }
         }
 
+        if (shimmerActive())
+            shimmer (v);
+
         hadamard (v);
 
         auto a = inL[n], b = inR[n];
@@ -704,11 +917,18 @@ void LivingTail::process (const float* inL, const float* inR, float* const* outp
     keepPhasorsRound();
 
     // Flush state too small to matter, so a dying tail leaves no denormals.
-    for (auto* state : { &z1, &z2 })
-        for (auto& shelf : *state)
-            for (auto& z : shelf)
+    const auto flush = [] (auto& state) noexcept
+    {
+        for (auto& lines : state)
+            for (auto& z : lines)
                 if (std::abs (z) < 1.0e-20f)
                     z = 0.0f;
+    };
+
+    flush (z1);
+    flush (z2);
+    flush (shiftZ1);
+    flush (shiftZ2);
 }
 
 //==============================================================================
