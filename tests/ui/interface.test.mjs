@@ -2838,6 +2838,44 @@ test ('Mics: a removed mic or group comes back as it was with Undo, until the ri
     assert.deepEqual (errors, []);
 });
 
+test ('Mics: a ready-made array adds its mics in a group of its own, in Main mix, centred on the main pair', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('aperture');
+    await page.evaluate (() => { st.sp = SPACES.findIndex (x => ! x.recorded && ! x.algorithm && x.kind === 'hall'); window.__sent = []; });
+    await page.$eval ('[data-act="mics"]', e => e.click());
+    await drawn();
+    const pick = async (v) => { await page.$eval ('.rmd select[data-rig="array"]', (e, x) => { e.value = x; e.dispatchEvent (new Event ('change', { bubbles: true })); }, v); await drawn(); };
+    const rig = () => page.evaluate (() => JSON.parse (JSON.stringify (st.rig)));
+    const names = await page.$$eval ('.rmd select[data-rig="array"] option', o => o.map (x => x.textContent));
+    assert.deepEqual (names, ['Add array\u2026', 'Spaced pair', 'Near-coincident pair', 'Coincident pair', 'Crossed figure-eights', 'Tree', 'Room four']);
+
+    await pick ('near');
+    let r = await rig();
+    assert.equal (r.groups.length, 1);
+    assert.equal (r.groups[0].name, 'Near-coincident pair');
+    assert.equal (r.groups[0].slot, null, 'Main mix: no CPU until given a lane');
+    assert.deepEqual (r.mics.map (m => [m.name, m.aim.az, m.pattern, m.pan]), [['Near-coincident pair L', -55, 0.5, -1], ['Near-coincident pair R', 55, 0.5, 1]]);
+    const g = await page.evaluate (() => roomGeom (st));
+    assert.ok (Math.abs ((r.mics[0].anchor.free.x + r.mics[1].anchor.free.x) / 2 - g.main[0]) < 0.02, 'centred on the main pair');
+    assert.ok (Math.abs (r.mics[1].anchor.free.x - r.mics[0].anchor.free.x - 0.17) < 0.02, '17 cm apart');
+    assert.equal (await page.$eval ('.rmd select[data-rig="array"]', e => e.value), '', 'the menu goes back to its title');
+    const msgs = await page.evaluate (() => window.__sent.filter (([n]) => n === 'rig').map (([, p]) => p));
+    assert.equal (msgs.length, 1, 'one message');
+
+    for (const v of ['spaced', 'xy', 'eights', 'tree', 'room4'])
+        await pick (v);
+    r = await rig();
+    assert.equal (r.groups.length, 6);
+    assert.equal (r.mics.length, 2 + 2 + 2 + 2 + 3 + 4);
+    assert.equal (new Set (r.mics.map (m => m.id)).size, r.mics.length, 'every id its own');
+    const tree = r.mics.filter (m => m.group === r.groups[4].id);
+    assert.deepEqual (tree.map (m => m.pattern), [0, 0, 0]);
+    assert.ok (tree[1].anchor.free.y < tree[0].anchor.free.y, 'the centre omni nearer the stage');
+    assert.match (await page.evaluate (() => st.note), /Room four added/);
+    assert.deepEqual (errors, []);
+});
+
 test ('Mics: in a recorded room captured in B-format every mic stands at the spot, and only turns', async () =>
 {
     await page.goto ('about:blank');
