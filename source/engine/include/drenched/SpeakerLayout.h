@@ -59,21 +59,54 @@ namespace layouts
                  { -45.0f, 45.0f }, { 45.0f, 45.0f }, { -135.0f, 45.0f }, { 135.0f, 45.0f } };
     }
 
-    /** First-order Ambisonics as AmbiX carries it: W Y Z X (ACN order), SN3D. */
-    inline SpeakerLayout firstOrderAmbisonic()
-    {
-        SpeakerLayout layout (4);
+    /** The highest Ambisonic order the engine plays: third, sixteen channels. */
+    inline constexpr int maxAmbisonicOrder = 3;
 
-        for (int c = 0; c < 4; ++c)
-            layout[static_cast<std::size_t> (c)].ambisonic = c;
+    /** Ambisonics of `order` (1 to 3) as AmbiX carries it: (order + 1) squared
+        channels in ACN order, SN3D. */
+    inline SpeakerLayout ambisonic (int order)
+    {
+        const auto n = order < 1 ? 1 : order > maxAmbisonicOrder ? maxAmbisonicOrder : order;
+        SpeakerLayout layout (static_cast<std::size_t> ((n + 1) * (n + 1)));
+
+        for (std::size_t c = 0; c < layout.size(); ++c)
+            layout[c].ambisonic = static_cast<int> (c);
 
         return layout;
     }
+
+    /** First-order Ambisonics as AmbiX carries it: W Y Z X (ACN order), SN3D. */
+    inline SpeakerLayout firstOrderAmbisonic() { return ambisonic (1); }
 
     /** Whether a layout is an Ambisonic bus rather than speakers. */
     inline bool isAmbisonic (const SpeakerLayout& layout) noexcept
     {
         return ! layout.empty() && layout.front().isAmbisonic();
+    }
+
+    /** The order of the Ambisonic component in ACN channel `acn`: 0 for W, 1 for
+        Y Z X, 2 for the next five and 3 for the seven after. */
+    inline int ambisonicOrderOf (int acn) noexcept
+    {
+        int n = 0;
+
+        while ((n + 1) * (n + 1) <= acn)
+            ++n;
+
+        return n;
+    }
+
+    /** The order an Ambisonic layout carries (its highest component's), or 0 for
+        speakers. */
+    inline int ambisonicOrder (const SpeakerLayout& layout) noexcept
+    {
+        int order = 0;
+
+        for (const auto& s : layout)
+            if (s.isAmbisonic())
+                order = order > ambisonicOrderOf (s.ambisonic) ? order : ambisonicOrderOf (s.ambisonic);
+
+        return order;
     }
 
     inline std::size_t countDirectional (const SpeakerLayout& layout) noexcept

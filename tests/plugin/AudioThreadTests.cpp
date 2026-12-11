@@ -432,19 +432,20 @@ TEST_CASE ("An Ambisonic output plays modelled, recorded and B-format rooms with
     testing::Plugin p;
     Host host { *p };
 
-    for (const auto& in : { Set::stereo(), Set::ambisonic (1) })
+    for (const auto& [in, out] : std::vector<std::pair<Set, Set>> { { Set::stereo(), Set::ambisonic (1) }, { Set::ambisonic (1), Set::ambisonic (1) },
+                                                                    { Set::stereo(), Set::ambisonic (3) }, { Set::ambisonic (3), Set::ambisonic (3) } })
     {
-        INFO (in.getDescription() << " in");
+        INFO (in.getDescription() << " in, " << out.getDescription() << " out");
         juce::AudioProcessor::BusesLayout layout;
         layout.inputBuses.add (in);
-        layout.outputBuses.add (Set::ambisonic (1));
+        layout.outputBuses.add (out);
 
         while (layout.outputBuses.size() < p->getBusCount (false))
             layout.outputBuses.add (Set::disabled());
 
         REQUIRE (testing::onMessageThread ([&] { return p->setBusesLayout (layout); }));
         testing::onMessageThread ([&] { p->prepareToPlay (rate, blockSize); });
-        host.channels = 4;
+        host.channels = out.size();
         host.playThrough ([] {});
         host.allocations = host.frees = 0;
 

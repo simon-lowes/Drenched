@@ -2672,12 +2672,16 @@ juce::var DrenchedProcessor::outputSpeakerNames() const
     const auto set = getChannelLayoutOfBus (false, 0);
     juce::Array<juce::var> list;
 
-    for (const auto type : set.getChannelTypes())
+    // An Ambisonic set's channels are in ACN order (JUCE's ACN types aren't numbered
+    // in one run, so the channel's place says its ACN, not its type).
+    const auto ambisonic = channelLayouts::isAmbisonic (set);
+
+    for (int c = 0; c < set.size(); ++c)
     {
+        const auto type = set.getTypeOfChannel (c);
         auto speaker = std::make_unique<juce::DynamicObject>();
-        const auto ambisonic = channelLayouts::isAmbisonic (set) ? type - juce::AudioChannelSet::ambisonicACN0 : -1;
         const auto name = set.size() == 1 ? juce::String ("M")
-                        : ambisonic >= 0 && ambisonic < 4 ? juce::String::charToString (juce::String ("WYZX")[ambisonic])
+                        : ambisonic && c < 16 ? channelLayouts::ambisonicLetter (c)
                         : juce::AudioChannelSet::getAbbreviatedChannelTypeName (type);
         speaker->setProperty ("name", name);
         speaker->setProperty ("wet", type != juce::AudioChannelSet::LFE && type != juce::AudioChannelSet::LFE2);
@@ -2692,17 +2696,18 @@ bool DrenchedProcessor::isBusesLayoutSupported (const BusesLayout& layouts) cons
     const auto in = layouts.getMainInputChannelSet();
     const auto out = layouts.getMainOutputChannelSet();
 
-    // Any output from mono to 9.1.6 whose speakers have a place, or first-order
-    // Ambisonics; the input mono, stereo or the same as the output.
+    // Any output from mono to 9.1.6 whose speakers have a place, or Ambisonics of
+    // first to third order; the input mono, stereo or the same as the output.
     if (! channelLayouts::isSupported (out))
         return false;
 
     // A group output can be off, or any layout the main output could have: the group's
     // reverberation folds onto its speakers (channelLayouts::fold). Ambisonics doesn't fold
-    // to speakers or back, so a group output is Ambisonic when the main output is.
+    // to speakers or back, so a group output is Ambisonic, of the same order, when the
+    // main output is.
     for (int bus = firstGroupBus; bus < layouts.outputBuses.size(); ++bus)
         if (const auto& group = layouts.outputBuses.getReference (bus);
-            ! group.isDisabled() && (! channelLayouts::isSupported (group) || channelLayouts::isAmbisonic (group) != channelLayouts::isAmbisonic (out)))
+            ! group.isDisabled() && (! channelLayouts::isSupported (group) || group.getAmbisonicOrder() != out.getAmbisonicOrder()))
             return false;
 
     return in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo() || in == out;

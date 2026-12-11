@@ -48,19 +48,18 @@ namespace channelLayouts
     }
 
     /** The engine's layout for a channel set, in channel order; empty if any
-        channel has no place (discrete channels, Ambisonics above first order)
-        or it is too big. First-order Ambisonics (AmbiX: W Y Z X) is the
-        engine's Ambisonic layout. */
+        channel has no place (discrete channels, Ambisonics above third order)
+        or it is too big. Ambisonics of first to third order (AmbiX: ACN
+        order, SN3D) is the engine's Ambisonic layout of that order. */
     inline SpeakerLayout speakersOf (const juce::AudioChannelSet& set)
     {
         if (set.size() == 1)
             return layouts::mono();
 
-        if (set.getAmbisonicOrder() == 1 && set.size() == 4)
-            return layouts::firstOrderAmbisonic();
-
-        if (set.getAmbisonicOrder() > 1)
-            return {};
+        if (const auto order = set.getAmbisonicOrder(); order >= 1)
+            return order <= layouts::maxAmbisonicOrder && set.size() == (order + 1) * (order + 1)
+                       ? layouts::ambisonic (order)
+                       : SpeakerLayout {};
 
         SpeakerLayout speakers;
 
@@ -141,7 +140,11 @@ namespace channelLayouts
     inline juce::String nameOf (const SpeakerLayout& layout)
     {
         if (layouts::isAmbisonic (layout))
-            return "Ambisonics (AmbiX)";
+        {
+            const auto order = layouts::ambisonicOrder (layout);
+            return order == 1 ? juce::String ("Ambisonics (AmbiX)")
+                              : "Ambisonics (AmbiX), " + juce::String (order == 2 ? "2nd" : "3rd") + " order";
+        }
 
         int ear = 0, lfe = 0, height = 0;
 
@@ -159,6 +162,14 @@ namespace channelLayouts
     inline bool isAmbisonic (const juce::AudioChannelSet& set)
     {
         return set.getAmbisonicOrder() >= 1;
+    }
+
+    /** An Ambisonic channel's usual letter, in ACN order: W, then Y Z X for first
+        order, V T R S U for second and Q O M K L N P for third. Empty past third
+        order. */
+    inline juce::String ambisonicLetter (int acn)
+    {
+        return acn >= 0 && acn < 16 ? juce::String::charToString (juce::String ("WYZXVTRSUQOMKLNP")[acn]) : juce::String();
     }
 
     /** How a mic group's reverberation, made for the main output's speakers, plays on a

@@ -1213,6 +1213,7 @@ test ('Stage shows the output the plugin has: its layout, and a meter per channe
         ['5.1', ['L', 'R', 'C', 'Lfe', 'Ls', 'Rs'], 'Output, 5.1, 6 channels'],
         ['9.1.6', ['L', 'R', 'C', 'Lfe', 'Ls', 'Rs', 'Lss', 'Rss', 'Wl', 'Wr', 'Tfl', 'Tfr', 'Trl', 'Trr', 'Tsl', 'Tsr'], 'Output, 9.1.6, 16 channels'],
         ['Ambisonics (AmbiX)', ['W', 'Y', 'Z', 'X'], 'Output, Ambisonics (AmbiX), 4 channels'],
+        ['Ambisonics (AmbiX), 3rd order', [...'WYZXVTRSUQOMKLNP'], 'Output, Ambisonics (AmbiX), 3rd order, 16 channels'],
     ];
 
     for (const [layout, names, label] of layouts)
@@ -1264,6 +1265,10 @@ test ('On an Ambisonic output, Reverb speakers says there are no speakers to set
     const ambisonic = await speakersWindow ('Ambisonics (AmbiX)', ['W', 'Y', 'Z', 'X'].map (name => ({ name, wet: true })));
     assert.match (ambisonic.text, /sound field rather than speakers/);
     assert.equal (ambisonic.fields, 0);
+
+    const third = await speakersWindow ('Ambisonics (AmbiX), 3rd order', [...'WYZXVTRSUQOMKLNP'].map (name => ({ name, wet: true })));
+    assert.match (third.text, /Ambisonics \(AmbiX\), 3rd order, a sound field rather than speakers/);
+    assert.equal (third.fields, 0);
 
     const stereo = await speakersWindow ('2.0', [{ name: 'L', wet: true }, { name: 'R', wet: true }]);
     assert.equal (stereo.fields, 4);

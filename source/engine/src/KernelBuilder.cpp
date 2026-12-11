@@ -376,13 +376,15 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
     if (stereo)
         kernel = std::make_unique<ReverbKernel> (responses, tail, wanted.latencySamples);
     else if (captured || modelledField)
-        kernel = std::make_unique<ReverbKernel> (placeAmbisonicResponses (outOfSets (std::move (capturedSets), captured ? resampledSpatial.size() : 8), responses),
+        kernel = std::make_unique<ReverbKernel> (placeAmbisonicResponses (outOfSets (std::move (capturedSets), captured ? resampledSpatial.size() : 8), responses,
+                                                                          layouts::ambisonicOrder (wanted.outputs)),
                                                  tail, wanted.latencySamples);
     else if (ambisonic)
     {
         // Anything else (a recording with no B-format capture, or mics) is encoded from
         // its stereo response.
-        kernel = std::make_unique<ReverbKernel> (encodeStereoAmbisonic (responses, mixingTimeSeconds (wanted)), tail, wanted.latencySamples);
+        kernel = std::make_unique<ReverbKernel> (encodeStereoAmbisonic (responses, mixingTimeSeconds (wanted), layouts::ambisonicOrder (wanted.outputs)),
+                                                 tail, wanted.latencySamples);
     }
     else if (native)
     {

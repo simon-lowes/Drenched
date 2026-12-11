@@ -331,6 +331,9 @@ TEST_CASE ("Every speaker layout a host can choose plays the room on every speak
         { Set::mono(), Set::ambisonic (1) },
         { Set::stereo(), Set::ambisonic (1) },
         { Set::ambisonic (1), Set::ambisonic (1) },
+        { Set::stereo(), Set::ambisonic (2) },
+        { Set::mono(), Set::ambisonic (3) },
+        { Set::ambisonic (3), Set::ambisonic (3) },
         { Set::stereo(), Set::stereo() },
     };
 
@@ -395,7 +398,8 @@ TEST_CASE ("Every speaker layout a host can choose plays the room on every speak
 
     // Layouts it can't play are refused, so the host offers the next best.
     for (const auto& [in, out] : std::vector<std::pair<Set, Set>> { { Set::create5point1(), Set::stereo() }, { Set::disabled(), Set::stereo() },
-                                                                    { Set::ambisonic (1), Set::stereo() }, { Set::stereo(), Set::ambisonic (2) } })
+                                                                    { Set::ambisonic (1), Set::stereo() }, { Set::stereo(), Set::ambisonic (4) },
+                                                                    { Set::ambisonic (2), Set::ambisonic (3) } })
     {
         INFO (in.getDescription() << " in, " << out.getDescription() << " out");
         juce::AudioProcessor::BusesLayout layout;
@@ -966,7 +970,7 @@ TEST_CASE ("The CPU readout times real-time blocks and pauses for an offline bou
     }
 }
 
-TEST_CASE ("An Ambisonic output names its channels W Y Z X, and its group outputs are Ambisonic too", "[plugin][host][layouts][ambisonic]")
+TEST_CASE ("An Ambisonic output names its channels W Y Z X, and its group outputs are Ambisonic too, of its order", "[plugin][host][layouts][ambisonic]")
 {
     using Set = juce::AudioChannelSet;
     testing::Plugin p;
@@ -997,6 +1001,17 @@ TEST_CASE ("An Ambisonic output names its channels W Y Z X, and its group output
 
     CHECK (names.joinIntoString (" ") == "W Y Z X");
 
+    // Higher orders go on with the usual letters.
+    REQUIRE (testing::onMessageThread ([&] { return p->setBusesLayout (layoutWith (Set::ambisonic (3), Set::disabled())); }));
+    names.clear();
+
+    const auto higher = p->outputSpeakerNames();
+
+    for (const auto& speaker : *higher.getArray())
+        names.add (speaker["name"].toString());
+
+    CHECK (names.joinIntoString (" ") == "W Y Z X V T R S U Q O M K L N P");
+
     if (p->getBusCount (false) > 1)
     {
         // Ambisonics doesn't fold onto speakers, nor speakers onto Ambisonics.
@@ -1004,5 +1019,10 @@ TEST_CASE ("An Ambisonic output names its channels W Y Z X, and its group output
         CHECK_FALSE (testing::onMessageThread ([&] { return p->checkBusesLayoutSupported (layoutWith (Set::ambisonic (1), Set::stereo())); }));
         CHECK_FALSE (testing::onMessageThread ([&] { return p->checkBusesLayoutSupported (layoutWith (Set::stereo(), Set::ambisonic (1))); }));
         CHECK (testing::onMessageThread ([&] { return p->checkBusesLayoutSupported (layoutWith (Set::create5point1(), Set::stereo())); }));
+
+        // Nor one order onto another.
+        CHECK (testing::onMessageThread ([&] { return p->checkBusesLayoutSupported (layoutWith (Set::ambisonic (3), Set::ambisonic (3))); }));
+        CHECK_FALSE (testing::onMessageThread ([&] { return p->checkBusesLayoutSupported (layoutWith (Set::ambisonic (3), Set::ambisonic (1))); }));
+        CHECK_FALSE (testing::onMessageThread ([&] { return p->checkBusesLayoutSupported (layoutWith (Set::ambisonic (1), Set::ambisonic (2))); }));
     }
 }
