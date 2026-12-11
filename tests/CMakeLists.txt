@@ -27,6 +27,7 @@ add_executable(drenched_tests
     SurroundFileTests.cpp
     AmbisonicTests.cpp
     AmbisonicOutputTests.cpp
+    HigherOrderAmbisonicTests.cpp
     SpotMicTests.cpp
     SofaTests.cpp
     LicenceTests.cpp)

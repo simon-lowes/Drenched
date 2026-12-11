@@ -65,16 +65,24 @@ SpatialResponseSet placeSpeakerResponses (const std::vector<std::vector<float>>&
     diffuse field does: W carries the energy of both channels, left minus right
     goes to Y, and X and Z get decorrelated copies, each of Y, Z and X a third of
     W's energy. Through it all W is the sum of the pair, what a listener between
-    the speakers hears, so the reverberation keeps its level. Allocates; run it
-    off the audio thread. */
-SpatialResponseSet encodeStereoAmbisonic (const ImpulseResponseSet& stereo, double mixingTimeSeconds);
+    the speakers hears, so the reverberation keeps its level.
+
+    At a higher `order` (2 or 3, nine or sixteen channels) the first four are the
+    same, the pair is encoded at that order until the mixing time, and after it
+    each further channel gets its own decorrelated copy (of left minus right for
+    the components that change sign between left and right, of the sum for the
+    rest), holding 1 / (2n + 1) of W's energy at order n, as a diffuse field
+    does. Allocates; run it off the audio thread. */
+SpatialResponseSet encodeStereoAmbisonic (const ImpulseResponseSet& stereo, double mixingTimeSeconds, int order = 1);
 
 /** A B-format recording played on an Ambisonic output as it was captured:
     `ambiX` holds W Y Z X for one source, or for the left source then the right
     (eight channels), already shaped like `stereo`. A single capture feeds both
     inputs. The level is set so that the W channels hold the energy of `stereo`,
-    as encodeStereoAmbisonic() gives it. */
-SpatialResponseSet placeAmbisonicResponses (const std::vector<std::vector<float>>& ambiX, const ImpulseResponseSet& stereo);
+    as encodeStereoAmbisonic() gives it. On an output of higher `order` the
+    capture, being first order, fills the first four channels and the rest stay
+    silent, as any first-order recording plays in a higher-order mix. */
+SpatialResponseSet placeAmbisonicResponses (const std::vector<std::vector<float>>& ambiX, const ImpulseResponseSet& stereo, int order = 1);
 
 /** Where reflections blur into a diffuse tail, for a request: measured for a
     loaded response, estimated from the volume for a bundled space. */

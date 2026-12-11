@@ -57,5 +57,12 @@ inline std::array<float, 4> planeWaveGains (const Speaker& direction) noexcept
     return g;
 }
 
+/** A sound arriving from `direction`, encoded up to third order: the gains of a
+    plane wave of unit level in each of the sixteen ACN channels, SN3D as AmbiX
+    scales them (no Condon-Shortley phase). The first four are planeWaveGains().
+    Over the whole sphere each component of order n holds 1 / (2n + 1) of W's
+    energy, which is what a diffuse field gives each channel. */
+std::array<float, 16> sphericalHarmonics (const Speaker& direction) noexcept;
+
 
 } // namespace drenched

@@ -162,3 +162,24 @@ TEST_CASE ("B-format files are known by their metadata, type or name", "[layouts
     plain.deleteFile();
     amb.deleteFile();
 }
+
+TEST_CASE ("Ambisonic tracks of first to third order are the engine's Ambisonic layouts", "[layouts][ambisonic]")
+{
+    using Set = juce::AudioChannelSet;
+
+    for (const auto order : { 1, 2, 3 })
+    {
+        INFO ("order " << order);
+        const auto speakers = channelLayouts::speakersOf (Set::ambisonic (order));
+        CHECK (speakers == layouts::ambisonic (order));
+        CHECK (channelLayouts::isSupported (Set::ambisonic (order)));
+    }
+
+    CHECK (channelLayouts::nameOf (layouts::ambisonic (1)) == "Ambisonics (AmbiX)");
+    CHECK (channelLayouts::nameOf (layouts::ambisonic (2)) == "Ambisonics (AmbiX), 2nd order");
+    CHECK (channelLayouts::nameOf (layouts::ambisonic (3)) == "Ambisonics (AmbiX), 3rd order");
+
+    // Past third order there are more channels than the engine plays.
+    CHECK (channelLayouts::speakersOf (Set::ambisonic (4)).empty());
+    CHECK_FALSE (channelLayouts::isSupported (Set::ambisonic (5)));
+}

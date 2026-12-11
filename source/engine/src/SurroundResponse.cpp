@@ -377,7 +377,7 @@ SpatialResponseSet placeSpeakerResponses (const std::vector<std::vector<float>>&
     return out;
 }
 
-SpatialResponseSet encodeStereoAmbisonic (const ImpulseResponseSet& stereo, double mixingTime)
+SpatialResponseSet encodeStereoAmbisonic (const ImpulseResponseSet& stereo, double mixingTime, int order)
 {
     SpatialResponseSet out;
     out.sampleRate = stereo.sampleRate;
@@ -425,10 +425,48 @@ SpatialResponseSet encodeStereoAmbisonic (const ImpulseResponseSet& stereo, doub
         out.paths[s] = { std::move (w), std::move (y), std::move (z), std::move (x) };
     }
 
+    // Higher orders: the pair from where its speakers stand, then a diffuse field.
+    const auto channels = layouts::ambisonic (order).size();
+
+    if (channels > 4)
+    {
+        const auto atLeft = sphericalHarmonics ({ -30.0f, 0.0f }), atRight = sphericalHarmonics ({ 30.0f, 0.0f });
+
+        for (std::size_t c = 4; c < channels; ++c)
+        {
+            const auto n = layouts::ambisonicOrderOf (static_cast<int> (c));
+            const auto diffuse = 1.0f / std::sqrt (static_cast<float> (2 * n + 1));
+            const auto sides = static_cast<int> (c) < n * n + n; // m < 0: changes sign between left and right
+            const auto spread = decorrelator (sr, 104729u + 7919u * static_cast<unsigned> (c));
+
+            for (std::size_t s = 0; s < 2; ++s)
+            {
+                const auto& l = *toLeft[s];
+                const auto& r = *toRight[s];
+                std::vector<float> early (padded, 0.0f), late (length);
+
+                for (std::size_t n2 = 0; n2 < length; ++n2)
+                {
+                    const auto t = (static_cast<double> (n2) - tm) / tm;
+                    const auto e = static_cast<float> (t <= 0.0 ? 1.0 : t >= 1.0 ? 0.0 : 0.5 + 0.5 * std::cos (std::numbers::pi * t));
+                    early[n2] = e * (atLeft[c] * l[n2] + atRight[c] * r[n2]);
+                    late[n2] = (1.0f - e) * diffuse * (sides ? l[n2] - r[n2] : l[n2] + r[n2]);
+                }
+
+                auto path = convolve (late, spread, padded);
+
+                for (std::size_t n2 = 0; n2 < padded; ++n2)
+                    path[n2] += early[n2];
+
+                out.paths[s].push_back (std::move (path));
+            }
+        }
+    }
+
     return out;
 }
 
-SpatialResponseSet placeAmbisonicResponses (const std::vector<std::vector<float>>& ambiX, const ImpulseResponseSet& stereo)
+SpatialResponseSet placeAmbisonicResponses (const std::vector<std::vector<float>>& ambiX, const ImpulseResponseSet& stereo, int order)
 {
     SpatialResponseSet out;
     out.sampleRate = stereo.sampleRate;
@@ -452,6 +490,9 @@ SpatialResponseSet placeAmbisonicResponses (const std::vector<std::vector<float>
             path.resize (length, 0.0f);
             out.paths[s].push_back (std::move (path));
         }
+
+        // A first-order capture says nothing of the higher orders.
+        out.paths[s].resize (layouts::ambisonic (order).size(), std::vector<float> (length, 0.0f));
     }
 
     double w = 0.0, reference = 0.0;

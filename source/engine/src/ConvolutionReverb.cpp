@@ -217,8 +217,10 @@ void ConvolutionReverb::prepare (double newSampleRate, const SpeakerLayout& inpu
                     dryRouting[o][i] = in.ambisonic == out.ambisonic ? 1.0f : 0.0f;
                 else if (in.isAmbisonic() && ! out.lfe && in.ambisonic < 4)
                     dryRouting[o][i] = microphoneWeights (out, ambisonicPattern)[static_cast<std::size_t> (in.ambisonic)];
-                else if (out.isAmbisonic() && ! in.lfe && out.ambisonic < 4)
-                    dryRouting[o][i] = planeWaveGains (in)[static_cast<std::size_t> (out.ambisonic)] * (monoInput ? std::numbers::sqrt2_v<float> : 1.0f);
+                else if (out.isAmbisonic() && ! in.lfe && out.ambisonic < 16)
+                    dryRouting[o][i] = (out.ambisonic < 4 ? planeWaveGains (in)[static_cast<std::size_t> (out.ambisonic)]
+                                                          : sphericalHarmonics (in)[static_cast<std::size_t> (out.ambisonic)])
+                                       * (monoInput ? std::numbers::sqrt2_v<float> : 1.0f);
             }
 
             continue;
@@ -289,7 +291,7 @@ void ConvolutionReverb::prepare (double newSampleRate, const SpeakerLayout& inpu
 
     // spreadResponses() keeps the stereo energy over all the speakers. Encoded to
     // Ambisonics (encodeStereoAmbisonic()), W holds all of it and each of Y, Z and X a third,
-    // as a diffuse field gives them.
+    // as a diffuse field gives them; each channel of order n, 1 / (2n + 1).
     tailScale = numWet > 0 ? std::sqrt (2.0f / static_cast<float> (numWet)) : 0.0f;
     tailGain.fill (1.0f);
 
@@ -298,7 +300,7 @@ void ConvolutionReverb::prepare (double newSampleRate, const SpeakerLayout& inpu
         tailScale = 1.0f;
 
         for (std::size_t o = 0; o < numOut; ++o)
-            tailGain[o] = outputLayout[o].ambisonic == 0 ? std::numbers::sqrt2_v<float> : std::sqrt (2.0f / 3.0f);
+            tailGain[o] = std::sqrt (2.0f / static_cast<float> (2 * layouts::ambisonicOrderOf (outputLayout[o].ambisonic) + 1));
     }
 
     // Audio is stopped, so kernels can be dropped here directly.

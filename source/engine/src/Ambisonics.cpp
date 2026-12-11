@@ -48,6 +48,31 @@ std::array<float, 4> microphoneWeights (const Speaker& direction, float pattern)
              pattern * std::cos (azimuth) * std::cos (elevation) };
 }
 
+std::array<float, 16> sphericalHarmonics (const Speaker& direction) noexcept
+{
+    constexpr auto radians = std::numbers::pi / 180.0;
+
+    // The unit vector towards the sound: x ahead, y to the left, z up.
+    const auto azimuth = -static_cast<double> (direction.azimuth) * radians, elevation = static_cast<double> (direction.elevation) * radians;
+    const auto x = std::cos (azimuth) * std::cos (elevation), y = std::sin (azimuth) * std::cos (elevation), z = std::sin (elevation);
+    const auto r3 = std::sqrt (3.0), r15 = std::sqrt (15.0), r58 = std::sqrt (5.0 / 8.0), r38 = std::sqrt (3.0 / 8.0);
+
+    const std::array<double, 16> g {
+        1.0,
+        y, z, x,
+        r3 * x * y, r3 * y * z, 0.5 * (3.0 * z * z - 1.0), r3 * x * z, 0.5 * r3 * (x * x - y * y),
+        r58 * y * (3.0 * x * x - y * y), r15 * x * y * z, r38 * y * (5.0 * z * z - 1.0), 0.5 * z * (5.0 * z * z - 3.0),
+        r38 * x * (5.0 * z * z - 1.0), 0.5 * r15 * z * (x * x - y * y), r58 * x * (x * x - 3.0 * y * y)
+    };
+
+    std::array<float, 16> out {};
+
+    for (std::size_t c = 0; c < g.size(); ++c)
+        out[c] = static_cast<float> (g[c]);
+
+    return out;
+}
+
 std::vector<float> virtualMicrophone (const std::vector<std::vector<float>>& ambiX, const Speaker& direction, float pattern)
 {
     const auto [w, y, z, x] = microphoneWeights (direction, pattern);
