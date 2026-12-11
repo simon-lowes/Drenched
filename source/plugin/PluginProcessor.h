@@ -143,6 +143,13 @@ public:
     juce::String chosenSpaceId();
     static juce::String chosenSpaceId (const juce::ValueTree& ui);
 
+    /** The space Morph moves to, from the interface state: "" when there is none or it is
+        one Morph can't move to (an own file, a described room, or the chosen space). */
+    juce::String chosenMorphId();
+
+    /** Whether Morph has its space to play: one is chosen and its room built. From any thread. */
+    bool morphReady() const noexcept { return morphActive.load() && morphReverb.hasRoom(); }
+
     /** The extra spot chosen in a library room (an id from spots.json), or empty for its
         bundled spot. It plays once it has been downloaded. */
     static juce::String chosenSpot (const juce::ValueTree& ui, const juce::String& room);
@@ -284,7 +291,7 @@ public:
         for (const auto& lane : laneBuilders)
             idle = lane->waitUntilIdle (std::chrono::milliseconds (timeoutMs)) && idle;
 
-        return idle;
+        return morphBuilder->waitUntilIdle (std::chrono::milliseconds (timeoutMs)) && idle;
     }
 
     /** For tests: whether the room built last is the one the settings, the space and the
@@ -359,6 +366,7 @@ private:
     /** What the impulse response should be built from, given the parameters and the chosen
         space; nothing while the chosen recording is still loading. */
     std::optional<ImpulseResponseRequest> currentRequest (double sampleRate) const;
+    void fillSettings (ImpulseResponseRequest& request, double sampleRate) const; // what every space shares: the controls, outputs, latency
 
     /** The latency Low CPU asks for at a sample rate, or 0, and telling the host. */
     int wantedLatency (double sampleRate) const;
@@ -481,6 +489,7 @@ private:
         Setting closeFar;
         Setting shimmer;
         Setting shimmerInterval;
+        Setting morph;
         std::array<Setting, micGroupSlots> micGroupLevel {}, micGroupMute {};
         Setting cloudSize;
         Setting listenerX;
@@ -616,7 +625,28 @@ private:
     void cacheRig();
     std::optional<ImpulseResponseRequest> laneRequest (int slot, double sampleRate) const;
     void requestLanes (double sampleRate, bool settle, bool now);
-    void renderWithLanes (juce::AudioBuffer<float>& buffer, int numSamples, int mainChannels, const ReverbControls& controls) noexcept;
+    void renderWithLanes (juce::AudioBuffer<float>& buffer, int numSamples, int mainChannels, const ReverbControls& controls,
+                          float morphTarget) noexcept;
+
+    // Morph (ParamIDs::morph): a second, wet-only reverb playing the morph space
+    // (UiIDs::morphSpace) beside the chosen one, the two crossfading at equal power. It is
+    // built whenever a morph space is chosen, so Morph moves at once, but runs only while
+    // Morph is up: at 0 % the plugin plays and costs as it did before morphing.
+    ConvolutionReverb morphReverb;
+    std::unique_ptr<KernelBuilder> morphBuilder; // after morphReverb
+    std::atomic<bool> morphActive { false };     // a morph space is chosen and asked for
+    std::atomic<int> morphIndex { -1 };          // the morph space, as spaceIndex counts them, or -1 for none
+    float morphGainNow = 0.0f;                   // audio thread: its gain in the mix, gliding
+    bool morphIdle = true;                       // audio thread: not running, so it starts from silence
+    int morphFadeIn = 0;                         // audio thread: samples of its input faded in since it started
+    std::shared_ptr<const RecordedResponse> morphResponse; // a recorded morph space, guarded by recordedLock
+    juce::String morphLoadedId, morphWanted;               // the same
+    juce::String keptMorphId;                              // chosenMorphId() as cacheUiState last read it (recordedLock)
+
+    static int indexOfSpace (const juce::String& id);
+    void loadMorphSpace (const juce::String& id, bool now);
+    std::optional<ImpulseResponseRequest> morphRequest (double sampleRate) const;
+    void requestMorph (double sampleRate, bool settle, bool now);
 
     std::array<std::atomic<float>, 4> peaks { 0.0f, 0.0f, 0.0f, 0.0f };
     LoadMeter loadMeter;

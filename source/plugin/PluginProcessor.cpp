@@ -21,6 +21,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <numbers>
 #include <stdexcept>
 #include <utility>
 
@@ -141,6 +142,7 @@ DrenchedProcessor::DrenchedProcessor()
     params.closeFar = raw (ParamIDs::closeFar);
     params.shimmer = raw (ParamIDs::shimmer);
     params.shimmerInterval = raw (ParamIDs::shimmerInterval);
+    params.morph = raw (ParamIDs::morph);
 
     for (size_t g = 0; g < params.micGroupLevel.size(); ++g)
     {
@@ -189,6 +191,8 @@ DrenchedProcessor::DrenchedProcessor()
 
     for (size_t slot = 0; slot < laneBuilders.size(); ++slot)
         laneBuilders[slot] = std::make_unique<KernelBuilder> (laneReverbs[slot]);
+
+    morphBuilder = std::make_unique<KernelBuilder> (morphReverb);
     cacheUiState();
     state.state.addListener (this);
     keepSessionForSaving();
@@ -218,7 +222,11 @@ DrenchedProcessor::~DrenchedProcessor()
 
 double DrenchedProcessor::getTailLengthSeconds() const
 {
-    const auto seconds = reverb.tailSeconds();
+    auto seconds = reverb.tailSeconds();
+
+    // While Morph is up, the morph space rings too.
+    if (morphActive.load() && params.morph.load() > 0.0f)
+        seconds = std::max (seconds, morphReverb.tailSeconds());
 
     // CLAP counts the tail in samples, and its wrapper converts without a check, so a frozen
     // (endless) tail would reach the host as none at all and the host could stop the plugin
@@ -248,7 +256,34 @@ bool DrenchedProcessor::knownSpaceId (const juce::String& id)
 
 bool DrenchedProcessor::savedByNewer()
 {
-    return newerSession.load() || ! knownSpaceId (chosenSpaceId()) || ! rig::readable (getUiState());
+    const auto morphId = getUiState().getProperty (UiIDs::morphSpace, "").toString();
+    return newerSession.load() || ! knownSpaceId (chosenSpaceId()) || ! rig::readable (getUiState())
+           || (morphId.isNotEmpty() && ! knownSpaceId (morphId));
+}
+
+int DrenchedProcessor::indexOfSpace (const juce::String& id)
+{
+    if (library::find (id) != nullptr)
+        return librarySpace;
+
+    for (size_t i = 0; i < bundledSpaces.size(); ++i)
+        if (id == bundledSpaces[i].id)
+            return static_cast<int> (i);
+
+    for (size_t i = 0; i < algorithmSpaces.size(); ++i)
+        if (id == algorithmSpaces[i].id)
+            return algorithmBase + static_cast<int> (i);
+
+    return -1;
+}
+
+juce::String DrenchedProcessor::chosenMorphId()
+{
+    // Morph moves between two spaces the plugin has: a library recording, a modelled room
+    // or an algorithm. An own file or a described room can be the chosen space, not the
+    // morph space, and a space can't morph to itself.
+    const auto id = getUiState().getProperty (UiIDs::morphSpace, "").toString();
+    return indexOfSpace (id) >= 0 && id != chosenSpaceId() ? id : juce::String();
 }
 
 juce::String DrenchedProcessor::chosenSpaceId()
@@ -322,6 +357,15 @@ void DrenchedProcessor::cacheUiState()
         speakerDelayMs[k].store (juce::jlimit (0.0f, SpeakerTrim::maxDelayMs, std::isfinite (delay) ? delay : 0.0f));
     }
 
+    const auto morphId = chosenMorphId();
+    loadMorphSpace (morphId, false);
+
+    {
+        const std::lock_guard lock (recordedLock);
+        keptMorphId = morphId;
+    }
+
+    morphIndex.store (morphId.isEmpty() ? -1 : indexOfSpace (morphId));
     cacheRig();
 }
 
@@ -376,6 +420,21 @@ std::optional<ImpulseResponseRequest> DrenchedProcessor::currentRequest (double 
     if (request.recorded != nullptr)
         request.loadedLevel = loadedLevel.load();
 
+    fillSettings (request, sampleRate);
+
+    // A modelled room is heard through the rig's mics, when the session has any, and so is
+    // a recorded one captured in B-format, with every mic at the captured spot.
+    if (! request.algorithmic && (request.recorded == nullptr || request.spatial != nullptr))
+    {
+        const std::lock_guard lock (rigLock);
+        request.mics = rigMics;
+    }
+
+    return request;
+}
+
+void DrenchedProcessor::fillSettings (ImpulseResponseRequest& request, double sampleRate) const
+{
     {
         const std::lock_guard lock (layoutLock);
         request.outputs = outputSpeakers;
@@ -402,16 +461,6 @@ std::optional<ImpulseResponseRequest> DrenchedProcessor::currentRequest (double 
     if (params.decayLink.load() < 0.5f)
         for (size_t band = 0; band < params.decayRight.size(); ++band)
             request.rightDecaySeconds[band] = params.decayRight[band].load();
-
-    // A modelled room is heard through the rig's mics, when the session has any, and so is
-    // a recorded one captured in B-format, with every mic at the captured spot.
-    if (! request.algorithmic && (request.recorded == nullptr || request.spatial != nullptr))
-    {
-        const std::lock_guard lock (rigLock);
-        request.mics = rigMics;
-    }
-
-    return request;
 }
 
 std::optional<ImpulseResponseRequest> DrenchedProcessor::laneRequest (int slot, double sampleRate) const
@@ -459,6 +508,246 @@ void DrenchedProcessor::requestLanes (double sampleRate, bool settle, bool now)
 
         laneActive[s].store (request.has_value());
     }
+}
+
+namespace
+{
+    /** A space's own decay, as choosing it sets the decay controls: a library recording's
+        measured curve, a modelled room's or an algorithm's, or an own file's as measured. */
+    std::optional<std::array<float, 8>> naturalDecay (const juce::String& id, const RecordedResponse* own)
+    {
+        std::array<float, 8> decay {};
+
+        if (const auto* space = library::find (id))
+        {
+            const auto* bands = space->info["bands"].getArray();
+
+            if (bands == nullptr || bands->size() != static_cast<int> (decay.size()))
+                return std::nullopt;
+
+            for (size_t b = 0; b < decay.size(); ++b)
+                decay[b] = static_cast<float> (static_cast<double> ((*bands)[static_cast<int> (b)]));
+
+            return decay;
+        }
+
+        for (const auto& space : bundledSpaces)
+            if (id == space.id)
+                return space.decaySeconds;
+
+        for (const auto& algorithm : algorithmSpaces)
+            if (id == algorithm.id)
+                return algorithm.decaySeconds;
+
+        if (id == "user" && own != nullptr)
+            return own->room.decaySeconds;
+
+        return std::nullopt;
+    }
+}
+
+std::optional<ImpulseResponseRequest> DrenchedProcessor::morphRequest (double sampleRate) const
+{
+    const auto index = morphIndex.load();
+
+    if (index < 0)
+        return std::nullopt;
+
+    ImpulseResponseRequest request;
+    request.sampleRate = sampleRate;
+    request.space = index;
+
+    juce::String morphId, chosenId;
+    std::shared_ptr<const RecordedResponse> own;
+
+    {
+        const std::lock_guard lock (recordedLock);
+        morphId = keptMorphId;
+        chosenId = keptSpaceId;
+        own = recorded;
+
+        if (index == librarySpace)
+        {
+            // Until the recording has loaded, the morph space plays on as it was.
+            if (morphResponse == nullptr || morphLoadedId != morphId)
+                return std::nullopt;
+
+            request.space = 0;
+            request.recorded = morphResponse;
+        }
+    }
+
+    if (index >= algorithmBase)
+    {
+        const auto& algorithm = algorithmSpaces[static_cast<size_t> (std::min (index - algorithmBase,
+                                                                               static_cast<int> (algorithmSpaces.size()) - 1))];
+        request.space = 0;
+        request.algorithmic = true;
+        request.roomMetres = { algorithm.width, algorithm.depth, algorithm.height };
+
+        // Moving from one algorithm to another, both keep the character set; from anything
+        // else, the algorithm has its own.
+        const auto fromAlgorithm = chosenId.startsWith ("algorithm-");
+        request.diffusionPercent = fromAlgorithm ? params.diffusion.load() : algorithm.diffusionPercent;
+        request.densityPercent = fromAlgorithm ? params.density.load() : algorithm.densityPercent;
+    }
+
+    if (request.recorded != nullptr)
+        request.loadedLevel = loadedLevel.load();
+
+    // A modelled morph room gets a diffuse field of its own, so that beside another
+    // modelled room the two don't share their noise, which would sum up to 3 dB louder
+    // half way. (Recordings and algorithms share nothing that matters.)
+    if (index < userSpace)
+        request.noiseSeed = 0x4D6F7270682D3031ull;
+
+    fillSettings (request, sampleRate);
+
+    // The morph space decays at its own curve, changed as the decay controls change the
+    // chosen space's: each band by the same proportion. Without a curve to compare with
+    // (a described room), it plays its own.
+    const auto from = naturalDecay (chosenId, own.get());
+    const auto to = naturalDecay (morphId, nullptr);
+
+    if (to.has_value())
+    {
+        const auto scaled = [&from, &to] (std::array<float, 8>& decay)
+        {
+            for (size_t b = 0; b < decay.size(); ++b)
+            {
+                const auto ratio = from.has_value() && (*from)[b] > 0.0f && decay[b] > 0.0f ? decay[b] / (*from)[b] : 1.0f;
+                decay[b] = std::clamp ((*to)[b] * ratio, 0.1f, 20.0f);
+            }
+        };
+
+        scaled (request.decaySeconds);
+
+        if (std::any_of (request.rightDecaySeconds.begin(), request.rightDecaySeconds.end(), [] (float d) { return d > 0.0f; }))
+            scaled (request.rightDecaySeconds);
+    }
+
+    // The mics belong to the chosen space: the morph space plays as it was captured or modelled.
+    return request;
+}
+
+void DrenchedProcessor::requestMorph (double sampleRate, bool settle, bool now)
+{
+    if (morphIndex.load() < 0)
+    {
+        morphActive.store (false);
+        return;
+    }
+
+    const auto request = morphRequest (sampleRate);
+
+    // A recording still loading: what plays, plays on.
+    if (! request)
+        return;
+
+    try
+    {
+        if (now)
+        {
+            if (request != morphBuilder->lastBuilt())
+                morphBuilder->buildNow (*request);
+        }
+        else
+        {
+            morphBuilder->request (*request, settle);
+        }
+    }
+    catch (const std::exception&)
+    {
+        // Out of memory: the morph space plays as it was.
+    }
+
+    morphActive.store (true);
+}
+
+void DrenchedProcessor::loadMorphSpace (const juce::String& id, bool now)
+{
+    const auto* space = library::find (id);
+
+    {
+        const std::lock_guard lock (recordedLock);
+
+        if (space == nullptr)
+        {
+            morphWanted = {};
+            morphLoadedId = {};
+            morphResponse.reset();
+            return;
+        }
+
+        if (morphLoadedId == id && morphResponse != nullptr)
+        {
+            morphWanted = id;
+            return;
+        }
+
+        if (! now && morphWanted == id)
+            return;
+
+        morphWanted = id;
+    }
+
+    const auto read = [space, id]
+    {
+        auto& cache = RecordingCache::shared();
+        auto response = cache.find (RecordingCache::keyOf (id));
+
+        if (response == nullptr)
+        {
+            juce::String error;
+            response = library::load (*space, error);
+            cache.add (RecordingCache::keyOf (id), response);
+        }
+
+        return response;
+    };
+
+    // A space played recently is still prepared.
+    if (now || RecordingCache::shared().find (RecordingCache::keyOf (id)) != nullptr)
+    {
+        auto loaded = read();
+        const std::lock_guard lock (recordedLock);
+        morphResponse = std::move (loaded);
+        morphLoadedId = id;
+        return;
+    }
+
+    std::weak_ptr<int> alive = lifetime;
+
+    loader.addJob ([this, id, read, alive]
+    {
+        {
+            const std::lock_guard lock (recordedLock);
+
+            if (morphWanted != id || (morphLoadedId == id && morphResponse != nullptr))
+                return;
+        }
+
+        auto loaded = read();
+
+        juce::MessageManager::callAsync ([this, id, alive, loaded = std::move (loaded)]() mutable
+        {
+            if (alive.expired())
+                return;
+
+            {
+                const std::lock_guard lock (recordedLock);
+
+                if (morphWanted != id || (morphLoadedId == id && morphResponse != nullptr))
+                    return;
+
+                morphResponse = std::move (loaded);
+                morphLoadedId = id;
+            }
+
+            if (const auto rate = preparedRate.load(); rate > 0.0 && ! isNonRealtime())
+                requestMorph (rate, false, false);
+        });
+    });
 }
 
 void DrenchedProcessor::cacheRig()
@@ -543,6 +832,7 @@ void DrenchedProcessor::timerCallback()
             builder->request (*request);
 
         requestLanes (rate, true, false);
+        requestMorph (rate, true, false);
     }
 
     // Once a tick, however many changes there were.
@@ -1967,6 +2257,10 @@ juce::String DrenchedProcessor::bugReportDetails()
                                                          + ui.getProperty (UiIDs::roomWords, "").toString() + "; "
                                                          + ui.getProperty (UiIDs::roomSize, "").toString() + " m)"
                             : space));
+
+    if (const auto morphId = chosenMorphId(); morphId.isNotEmpty())
+        lines.add ("Morph: " + juce::String (params.morph.load(), 1) + " % to " + morphId);
+
     lines.add ("Look: " + ui.getProperty (UiIDs::skin, settings::loadDefaultSkin()).toString()
                + ", view " + ui.getProperty (UiIDs::mode, "studio").toString());
 
@@ -2118,6 +2412,7 @@ int DrenchedProcessor::storeScene (int number, const juce::String& name)
     // The mics, as they are now: a copy of the rig, or none, which recalls as no mics.
     stored.setProperty (SceneIDs::keepsRig, true, nullptr);
     stored.setProperty (SceneIDs::spots, ui.getProperty (UiIDs::spots, "").toString(), nullptr);
+    stored.setProperty (SceneIDs::morphSpace, ui.getProperty (UiIDs::morphSpace, "").toString(), nullptr);
 
     if (const auto rigNow = ui.getChildWithName (rig::tree); rigNow.isValid())
         stored.appendChild (rigNow.createCopy(), nullptr);
@@ -2264,8 +2559,16 @@ void DrenchedProcessor::recallScene (int number, bool loadNow)
         cacheRig();
     }
 
+    // The space Morph moves to. A scene stored before morphing leaves it as it is (its
+    // Morph, a parameter newer than the scene, is back at 0 % anyway).
+    if (scene.hasProperty (SceneIDs::morphSpace))
+        ui.setProperty (UiIDs::morphSpace, scene.getProperty (SceneIDs::morphSpace, "").toString(), nullptr);
+
     if (loadNow)
+    {
         loadLibrarySpace (chosenSpaceId(), true, chosenSpot (getUiState(), chosenSpaceId()));
+        loadMorphSpace (chosenMorphId(), true);
+    }
 
     cacheUiState();
 
@@ -2279,6 +2582,7 @@ void DrenchedProcessor::recallScene (int number, bool loadNow)
             builder->request (*request, false);
 
         requestLanes (rate, false, false);
+        requestMorph (rate, false, false);
     }
 }
 
@@ -2426,6 +2730,10 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
     for (auto& lane : laneReverbs)
         lane.prepare (sampleRate, inputs, outputs);
 
+    morphReverb.prepare (sampleRate, inputs, outputs);
+    morphGainNow = 0.0f;
+    morphIdle = true;
+
     laneInput.setSize (static_cast<int> (std::max (inputs.size(), outputs.size())), laneChunk);
     laneWork.setSize (laneInput.getNumChannels(), laneChunk);
     laneGainNow.fill (0.0f);
@@ -2456,19 +2764,22 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
         messages == nullptr || messages->isThisTheMessageThread())
     {
         loadLibrarySpace (chosenSpaceId(), true, chosenSpot (getUiState(), chosenSpaceId()));
+        loadMorphSpace (chosenMorphId(), true);
         cacheUiState();
     }
     else
     {
-        juce::String id, spot;
+        juce::String id, spot, morphId;
 
         {
             const std::lock_guard lock (recordedLock);
             id = keptSpaceId;
             spot = keptSpot;
+            morphId = keptMorphId;
         }
 
         loadLibrarySpace (id, true, spot);
+        loadMorphSpace (morphId, true);
     }
 
     // Build the first response now, so playback (and offline bounces) start with the right sound.
@@ -2483,6 +2794,7 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
     }
 
     requestLanes (sampleRate, false, true);
+    requestMorph (sampleRate, false, true);
     offlineSinceBuild = 0;
 
     for (auto& peak : peaks)
@@ -2634,9 +2946,18 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
         buildChangedRoom (numSamples);
     }
 
+    // Morph: the chosen space's wet part fades out as the morph space's fades in, at equal
+    // power (two rooms' reverberation hardly correlates). Only once the morph space has a
+    // room to play; until then, and at 0 %, the chosen space plays alone, untouched.
+    const auto morph = morphReady() ? std::clamp (params.morph.load() / 100.0f, 0.0f, 1.0f) : 0.0f;
+    const auto angle = morph * std::numbers::pi_v<float> * 0.5f;
+    controls.wetLevel = morph > 0.0f ? std::cos (angle) : 1.0f;
+    const auto morphTarget = morph > 0.0f ? std::sin (angle) : 0.0f;
+
     if (std::any_of (laneActive.begin(), laneActive.end(), [] (const auto& a) { return a.load (std::memory_order_relaxed); })
-        || std::any_of (laneGainNow.begin(), laneGainNow.end(), [] (float g) { return g > 0.0f; }))
-        renderWithLanes (buffer, numSamples, mainChannels, controls);
+        || std::any_of (laneGainNow.begin(), laneGainNow.end(), [] (float g) { return g > 0.0f; })
+        || morphTarget > 0.0f || morphGainNow > 0.0f)
+        renderWithLanes (buffer, numSamples, mainChannels, controls, morphTarget);
     else
     {
         reverb.process (buffer.getArrayOfWritePointers(), static_cast<size_t> (std::min (mainChannels, static_cast<int> (maxChannels))),
@@ -2669,6 +2990,17 @@ void DrenchedProcessor::buildChangedRoom (int numSamples)
     if (rate <= 0.0 || offlineSinceBuild < static_cast<juce::int64> (0.08 * rate))
         return;
 
+    // The morph space too, which can change while the chosen one doesn't.
+    if (const auto morph = morphRequest (rate); morph && morph != morphBuilder->lastBuilt())
+    {
+        requestMorph (rate, false, true);
+        offlineSinceBuild = 0;
+    }
+    else if (morphIndex.load() < 0)
+    {
+        morphActive.store (false);
+    }
+
     const auto request = currentRequest (rate);
 
     if (! request || request == builder->lastBuilt())
@@ -2687,7 +3019,7 @@ void DrenchedProcessor::buildChangedRoom (int numSamples)
 }
 
 void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int numSamples, int mainChannels,
-                                         const ReverbControls& controls) noexcept
+                                         const ReverbControls& controls, float morphTarget) noexcept
 {
     // The lanes hear the block as it came in, so it is kept a stretch at a time while the
     // main reverb plays over it. The reverb plays the same whatever stretches it is
@@ -2700,6 +3032,28 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
     auto laneControls = controls;
     laneControls.mix = 1.0f; // wet only: the main reverb plays the dry sound once
     const auto wet = equalPowerMix (controls.mix).wet;
+
+    // The morph space, wet only, at its share of the wet level the mix sets (and that a
+    // soloed EQ band raises, as the main reverb does). The lanes fade with the chosen space,
+    // through the wet level they share with it.
+    auto morphControls = controls;
+    morphControls.mix = 1.0f;
+    morphControls.wetLevel = 1.0f;
+    const auto morphWet = controls.soloBand != WetEqualiser::noSolo ? std::max (wet, equalPowerMix (0.5f).wet) : wet;
+    const auto morphGoal = morphWet * morphTarget;
+    const auto morphCoef = static_cast<float> (1.0 - std::exp (-1.0 / (0.02 * std::max (1.0, preparedRate.load())))); // as the mix glides
+
+    // Starting again, it starts from silence rather than from where it stopped, and the
+    // sound already playing fades into it, so the room doesn't start with a jolt.
+    const auto fadeLength = std::max (1, static_cast<int> (0.01 * preparedRate.load()));
+
+    if (morphGoal > 0.0f && morphIdle)
+    {
+        morphReverb.reset();
+        morphGainNow = 0.0f;
+        morphFadeIn = 0;
+        morphIdle = false;
+    }
 
     // Each lane's gain glides to where its group's controls are, about 10 ms to settle,
     // the same in any block size. A lane plays in the main mix or on its own output, and
@@ -2789,6 +3143,38 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
 
             laneGainNow[slot] = gain < 1.0e-6f && target[slot] == 0.0f ? 0.0f : gain;
             laneOwnGainNow[slot] = ownGain < 1.0e-6f && ownTarget[slot] == 0.0f ? 0.0f : ownGain;
+        }
+
+        if (! morphIdle)
+        {
+            for (int c = 0; c < channels; ++c)
+            {
+                laneWork.copyFrom (c, 0, laneInput, c, 0, n);
+                laneAt[static_cast<size_t> (c)] = laneWork.getWritePointer (c);
+            }
+
+            for (int i = 0; i < n && morphFadeIn < fadeLength; ++i, ++morphFadeIn)
+            {
+                const auto w = 0.5f - 0.5f * std::cos (std::numbers::pi_v<float> * static_cast<float> (morphFadeIn) / static_cast<float> (fadeLength));
+
+                for (int c = 0; c < channels; ++c)
+                    laneAt[static_cast<size_t> (c)][i] *= w;
+            }
+
+            morphReverb.process (laneAt.data(), static_cast<size_t> (channels), static_cast<size_t> (n), morphControls);
+            auto gain = morphGainNow;
+
+            for (int i = 0; i < n; ++i)
+            {
+                gain += morphCoef * (morphGoal - gain);
+
+                for (int c = 0; c < mainOutputs; ++c)
+                    at[static_cast<size_t> (c)][i] += gain * laneAt[static_cast<size_t> (c)][i];
+            }
+
+            // Faded right out, it stops.
+            morphGainNow = gain < 1.0e-6f && morphGoal == 0.0f ? 0.0f : gain;
+            morphIdle = morphGainNow == 0.0f && morphGoal == 0.0f;
         }
     }
 }

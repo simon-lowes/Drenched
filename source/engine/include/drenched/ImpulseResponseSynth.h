@@ -4,6 +4,7 @@
 #include "drenched/SpeakerLayout.h"
 
 #include <array>
+#include <cstdint>
 #include <cstddef>
 #include <memory>
 #include <vector>
@@ -93,6 +94,12 @@ struct ImpulseResponseRequest
     // The speakers the kernel feeds. The response itself is always true
     // stereo; the builder spreads it over these (see spreadResponses()).
     SpeakerLayout outputs = layouts::stereo();
+
+    // Mixed into a modelled room's noise seeds: another value gives the same room with a
+    // diffuse field of its own, which a second modelled room playing beside this one (a
+    // morph) needs, or the two would share their noise and sum louder than they should.
+    // 0 is every earlier version's noise.
+    std::uint64_t noiseSeed = 0;
 
     bool operator== (const ImpulseResponseRequest&) const = default;
 };

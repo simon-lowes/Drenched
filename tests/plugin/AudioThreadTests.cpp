@@ -376,3 +376,36 @@ TEST_CASE ("Mic group lanes start, play, change and stop without memory taken or
     host.play (0.2);
     host.check ("a group moved to another lane");
 }
+
+TEST_CASE ("Morph starts, moves, changes space and stops without memory taken or given back on the audio thread", "[plugin][realtime][morph]")
+{
+    Playing playing;
+    auto& host = playing.host;
+    auto& p = playing.p;
+    auto* morph = find (*p, ParamIDs::morph);
+
+    // A morph space is built at once, though Morph is still at 0 %.
+    host.playThrough ([&] { p->getUiState().setProperty (UiIDs::morphSpace, "modelled-room", nullptr); });
+    host.play (0.1);
+    host.check ("a morph space chosen");
+
+    for (const auto value : { 0.3f, 1.0f, 0.0f, 0.7f, 0.0f, 1.0f })
+    {
+        morph->setValueNotifyingHost (value);
+        host.play (0.08);
+    }
+
+    host.check ("Morph moving");
+
+    host.play (0.1, 4096);
+    host.play (0.1, 7);
+    host.check ("odd block sizes");
+
+    // Another morph space swaps in while it plays; none glides it out.
+    host.playThrough ([&] { p->getUiState().setProperty (UiIDs::morphSpace, "algorithm-plate", nullptr); });
+    host.check ("another morph space");
+
+    host.playThrough ([&] { p->getUiState().setProperty (UiIDs::morphSpace, "", nullptr); });
+    host.play (0.2);
+    host.check ("the morph space taken away");
+}

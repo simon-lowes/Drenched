@@ -61,6 +61,9 @@ namespace ParamIDs
     // which interval (one of shimmerIntervals). 0 % is off.
     inline constexpr auto shimmer = "shimmer";
     inline constexpr auto shimmerInterval = "shimmerInterval";
+    // Morph: how far the reverberation has moved from the chosen space to the morph space
+    // (UiIDs::morphSpace). 0 % plays the chosen space alone, as every earlier session did.
+    inline constexpr auto morph = "morph";
 
     // The mic rig's live controls (see MicRig.h): Close/Far leans the balance between the
     // groups marked close and those marked far, and each of the four group lanes has a level
@@ -118,7 +121,7 @@ namespace ParamIDs
     inline constexpr bool eqOnByDefault (std::size_t band) noexcept { return band < 6; }
 
     /** Every id, in a fixed order, for code that keeps per-parameter state. */
-    inline constexpr std::array<const char*, 122> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
+    inline constexpr std::array<const char*, 123> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
                                                            predelaySync, crossover, wetLowCut, wetHighCut, width, ducking, monoBelow,
                                                            decay[0], decay[1], decay[2], decay[3], decay[4], decay[5], decay[6], decay[7],
                                                            living, movement, movementRate, reverse, gate, attack, directLevel, directDelay,
@@ -140,7 +143,7 @@ namespace ParamIDs
                                                            bypass, predelayNote, diffusion, density, closeFar,
                                                            micGroupLevel[0], micGroupMute[0], micGroupLevel[1], micGroupMute[1],
                                                            micGroupLevel[2], micGroupMute[2], micGroupLevel[3], micGroupMute[3],
-                                                           shimmer, shimmerInterval };
+                                                           shimmer, shimmerInterval, morph };
 
     /** The same, as strings. */
     inline const juce::StringArray& all()
@@ -159,6 +162,7 @@ namespace UiIDs
     inline const juce::Identifier space { "space" };     // sessions before space ids: an index
     inline const juce::Identifier spaceId { "spaceId" }; // a library id, a modelled id, or "user"
     inline const juce::Identifier spots { "spots" };     // the extra spot chosen in each room: "room/spot;..."
+    inline const juce::Identifier morphSpace { "morphSpace" }; // the space Morph moves to: a library, modelled or algorithm id, or "" for none
     inline const juce::Identifier listenerX { "lx" };    // sessions before version 2: now the listenerX parameter
     inline const juce::Identifier locks { "locks" };
     inline const juce::Identifier mode { "mode" };
@@ -217,6 +221,9 @@ namespace SceneIDs
     inline const juce::Identifier irName { "irName" };
     inline const juce::Identifier speakers { "speakers" };
     inline const juce::Identifier spots { "spots" };       // the extra spot chosen in each room, as UiIDs::spots
+    // The space Morph moves to, as UiIDs::morphSpace. A scene stored before morphing leaves
+    // it as it is.
+    inline const juce::Identifier morphSpace { "morphSpace" };
     // Written by every scene stored since the mic rig was kept in scenes, with the rig (or
     // none) as a child. A scene without it is older and leaves the mics as they are.
     inline const juce::Identifier keepsRig { "keepsRig" };
@@ -602,6 +609,11 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
 
     layout.add (std::make_unique<Choice> ("Shim int", ParameterID { ParamIDs::shimmerInterval, 1 }, "Shimmer interval",
                                           intervalNames, shimmerIntervals::octaveUp, intervalText));
+
+    // Morph: from the chosen space to the morph space. 0 % is the chosen space alone, as
+    // every earlier session played.
+    layout.add (std::make_unique<Float> ("Morph", ParameterID { ParamIDs::morph, 1 }, "Morph",
+                                         NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, percent));
 
     return layout;
 }
