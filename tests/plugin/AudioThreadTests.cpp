@@ -36,16 +36,16 @@ namespace
         DrenchedProcessor& p;
         std::size_t allocations = 0, frees = 0;
         bool bypassed = false;
-        int blocks = 0;
+        int blocks = 0, channels = 2;
         std::mt19937 rng { 5u };
 
         void block (int size)
         {
-            juce::AudioBuffer<float> buffer (2, size);
+            juce::AudioBuffer<float> buffer (channels, size);
             juce::MidiBuffer midi;
             std::uniform_real_distribution<float> noise (-0.3f, 0.3f);
 
-            for (int c = 0; c < 2; ++c)
+            for (int c = 0; c < channels; ++c)
                 for (int i = 0; i < size; ++i)
                     buffer.setSample (c, i, noise (rng));
 
@@ -408,4 +408,44 @@ TEST_CASE ("Morph starts, moves, changes space and stops without memory taken or
     host.playThrough ([&] { p->getUiState().setProperty (UiIDs::morphSpace, "", nullptr); });
     host.play (0.2);
     host.check ("the morph space taken away");
+}
+
+TEST_CASE ("An Ambisonic output plays modelled, recorded and B-format rooms without memory taken or given back on the audio thread", "[plugin][realtime][ambisonic]")
+{
+    using Set = juce::AudioChannelSet;
+    testing::Plugin p;
+    Host host { *p };
+
+    for (const auto& in : { Set::stereo(), Set::ambisonic (1) })
+    {
+        INFO (in.getDescription() << " in");
+        juce::AudioProcessor::BusesLayout layout;
+        layout.inputBuses.add (in);
+        layout.outputBuses.add (Set::ambisonic (1));
+
+        while (layout.outputBuses.size() < p->getBusCount (false))
+            layout.outputBuses.add (Set::disabled());
+
+        REQUIRE (testing::onMessageThread ([&] { return p->setBusesLayout (layout); }));
+        testing::onMessageThread ([&] { p->prepareToPlay (rate, blockSize); });
+        host.channels = 4;
+        host.playThrough ([] {});
+        host.allocations = host.frees = 0;
+
+        // A modelled room, a recorded stereo one, one recorded in B-format and an algorithm.
+        for (const auto* id : { "modelled-hall", "stpauls-ortf", "newgrange", "algorithm-plate" })
+        {
+            host.playThrough ([&] { chooseSpace (*p, id); });
+            host.play (0.1);
+            host.check (id);
+        }
+
+        find (*p, ParamIDs::width)->setValueNotifyingHost (0.2f);
+        find (*p, ParamIDs::living)->setValueNotifyingHost (1.0f);
+        host.play (0.2);
+        host.check ("width and living tail moved");
+        host.play (0.1, 4096);
+        host.play (0.1, 7);
+        host.check ("odd block sizes");
+    }
 }

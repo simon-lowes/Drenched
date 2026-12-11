@@ -39,7 +39,7 @@ void ReverbCloud::prepare (double newSampleRate, const SpeakerLayout& inputs, co
 
     for (std::size_t k = 0; k < numOut; ++k)
     {
-        outputWet[k] = ! outputs[k].lfe;
+        outputWet[k] = ! outputs[k].lfe && ! outputs[k].isAmbisonic(); // an Ambisonic bus has no speakers to gather on
         outputDirections[k] = directionOf (outputs[k]);
         numWet += outputWet[k] ? 1 : 0;
     }

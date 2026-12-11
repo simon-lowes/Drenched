@@ -229,6 +229,8 @@ private:
     std::array<std::array<float, maxChannels>, maxChannels> dryRouting {}; // [output][input]
     std::array<bool, maxChannels> wetOutput {}; // false for LFE
     float tailScale = 1.0f; // the living tail's level per speaker, matched to spreadResponses()
+    std::array<float, maxChannels> tailGain {}; // and per Ambisonic channel, after it (encodeStereoAmbisonic())
+    bool ambisonicOut = false; // the outputs are an Ambisonic bus, not speakers
     std::size_t numIn = 2, numOut = 2, numWet = 2;
 
     // Kernels owned by the audio thread.

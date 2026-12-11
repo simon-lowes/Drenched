@@ -1,4 +1,5 @@
 #include "drenched/ConvolutionReverb.h"
+#include "drenched/Ambisonics.h"
 #include "drenched/Mix.h"
 
 #include <algorithm>
@@ -158,6 +159,7 @@ void ConvolutionReverb::prepare (double newSampleRate, const SpeakerLayout& inpu
     outputLayout.assign (outputs.begin(), outputs.begin() + static_cast<std::ptrdiff_t> (std::min (outputs.size(), maxChannels)));
     numIn = inputLayout.size();
     numOut = outputLayout.size();
+    ambisonicOut = layouts::isAmbisonic (outputLayout);
 
     // Inputs to the two stage sources. A lone centred input (mono) feeds both
     // fully, as a mono source in the middle of the stage.
@@ -171,6 +173,19 @@ void ConvolutionReverb::prepare (double newSampleRate, const SpeakerLayout& inpu
 
         if (in.lfe)
             continue;
+
+        // An Ambisonic input reaches the stage through two virtual mics, as a
+        // B-format response plays in stereo.
+        if (in.isAmbisonic())
+        {
+            if (in.ambisonic < 4)
+            {
+                toLeftSource[i] = microphoneWeights ({ -ambisonicStereoAzimuth, 0.0f }, ambisonicPattern)[static_cast<std::size_t> (in.ambisonic)];
+                toRightSource[i] = microphoneWeights ({ ambisonicStereoAzimuth, 0.0f }, ambisonicPattern)[static_cast<std::size_t> (in.ambisonic)];
+            }
+
+            continue;
+        }
 
         const auto centred = monoInput ? 1.0f : std::numbers::sqrt2_v<float> / 2.0f;
         toLeftSource[i] = in.isLeft() ? 1.0f : in.isCentred() ? centred : 0.0f;
@@ -188,6 +203,26 @@ void ConvolutionReverb::prepare (double newSampleRate, const SpeakerLayout& inpu
     {
         const auto& in = inputLayout[i];
         bool routed = false;
+
+        // On an Ambisonic output each input is encoded from where it plays (a mono
+        // input as loud as on a stereo pair); an Ambisonic input keeps its channels.
+        // An Ambisonic input on speakers is heard through a virtual mic at each.
+        if (ambisonicOut || in.isAmbisonic())
+        {
+            for (std::size_t o = 0; o < numOut; ++o)
+            {
+                const auto& out = outputLayout[o];
+
+                if (in.isAmbisonic() && out.isAmbisonic())
+                    dryRouting[o][i] = in.ambisonic == out.ambisonic ? 1.0f : 0.0f;
+                else if (in.isAmbisonic() && ! out.lfe && in.ambisonic < 4)
+                    dryRouting[o][i] = microphoneWeights (out, ambisonicPattern)[static_cast<std::size_t> (in.ambisonic)];
+                else if (out.isAmbisonic() && ! in.lfe && out.ambisonic < 4)
+                    dryRouting[o][i] = planeWaveGains (in)[static_cast<std::size_t> (out.ambisonic)] * (monoInput ? std::numbers::sqrt2_v<float> : 1.0f);
+            }
+
+            continue;
+        }
 
         for (std::size_t o = 0; o < numOut; ++o)
         {
@@ -252,8 +287,19 @@ void ConvolutionReverb::prepare (double newSampleRate, const SpeakerLayout& inpu
         numWet += wetOutput[o] ? 1 : 0;
     }
 
-    // spreadResponses() keeps the stereo energy over all the speakers.
+    // spreadResponses() keeps the stereo energy over all the speakers. Encoded to
+    // Ambisonics (encodeStereoAmbisonic()), W holds all of it and each of Y, Z and X a third,
+    // as a diffuse field gives them.
     tailScale = numWet > 0 ? std::sqrt (2.0f / static_cast<float> (numWet)) : 0.0f;
+    tailGain.fill (1.0f);
+
+    if (ambisonicOut)
+    {
+        tailScale = 1.0f;
+
+        for (std::size_t o = 0; o < numOut; ++o)
+            tailGain[o] = outputLayout[o].ambisonic == 0 ? std::numbers::sqrt2_v<float> : std::sqrt (2.0f / 3.0f);
+    }
 
     // Audio is stopped, so kernels can be dropped here directly.
     for (auto** k : { &current, &ringing, &fading })
@@ -1018,6 +1064,11 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
         livingTail.setShimmer (c.shimmer, c.shimmerSemitones);
         livingTail.process (tailInL.data(), tailInR.data(), tailPtr.data(), numOut, tailScale, n);
 
+        if (ambisonicOut)
+            for (std::size_t k = 0; k < numOut; ++k)
+                for (std::size_t i = 0; i < n; ++i)
+                    tailPtr[k][i] *= tailGain[k];
+
         // Crossfade between the convolution and the living tail. Out of a
         // freeze the tail still plays at the kernel's living level.
         if (frozen || tailPosition > 0.0f || convPosition < 1.0f || livingGain > 0.0f || livingTarget > 0.0f)
@@ -1089,9 +1140,42 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
                 equaliser.process (k, w, m);
             }
 
+            // On an Ambisonic output W is the middle and Y, Z and X its spread: they
+            // are scaled (and high-passed) as each speaker's difference is below.
+            if (ambisonicOut)
+            {
+                const auto monoStep = (monoHeard - monoFrom) / static_cast<float> (m);
+                const auto monoRunning = monoFrom > 0.0f || monoHeard > 0.0f;
+                const auto monoFull = monoFrom >= 1.0f && monoHeard >= 1.0f;
+
+                for (std::size_t i = from; i < from + m; ++i)
+                {
+                    widthNow = width + gainCoef * (widthNow - width);
+
+                    if (std::abs (widthNow - width) < 1.0e-6f)
+                        widthNow = width;
+
+                    const auto monoShare = monoFrom + monoStep * static_cast<float> (i - from + 1);
+
+                    for (std::size_t k = 0; k < numOut; ++k)
+                    {
+                        if (! wetOutput[k] || outputLayout[k].ambisonic == 0)
+                            continue;
+
+                        auto spread = wetPtr[k][i];
+
+                        if (monoFull)
+                            spread = spreadHighPass[k].processSample (spread);
+                        else if (monoRunning)
+                            spread += monoShare * (spreadHighPass[k].processSample (spread) - spread);
+
+                        wetPtr[k][i] = spread * widthNow;
+                    }
+                }
+            }
             // Each speaker's difference from the mean of all of them is scaled
             // (and high-passed). In stereo this is mid/side.
-            if (numWet > 1)
+            else if (numWet > 1)
             {
                 const auto inverse = 1.0f / static_cast<float> (numWet);
                 const auto monoStep = (monoHeard - monoFrom) / static_cast<float> (m);
@@ -1132,7 +1216,10 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
         }
 
         cloud.process (wetPtr.data(), numOut, n, c.cloudPercent);
-        speakerTrim.process (wetPtr.data(), numOut, n, c.speakerLevelDb.data(), c.speakerDelayMs.data());
+        // Level and delay per speaker would bend an Ambisonic sound field, so they are
+        // only for speakers.
+        if (! ambisonicOut)
+            speakerTrim.process (wetPtr.data(), numOut, n, c.speakerLevelDb.data(), c.speakerDelayMs.data());
 
         // A last safety net: should the reverberation ever stop making numbers,
         // this chunk's wet sound is dropped and the reverb starts again from

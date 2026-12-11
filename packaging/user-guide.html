@@ -120,6 +120,7 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 <li><a href="#windows-1" id="toc-windows-1">Windows</a></li>
 <li><a href="#looks" id="toc-looks">Looks</a></li>
 <li><a href="#ab-locks-freeze-and-bypass" id="toc-ab-locks-freeze-and-bypass">A/B, locks, Freeze and Bypass</a></li>
+<li><a href="#ambisonic-output" id="toc-ambisonic-output">Ambisonic output</a></li>
 <li><a href="#low-cpu-and-latency" id="toc-low-cpu-and-latency">Low CPU and latency</a></li>
 <li><a href="#sessions-and-automation" id="toc-sessions-and-automation">Sessions and automation</a></li>
 <li><a href="#bit-notes" id="toc-bit-notes">32-bit notes</a></li>
@@ -189,7 +190,7 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 <li>Drag the corner to resize the window. It keeps its shape, and the size is saved with the session.</li>
 </ul>
 <h2 id="studio-and-stage">Studio and Stage</h2>
-<p>The <strong>Studio</strong> and <strong>Stage</strong> buttons at the top switch views (the Catalogue look calls them Day and Night). Studio leads with the space and its decay. Stage is for post: large readouts for RT60, Pre-delay, Early, Tail and Mix, a peak meter for each output channel (named with the track’s layout, such as 5.1 or 7.1.4, and its channel count), and the main controls in a list. Stage has no Spaces browser button; step through spaces with the arrows, or switch back to Studio.</p>
+<p>The <strong>Studio</strong> and <strong>Stage</strong> buttons at the top switch views (the Catalogue look calls them Day and Night). Studio leads with the space and its decay. Stage is for post: large readouts for RT60, Pre-delay, Early, Tail and Mix, a peak meter for each output channel (named with the track’s layout, such as 5.1, 7.1.4 or Ambisonics, and its channel count), and the main controls in a list. Stage has no Spaces browser button; step through spaces with the arrows, or switch back to Studio.</p>
 <h1 id="choosing-a-space">Choosing a space</h1>
 <h2 id="the-spaces-browser">The Spaces browser</h2>
 <p>Click the space’s name. In Aperture, click the line under the name (its place and volume); some looks have a button such as <strong>All spaces</strong> or <strong>Browse the collection</strong>. There are 51 spaces: 42 recorded, 4 modelled and 5 algorithms.</p>
@@ -628,7 +629,7 @@ outputs. The Audio Unit (Logic, GarageBand) and the standalone app don’t, beca
 <h2 id="tips">Tips</h2>
 <p>The short tour of the screen from <a href="#first-look">First look</a>: press <strong>?</strong> (with no value field focused) or click <strong>Tips</strong> in the Spaces window’s tools. Each tip lights one control and says what it does; a control the look or view doesn’t have is left out.</p>
 <h2 id="reverb-speakers">Reverb speakers</h2>
-<p>Sets the reverb’s level (Off to +12 dB) and delay (up to 100 ms) in each output speaker, with a meter for each: push the rears later and quieter for depth, or line up speakers at different distances. The dry sound is unchanged, and the LFE gets no reverb. <strong>Reset all</strong> clears it. Saved with the session, but not automatable.</p>
+<p>Sets the reverb’s level (Off to +12 dB) and delay (up to 100 ms) in each output speaker, with a meter for each: push the rears later and quieter for depth, or line up speakers at different distances. The dry sound is unchanged, and the LFE gets no reverb. <strong>Reset all</strong> clears it. Saved with the session, but not automatable. On an <a href="#ambisonic-output">Ambisonic output</a> there are no speakers to set, and the window says so.</p>
 <h2 id="capture-a-space">Capture a space</h2>
 <p>Records a real room as an impulse response. Put Drenched on a track whose input is the room microphone (in the standalone app, choose your interface’s input). One or two microphones are used.</p>
 <table>
@@ -753,6 +754,18 @@ marble, metal, foam, books), what is in it (empty, furnished, cluttered, full of
 </ul>
 <h2 id="bypass">Bypass</h2>
 <p><strong>Bypass</strong>, beside A and B in every look and in Stage view, plays only the dry sound, still in time, so you can hear what the reverb adds. While it is on, the button lights and the space’s picture and decay graph lose their colour. It is the same switch as your host’s bypass: turning either on turns the other on, and the reverb fades out and back in rather than clicking. It is saved with the session and can be automated, but scenes and A/B leave it alone.</p>
+<h1 id="ambisonic-output">Ambisonic output</h1>
+<p>Drenched can play its reverb as first-order Ambisonics (B-format), for VR, 360 video and Atmos beds: put it on a track or bus whose layout is first-order Ambisonics, four channels in AmbiX order and scaling (W, Y, Z, X; ACN with SN3D). Your Ambisonic decoder or binaural renderer then turns the sound field into speakers or headphones, and can turn it with the listener’s head.</p>
+<ul>
+<li><strong>Recorded rooms marked Spot mics in Spaces</strong>, and your own B-format files, play their B-format recording as it was captured: the reflections arrive from where they arrived in the room. Size, decay, the decay graph, Living, the direct sound and the other controls shape it as they shape the stereo recording, and it plays at the same level.</li>
+<li><strong>Every other room</strong> (the other recorded rooms, the modelled rooms, the algorithms and your own stereo or surround files) plays its stereo reverb as a sound field: the early reflections from the left and right front, where the stereo pair heard them, and the late reverb from all round you, above and below too. A room with mics of your own plays the mics’ stereo mix in the same way.</li>
+<li>The dry sound plays from where it comes in: a mono input from the front, a stereo input from the left and right front, and an Ambisonic input as it is.</li>
+<li><strong>Width</strong> narrows the reverb towards W, the part that has no direction: at 0 only W is left. <strong>Mono below</strong> does the same below its frequency.</li>
+<li><strong>Reverb speakers</strong> has nothing to set, since a sound field has no speakers until it is decoded. Speaker levels and delays you set for a speaker layout are kept for when you go back to it.</li>
+<li>A <strong>Mic group</strong> output plays Ambisonics when the main output does; a host can’t give one a speaker layout then, nor the other way round.</li>
+<li>The Stage view’s meters are named W, Y, Z and X, and the output reads <strong>Ambisonics (AmbiX), 4 channels</strong>.</li>
+<li>The VST3 version plays Ambisonics in hosts with Ambisonic tracks, such as Cubase and Nuendo. The Audio Unit plays it in hosts that offer an Ambisonic layout to effects. The CLAP version doesn’t yet, as CLAP has no Ambisonic layout that Drenched can read. Only first order: higher orders are refused, so the host offers another layout.</li>
+</ul>
 <h1 id="low-cpu-and-latency">Low CPU and latency</h1>
 <p>Drenched normally runs with no latency. <strong>Low CPU</strong> runs the reverb on about a third of the processing by playing everything about 21 ms late. Your host makes up the delay, so tracks stay in time, but leave it off when you play live through the reverb. It can’t be automated, and scenes leave it alone. Bypassing Drenched in your host keeps the same delay, so the dry sound stays in time, and the reverb fades out rather than cutting off.</p>
 <p>On a track with nothing playing, Drenched rests once the room has died away, so it takes next to no processing. It wakes the moment sound arrives, with nothing lost.</p>

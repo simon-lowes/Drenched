@@ -92,7 +92,7 @@ The line describes whatever the pointer or the keyboard is on, with its value an
 
 ### Studio and Stage
 
-The **Studio** and **Stage** buttons at the top switch views (the Catalogue look calls them Day and Night). Studio leads with the space and its decay. Stage is for post: large readouts for RT60, Pre-delay, Early, Tail and Mix, a peak meter for each output channel (named with the track's layout, such as 5.1 or 7.1.4, and its channel count), and the main controls in a list. Stage has no Spaces browser button; step through spaces with the arrows, or switch back to Studio.
+The **Studio** and **Stage** buttons at the top switch views (the Catalogue look calls them Day and Night). Studio leads with the space and its decay. Stage is for post: large readouts for RT60, Pre-delay, Early, Tail and Mix, a peak meter for each output channel (named with the track's layout, such as 5.1, 7.1.4 or Ambisonics, and its channel count), and the main controls in a list. Stage has no Spaces browser button; step through spaces with the arrows, or switch back to Studio.
 
 ## Choosing a space
 
@@ -303,7 +303,7 @@ The short tour of the screen from [First look](#first-look): press **?** (with n
 
 ### Reverb speakers
 
-Sets the reverb's level (Off to +12 dB) and delay (up to 100 ms) in each output speaker, with a meter for each: push the rears later and quieter for depth, or line up speakers at different distances. The dry sound is unchanged, and the LFE gets no reverb. **Reset all** clears it. Saved with the session, but not automatable.
+Sets the reverb's level (Off to +12 dB) and delay (up to 100 ms) in each output speaker, with a meter for each: push the rears later and quieter for depth, or line up speakers at different distances. The dry sound is unchanged, and the LFE gets no reverb. **Reset all** clears it. Saved with the session, but not automatable. On an [Ambisonic output](#ambisonic-output) there are no speakers to set, and the window says so.
 
 ### Capture a space
 
@@ -370,6 +370,19 @@ Click the **Drenched** name in any look to open **Choose a look**. Every value s
 ### Bypass
 
 **Bypass**, beside A and B in every look and in Stage view, plays only the dry sound, still in time, so you can hear what the reverb adds. While it is on, the button lights and the space's picture and decay graph lose their colour. It is the same switch as your host's bypass: turning either on turns the other on, and the reverb fades out and back in rather than clicking. It is saved with the session and can be automated, but scenes and A/B leave it alone.
+
+## Ambisonic output
+
+Drenched can play its reverb as first-order Ambisonics (B-format), for VR, 360 video and Atmos beds: put it on a track or bus whose layout is first-order Ambisonics, four channels in AmbiX order and scaling (W, Y, Z, X; ACN with SN3D). Your Ambisonic decoder or binaural renderer then turns the sound field into speakers or headphones, and can turn it with the listener's head.
+
+- **Recorded rooms marked Spot mics in Spaces**, and your own B-format files, play their B-format recording as it was captured: the reflections arrive from where they arrived in the room. Size, decay, the decay graph, Living, the direct sound and the other controls shape it as they shape the stereo recording, and it plays at the same level.
+- **Every other room** (the other recorded rooms, the modelled rooms, the algorithms and your own stereo or surround files) plays its stereo reverb as a sound field: the early reflections from the left and right front, where the stereo pair heard them, and the late reverb from all round you, above and below too. A room with mics of your own plays the mics' stereo mix in the same way.
+- The dry sound plays from where it comes in: a mono input from the front, a stereo input from the left and right front, and an Ambisonic input as it is.
+- **Width** narrows the reverb towards W, the part that has no direction: at 0 only W is left. **Mono below** does the same below its frequency.
+- **Reverb speakers** has nothing to set, since a sound field has no speakers until it is decoded. Speaker levels and delays you set for a speaker layout are kept for when you go back to it.
+- A **Mic group** output plays Ambisonics when the main output does; a host can't give one a speaker layout then, nor the other way round.
+- The Stage view's meters are named W, Y, Z and X, and the output reads **Ambisonics (AmbiX), 4 channels**.
+- The VST3 version plays Ambisonics in hosts with Ambisonic tracks, such as Cubase and Nuendo. The Audio Unit plays it in hosts that offer an Ambisonic layout to effects. The CLAP version doesn't yet, as CLAP has no Ambisonic layout that Drenched can read. Only first order: higher orders are refused, so the host offers another layout.
 
 ## Low CPU and latency
 

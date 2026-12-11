@@ -2666,7 +2666,10 @@ juce::var DrenchedProcessor::outputSpeakerNames() const
     for (const auto type : set.getChannelTypes())
     {
         auto speaker = std::make_unique<juce::DynamicObject>();
-        const auto name = set.size() == 1 ? juce::String ("M") : juce::AudioChannelSet::getAbbreviatedChannelTypeName (type);
+        const auto ambisonic = channelLayouts::isAmbisonic (set) ? type - juce::AudioChannelSet::ambisonicACN0 : -1;
+        const auto name = set.size() == 1 ? juce::String ("M")
+                        : ambisonic >= 0 && ambisonic < 4 ? juce::String::charToString (juce::String ("WYZX")[ambisonic])
+                        : juce::AudioChannelSet::getAbbreviatedChannelTypeName (type);
         speaker->setProperty ("name", name);
         speaker->setProperty ("wet", type != juce::AudioChannelSet::LFE && type != juce::AudioChannelSet::LFE2);
         list.add (juce::var (speaker.release()));
@@ -2680,15 +2683,17 @@ bool DrenchedProcessor::isBusesLayoutSupported (const BusesLayout& layouts) cons
     const auto in = layouts.getMainInputChannelSet();
     const auto out = layouts.getMainOutputChannelSet();
 
-    // Any output from mono to 9.1.6 whose speakers have a place; the input
-    // mono, stereo or the same as the output.
+    // Any output from mono to 9.1.6 whose speakers have a place, or first-order
+    // Ambisonics; the input mono, stereo or the same as the output.
     if (! channelLayouts::isSupported (out))
         return false;
 
     // A group output can be off, or any layout the main output could have: the group's
-    // reverberation folds onto its speakers (channelLayouts::fold).
+    // reverberation folds onto its speakers (channelLayouts::fold). Ambisonics doesn't fold
+    // to speakers or back, so a group output is Ambisonic when the main output is.
     for (int bus = firstGroupBus; bus < layouts.outputBuses.size(); ++bus)
-        if (const auto& group = layouts.outputBuses.getReference (bus); ! group.isDisabled() && ! channelLayouts::isSupported (group))
+        if (const auto& group = layouts.outputBuses.getReference (bus);
+            ! group.isDisabled() && (! channelLayouts::isSupported (group) || channelLayouts::isAmbisonic (group) != channelLayouts::isAmbisonic (out)))
             return false;
 
     return in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo() || in == out;

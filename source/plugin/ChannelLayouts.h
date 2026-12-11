@@ -48,11 +48,19 @@ namespace channelLayouts
     }
 
     /** The engine's layout for a channel set, in channel order; empty if any
-        channel has no place (ambisonics, discrete channels) or it is too big. */
+        channel has no place (discrete channels, Ambisonics above first order)
+        or it is too big. First-order Ambisonics (AmbiX: W Y Z X) is the
+        engine's Ambisonic layout. */
     inline SpeakerLayout speakersOf (const juce::AudioChannelSet& set)
     {
         if (set.size() == 1)
             return layouts::mono();
+
+        if (set.getAmbisonicOrder() == 1 && set.size() == 4)
+            return layouts::firstOrderAmbisonic();
+
+        if (set.getAmbisonicOrder() > 1)
+            return {};
 
         SpeakerLayout speakers;
 
@@ -132,6 +140,9 @@ namespace channelLayouts
         LFE, heights). */
     inline juce::String nameOf (const SpeakerLayout& layout)
     {
+        if (layouts::isAmbisonic (layout))
+            return "Ambisonics (AmbiX)";
+
         int ear = 0, lfe = 0, height = 0;
 
         for (const auto& s : layout)
@@ -143,6 +154,11 @@ namespace channelLayouts
     inline bool isSupported (const juce::AudioChannelSet& set)
     {
         return ! speakersOf (set).empty();
+    }
+
+    inline bool isAmbisonic (const juce::AudioChannelSet& set)
+    {
+        return set.getAmbisonicOrder() >= 1;
     }
 
     /** How a mic group's reverberation, made for the main output's speakers, plays on a

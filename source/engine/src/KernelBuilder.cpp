@@ -219,7 +219,7 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
             resampledFrom = wanted.recorded;
         }
 
-        if (playsMics (wanted))
+        if (playsMics (wanted) || (layouts::isAmbisonic (wanted.outputs) && wanted.spatial != nullptr))
         {
             if (spatialFrom != wanted.spatial || spatialRate != wanted.sampleRate)
             {
@@ -227,13 +227,12 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
                 spatialFrom = wanted.spatial;
                 spatialRate = wanted.sampleRate;
             }
+        }
 
+        if (playsMics (wanted))
             responses = shapeSpotMics (wanted, resampled, resampledSpatial);
-        }
         else
-        {
             responses = shapeRecordedResponse (resampled, *wanted.recorded, wanted);
-        }
     }
     else
     {
@@ -279,10 +278,33 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
     const auto paths = stereo ? responses.paths.size() : 2 * wanted.outputs.size();
     auto shortenedSeconds = 0.0;
 
+    // An Ambisonic output plays a room's B-format capture as it was recorded, shaped
+    // like its stereo recording (each channel decays as both sides do).
+    const auto ambisonic = layouts::isAmbisonic (wanted.outputs);
+    const auto captured = ambisonic && wanted.recorded != nullptr && wanted.spatial != nullptr && ! playsMics (wanted)
+                          && resampledSpatial.size() >= 4;
+    std::vector<ImpulseResponseSet> capturedSets;
+
+    if (captured)
+    {
+        const auto energy = shapedEnergy (*wanted.recorded, resampled, wanted);
+
+        for (auto& set : inSets (resampledSpatial, wanted.sampleRate))
+        {
+            auto& shaped = capturedSets.emplace_back (shapeRecordedResponse (std::move (set), *wanted.spatial, wanted,
+                                                                             { 0.5, 0.5, 0.5, 0.5 }, energy));
+            applyDirect (shaped, wanted);
+            applyEnvelope (shaped, wanted);
+
+            if (! cutsTail (wanted))
+                applyLivingBlend (shaped, wanted.livingPercent, mixingTimeSeconds (wanted));
+        }
+    }
+
     // A surround recording on surround speakers plays its own channels, shaped
     // the same way as its stereo fold-down (all but the cross-feed, which
     // placeSpeakerResponses() applies by side).
-    const auto native = ! stereo && wanted.recorded != nullptr && wanted.recorded->isSurround() && ! playsMics (wanted);
+    const auto native = ! stereo && ! ambisonic && wanted.recorded != nullptr && wanted.recorded->isSurround() && ! playsMics (wanted);
     std::vector<ImpulseResponseSet> speakerSets;
 
     if (native)
@@ -318,6 +340,10 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
             if (set.length() > budget / paths)
                 shorten (set, budget / paths);
 
+        for (auto& set : capturedSets)
+            if (set.length() > budget / paths)
+                shorten (set, budget / paths);
+
         shortenedSeconds = static_cast<double> (responses.length()) / responses.sampleRate;
     }
 
@@ -325,6 +351,14 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
 
     if (stereo)
         kernel = std::make_unique<ReverbKernel> (responses, tail, wanted.latencySamples);
+    else if (captured)
+        kernel = std::make_unique<ReverbKernel> (placeAmbisonicResponses (outOfSets (std::move (capturedSets), resampledSpatial.size()), responses),
+                                                 tail, wanted.latencySamples);
+    else if (ambisonic)
+    {
+        // Anything else is encoded from its stereo response.
+        kernel = std::make_unique<ReverbKernel> (encodeStereoAmbisonic (responses, mixingTimeSeconds (wanted)), tail, wanted.latencySamples);
+    }
     else if (native)
     {
         // A B-format recording is decoded to the speakers it plays on, so each
