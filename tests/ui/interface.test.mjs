@@ -3063,3 +3063,57 @@ test ('Mics: the window fits and reads in every look', async () =>
         assert.deepEqual (errors, [], look);
     }
 });
+
+test ('Shimmer has a row in All parameters in every look, with an interval button beside its amount', async () =>
+{
+    await open ('anodised');
+    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+
+    for (const look of looks)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.click ('[data-act="adv"]');
+        await drawn();
+
+        // The row sits inside the panel, and its interval button inside the row, once scrolled to.
+        const field = (await visible ('input[data-fid="ro-shim"]'))[0];
+        assert.ok (field, look + ': the Shimmer value field');
+        await field.scrollIntoViewIfNeeded();
+        const place = await page.evaluate (() =>
+        {
+            const box = e => e.getBoundingClientRect();
+            const input = [...document.querySelectorAll ('input[data-fid="ro-shim"]')].find (e => box (e).width > 0);
+            const panel = box (input.closest ('.adv')), row = box (input.closest ('.row')), chip = box (input.closest ('.row').querySelector ('.shi'));
+            const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+            return { row: inside (row, panel), chip: inside (chip, row), label: input.closest ('.row').firstElementChild.textContent };
+        });
+        assert.deepEqual (place, { row: true, chip: true, label: 'Shimmer' }, look);
+    }
+
+    // Typed, the amount is sent; the button steps through the intervals and is sent as the choice.
+    await page.evaluate (() => { window.__sent = []; });
+    const field = (await visible ('input[data-fid="ro-shim"]'))[0];
+    assert.equal (await shown ('ro-shim'), 'Off');
+    assert.ok (await page.$eval ('.adv .shi', e => e.classList.contains ('off')), 'dimmed while shimmer is off');
+    await field.fill ('35');
+    await page.keyboard.press ('Enter');
+    assert.equal ((await sentWith ('params', 'shimmer')).at (-1).shimmer, 35);
+    assert.equal (await page.$eval ('.adv .shi', e => e.textContent), '+12');
+    await drawn();
+    await page.click ('.adv .shi');
+    assert.equal ((await sentWith ('params', 'shimmerInterval')).at (-1).shimmerInterval, 4);
+    await drawn();
+    assert.deepEqual (await page.$eval ('.adv .shi', e => [e.textContent, e.getAttribute ('aria-label'), e.classList.contains ('off')]),
+                      ['+19', 'Shimmer interval: Octave and fifth up (+19 semitones)', false]);
+
+    // From the host, a choice the page shows as it is; the last steps round to the first.
+    await fromPlugin ('state', { params: { shimmerInterval: 5 } });
+    await drawn();
+    assert.equal (await page.$eval ('.adv .shi', e => e.textContent), '+24');
+    await page.click ('.adv .shi');
+    assert.equal ((await sentWith ('params', 'shimmerInterval')).at (-1).shimmerInterval, 0);
+    await drawn();
+    assert.equal (await page.$eval ('.adv .shi', e => e.getAttribute ('aria-label')), 'Shimmer interval: Octave down (minus 12 semitones)');
+    assert.deepEqual (errors, []);
+});

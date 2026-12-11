@@ -88,6 +88,8 @@ struct ReverbControls
     float crossoverHz = 320.0f;  // below this a frozen tail keeps decaying
     float movement = 0.0f;       // 0 .. 1, how far the living tail drifts
     float movementRateHz = 0.7f; // how fast it drifts
+    float shimmer = 0.0f;           // 0 .. 1, how much of the living tail comes back pitched (see LivingTail::setShimmer)
+    float shimmerSemitones = 12.0f; // by how far
     WetEqualiser::Bands eq = WetEqualiser::flat; // after the cuts and brightness
     int soloBand = WetEqualiser::noSolo;         // hear one EQ band's part of the reverberation alone, dry muted
 

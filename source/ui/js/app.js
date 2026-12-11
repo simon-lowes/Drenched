@@ -10,7 +10,7 @@ var JUCE=(window.__JUCE__&&window.__JUCE__.backend)?window.__JUCE__.backend:null
 /* ---- parameters: UI keys on the left, plugin parameter ids on the right ---- */
 var PID={mix:'mix',pre:'predelay',size:'size',bright:'brightness',el:'earlyLate',dist:'distance',output:'output',freeze:'freeze',bypass:'bypass',
          preSync:'predelaySync',preNote:'predelayNote',xover:'crossover',locut:'wetLowCut',hicut:'wetHighCut',width:'width',duck:'ducking',mono:'monoBelow',
-         living:'living',diff:'diffusion',dens:'density',move:'movement',moveRate:'movementRate',rev:'reverse',gate:'gate',attack:'attack',dLvl:'directLevel',dDel:'directDelay',dCol:'directColour',xfeed:'crossFeed',cpu:'lowCpu',cloud:'cloudSize',lx:'listenerX',sx:'sourceX',
+         living:'living',diff:'diffusion',dens:'density',move:'movement',moveRate:'movementRate',shim:'shimmer',shimInt:'shimmerInterval',rev:'reverse',gate:'gate',attack:'attack',dLvl:'directLevel',dDel:'directDelay',dCol:'directColour',xfeed:'crossFeed',cpu:'lowCpu',cloud:'cloudSize',lx:'listenerX',sx:'sourceX',
          cf:'closeFar',g1l:'micGroup1Level',g2l:'micGroup2Level',g3l:'micGroup3Level',g4l:'micGroup4Level',g1m:'micGroup1Mute',g2m:'micGroup2Mute',g3m:'micGroup3Mute',g4m:'micGroup4Mute'};
 for(var eb=1;eb<=EQ_N;eb++){PID['eq'+eb+'f']='eq'+eb+'Freq';PID['eq'+eb+'g']='eq'+eb+'Gain';PID['eq'+eb+'q']='eq'+eb+'Q';PID['eq'+eb+'s']='eq'+eb+'Shape';PID['eq'+eb+'o']='eq'+eb+'On';}
 var BAND_ID=['decay63','decay125','decay250','decay500','decay1k','decay2k','decay4k','decay8k'];
@@ -546,7 +546,7 @@ function announce(){if(st.note!==saidNote){saidNote=st.note;if(st.note)say(plain
    The drawing is handed a view of the state whose numbers run from the old values to the new;
    the state itself, and what the host is told, change at once. A drag cuts it short, and
    reduced motion skips it. The old photograph lies over the new for a moment and fades. ---- */
-var tw=null,TW_KEYS=['bands','rbands'].concat(Object.keys(P).filter(function(k){return P[k].max>1&&!/^eq\d+[so]$/.test(k)&&k!=='preNote';}));
+var tw=null,TW_KEYS=['bands','rbands'].concat(Object.keys(P).filter(function(k){return P[k].max>1&&!/^eq\d+[so]$/.test(k)&&k!=='preNote'&&k!=='shimInt';}));
 function reduced(){return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);}
 function twSnap(){var o={};TW_KEYS.forEach(function(k){var x=st[k];o[k]=Array.isArray(x)?x.slice():x;});return o;}
 function twStart(from){if(reduced()||drag)return;
@@ -812,6 +812,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
    // sync turned on from milliseconds starts on the note nearest them at this tempo
    if(tk==='preSync'&&st.preSync>=0.5&&preNoteIdx(st)<1)st.preNote=preNearestNote(st.pre,st.bpm);break;
   case 'note':st.noteOpen=st.noteOpen===v?null:v;break;
+  case 'shimint':st.shimInt=(shimIdx(st)+1)%SHIM_INTS.length;st.hint='shimInt';st.note=null;break;
   case 'adv':st.adv=!st.adv;st.hint=null;st.note=st.adv?'<b>All parameters</b> opens in place, so the space and graph stay in view.':null;break;
   case 'match':st.hint=null;if(JUCE){JUCE.emitEvent('match',{});st.note='<b>Match a room.</b> Choose a recording made in the room you want to match: a voice, a band or a drum kit, with pauses where the sound stops and the room rings on.';}else st.note='<b>Match a room</b> listens to a recording made in a room and sets the decay to match it.';break;
   /* unlinking first gives the right the curve it already plays, so nothing changes at that moment */

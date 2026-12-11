@@ -74,6 +74,8 @@ public:
     static constexpr double maxInputDelaySeconds = 0.2;
     static constexpr double maxMovementSeconds = 0.0015; // how far a line's length drifts at full movement
     static constexpr double glideSeconds = 0.25;         // how long a new design takes to glide in
+    static constexpr double shimmerGrainSeconds = 0.05;  // how long each of a pitch shifter's grains is
+    static constexpr float shimmerStrength = 0.5f;       // at full shimmer, how much each trip pitches, against what the room loses
 
     void prepare (double sampleRate);
     void reset() noexcept;
@@ -88,6 +90,16 @@ public:
     /** depth 0..1 of maxMovementSeconds; rateHz is the average speed of the
         drift (each line runs a little faster or slower than it). */
     void setMovement (float depth, float rateHz) noexcept;
+
+    /** Shimmer: each time the sound goes round the loop, part of it comes
+        back pitched by `semitones` (-24 .. 24), so the tail climbs (or falls)
+        through the octaves as it rings. amount 0..1, 0 = off, which plays
+        exactly as before shimmer. What it pitches it takes from the sound it
+        pitched, so the tail never rings longer: at full shimmer the note
+        itself fades half as fast again as the room would let it, handing that
+        energy on to the new pitch, which fades in turn as it climbs. A frozen
+        room holds still, shimmer and all. */
+    void setShimmer (float amount, float semitones) noexcept;
 
     bool hasDesign() const noexcept { return current.valid; }
     float releaseSeconds() const noexcept { return current.releaseSeconds; }
@@ -163,6 +175,31 @@ private:
     float diffuserGain = 0.0f, diffuserTarget = 0.0f, diffuserSmoothing = 0.0f;
     bool diffuserOn = false;
     std::size_t diffuserQuiet = 0; // samples in a row that wrote only silence into every allpass
+
+    // Shimmer: a pitch shifter on every line, inside the loop. Each is a short
+    // delay read by two taps that sweep through it, crossfading so neither
+    // jump is heard; the lines' sweeps are spread apart so their crossfades
+    // never line up. A band-pass in front keeps the bass (which would only
+    // turn to rumble) and anything the shift would fold back over Nyquist
+    // out of it.
+    void shimmer (Lines& v) noexcept;
+    void designShimmerFilters() noexcept;
+    bool shimmerActive() const noexcept;
+
+    std::vector<float> shiftBuffer; // N lines, each shiftCapacity long
+    std::size_t shiftCapacity = 0, shiftMask = 0, shiftWrite = 0;
+    std::size_t shiftQuiet = 0; // samples in a row that wrote only silence into every shifter
+    std::size_t shiftFill = 0;  // turned up from off, the shifters fill for a grain before anything is heard of them
+    Lines shiftPhase {};
+    float shiftGrain = 0.0f, shiftIncrement = 0.0f; // the grain in samples; how far the taps sweep each sample
+    bool shiftUp = true;
+    float shimmerNow = 0.0f, shimmerTarget = 0.0f, shimmerStep = 0.0f, shimmerSemitones = 0.0f;
+    float shimmerCompensation = 1.0f; // the decay a shifted sound would have had while it waited in the shifter
+    Lines shimmerMidLoss {};          // each line's loss per trip in the middle of the range, dB
+    Lines shimmerKeep {}, shimmerGive {};
+    float shimmerMixFor = -1.0f;      // the amount shimmerKeep and shimmerGive were worked out for; -1 = work them out again
+    std::array<Biquad::Coefficients, 2> shiftFilters {};
+    std::array<Lines, 2> shiftZ1 {}, shiftZ2 {};
 
     // Movement: a sine per line, run as a rotating phasor.
     Lines lfoSin {}, lfoCos {}, rotSin {}, rotCos {};

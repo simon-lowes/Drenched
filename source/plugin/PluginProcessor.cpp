@@ -139,6 +139,8 @@ DrenchedProcessor::DrenchedProcessor()
     params.diffusion = raw (ParamIDs::diffusion);
     params.density = raw (ParamIDs::density);
     params.closeFar = raw (ParamIDs::closeFar);
+    params.shimmer = raw (ParamIDs::shimmer);
+    params.shimmerInterval = raw (ParamIDs::shimmerInterval);
 
     for (size_t g = 0; g < params.micGroupLevel.size(); ++g)
     {
@@ -2588,6 +2590,8 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
     controls.crossoverHz = params.crossover.load();
     controls.movement = params.movement.load() / 100.0f;
     controls.movementRateHz = params.movementRate.load();
+    controls.shimmer = params.shimmer.load() / 100.0f;
+    controls.shimmerSemitones = shimmerIntervals::semitonesOf (params.shimmerInterval.load());
 
     for (size_t band = 0; band < WetEqualiser::numBands; ++band)
     {

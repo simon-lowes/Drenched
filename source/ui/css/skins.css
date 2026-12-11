@@ -83,6 +83,8 @@ body{font:14px system-ui,sans-serif;color:#eee}
 .psy{flex:none;width:20px;height:20px;margin:0 0 0 4px;border-radius:var(--rad);border:1px solid var(--ln);background:transparent;color:var(--tx2);display:inline-grid;place-items:center;padding:0;vertical-align:middle;cursor:pointer;opacity:.75}
 .psy:hover{opacity:1}
 .psy[aria-pressed="true"]{color:var(--ac);border-color:var(--ac);opacity:1}
+.shi{flex:none;min-width:30px;height:16px;line-height:14px;margin:0 0 0 4px;padding:0 4px;border-radius:var(--rad);border:1px solid var(--ln);background:transparent;color:var(--num,var(--tx));font:11px var(--fnum,inherit);font-variant-numeric:tabular-nums;vertical-align:middle;cursor:pointer}
+.shi.off{color:var(--tx2);opacity:.75}.shi:hover{opacity:1}
 /* The decay link: one curve for both sides, or a side to edit while the other shows faintly.
    A quiet segment control by default; each look restyles it below in its own idiom. */
 .dlk{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:400;letter-spacing:0;text-transform:none;flex-shrink:0}
