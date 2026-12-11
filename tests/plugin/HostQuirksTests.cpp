@@ -328,6 +328,9 @@ TEST_CASE ("Every speaker layout a host can choose plays the room on every speak
         { Set::stereo(), Set::create7point1() },
         { Set::create7point1point4(), Set::create7point1point4() },
         { Set::stereo(), Set::create9point1point6() },
+        { Set::mono(), Set::ambisonic (1) },
+        { Set::stereo(), Set::ambisonic (1) },
+        { Set::ambisonic (1), Set::ambisonic (1) },
         { Set::stereo(), Set::stereo() },
     };
 
@@ -391,7 +394,8 @@ TEST_CASE ("Every speaker layout a host can choose plays the room on every speak
     }
 
     // Layouts it can't play are refused, so the host offers the next best.
-    for (const auto& [in, out] : std::vector<std::pair<Set, Set>> { { Set::create5point1(), Set::stereo() }, { Set::disabled(), Set::stereo() } })
+    for (const auto& [in, out] : std::vector<std::pair<Set, Set>> { { Set::create5point1(), Set::stereo() }, { Set::disabled(), Set::stereo() },
+                                                                    { Set::ambisonic (1), Set::stereo() }, { Set::stereo(), Set::ambisonic (2) } })
     {
         INFO (in.getDescription() << " in, " << out.getDescription() << " out");
         juce::AudioProcessor::BusesLayout layout;
@@ -959,5 +963,46 @@ TEST_CASE ("The CPU readout times real-time blocks and pauses for an offline bou
             CHECK (load.meanPercent > 0.0f);
             CHECK (load.worstPercent >= load.meanPercent * 0.5f);
         }
+    }
+}
+
+TEST_CASE ("An Ambisonic output names its channels W Y Z X, and its group outputs are Ambisonic too", "[plugin][host][layouts][ambisonic]")
+{
+    using Set = juce::AudioChannelSet;
+    testing::Plugin p;
+
+    const auto layoutWith = [&p] (Set main, Set group)
+    {
+        juce::AudioProcessor::BusesLayout layout;
+        layout.inputBuses.add (Set::stereo());
+        layout.outputBuses.add (main);
+
+        while (layout.outputBuses.size() < p->getBusCount (false))
+            layout.outputBuses.add (group);
+
+        return layout;
+    };
+
+    REQUIRE (testing::onMessageThread ([&] { return p->setBusesLayout (layoutWith (Set::ambisonic (1), Set::disabled())); }));
+
+    juce::StringArray names;
+
+    const auto speakers = p->outputSpeakerNames();
+
+    for (const auto& speaker : *speakers.getArray())
+    {
+        names.add (speaker["name"].toString());
+        CHECK (static_cast<bool> (speaker["wet"]));
+    }
+
+    CHECK (names.joinIntoString (" ") == "W Y Z X");
+
+    if (p->getBusCount (false) > 1)
+    {
+        // Ambisonics doesn't fold onto speakers, nor speakers onto Ambisonics.
+        CHECK (testing::onMessageThread ([&] { return p->checkBusesLayoutSupported (layoutWith (Set::ambisonic (1), Set::ambisonic (1))); }));
+        CHECK_FALSE (testing::onMessageThread ([&] { return p->checkBusesLayoutSupported (layoutWith (Set::ambisonic (1), Set::stereo())); }));
+        CHECK_FALSE (testing::onMessageThread ([&] { return p->checkBusesLayoutSupported (layoutWith (Set::stereo(), Set::ambisonic (1))); }));
+        CHECK (testing::onMessageThread ([&] { return p->checkBusesLayoutSupported (layoutWith (Set::create5point1(), Set::stereo())); }));
     }
 }

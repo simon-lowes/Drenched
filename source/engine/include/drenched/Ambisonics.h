@@ -2,6 +2,7 @@
 
 #include "drenched/SpeakerLayout.h"
 
+#include <array>
 #include <vector>
 
 namespace drenched
@@ -41,5 +42,20 @@ inline constexpr float ambisonicStereoAzimuth = 60.0f;
 /** A B-format response (AmbiX) played on a speaker layout: a virtual
     microphone aimed at each speaker, nothing in the LFE. */
 std::vector<std::vector<float>> decodeAmbisonic (const std::vector<std::vector<float>>& ambiX, const SpeakerLayout& outputs);
+
+/** How a first-order microphone aimed at `direction`, of `pattern` (0 omni to
+    1 figure of eight), mixes the four AmbiX channels: W Y Z X weights, as
+    virtualMicrophone() uses them. */
+std::array<float, 4> microphoneWeights (const Speaker& direction, float pattern) noexcept;
+
+/** A sound arriving from `direction`, encoded at first order (AmbiX, SN3D): the
+    W Y Z X gains of a plane wave of unit level. */
+inline std::array<float, 4> planeWaveGains (const Speaker& direction) noexcept
+{
+    auto g = microphoneWeights (direction, 1.0f);
+    g[0] = 1.0f;
+    return g;
+}
+
 
 } // namespace drenched

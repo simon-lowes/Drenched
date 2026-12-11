@@ -1212,6 +1212,7 @@ test ('Stage shows the output the plugin has: its layout, and a meter per channe
         ['1.0', ['M'], 'Output, Mono, 1 channel'],
         ['5.1', ['L', 'R', 'C', 'Lfe', 'Ls', 'Rs'], 'Output, 5.1, 6 channels'],
         ['9.1.6', ['L', 'R', 'C', 'Lfe', 'Ls', 'Rs', 'Lss', 'Rss', 'Wl', 'Wr', 'Tfl', 'Tfr', 'Trl', 'Trr', 'Tsl', 'Tsr'], 'Output, 9.1.6, 16 channels'],
+        ['Ambisonics (AmbiX)', ['W', 'Y', 'Z', 'X'], 'Output, Ambisonics (AmbiX), 4 channels'],
     ];
 
     for (const [layout, names, label] of layouts)
@@ -1238,6 +1239,34 @@ test ('Stage shows the output the plugin has: its layout, and a meter per channe
     // Back to Studio: the next test opens this look at the same address, which keeps the view.
     await fromPlugin ('state', { ui: { mode: 'studio', layout: '2.0', outputs: [{ name: 'L', wet: true }, { name: 'R', wet: true }] } });
     await page.waitForTimeout (50);
+    assert.deepEqual (errors, []);
+});
+
+test ('On an Ambisonic output, Reverb speakers says there are no speakers to set', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('anodised');
+
+    const speakersWindow = async (layout, outputs) =>
+    {
+        await fromPlugin ('state', { ui: { mode: 'studio', layout, outputs } });
+        await page.waitForTimeout (50);
+        await page.click ('[data-act="browse"]');
+        await page.waitForTimeout (50);
+        await page.click ('.brw [data-act="speakers"]');
+        await page.waitForTimeout (50);
+        const shown = await page.evaluate (() => ({ text: document.querySelector ('.spkd').textContent, fields: document.querySelectorAll ('.spkd input').length }));
+        await page.click ('.spkd .cx');
+        await page.waitForTimeout (50);
+        return shown;
+    };
+
+    const ambisonic = await speakersWindow ('Ambisonics (AmbiX)', ['W', 'Y', 'Z', 'X'].map (name => ({ name, wet: true })));
+    assert.match (ambisonic.text, /sound field rather than speakers/);
+    assert.equal (ambisonic.fields, 0);
+
+    const stereo = await speakersWindow ('2.0', [{ name: 'L', wet: true }, { name: 'R', wet: true }]);
+    assert.equal (stereo.fields, 4);
     assert.deepEqual (errors, []);
 });
 

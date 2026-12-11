@@ -189,7 +189,10 @@ function parseSpeakers(t){return t?t.split(';').map(function(p){var v=p.trim().s
 function speakerOf(s,i){return s.speakers[i]||[0,0];}
 function speakersText(s){var n=s.outputs.length,parts=[],any=false;for(var i=0;i<n;i++){var v=speakerOf(s,i);any=any||v[0]!==0||v[1]!==0;parts.push(v[0]+' '+v[1]);}return any?parts.join(';'):'';}
 function spkLevelText(l){return l<=SPK_LEVEL.min?'Off':(l>0?'+':l<0?'\u2212':'')+Math.abs(l).toFixed(1)+' dB';}
-function speakersHTML(){var rows=st.outputs.map(function(o,i){var v=speakerOf(st,i),m=st.spkM[i]==null?-60:st.spkM[i],nm=esc(o.name||String(i+1));
+function isAmbisonicOut(s){return /^Ambisonics/.test(String(s.layout||''));}
+function speakersHTML(){if(isAmbisonicOut(st))return '<div class="cap spkd" role="dialog" aria-modal="true" aria-labelledby="spk-h" tabindex="-1" data-fid="dlg-spk"><div class="cbox"><div class="chd"><h2 id="spk-h">Reverb speakers</h2><button class="cx" data-act="speakers" aria-label="Close">Close</button></div>'+
+  '<p>Your output is Ambisonics (AmbiX: W, Y, Z and X), a sound field rather than speakers, so the reverb has no level or delay per speaker here. Your Ambisonic decoder or renderer places the speakers.</p></div></div>';
+ var rows=st.outputs.map(function(o,i){var v=speakerOf(st,i),m=st.spkM[i]==null?-60:st.spkM[i],nm=esc(o.name||String(i+1));
   return '<div class="spr"><b>'+nm+'</b><span class="bar" aria-hidden="true"><i data-spm="'+i+'" style="width:'+meterPct(m).toFixed(0)+'%"></i></span>'+
    (o.wet?'<input data-fid="spl-'+i+'" data-spk="'+i+'" data-f="l" aria-label="'+nm+' reverb level" value="'+spkLevelText(v[0])+'"><input data-fid="spd-'+i+'" data-spk="'+i+'" data-f="d" aria-label="'+nm+' reverb delay" value="'+(+v[1]).toFixed(1)+' ms">'
     :'<span class="spn">No reverb on the LFE</span>')+'</div>';}).join('');

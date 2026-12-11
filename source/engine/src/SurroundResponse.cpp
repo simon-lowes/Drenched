@@ -1,4 +1,5 @@
 #include "drenched/SurroundResponse.h"
+#include "drenched/Ambisonics.h"
 #include "drenched/PartitionedConvolver.h"
 #include "drenched/RecordedResponse.h"
 #include "drenched/Spaces.h"
@@ -366,6 +367,104 @@ SpatialResponseSet placeSpeakerResponses (const std::vector<std::vector<float>>&
     if (total > 0.0 && reference > 0.0)
     {
         const auto g = static_cast<float> (std::sqrt (reference / total));
+
+        for (auto& source : out.paths)
+            for (auto& p : source)
+                for (auto& v : p)
+                    v *= g;
+    }
+
+    return out;
+}
+
+SpatialResponseSet encodeStereoAmbisonic (const ImpulseResponseSet& stereo, double mixingTime)
+{
+    SpatialResponseSet out;
+    out.sampleRate = stereo.sampleRate;
+
+    const auto length = stereo.length();
+    const auto sr = stereo.sampleRate;
+    const auto padded = length + static_cast<std::size_t> (std::ceil (decorrelatorSeconds * sr * 2.0));
+    const auto third = 1.0f / std::sqrt (3.0f);
+    const auto front = std::cos (std::numbers::pi_v<float> / 6.0f);
+
+    const std::array<const std::vector<float>*, 2> toLeft { &stereo.paths[ImpulseResponseSet::leftToLeft], &stereo.paths[ImpulseResponseSet::rightToLeft] };
+    const std::array<const std::vector<float>*, 2> toRight { &stereo.paths[ImpulseResponseSet::leftToRight], &stereo.paths[ImpulseResponseSet::rightToRight] };
+
+    // The same raised-cosine handover from early to late as spreadResponses().
+    const auto tm = std::clamp (mixingTime, 0.005, 0.25) * sr;
+
+    // One decorrelator for X and one for Z, shared by both sources so the two
+    // inputs keep their relationship.
+    const auto forX = decorrelator (sr, 104729u), forZ = decorrelator (sr, 130363u);
+
+    for (std::size_t s = 0; s < 2; ++s)
+    {
+        const auto& l = *toLeft[s];
+        const auto& r = *toRight[s];
+        std::vector<float> w (padded, 0.0f), y (padded, 0.0f), z, x (padded, 0.0f), lateSum (length);
+
+        for (std::size_t n = 0; n < length; ++n)
+        {
+            const auto t = (static_cast<double> (n) - tm) / tm;
+            const auto early = static_cast<float> (t <= 0.0 ? 1.0 : t >= 1.0 ? 0.0 : 0.5 + 0.5 * std::cos (std::numbers::pi * t));
+            const auto sum = l[n] + r[n], difference = l[n] - r[n];
+
+            w[n] = sum;
+            y[n] = early * 0.5f * difference + (1.0f - early) * third * difference;
+            x[n] = early * front * sum;
+            lateSum[n] = (1.0f - early) * third * sum;
+        }
+
+        const auto lateX = convolve (lateSum, forX, padded);
+        z = convolve (lateSum, forZ, padded);
+
+        for (std::size_t n = 0; n < padded; ++n)
+            x[n] += lateX[n];
+
+        out.paths[s] = { std::move (w), std::move (y), std::move (z), std::move (x) };
+    }
+
+    return out;
+}
+
+SpatialResponseSet placeAmbisonicResponses (const std::vector<std::vector<float>>& ambiX, const ImpulseResponseSet& stereo)
+{
+    SpatialResponseSet out;
+    out.sampleRate = stereo.sampleRate;
+
+    if (ambiX.size() < 4)
+        throw std::invalid_argument ("An Ambisonic response needs four channels: W, Y, Z and X.");
+
+    std::size_t length = 0;
+
+    for (const auto& c : ambiX)
+        length = std::max (length, c.size());
+
+    // The left source's capture, then the right's (the same capture when there is one).
+    const auto second = ambiX.size() >= 8 ? std::size_t { 4 } : std::size_t { 0 };
+
+    for (std::size_t s = 0; s < 2; ++s)
+    {
+        for (std::size_t c = 0; c < 4; ++c)
+        {
+            auto path = ambiX[(s == 0 ? 0 : second) + c];
+            path.resize (length, 0.0f);
+            out.paths[s].push_back (std::move (path));
+        }
+    }
+
+    double w = 0.0, reference = 0.0;
+
+    for (const auto& source : out.paths)
+        w += energyOf (source[0]);
+
+    for (const auto& p : stereo.paths)
+        reference += energyOf (p);
+
+    if (w > 0.0 && reference > 0.0)
+    {
+        const auto g = static_cast<float> (std::sqrt (reference / w));
 
         for (auto& source : out.paths)
             for (auto& p : source)

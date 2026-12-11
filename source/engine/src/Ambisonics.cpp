@@ -34,17 +34,23 @@ std::vector<std::vector<float>> toAmbiX (const std::vector<std::vector<float>>& 
     return out;
 }
 
-std::vector<float> virtualMicrophone (const std::vector<std::vector<float>>& ambiX, const Speaker& direction, float pattern)
+std::array<float, 4> microphoneWeights (const Speaker& direction, float pattern) noexcept
 {
     constexpr auto radians = static_cast<float> (std::numbers::pi / 180.0);
 
     // Ambisonic azimuth runs anticlockwise, so to the left is positive.
     const auto azimuth = -direction.azimuth * radians;
     const auto elevation = direction.elevation * radians;
-    const auto w = 1.0f - pattern;
-    const auto y = pattern * std::sin (azimuth) * std::cos (elevation);
-    const auto z = pattern * std::sin (elevation);
-    const auto x = pattern * std::cos (azimuth) * std::cos (elevation);
+
+    return { 1.0f - pattern,
+             pattern * std::sin (azimuth) * std::cos (elevation),
+             pattern * std::sin (elevation),
+             pattern * std::cos (azimuth) * std::cos (elevation) };
+}
+
+std::vector<float> virtualMicrophone (const std::vector<std::vector<float>>& ambiX, const Speaker& direction, float pattern)
+{
+    const auto [w, y, z, x] = microphoneWeights (direction, pattern);
 
     std::size_t length = ambiX[0].size();
 

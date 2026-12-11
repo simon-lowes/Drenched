@@ -58,6 +58,24 @@ SpatialResponseSet placeSpeakerResponses (const std::vector<std::vector<float>>&
                                           const ImpulseResponseSet& stereo, const SpeakerLayout& outputs,
                                           double mixingTimeSeconds, float crossFeedPercent);
 
+/** A true-stereo response encoded to first-order Ambisonics (AmbiX, SN3D), for
+    each source W Y Z X. Until the reflections blur together (the mixing time) the
+    pair is heard from where its speakers stand, 30 degrees either side, so the
+    front image holds. After it the reverberation comes from all round, as a
+    diffuse field does: W carries the energy of both channels, left minus right
+    goes to Y, and X and Z get decorrelated copies, each of Y, Z and X a third of
+    W's energy. Through it all W is the sum of the pair, what a listener between
+    the speakers hears, so the reverberation keeps its level. Allocates; run it
+    off the audio thread. */
+SpatialResponseSet encodeStereoAmbisonic (const ImpulseResponseSet& stereo, double mixingTimeSeconds);
+
+/** A B-format recording played on an Ambisonic output as it was captured:
+    `ambiX` holds W Y Z X for one source, or for the left source then the right
+    (eight channels), already shaped like `stereo`. A single capture feeds both
+    inputs. The level is set so that the W channels hold the energy of `stereo`,
+    as encodeStereoAmbisonic() gives it. */
+SpatialResponseSet placeAmbisonicResponses (const std::vector<std::vector<float>>& ambiX, const ImpulseResponseSet& stereo);
+
 /** Where reflections blur into a diffuse tail, for a request: measured for a
     loaded response, estimated from the volume for a bundled space. */
 double mixingTimeSeconds (const ImpulseResponseRequest& request) noexcept;
