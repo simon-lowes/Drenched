@@ -163,7 +163,7 @@ function micsHTML(s){var r=s.rig||rigEmpty(),sp=spOf(s),plays=micsPlay(sp),_w=sp
   '<p>'+(plays&&atSpot(sp)?(sp.kind==='user'?'Your file was captured in B-format at one spot':'This room was captured in B-format at one spot')+', so every mic stands there: turn each one and choose its pattern, as many as your computer can play. Mics in Main mix are heard together in place of the main pair; a group in Group 1 to 4 gets its own level and mute, which your host can automate.':plays?'Place mics in the room, as many as your computer can play. Mics in Main mix are heard together in place of the main pair; a group in Group 1 to 4 gets its own level and mute, which your host can automate, and Close/Far balances close groups against far ones.':esc(micsSilentWhy(sp)))+'</p>'+
   (plays?spotRow(sp):'')+
   '<div class="rg"><div class="rg-plan'+(plays?'':' off')+'">'+micPlan(s,r,sel)+'</div><div class="rg-side">'+
-  '<div class="rg-top"><b>'+r.mics.length+(r.mics.length===1?' mic':' mics')+'</b>'+(solo?'<small>Solo: only soloed mics play</small>':'')+'<button class="rg-b" data-act="grpadd"'+(r.groups.length>=RIG_MAX_GROUPS?' disabled':'')+'>Add group</button><button class="cgo" data-act="micadd" aria-describedby="rg-cost"'+(full?' disabled':'')+'>Add mic</button></div>'+
+  '<div class="rg-top"><b>'+r.mics.length+(r.mics.length===1?' mic':' mics')+'</b>'+(solo?'<small>Solo: only soloed mics play</small>':'')+'<button class="rg-b" data-act="grpadd"'+(r.groups.length>=RIG_MAX_GROUPS?' disabled':'')+'>Add group</button><select class="rg-arr" data-rig="array" aria-label="Add a ready-made array"'+(full||r.groups.length>=RIG_MAX_GROUPS?' disabled':'')+'><option value="">Add array\u2026</option>'+MIC_ARRAYS.map(function(a){return '<option value="'+a[0]+'">'+a[1]+'</option>';}).join('')+'</select><button class="cgo" data-act="micadd" aria-describedby="rg-cost"'+(full?' disabled':'')+'>Add mic</button></div>'+
   (plays&&!full?'<small class="rg-cost" id="rg-cost">'+costLine(s,r)+'</small>':'')+
   undoRow(s)+'<div class="rg-list" role="group" aria-label="Mics by group">'+(list||'<p class="rg-none">No groups yet. Add mic makes one.</p>')+'</div>'+micInspector(s,r,m)+'</div></div>'+
   '<div class="cft"><span class="ct">'+(plays&&atSpot(sp)?'Choose a mic and use [ and ] to turn it (Shift for 5 degree steps). With no mics, the main pair plays as before.':plays?'Drag a mic to move it, or choose it and use the arrow keys (Shift for 10 cm steps); [ and ] turn it. With no mics, the main pair plays as before.':'Your rig is kept with the session.')+'</span>'+
@@ -213,6 +213,27 @@ function rigNewMic(){var r=st.rig,ops=[],g=roomGeom(st),tg=rigTarget(r),grp=tg?t
  var id=rigFreeId(r,'m'),n=r.mics.length,st_=Math.max(0.6,Math.min(g.W,g.D)/12),x=clamp(g.main[0]+((n%5)-2)*st_,0.1,g.W-0.1),y=clamp(g.main[1]+(1+Math.floor(n/5))*st_,0.1,g.D-0.1);
  ops.push({op:'add',mic:{id:id,group:grp,name:'Mic '+(n+1),anchor:{free:{x:+x.toFixed(2),y:+y.toFixed(2),z:+g.main[2].toFixed(2)}},aim:{az:0,el:0},pattern:0.5,pan:+clamp((x/g.W-0.5)*2,-1,1).toFixed(2)}});
  if(rigSend(ops)){st.micSel=id;st.hint=null;st.note='<b>Mic '+(n+1)+' added</b> where the main pair stands, a cardioid facing the stage. Drag it, or set it below.'+(cost?' It '+cost:'');}}
+/* ---- ready-made arrays: the usual stereo pairs and rigs, in a group of their own in Main mix
+   (so they cost no CPU until the group is given a lane), centred on the main pair. Each mic is
+   [across offset m, depth offset m (+ away from the stage), aim degrees (+ to the right),
+   pattern, pan]. Generic names only, never a maker's. ---- */
+var MIC_ARRAYS=[
+ ['spaced','Spaced pair',[[-0.3,0,0,0,-1],[0.3,0,0,0,1]],'two omnis 60 cm apart'],
+ ['near','Near-coincident pair',[[-0.085,0,-55,0.5,-1],[0.085,0,55,0.5,1]],'two cardioids 17 cm apart, 110 degrees between them'],
+ ['xy','Coincident pair',[[0,0,-45,0.5,-1],[0,0,45,0.5,1]],'two cardioids at one point, 90 degrees between them'],
+ ['eights','Crossed figure-eights',[[0,0,-45,1,-1],[0,0,45,1,1]],'two figure-eights at one point, 90 degrees between them'],
+ ['tree','Tree',[[-1,0,-30,0,-1],[0,-1.5,0,0,0],[1,0,30,0,1]],'three omnis, the centre one 1.5 m nearer the stage'],
+ ['room4','Room four',[[-1,0,-30,0.5,-1],[1,0,30,0.5,1],[-1.5,3,-150,0.5,-1],[1.5,3,150,0.5,1]],'a front pair and a pair 3 m behind facing the back of the room']];
+function rigNewArray(key){var a=null;MIC_ARRAYS.forEach(function(x){if(x[0]===key)a=x;});if(!a)return;var r=st.rig,g=roomGeom(st);
+ if(r.groups.length>=RIG_MAX_GROUPS){st.hint=null;st.note='<b>That didn\u2019t change the mics.</b> A rig holds up to '+RIG_MAX_GROUPS+' groups.';return;}
+ if(r.mics.length+a[2].length>RIG_MAX_MICS){st.hint=null;st.note='<b>That didn\u2019t change the mics.</b> A rig holds up to '+RIG_MAX_MICS+' mics.';return;}
+ var gid=rigFreeId(r,'g'),ops=[{op:'add',group:{id:gid,name:a[1],role:'custom'}}],n=1,first=null;
+ function nextId(){for(;;n++){var c='m'+n;if(!rigGroup(r,c)&&!rigMic(r,c)){n++;return c;}}}
+ a[2].forEach(function(m,i){var id=nextId();if(!first)first=id;
+  var x=clamp(g.main[0]+m[0],0.1,g.W-0.1),y=clamp(g.main[1]+m[1],0.1,g.D-0.1);
+  ops.push({op:'add',mic:{id:id,group:gid,name:a[1]+(a[2].length===2?(i?' R':' L'):' '+(i+1)),anchor:{free:{x:+x.toFixed(2),y:+y.toFixed(2),z:+g.main[2].toFixed(2)}},aim:{az:m[2],el:0},pattern:m[3],pan:m[4]}});});
+ if(rigSend(ops)){st.micGroup=gid;st.micSel=first;st.hint=null;st.note='<b>'+esc(a[1])+' added</b>: '+a[3]+', centred where the main pair stands, in Main mix. Give its group a lane for its own level and mute.';}}
+
 function rigNewGroup(){var r=st.rig,id=rigFreeId(r,'g'),used={},slot=null;r.groups.forEach(function(x){if(x.slot!=null)used[x.slot]=1;});
  for(var k=1;k<=RIG_SLOTS;k++)if(!used[k]){slot=k;break;}
  var op={op:'add',group:{id:id,name:'Group '+(slot!=null?slot:r.groups.length+1),role:'custom'}};if(slot!=null)op.group.slot=slot;
@@ -252,6 +273,7 @@ function typedPan(raw){var t=String(raw).trim().toUpperCase();if(/^C/.test(t)||t
 
 /* fields and menus of the window (data-rig); true when handled */
 function rigChange(t){var k=t.getAttribute&&t.getAttribute('data-rig');if(!k)return false;var r=st.rig,v=t.value;
+ if(k==='array'){t.value='';if(v)rigNewArray(v);rigEnv.render();rigEnv.sync();return true;}
  if(k==='spot'){if(st.spots){st.spots.chosen=v;if(rigEnv.JUCE)rigEnv.JUCE.emitEvent('spotChoose',{room:st.spots.room,spot:v});}rigEnv.render();rigEnv.sync();return true;}
  if(k==='slot'||k==='side'){var gid=t.getAttribute('data-g');var lc=k==='slot'&&v!==''&&st.rig.mics.some(function(m){return m.group===gid;})?laneCost(st,st.rig,+v):'';st.note=null;if(k==='slot'){if(rigSend([{op:'assignGroup',group:gid,slot:v===''?null:+v}])&&lc)st.note='<b>Group '+v+' now plays this group.</b> It '+lc;}else rigSend([{op:'set',id:gid,fields:{closeFar:v}}]);rigEnv.render();rigEnv.sync();return true;}
  var id=t.getAttribute('data-v'),m=rigMic(r,id);if(!m){rigEnv.render();return true;}
