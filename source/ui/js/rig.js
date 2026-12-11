@@ -55,7 +55,8 @@ function rigApply(rig,ops){var r=rigCopy(rig),changed=false;
  function anchor(m,a){if(!a)return;if(a.free)m.anchor={free:{x:num(a.free.x,0,400),y:num(a.free.y,0,400),z:num(a.free.z,0,120)}};else if(a.main)m.anchor={main:true};}
  function fields(t,f){if(!f)return;var isMic=!!t.anchor;
   if(f.name!=null)t.name=String(f.name).replace(/[\u0000-\u001f<>]/g,'').slice(0,40);
-  if(!isMic){if(f.role!=null)t.role=String(f.role);if(f.closeFar!=null)t.closeFar=String(f.closeFar);return;}
+  if(!isMic){if(f.role!=null)t.role=String(f.role);if(f.closeFar!=null)t.closeFar=String(f.closeFar);
+   if(f.output!=null){if(f.output!=='own'&&f.output!=='main')fail('BAD_PAYLOAD','A group\u2019s output must be main or own.');t.output=f.output;}return;}
   if(f.group!=null){if(!rigGroup(r,f.group))fail('UNKNOWN_ID','There is no group "'+f.group+'" in the rig.');t.group=f.group;}
   if(f.pattern!=null)t.pattern=num(f.pattern,0,1);if(f.pan!=null)t.pan=num(f.pan,-1,1);if(f.delayMs!=null)t.delayMs=num(f.delayMs,0,50);
   if(f.polarity!=null)t.polarity=!!f.polarity;if(f.solo!=null)t.solo=!!f.solo;}
@@ -63,7 +64,7 @@ function rigApply(rig,ops){var r=rigCopy(rig),changed=false;
   switch(op.op){
    case 'add':if(op.group){var gs=op.group;if(rigGroup(r,gs.id)||rigMic(r,gs.id))fail('ID_TAKEN','Something in the rig already has the id "'+gs.id+'".');
      if(r.groups.length>=RIG_MAX_GROUPS)fail('LIMIT','A rig holds up to '+RIG_MAX_GROUPS+' groups.');
-     t={id:gs.id,name:gs.name||gs.id,role:gs.role||'custom',slot:null,closeFar:gs.closeFar||'neutral'};r.groups.push(t);if(gs.slot!=null)slot(t,gs.slot);}
+     t={id:gs.id,name:gs.name||gs.id,role:gs.role||'custom',slot:null,closeFar:gs.closeFar||'neutral',output:gs.output==='own'?'own':'main'};r.groups.push(t);if(gs.slot!=null)slot(t,gs.slot);}
     else if(op.mic){var ms=op.mic;if(rigGroup(r,ms.id)||rigMic(r,ms.id))fail('ID_TAKEN','Something in the rig already has the id "'+ms.id+'".');
      if(r.mics.length>=RIG_MAX_MICS)fail('LIMIT','A rig holds up to '+RIG_MAX_MICS+' mics.');if(!rigGroup(r,ms.group))fail('UNKNOWN_ID','There is no group "'+ms.group+'" in the rig.');
      t={id:ms.id,group:ms.group,anchor:{main:true},aim:{az:0,el:0},pattern:0.5,pan:0,profile:'pattern',delayMs:0,polarity:false,solo:false};
@@ -116,14 +117,20 @@ function micPlan(s,r,sel){var g=roomGeom(s),pm=planMap(g),sc=pm.sc,X=pm.X,Y=pm.Y
  o+='<text class="rp-t" x="'+(PLAN_W-14)+'" y="'+(by+1)+'" text-anchor="end">'+f1(g.D)+' m from the stage, '+f1(g.W)+' m across, ceiling '+f1(g.H)+' m</text>';
  return '<svg class="rp" width="'+PLAN_W+'" height="'+PLAN_H+'" viewBox="0 0 '+PLAN_W+' '+PLAN_H+'" data-rp="1" role="group" aria-label="Plan of the room, the stage on the left. Choose a mic, then arrow keys move it and [ and ] turn it.">'+o+'</svg>';}
 
+/* The channels the host gives lane `slot`'s own output ("3-4"), or '' while that output is off. A plugin
+   format with no group outputs (an Audio Unit, the standalone app) sends none, and the window offers none. */
+function groupOut(s,slot){var o=s.groupOuts||[];return slot!=null&&o[slot-1]?String(o[slot-1]):'';}
 /* A group's header: its name, the lane it plays through and, in a lane, the lane's level and mute
-   (host parameters, so automatable) and its side for Close/Far. */
-function groupHead(s,r,g){var n=r.mics.filter(function(m){return m.group===g.id;}).length,sl=g.slot,gid=esc(g.id);
+   (host parameters, so automatable), its side for Close/Far and whether it plays on the lane's
+   own output (a separate track in the DAW) instead of in the main mix. */
+function groupHead(s,r,g){var n=r.mics.filter(function(m){return m.group===g.id;}).length,sl=g.slot,gid=esc(g.id),own=sl!=null&&g.output==='own',ch=groupOut(s,sl);
  var lane='<select class="rg-slot" data-rig="slot" data-g="'+gid+'" aria-label="'+esc(groupName(g))+' plays through"><option value=""'+(sl==null?' selected':'')+'>Main mix</option>';
  for(var k=1;k<=RIG_SLOTS;k++)lane+='<option value="'+k+'"'+(sl===k?' selected':'')+'>Group '+k+'</option>';lane+='</select>';
  var side='<select class="rg-cfs" data-rig="side" data-g="'+gid+'" aria-label="'+esc(groupName(g))+' for Close/Far"'+(sl==null?' disabled':'')+'>'+MIC_SIDES.map(function(x){return '<option value="'+x[0]+'"'+((g.closeFar||'neutral')===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select>';
  var lv='';if(sl!=null){var lk='g'+sl+'l',mk='g'+sl+'m';lv=roEl(s,lk,'rg-lv')+'<button class="rg-tg" data-act="toggle" data-k="'+mk+'" aria-pressed="'+(s[mk]>=0.5)+'" aria-label="Mute '+esc(groupName(g))+'">M</button>';}
- return '<div class="rg-h"><b>'+esc(groupName(g))+'</b><small>'+n+(n===1?' mic':' mics')+'</small>'+lane+side+lv+'<button class="rg-x" data-act="grpremove" data-v="'+gid+'" aria-label="Remove the '+esc(groupName(g))+' group and its mics">\u00d7</button></div>';}
+ var out=sl==null||!(s.groupOuts&&s.groupOuts.length)?'':'<div class="rg-o"><button class="rg-tg rg-out" data-act="grpout" data-v="'+gid+'" aria-pressed="'+own+'" aria-label="Play '+esc(groupName(g))+' on its own output, Mic group '+sl+'">Own output</button>'+
+  '<small'+(own&&!ch?' class="rg-warn"':'')+'>'+(!own?'Plays in the main mix.':ch?'Plays on channels '+esc(ch)+', a track of its own in your DAW.':'Mic group '+sl+' output is off in your DAW, so it plays in the main mix for now.')+'</small></div>';
+ return '<div class="rg-h"><b>'+esc(groupName(g))+'</b><small>'+n+(n===1?' mic':' mics')+'</small>'+lane+side+lv+'<button class="rg-x" data-act="grpremove" data-v="'+gid+'" aria-label="Remove the '+esc(groupName(g))+' group and its mics">\u00d7</button></div>'+out;}
 
 function micRow(r,m,sel){var cur=m.id===sel,id=esc(m.id);
  return '<div class="rg-r'+(cur?' cur':'')+'"><button class="rg-pick" data-act="micpick" data-v="'+id+'" aria-pressed="'+cur+'"><span class="rg-n">'+(r.mics.indexOf(m)+1)+'</span>'+micMini(m)+'<span class="rg-nm">'+esc(micLabel(r,m))+'<small>'+esc(patternName(m.pattern))+(m.polarity?', inverted':'')+'</small></span></button>'+
@@ -246,7 +253,7 @@ function micSpec(m){var o={id:m.id,group:m.group,anchor:rigCopy(m.anchor),aim:{a
 function rigUndoNow(){var u=st.rigUndo;if(!u)return;var r=st.rig,ops=[],lane='';
  if(u.group){var g=rigCopy(u.group),taken=g.slot!=null&&r.groups.some(function(x){return x.slot===g.slot;});
   if(taken){lane=' Group '+g.slot+' is now played by another group, so it plays in Main mix.';g.slot=null;}
-  var spec={id:g.id,name:g.name,role:g.role,closeFar:g.closeFar||'neutral'};if(g.slot!=null)spec.slot=g.slot;ops.push({op:'add',group:spec});}
+  var spec={id:g.id,name:g.name,role:g.role,closeFar:g.closeFar||'neutral'};if(g.output==='own')spec.output='own';if(g.slot!=null)spec.slot=g.slot;ops.push({op:'add',group:spec});}
  u.mics.forEach(function(m){ops.push({op:'add',mic:micSpec(m)});});
  if(rigSend(ops)){st.micSel=u.mics.length?u.mics[0].id:st.micSel;if(u.group)st.micGroup=u.group.id;st.hint=null;st.note='<b>'+esc(u.label)+' is back.</b>'+lane;}}
 function undoRow(s){var u=s.rigUndo;if(!u)return '';
@@ -264,6 +271,10 @@ function rigAct(a,v){var r=st.rig,m=v!=null?rigMic(r,v):null;
   case 'micsolo':if(m)rigSend([{op:'set',id:v,fields:{solo:!m.solo}}]);return true;
   case 'micinvert':if(m)rigSend([{op:'set',id:v,fields:{polarity:!m.polarity}}]);return true;
   case 'micremove':if(m){var nm=micLabel(r,m),i=r.mics.indexOf(m),keep={label:nm,mics:[rigCopy(m)]};if(rigSend([{op:'remove',id:v}])){st.rigUndo=keep;var nx=st.rig.mics[Math.min(i,st.rig.mics.length-1)];st.micSel=nx?nx.id:null;st.hint=null;st.note='<b>'+esc(nm)+' removed.</b>';}}return true;
+  case 'grpout':var go=rigGroup(r,v);if(go&&go.slot!=null){var on=go.output!=='own',nm3=esc(groupName(go)),ch=groupOut(st,go.slot);
+   if(rigSend([{op:'set',id:v,fields:{output:on?'own':'main'}}])){st.hint=null;
+    st.note=!on?'<b>'+nm3+' plays in the main mix again.</b>':ch?'<b>'+nm3+' now plays on its own output</b>, channels '+esc(ch)+' (Mic group '+go.slot+'), and no longer in the main mix.':
+     '<b>'+nm3+' will play on its own output</b> once your DAW turns on Drenched\u2019s Mic group '+go.slot+' output. Until then it stays in the main mix.';}}return true;
   case 'grpremove':var g=rigGroup(r,v);if(g){var nm2=groupName(g),keep2={label:nm2,group:rigCopy(g),mics:rigCopy(r.mics.filter(function(x){return x.group===v;}))};if(rigSend([{op:'remove',id:v}])){st.rigUndo=keep2;if(!rigMic(st.rig,st.micSel))st.micSel=st.rig.mics.length?st.rig.mics[0].id:null;st.hint=null;st.note='<b>'+esc(nm2)+' removed</b>, with its mics.';}}return true;}
  return false;}
 

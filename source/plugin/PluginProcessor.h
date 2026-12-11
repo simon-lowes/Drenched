@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ChannelLayouts.h"
 #include "Library.h"
 #include "LicenceManager.h"
 #include "Parameters.h"
@@ -101,6 +102,24 @@ public:
 
     /** Whether a group lane is running (a group with mics is in it). */
     bool laneRunning (int slot) const noexcept { return laneActive[static_cast<size_t> (slot)].load(); }
+
+    /** The plugin's outputs after the main one: one per mic group lane ("Mic group N"),
+        off until the host turns them on. A lane plays on its own when its group asks to
+        and the host gives that output channels; otherwise it plays in the main mix. */
+    static constexpr int firstGroupBus = 1;
+
+    /** The buses: main input and output, and the group outputs in the formats that can
+        turn them on and off (not Audio Units or the standalone app). */
+    static BusesProperties busesProperties();
+
+    /** For each group lane, the output channels the host gives it, as the host numbers
+        them ("3-4", "5", ...), or "" when that output is off; an empty list when this format
+        has no group outputs. Message thread. */
+    juce::var groupOutputNames() const;
+
+    /** Whether a group lane plays on its own output now (its group asks to, and the output
+        was on when the host last prepared the plugin). */
+    bool laneOnOwnOutput (int slot) const noexcept;
 
     /** Brings a loaded session up to date before it replaces the current state. */
     void migrateState (juce::ValueTree& session) const;
@@ -574,7 +593,20 @@ private:
     std::array<std::atomic<bool>, micGroupSlots> laneActive {};
     std::array<std::atomic<bool>, micGroupSlots> laneRestart {};
     std::array<std::atomic<int>, micGroupSlots> laneSide {};
-    std::array<float, micGroupSlots> laneGainNow {};           // audio thread: each lane's gain, gliding
+    std::array<std::atomic<bool>, micGroupSlots> laneOwn {};   // its group asks for the lane's own output
+    std::array<float, micGroupSlots> laneGainNow {};           // audio thread: each lane's gain in the main mix, gliding
+    std::array<float, micGroupSlots> laneOwnGainNow {};        // ... and on its own output
+
+    // Each lane's own output, as prepared: where its channels start in the block, how many,
+    // and how the lane's channels (the main output's speakers) fold onto them. Written in
+    // prepareToPlay, read by the audio thread, which checks the block still has them.
+    struct GroupOutput
+    {
+        int first = -1, channels = 0;
+        channelLayouts::Fold fold {};
+    };
+
+    std::array<GroupOutput, micGroupSlots> groupOutputs {};
     juce::AudioBuffer<float> laneInput, laneWork;              // a stretch of the block's input, and a lane's copy of it
     static constexpr int laneChunk = 2048;                     // the most samples the lanes take at a time
     rig::Ack rigAck;                                           // the last rig message's outcome (message thread)
@@ -582,7 +614,7 @@ private:
     void cacheRig();
     std::optional<ImpulseResponseRequest> laneRequest (int slot, double sampleRate) const;
     void requestLanes (double sampleRate, bool settle, bool now);
-    void renderWithLanes (juce::AudioBuffer<float>& buffer, int numSamples, const ReverbControls& controls) noexcept;
+    void renderWithLanes (juce::AudioBuffer<float>& buffer, int numSamples, int mainChannels, const ReverbControls& controls) noexcept;
 
     std::array<std::atomic<float>, 4> peaks { 0.0f, 0.0f, 0.0f, 0.0f };
     LoadMeter loadMeter;

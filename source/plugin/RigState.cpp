@@ -14,6 +14,7 @@ namespace
     {
         const juce::Identifier version { "version" }, rev { "rev" };
         const juce::Identifier id { "id" }, name { "name" }, role { "role" }, slot { "slot" }, closeFar { "closeFar" };
+        const juce::Identifier output { "output" };
         const juce::Identifier group { "group" }, anchor { "anchor" }, x { "x" }, y { "y" }, z { "z" }, position { "position" };
         const juce::Identifier az { "az" }, el { "el" }, pattern { "pattern" }, pan { "pan" }, profile { "profile" };
         const juce::Identifier delay { "delay" }, polarity { "polarity" }, solo { "solo" };
@@ -21,6 +22,7 @@ namespace
 
     const juce::StringArray roles { "close", "tree", "outrigger", "surround", "room", "custom" };
     const juce::StringArray sides { "close", "far", "neutral" };
+    const juce::StringArray outputs { "main", "own" };
 
     /** Why an op failed; thrown inside apply() and turned into the ack. */
     struct Failure
@@ -183,12 +185,26 @@ namespace
             g.setProperty (P::role, spec.hasProperty ("role") ? roleOf (spec["role"]) : juce::String ("custom"), nullptr);
             g.setProperty (P::closeFar, spec.hasProperty ("closeFar") ? sideOf (spec["closeFar"]) : juce::String ("neutral"), nullptr);
             g.setProperty (P::slot, -1, nullptr);
+
+            // Only a group that plays on its own output says so: the rest play in the main
+            // mix, as every group did before there was a choice.
+            if (spec.hasProperty ("output") && outputOf (spec["output"]) == "own")
+                g.setProperty (P::output, "own", nullptr);
+
             work.appendChild (g, nullptr);
 
             if (spec.hasProperty ("slot"))
                 setSlot (g, spec["slot"]);
 
             changed = true;
+        }
+
+        juce::String outputOf (const juce::var& v)
+        {
+            if (! outputs.contains (v.toString()))
+                fail ("BAD_PAYLOAD", "A group's output must be main or own.");
+
+            return v.toString();
         }
 
         juce::String roleOf (const juce::var& v)
@@ -364,6 +380,14 @@ namespace
                 if (fields.hasProperty ("name"))     t.setProperty (P::name, plainText (fields["name"]), nullptr);
                 if (fields.hasProperty ("role"))     t.setProperty (P::role, roleOf (fields["role"]), nullptr);
                 if (fields.hasProperty ("closeFar")) t.setProperty (P::closeFar, sideOf (fields["closeFar"]), nullptr);
+
+                if (fields.hasProperty ("output"))
+                {
+                    if (outputOf (fields["output"]) == "own")
+                        t.setProperty (P::output, "own", nullptr);
+                    else
+                        t.removeProperty (P::output, nullptr);
+                }
             }
 
             changed = true;
@@ -550,6 +574,7 @@ juce::var snapshot (const juce::ValueTree& ui)
             o->setProperty ("role", child.getProperty (P::role, "custom").toString());
             o->setProperty ("slot", slot >= 0 ? juce::var (slot + 1) : juce::var());
             o->setProperty ("closeFar", child.getProperty (P::closeFar, "neutral").toString());
+            o->setProperty ("output", child.getProperty (P::output, "main").toString() == "own" ? "own" : "main");
             groups.add (juce::var (o.release()));
         }
         else if (child.hasType (mic))
@@ -676,6 +701,7 @@ std::array<Lane, micGroupSlots> lanesOf (const juce::ValueTree& ui)
         {
             const auto side = child.getProperty (P::closeFar, "neutral").toString();
             lanes[static_cast<size_t> (slot)].side = side == "close" ? -1 : side == "far" ? 1 : 0;
+            lanes[static_cast<size_t> (slot)].ownOutput = child.getProperty (P::output, "main").toString() == "own";
         }
     }
 

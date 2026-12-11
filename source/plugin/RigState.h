@@ -64,12 +64,14 @@ namespace rig
         build can't read plays nothing new: an empty list (the main pair). */
     std::vector<VirtualMic> micsOf (const juce::ValueTree& ui);
 
-    /** Which side of Close/Far each group lane is on: -1 close, 1 far, 0 neither, and
-        whether any group uses it. */
+    /** Which side of Close/Far each group lane is on: -1 close, 1 far, 0 neither, whether
+        any group uses it, and whether its group asks to play on the lane's own output (the
+        plugin's output "Mic group N") rather than in the main mix. */
     struct Lane
     {
         bool used = false;
         int side = 0;
+        bool ownOutput = false;
     };
 
     std::array<Lane, micGroupSlots> lanesOf (const juce::ValueTree& ui);

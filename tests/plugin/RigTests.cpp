@@ -751,3 +751,222 @@ TEST_CASE ("A scene keeps the mics and the spot, and an older scene leaves them 
         CHECK_FALSE (rig::exists (q->getUiState()));
     });
 }
+
+TEST_CASE ("A group can ask for its lane's own output, and the session keeps it", "[rig][outputs]")
+{
+    juce::ValueTree ui ("ui");
+    REQUIRE (rig::apply (ui, message (1, "[" + roomGroup + "," + closeGroup + R"(,{"op":"assignGroup","group":"room","slot":2}])")).ok);
+
+    // A group plays in the main mix until it asks, as every group did before there was a choice.
+    CHECK (rig::snapshot (ui)["groups"][0]["output"].toString() == "main");
+    CHECK_FALSE (rig::lanesOf (ui)[1].ownOutput);
+
+    REQUIRE (rig::apply (ui, message (2, R"([{"op":"set","id":"room","fields":{"output":"own"}}])")).ok);
+    CHECK (rig::snapshot (ui)["groups"][0]["output"].toString() == "own");
+    CHECK (rig::lanesOf (ui)[1].ownOutput);
+    CHECK_FALSE (rig::lanesOf (ui)[0].ownOutput);
+
+    // Anything else is refused, and leaves the rig as it was.
+    const auto bad = rig::apply (ui, message (3, R"([{"op":"set","id":"room","fields":{"output":"aux"}}])"));
+    CHECK_FALSE (bad.ok);
+    CHECK (bad.code == "BAD_PAYLOAD");
+    CHECK (rig::lanesOf (ui)[1].ownOutput);
+
+    // A group can be added already asking, and asked back to the main mix.
+    REQUIRE (rig::apply (ui, message (4, R"([{"op":"add","group":{"id":"far","name":"Far","output":"own","slot":3}}])")).ok);
+    CHECK (rig::lanesOf (ui)[2].ownOutput);
+    REQUIRE (rig::apply (ui, message (5, R"([{"op":"set","id":"far","fields":{"output":"main"}}])")).ok);
+    CHECK_FALSE (rig::lanesOf (ui)[2].ownOutput);
+    CHECK (rig::snapshot (ui)["groups"][2]["output"].toString() == "main");
+}
+
+TEST_CASE ("A group's reverberation folds onto a group output with other speakers", "[rig][outputs][layouts]")
+{
+    using Set = juce::AudioChannelSet;
+    const auto stereoToMono = channelLayouts::fold (Set::stereo(), Set::mono());
+    CHECK (stereoToMono[0][0] == Catch::Approx (std::sqrt (0.5f)));
+    CHECK (stereoToMono[0][1] == Catch::Approx (std::sqrt (0.5f)));
+
+    const auto same = channelLayouts::fold (Set::create5point1(), Set::create5point1());
+
+    for (std::size_t t = 0; t < 6; ++t)
+        for (std::size_t f = 0; f < 6; ++f)
+            CHECK (same[t][f] == (t == f ? 1.0f : 0.0f));
+
+    // 5.1 is L R C LFE Ls Rs: on a stereo output, L and R stay whole, the centre splits
+    // between them, each surround goes to its side at -3 dB and the LFE is left out.
+    const auto down = channelLayouts::fold (Set::create5point1(), Set::stereo());
+    CHECK (down[0][0] == 1.0f);
+    CHECK (down[1][1] == 1.0f);
+    CHECK (down[0][2] == Catch::Approx (std::sqrt (0.5f)));
+    CHECK (down[1][2] == Catch::Approx (std::sqrt (0.5f)));
+    CHECK (down[0][3] == 0.0f);
+    CHECK (down[1][3] == 0.0f);
+    CHECK (down[0][4] == Catch::Approx (std::sqrt (0.5f)));
+    CHECK (down[1][4] == 0.0f);
+    CHECK (down[1][5] == Catch::Approx (std::sqrt (0.5f)));
+    CHECK (down[0][5] == 0.0f);
+
+    // Stereo onto 5.1 plays on its own two speakers.
+    const auto up = channelLayouts::fold (Set::stereo(), Set::create5point1());
+    CHECK (up[0][0] == 1.0f);
+    CHECK (up[1][1] == 1.0f);
+    CHECK (up[2][0] == 0.0f);
+    CHECK (up[4][0] == 0.0f);
+}
+
+namespace
+{
+    /** Main output stereo, and Mic group 1's output as asked (disabled: off). */
+    bool groupOutputLayout (DrenchedProcessor& p, const juce::AudioChannelSet& group)
+    {
+        juce::AudioProcessor::BusesLayout layout;
+        layout.inputBuses.add (juce::AudioChannelSet::stereo());
+        layout.outputBuses.add (juce::AudioChannelSet::stereo());
+        layout.outputBuses.add (group);
+
+        while (layout.outputBuses.size() < p.getBusCount (false))
+            layout.outputBuses.add (juce::AudioChannelSet::disabled());
+
+        return testing::onMessageThread ([&] { return p.setBusesLayout (layout); });
+    }
+
+    /** An impulse through the plugin in blocks the size the host's buses ask for: every
+        channel of every block, main output first. */
+    std::vector<std::vector<float>> playImpulseAllChannels (DrenchedProcessor& p, int blockSize, int totalSamples)
+    {
+        const auto channels = std::max (p.getTotalNumInputChannels(), p.getTotalNumOutputChannels());
+        std::vector<std::vector<float>> out (static_cast<std::size_t> (channels));
+        juce::AudioBuffer<float> buffer (channels, blockSize);
+        juce::MidiBuffer midi;
+        juce::Random noise (7);
+
+        for (int start = 0; start < totalSamples; start += blockSize)
+        {
+            buffer.clear();
+
+            // A host may hand over the group outputs holding anything: here, noise.
+            for (int c = 2; c < channels; ++c)
+                for (int n = 0; n < blockSize; ++n)
+                    buffer.setSample (c, n, noise.nextFloat() - 0.5f);
+
+            if (start == 0)
+            {
+                buffer.setSample (0, 0, 1.0f);
+                buffer.setSample (1, 0, 1.0f);
+            }
+
+            p.processBlock (buffer, midi);
+
+            for (int c = 0; c < channels; ++c)
+                for (int n = 0; n < blockSize; ++n)
+                    out[static_cast<std::size_t> (c)].push_back (buffer.getSample (c, n));
+        }
+
+        return out;
+    }
+
+    double energyOf (const std::vector<float>& channel, std::size_t from = 0)
+    {
+        double e = 0.0;
+
+        for (auto i = from; i < channel.size(); ++i)
+            e += static_cast<double> (channel[i]) * channel[i];
+
+        return e;
+    }
+}
+
+TEST_CASE ("A group on its own output plays there, not in the main mix, and the outputs add up to the mix", "[rig][outputs][audio]")
+{
+    const auto play = [] (const juce::AudioChannelSet& groupBus, bool own)
+    {
+        testing::Plugin p;
+        REQUIRE (groupOutputLayout (*p, groupBus));
+
+        testing::onMessageThread ([&]
+        {
+            p->getUiState().setProperty (UiIDs::spaceId, "modelled-room", nullptr);
+            set (*p, ParamIDs::mix, 50.0f);
+            REQUIRE (p->applyRigMessage (message (1, "[" + roomGroup + R"(,{"op":"assignGroup","group":"room","slot":1},)"
+                                                         + micOp ("a", "room", R"(,"pan":-1)") + "]")).ok);
+
+            if (own)
+                REQUIRE (p->applyRigMessage (message (2, R"([{"op":"set","id":"room","fields":{"output":"own"}}])")).ok);
+
+            p->prepareToPlay (48000.0, 512);
+        });
+
+        REQUIRE (testing::builderIdle (*p));
+        CHECK (p->laneOnOwnOutput (0) == (own && ! groupBus.isDisabled()));
+        return playImpulseAllChannels (*p, 512, 48000);
+    };
+
+    const auto inMix = play (juce::AudioChannelSet::stereo(), false);
+    const auto onOwn = play (juce::AudioChannelSet::stereo(), true);
+    REQUIRE (inMix.size() == 4);
+    REQUIRE (onOwn.size() == 4);
+
+    const auto skip = static_cast<std::size_t> (4800); // the dry impulse long gone
+    const auto mixTail = energyOf (inMix[0], skip) + energyOf (inMix[1], skip);
+    REQUIRE (mixTail > 0.0);
+
+    // In the main mix, the group's output is silent, whatever the host left in it.
+    CHECK (energyOf (inMix[2]) == 0.0);
+    CHECK (energyOf (inMix[3]) == 0.0);
+
+    // On its own output, the main output keeps only the dry sound (every mic is in the
+    // group), the group output has the room, and the two add up to the mix.
+    CHECK (energyOf (onOwn[0], skip) + energyOf (onOwn[1], skip) < 1.0e-9 * mixTail);
+    CHECK (energyOf (onOwn[2], skip) + energyOf (onOwn[3], skip) == Catch::Approx (mixTail).epsilon (1.0e-3));
+
+    double worst = 0.0;
+
+    for (std::size_t c = 0; c < 2; ++c)
+        for (std::size_t n = 0; n < inMix[c].size(); ++n)
+            worst = std::max (worst, static_cast<double> (std::abs (inMix[c][n] - (onOwn[c][n] + onOwn[c + 2][n]))));
+
+    CHECK (worst < 1.0e-5);
+
+    // Asked for, but with the output off in the host, the group stays in the main mix.
+    const auto off = play (juce::AudioChannelSet::disabled(), true);
+    REQUIRE (off.size() == 2);
+
+    for (std::size_t c = 0; c < 2; ++c)
+        CHECK (off[c] == inMix[c]);
+
+    // A mono group output takes both sides at a level that keeps the power.
+    const auto mono = play (juce::AudioChannelSet::mono(), true);
+    REQUIRE (mono.size() == 3);
+    CHECK (energyOf (mono[2], skip) > 0.25 * mixTail);
+}
+
+TEST_CASE ("Group outputs can be off or any layout the main output can be", "[rig][outputs][host]")
+{
+    using Set = juce::AudioChannelSet;
+    testing::Plugin p;
+    CHECK (p->getBusCount (false) == 1 + micGroupSlots);
+
+    for (const auto& set : { Set::disabled(), Set::mono(), Set::stereo(), Set::create5point1(), Set::create7point1point4() })
+    {
+        INFO (set.getDescription());
+        CHECK (groupOutputLayout (*p, set));
+    }
+
+    juce::AudioProcessor::BusesLayout layout;
+    layout.inputBuses.add (Set::stereo());
+    layout.outputBuses.add (Set::stereo());
+    layout.outputBuses.add (Set::discreteChannels (3));
+
+    while (layout.outputBuses.size() < p->getBusCount (false))
+        layout.outputBuses.add (Set::disabled());
+
+    CHECK_FALSE (testing::onMessageThread ([&] { return p->checkBusesLayoutSupported (layout); }));
+
+    // The page hears which channels each group output has, as the host numbers them.
+    REQUIRE (groupOutputLayout (*p, Set::stereo()));
+    const auto names = testing::onMessageThread ([&] { return p->groupOutputNames(); });
+    REQUIRE (names.size() == micGroupSlots);
+    CHECK (names[0].toString() == "3-4");
+    CHECK (names[1].toString().isEmpty());
+}

@@ -99,6 +99,7 @@ private:
     double sentShortened = 0.0;
     double sentTempo = 0.0;
     juce::String sentLayout;
+    juce::String sentGroupOuts; // the group outputs the page was last told of, as JSON
     juce::String lastCaptureStatus;
 
     std::unique_ptr<juce::FileChooser> chooser;

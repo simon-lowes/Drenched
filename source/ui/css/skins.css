@@ -272,6 +272,8 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .rmd .rg-h .ro{width:66px;height:26px;font-size:12px;text-align:center;border-color:var(--ln)}
 .rmd .rg-tg,.rmd .rg-x{width:26px;height:26px;padding:0;border:1px solid var(--ln);border-radius:var(--rad,6px);background:transparent;color:var(--tx2);font:600 12px var(--fui)}
 .rmd .rg-tg[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--onac,#111)}
+.rmd .rg-o{display:flex;align-items:center;gap:8px;padding:0 10px 6px}.rmd .rg-o small{color:var(--tx2);font-size:11.5px;line-height:1.3}.rmd .rg-o small.rg-warn{font-style:italic}
+.rmd .rg-out{width:auto;padding:0 8px;flex:none;white-space:nowrap}
 .rmd .rg-r{display:flex;align-items:center;gap:6px;padding:0 10px 0 4px}
 .rmd .rg-r.cur{background:var(--r)}
 .rmd .rg-pick{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:32px;padding:0 6px;border:0;background:transparent;color:var(--tx);text-align:left;font:13px var(--fui)}
