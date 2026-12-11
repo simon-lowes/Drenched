@@ -2723,6 +2723,54 @@ test ('Mics: placed, dragged, turned and removed in a modelled room, each change
     }
 });
 
+test ('Mics: a lane\'s Across, Along and Turn are host parameters, and the plan shows where they take the group', async () =>
+{
+    const rig = { version: 1, rev: 3, arrays: [],
+                  groups: [{ id: 'room', name: 'Room', role: 'room', slot: 1, closeFar: 'far', output: 'main' },
+                           { id: 'main', name: 'Main', role: 'custom', slot: null, closeFar: 'neutral', output: 'main' }],
+                  mics: [{ id: 'a', group: 'room', anchor: { free: { x: 4, y: 9, z: 3 } }, aim: { az: 0, el: 0 }, pattern: 0.5, pan: 0 },
+                         { id: 'b', group: 'room', anchor: { free: { x: 6, y: 9, z: 3 } }, aim: { az: 0, el: 0 }, pattern: 0.5, pan: 0 },
+                         { id: 'c', group: 'main', anchor: { free: { x: 5, y: 5, z: 3 } }, aim: { az: 0, el: 0 }, pattern: 0.5, pan: 0 }] };
+
+    for (const look of ['aperture', 'folio', 'signal'])
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.evaluate (() => { st.sp = SPACES.findIndex (x => ! x.recorded && ! x.algorithm && x.kind === 'hall'); });
+        await fromPlugin ('state', { ui: { rig } });
+        await page.$eval ('[data-act="mics"]', e => e.click());
+        await drawn();
+
+        // Only the group in a lane has them, and at 0 the plan shows no moved mics.
+        assert.equal (await page.$$eval ('.rmd .rg-mv', e => e.length), 1, look + ': one lane, one row');
+        assert.deepEqual (await page.$$eval ('.rmd .rg-mv input', e => e.map (x => x.getAttribute ('data-type'))), ['g1x', 'g1y', 'g1t'], look);
+        assert.equal (await page.$ ('.rmd .mg-mv'), null, look + ': nothing moved yet');
+
+        // Typed with a word for the side, each sends its parameter.
+        await page.evaluate (() => { window.__sent = []; });
+        for (const [k, typed, id, want] of [['g1x', '2 left', 'micGroup1Across', -2], ['g1y', '3 back', 'micGroup1Along', 3], ['g1t', '90 right', 'micGroup1Turn', 90]])
+        {
+            await page.fill ('.rmd input[data-type="' + k + '"]', typed);
+            await page.press ('.rmd input[data-type="' + k + '"]', 'Enter');
+            const sent = await sentWith ('params', id);
+            assert.equal (sent.at (-1)[id], want, look + ': ' + typed);
+        }
+
+        // Automation from the host moves the group's mics on the plan, the others stay.
+        await fromPlugin ('state', { params: { micGroup1Across: -2, micGroup1Along: 3, micGroup1Turn: 90 } });
+        await drawn();
+        assert.equal (await page.$$eval ('.rmd .mg-mv', e => e.length), 2, look + ': both mics of the lane drawn where they now are');
+        assert.match (await page.$eval ('.rmd input[data-type="g1y"]', e => e.value), /^3\.0\s?m back$/, look);
+        const moved = await page.evaluate (() => movedMics (st, st.rig, roomGeom (st)));
+        assert.deepEqual (Object.keys (moved).sort(), ['a', 'b'], look);
+        // Turned right a quarter about their middle (5, 9): the pair now runs along the room, aimed at the right wall.
+        assert.ok (Math.abs (moved.a[0] - 3) < 1e-6 && Math.abs (moved.a[1] - 11) < 1e-6, look + ': ' + moved.a);
+        assert.ok (Math.abs (moved.b[0] - 3) < 1e-6 && Math.abs (moved.b[1] - 13) < 1e-6, look + ': ' + moved.b);
+        assert.equal (moved.a[3], 90, look);
+        assert.deepEqual (errors, [], look);
+    }
+});
+
 test ('Mics: the plugin\'s refusal is shown once, its rig wins once nothing is pending, and a room mics can\'t play in says why', async () =>
 {
     await page.goto ('about:blank');
@@ -2989,6 +3037,15 @@ test ('Mics: in a recorded room captured in B-format every mic stands at the spo
     assert.equal (await page.evaluate ((id) => st.rig.mics.find (m => m.id === id).aim.az, sel), 15);
     const ops = await page.evaluate (() => window.__sent.filter (([n]) => n === 'rig').flatMap (([, p]) => p.ops.map (o => o.op)));
     assert.ok (! ops.includes ('dragBegin'), ops.join());
+
+    // In a lane, the group's automation can only turn it there: Across and Along are greyed.
+    await page.evaluate (() => { st.rig.groups[0].slot = 1; st.g1x = 3; st.g1t = 90; rigEnv.render(); });
+    await drawn();
+    assert.deepEqual (await page.$$eval ('.rmd .rg-mv input', l => l.map (e => e.disabled)), [true, true, false]);
+    const turned = await page.evaluate ((id) => { const g = roomGeom (st), m = st.rig.mics.find (x => x.id === id); return [micWhere (m, g), movedMics (st, st.rig, g)[id]]; }, sel);
+    assert.deepEqual (turned[1].slice (0, 3), turned[0], 'it stays at the spot');
+    assert.equal (turned[1][3], 105, 'and turns');
+    await page.evaluate (() => { st.rig.groups[0].slot = null; st.g1x = 0; st.g1t = 0; });
 
     // The Spaces window marks such rooms, and finds them.
     assert.deepEqual (await page.evaluate (() => browseResults ({ brwQ: 'spot mics', brwKind: 'all' }).rows.map (r => r.sp.id)), ['edinburgh-tunnel']);

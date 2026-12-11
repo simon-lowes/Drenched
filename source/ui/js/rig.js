@@ -47,6 +47,22 @@ function roomGeom(s){var sp=spOf(s),ss=s.size/100,W=sp.W*ss,D=sp.D*ss,H=sp.H*ss,
 function micWhere(m,g){var a=m.anchor||{};if(a.free&&!g.spot)return [+a.free.x||0,+a.free.y||0,+a.free.z||0];var t=0.5*(clamp(+m.pan||0,-1,1)+1);
  return [g.main[0]-0.3+0.6*t,g.main[1],g.main[2]];}
 
+/* Where lane `slot`'s automation (Mic group N across, along and turn) takes its mics, as the engine
+   moves them (moveLanes() in ImpulseResponseSynth.cpp): turned about their middle in the floor
+   plan, then moved, kept inside the room. At a captured spot they only turn. Returns
+   {id:[x,y,z,az]} for the mics of that lane, or null while the lane is where it was put. */
+function laneMove(s){var o={};for(var k=1;k<=RIG_SLOTS;k++){var x=+s['g'+k+'x']||0,y=+s['g'+k+'y']||0,t=+s['g'+k+'t']||0;
+ if(Math.abs(x)>=0.005||Math.abs(y)>=0.005||Math.abs(t)>=0.05)o[k]={x:x,y:y,t:t};}return o;}
+function movedMics(s,r,g){var mv=laneMove(s),out={},any=false;
+ Object.keys(mv).forEach(function(k){var m=mv[k],ids={};r.groups.forEach(function(x){if(x.slot===+k)ids[x.id]=1;});
+  var ms=r.mics.filter(function(mc){return ids[mc.group];});if(!ms.length)return;any=true;
+  var ws=ms.map(function(mc){var w=micWhere(mc,g);return [clamp(w[0],0,g.W),clamp(w[1],0,g.D),w[2]];}),cx=0,cy=0;
+  ws.forEach(function(w){cx+=w[0]/ws.length;cy+=w[1]/ws.length;});
+  var a=m.t*Math.PI/180,c=Math.cos(a),sn=Math.sin(a),inside=function(v,n){var e=Math.min(0.05,0.5*n);return clamp(v,e,n-e);};
+  ms.forEach(function(mc,i){var w=ws[i],dx=w[0]-cx,dy=w[1]-cy,az=(+mc.aim.az||0)+m.t;az=((az+180)%360+360)%360-180;
+   out[mc.id]=g.spot?[w[0],w[1],w[2],az]:[inside(cx+dx*c-dy*sn+m.x,g.W),inside(cy+dx*sn+dy*c+m.y,g.D),w[2],az];});});
+ return any?out:null;}
+
 /* ---- ops, applied here as RigState applies them: all of a message or none of it ---- */
 function rigApply(rig,ops){var r=rigCopy(rig),changed=false;
  function fail(code,msg){var e=new Error(msg);e.code=code;throw e;}
@@ -108,7 +124,10 @@ function micPlan(s,r,sel){var g=roomGeom(s),pm=planMap(g),sc=pm.sc,X=pm.X,Y=pm.Y
  var S=[X(g.src[1]),Y(g.src[0])],M=[X(g.main[1]),Y(g.main[0])],ear=0.3*sc;
  o+='<g class="rp-src" aria-hidden="true"><circle cx="'+S[0].toFixed(1)+'" cy="'+S[1].toFixed(1)+'" r="6"/><path d="M'+(S[0]-3).toFixed(1)+' '+S[1].toFixed(1)+'h6M'+S[0].toFixed(1)+' '+(S[1]-3).toFixed(1)+'v6"/></g><text class="rp-t" x="'+S[0].toFixed(1)+'" y="'+(S[1]+20).toFixed(1)+'" text-anchor="middle">Source</text>';
  o+='<g class="rp-main" aria-hidden="true"><circle cx="'+M[0].toFixed(1)+'" cy="'+(M[1]-ear).toFixed(1)+'" r="3"/><circle cx="'+M[0].toFixed(1)+'" cy="'+(M[1]+ear).toFixed(1)+'" r="3"/></g><text class="rp-t" x="'+(M[0]-10).toFixed(1)+'" y="'+(M[1]+4).toFixed(1)+'" text-anchor="end">'+(g.spot?'Captured spot':'Main pair')+'</text>';
- var many=r.mics.length>12,R=many?10:14;
+ var many=r.mics.length>12,R=many?10:14,mv=movedMics(s,r,g);
+ if(mv)r.mics.forEach(function(mc){var n=mv[mc.id];if(!n)return;var w=micWhere(mc,g),bx=X(clamp(w[1],0,g.D)),bxy=Y(clamp(w[0],0,g.W)),nx=X(n[1]),ny=Y(n[0]);
+  o+='<g class="mg-mv" aria-hidden="true">'+(Math.hypot(nx-bx,ny-bxy)>2?'<path class="rp-mv" d="M'+bx.toFixed(1)+' '+bxy.toFixed(1)+'L'+nx.toFixed(1)+' '+ny.toFixed(1)+'"/>':'')+
+   '<g transform="translate('+nx.toFixed(1)+' '+ny.toFixed(1)+') rotate('+micTurn(n[3]).toFixed(1)+')">'+micGlyph(mc,R)+'</g></g>';});
  r.mics.forEach(function(mc,i){var w=micWhere(mc,g),x=X(clamp(w[1],0,g.D)),y=Y(clamp(w[0],0,g.W)),cur=mc.id===sel,lab=String(i+1)+(cur?' '+micLabel(r,mc):'');
   o+='<g class="mg'+(cur?' sel':'')+(mc.solo?' solo':'')+'" data-mic="'+esc(mc.id)+'" data-fid="mic-'+esc(mc.id)+'" tabindex="'+(cur||(!sel&&i===0)?0:-1)+'" role="button" aria-pressed="'+cur+'" aria-label="'+esc(micAria(r,mc,w))+'" transform="translate('+x.toFixed(1)+' '+y.toFixed(1)+')">'+
    '<circle class="mg-hit" r="'+(R+8)+'"/><g transform="rotate('+micTurn(mc.aim.az).toFixed(1)+')">'+micGlyph(mc,R)+'</g><text class="mg-lab" x="'+(cur?R+13:R+5)+'" y="4">'+esc(lab)+'</text></g>';});
@@ -130,7 +149,10 @@ function groupHead(s,r,g){var n=r.mics.filter(function(m){return m.group===g.id;
  var lv='';if(sl!=null){var lk='g'+sl+'l',mk='g'+sl+'m';lv=roEl(s,lk,'rg-lv')+'<button class="rg-tg" data-act="toggle" data-k="'+mk+'" aria-pressed="'+(s[mk]>=0.5)+'" aria-label="Mute '+esc(groupName(g))+'">M</button>';}
  var out=sl==null||!(s.groupOuts&&s.groupOuts.length)?'':'<div class="rg-o"><button class="rg-tg rg-out" data-act="grpout" data-v="'+gid+'" aria-pressed="'+own+'" aria-label="Play '+esc(groupName(g))+' on its own output, Mic group '+sl+'">Own output</button>'+
   '<small'+(own&&!ch?' class="rg-warn"':'')+'>'+(!own?'Plays in the main mix.':ch?'Plays on channels '+esc(ch)+', a track of its own in your DAW.':'Mic group '+sl+' output is off in your DAW, so it plays in the main mix for now.')+'</small></div>';
- return '<div class="rg-h"><b>'+esc(groupName(g))+'</b><small>'+n+(n===1?' mic':' mics')+'</small>'+lane+side+lv+'<button class="rg-x" data-act="grpremove" data-v="'+gid+'" aria-label="Remove the '+esc(groupName(g))+' group and its mics">\u00d7</button></div>'+out;}
+ var spot=roomGeom(s).spot,fld=function(k,lab,off){var el=roEl(s,'g'+sl+k,'rg-mvf');return '<label class="rg-f'+(off?' off':'')+'"><span>'+lab+'</span>'+(off?el.replace('<input ','<input disabled '):el)+'</label>';};
+ var move=sl==null?'':'<div class="rg-mv">'+fld('x','Across',spot)+fld('y','Along',spot)+fld('t','Turn',false)+
+  '<small>'+(spot?'At a captured spot the group can only turn.':'Moves the whole group; automate it in your DAW.')+'</small></div>';
+ return '<div class="rg-h"><b>'+esc(groupName(g))+'</b><small>'+n+(n===1?' mic':' mics')+'</small>'+lane+side+lv+'<button class="rg-x" data-act="grpremove" data-v="'+gid+'" aria-label="Remove the '+esc(groupName(g))+' group and its mics">\u00d7</button></div>'+move+out;}
 
 function micRow(r,m,sel){var cur=m.id===sel,id=esc(m.id);
  return '<div class="rg-r'+(cur?' cur':'')+'"><button class="rg-pick" data-act="micpick" data-v="'+id+'" aria-pressed="'+cur+'"><span class="rg-n">'+(r.mics.indexOf(m)+1)+'</span>'+micMini(m)+'<span class="rg-nm">'+esc(micLabel(r,m))+'<small>'+esc(patternName(m.pattern))+(m.polarity?', inverted':'')+'</small></span></button>'+

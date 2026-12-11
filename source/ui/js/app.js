@@ -11,7 +11,9 @@ var JUCE=(window.__JUCE__&&window.__JUCE__.backend)?window.__JUCE__.backend:null
 var PID={mix:'mix',pre:'predelay',size:'size',bright:'brightness',el:'earlyLate',dist:'distance',output:'output',freeze:'freeze',bypass:'bypass',
          preSync:'predelaySync',preNote:'predelayNote',xover:'crossover',locut:'wetLowCut',hicut:'wetHighCut',width:'width',duck:'ducking',mono:'monoBelow',
          living:'living',diff:'diffusion',dens:'density',move:'movement',moveRate:'movementRate',shim:'shimmer',shimInt:'shimmerInterval',morph:'morph',rev:'reverse',gate:'gate',attack:'attack',dLvl:'directLevel',dDel:'directDelay',dCol:'directColour',xfeed:'crossFeed',cpu:'lowCpu',cloud:'cloudSize',lx:'listenerX',sx:'sourceX',
-         cf:'closeFar',g1l:'micGroup1Level',g2l:'micGroup2Level',g3l:'micGroup3Level',g4l:'micGroup4Level',g1m:'micGroup1Mute',g2m:'micGroup2Mute',g3m:'micGroup3Mute',g4m:'micGroup4Mute'};
+         cf:'closeFar',g1l:'micGroup1Level',g2l:'micGroup2Level',g3l:'micGroup3Level',g4l:'micGroup4Level',g1m:'micGroup1Mute',g2m:'micGroup2Mute',g3m:'micGroup3Mute',g4m:'micGroup4Mute',
+         g1x:'micGroup1Across',g2x:'micGroup2Across',g3x:'micGroup3Across',g4x:'micGroup4Across',g1y:'micGroup1Along',g2y:'micGroup2Along',g3y:'micGroup3Along',g4y:'micGroup4Along',
+         g1t:'micGroup1Turn',g2t:'micGroup2Turn',g3t:'micGroup3Turn',g4t:'micGroup4Turn'};
 for(var eb=1;eb<=EQ_N;eb++){PID['eq'+eb+'f']='eq'+eb+'Freq';PID['eq'+eb+'g']='eq'+eb+'Gain';PID['eq'+eb+'q']='eq'+eb+'Q';PID['eq'+eb+'s']='eq'+eb+'Shape';PID['eq'+eb+'o']='eq'+eb+'On';}
 var BAND_ID=['decay63','decay125','decay250','decay500','decay1k','decay2k','decay4k','decay8k'];
 /* the right side's curve, heard only while decayLink is 0; linked, the eight above serve both sides */
@@ -745,6 +747,9 @@ function onChange(e){var t=e.target;
  if(ty==='band'){var i=+t.getAttribute('data-i');curBands(st)[i]=clamp(v,0.1,20);st.lastBand=i;st.hint='decay';}
  else if(ty==='dist'){st.dist=Math.round(distFromM(st,v));st.hint='dist';}
  else if((ty==='lx'||ty==='sx')&&/left|right/i.test(raw)){setParam(st,ty,50+(/left/i.test(raw)?-v:v)/2);}
+ // a group moved "2 left", "3 nearer" or turned "30 left": the word gives the side
+ else if(/^g\d[xt]$/.test(ty)&&/left|right/i.test(raw))setParam(st,ty,/left/i.test(raw)?-Math.abs(v):Math.abs(v));
+ else if(/^g\dy$/.test(ty)&&/near|forw|front|back/i.test(raw))setParam(st,ty,/back/i.test(raw)?Math.abs(v):-Math.abs(v));
  else setParam(st,ty,v);
  st.note=null;renderLive();sync();}
 /* the field being committed takes its new, formatted value when the page is redrawn */

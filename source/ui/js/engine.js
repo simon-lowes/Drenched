@@ -123,7 +123,10 @@ var P={
  cpu:{l:'Low CPU',min:0,max:1,st:1},
  cf:{l:'Close/Far',min:-100,max:100,st:1},
  g1l:{l:'Mic group 1 level',min:-60,max:12,st:0.1},g2l:{l:'Mic group 2 level',min:-60,max:12,st:0.1},g3l:{l:'Mic group 3 level',min:-60,max:12,st:0.1},g4l:{l:'Mic group 4 level',min:-60,max:12,st:0.1},
- g1m:{l:'Mic group 1 mute',min:0,max:1,st:1},g2m:{l:'Mic group 2 mute',min:0,max:1,st:1},g3m:{l:'Mic group 3 mute',min:0,max:1,st:1},g4m:{l:'Mic group 4 mute',min:0,max:1,st:1}
+ g1m:{l:'Mic group 1 mute',min:0,max:1,st:1},g2m:{l:'Mic group 2 mute',min:0,max:1,st:1},g3m:{l:'Mic group 3 mute',min:0,max:1,st:1},g4m:{l:'Mic group 4 mute',min:0,max:1,st:1},
+ g1x:{l:'Mic group 1 across',min:-25,max:25,st:0.01},g2x:{l:'Mic group 2 across',min:-25,max:25,st:0.01},g3x:{l:'Mic group 3 across',min:-25,max:25,st:0.01},g4x:{l:'Mic group 4 across',min:-25,max:25,st:0.01},
+ g1y:{l:'Mic group 1 along',min:-50,max:50,st:0.01},g2y:{l:'Mic group 2 along',min:-50,max:50,st:0.01},g3y:{l:'Mic group 3 along',min:-50,max:50,st:0.01},g4y:{l:'Mic group 4 along',min:-50,max:50,st:0.01},
+ g1t:{l:'Mic group 1 turn',min:-180,max:180,st:0.1},g2t:{l:'Mic group 2 turn',min:-180,max:180,st:0.1},g3t:{l:'Mic group 3 turn',min:-180,max:180,st:0.1},g4t:{l:'Mic group 4 turn',min:-180,max:180,st:0.1}
 };
 /* The wet EQ: twelve bands on the reverb alone, each a low shelf, a bell or a high shelf.
    Keys are eq<n>f, eq<n>g, eq<n>q, eq<n>s (shape: 0 low shelf, 1 bell, 2 high shelf) and
@@ -196,7 +199,7 @@ function ghostBands(s){return s.link?null:s.side==='R'?s.bands:s.rbands;}
 function sideName(s){return s.side==='R'?'Right':'Left';}
 /* the aria label of a point or a typed band value, with its side while unlinked */
 function bandLabel(s,i){return (s.link?'':sideName(s)+' ')+(s.link?'Decay':'decay')+' at '+FREQ[i]+'Hz';}
-function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,xover:320,locut:80,hicut:14000,width:100,duck:0,mono:0,living:0,move:20,moveRate:0.7,shim:0,shimInt:3,morph:0,morphId:'',rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
+function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,g1x:0,g2x:0,g3x:0,g4x:0,g1y:0,g2y:0,g3y:0,g4y:0,g1t:0,g2t:0,g3t:0,g4t:0,xover:320,locut:80,hicut:14000,width:100,duck:0,mono:0,living:0,move:20,moveRate:0.7,shim:0,shimInt:3,morph:0,morphId:'',rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
 var st=newState();
 function spOf(s){return SPACES[s.sp];}
 function getV(s,k){return k==='decay'?decayOf(curBands(s)):s[k];}
@@ -258,7 +261,10 @@ function fmt(s,k,v){if(v==null){k=vk(s,k);v=getV(s,k);}
  case 'dLvl':return v<=-60?'Off':dbSigned(v);case 'dDel':return f1(v)+TS+'ms';
  case 'dCol':return dbSigned(v);
  case 'cf':return Math.round(v)===0?'Centre':Math.abs(Math.round(v))+'% '+(v<0?'close':'far');
- case 'g1l':case 'g2l':case 'g3l':case 'g4l':return v<=-60?'Off':dbSigned(v);case 'g1m':case 'g2m':case 'g3m':case 'g4m':return v>=0.5?'Muted':'On';}}
+ case 'g1l':case 'g2l':case 'g3l':case 'g4l':return v<=-60?'Off':dbSigned(v);case 'g1m':case 'g2m':case 'g3m':case 'g4m':return v>=0.5?'Muted':'On';
+ case 'g1x':case 'g2x':case 'g3x':case 'g4x':return Math.abs(v)<0.005?'0'+TS+'m':f1(Math.abs(v))+TS+'m '+(v<0?'left':'right');
+ case 'g1y':case 'g2y':case 'g3y':case 'g4y':return Math.abs(v)<0.005?'0'+TS+'m':f1(Math.abs(v))+TS+'m '+(v<0?'nearer':'back');
+ case 'g1t':case 'g2t':case 'g3t':case 'g4t':return Math.abs(v)<0.05?'0\u00b0':Math.round(Math.abs(v))+'\u00b0 '+(v<0?'left':'right');}}
 function to01(k,v){var p=P[k];return p.log?Math.log(v/p.min)/Math.log(p.max/p.min):(v-p.min)/(p.max-p.min);}
 function from01(k,n){var p=P[k];n=clamp(n,0,1);var v=p.log?p.min*Math.pow(p.max/p.min,n):p.min+n*(p.max-p.min);return Math.round(v/p.st)*p.st;}
 function setParam(s,k,v){var p=P[k];v=clamp(Math.round(v/p.st)*p.st,p.min,p.max);

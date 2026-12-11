@@ -277,6 +277,12 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .rmd .rg-tg[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--onac,#111)}
 .rmd .rg-o{display:flex;align-items:center;gap:8px;padding:0 10px 6px}.rmd .rg-o small{color:var(--tx2);font-size:11.5px;line-height:1.3}.rmd .rg-o small.rg-warn{font-style:italic}
 .rmd .rg-out{width:auto;padding:0 8px;flex:none;white-space:nowrap}
+.rmd .rg-mv{display:grid;grid-template-columns:repeat(3,minmax(0,78px)) 1fr;gap:6px;align-items:end;padding:0 10px 6px}
+.rmd .rg-mv .ro{width:100%;height:26px;font-size:12px;text-align:center;border-color:var(--ln)}
+.rmd .rg-mv .rg-f.off{opacity:.5}
+.rmd .rg-mv small{color:var(--tx2);font-size:11.5px;line-height:1.3;align-self:center}
+.rmd .rp-mv{fill:none;stroke:var(--tx2);stroke-width:1.2;stroke-dasharray:3 3}
+.rmd .mg-mv .mg-pol,.rmd .mg-mv .mg-aim{stroke:var(--tx2);stroke-dasharray:3 2}.rmd .mg-mv .mg-cap{fill:var(--tx2)}
 .rmd .rg-r{display:flex;align-items:center;gap:6px;padding:0 10px 0 4px}
 .rmd .rg-r.cur{background:var(--r)}
 .rmd .rg-pick{flex:1;min-width:0;display:flex;align-items:center;gap:8px;height:32px;padding:0 6px;border:0;background:transparent;color:var(--tx);text-align:left;font:13px var(--fui)}
