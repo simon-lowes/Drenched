@@ -338,6 +338,11 @@ TEST_CASE ("Every speaker layout a host can choose plays the room on every speak
         juce::AudioProcessor::BusesLayout layout;
         layout.inputBuses.add (in);
         layout.outputBuses.add (out);
+
+        // The mic group outputs, off.
+        while (layout.outputBuses.size() < p->getBusCount (false))
+            layout.outputBuses.add (Set::disabled());
+
         REQUIRE (testing::onMessageThread ([&] { return p->setBusesLayout (layout); }));
         prepare (*p, rate, blockSize);
 
@@ -392,6 +397,10 @@ TEST_CASE ("Every speaker layout a host can choose plays the room on every speak
         juce::AudioProcessor::BusesLayout layout;
         layout.inputBuses.add (in);
         layout.outputBuses.add (out);
+
+        while (layout.outputBuses.size() < p->getBusCount (false))
+            layout.outputBuses.add (Set::disabled());
+
         CHECK_FALSE (testing::onMessageThread ([&] { return p->checkBusesLayoutSupported (layout); }));
     }
 }

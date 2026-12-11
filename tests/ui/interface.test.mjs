@@ -2838,6 +2838,57 @@ test ('Mics: a removed mic or group comes back as it was with Undo, until the ri
     assert.deepEqual (errors, []);
 });
 
+test ('Mics: a group on a lane can play on its own output, and says whether the DAW has turned it on', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('aperture');
+    await page.evaluate (() => { st.sp = SPACES.findIndex (x => ! x.recorded && ! x.algorithm && x.kind === 'hall'); });
+    await page.$eval ('[data-act="mics"]', e => e.click());
+    await page.$eval ('.rmd [data-act="grpadd"]', e => e.click());
+    await page.$eval ('.rmd [data-act="micadd"]', e => e.click());
+    await drawn();
+    const g = await page.evaluate (() => st.rig.groups.find (x => x.slot === 1));
+    assert.ok (g, 'a group on lane 1');
+    const out = '.rmd [data-act="grpout"][data-v="' + g.id + '"]';
+
+    // A format without group outputs (an Audio Unit) offers none.
+    await fromPlugin ('state', { ui: { groupOuts: [] } });
+    await drawn();
+    assert.equal (await page.$ (out), null);
+    await fromPlugin ('state', { ui: { groupOuts: ['', '', '', ''] } });
+    await drawn();
+    assert.equal (await page.$eval (out, e => e.getAttribute ('aria-pressed')), 'false');
+    assert.match (await page.$eval (out, e => e.getAttribute ('aria-label')), /own output, Mic group 1$/);
+
+    // Turned on while the DAW gives the output no channels: it says so, and stays in the mix.
+    await page.$eval (out, e => e.click());
+    await drawn();
+    const sent = await page.evaluate (() => window.__sent.filter (([n]) => n === 'rig').at (-1)[1].ops);
+    assert.deepEqual (sent, [{ op: 'set', id: g.id, fields: { output: 'own' } }], 'one op to the plugin');
+    assert.equal (await page.evaluate ((id) => st.rig.groups.find (x => x.id === id).output, g.id), 'own');
+    assert.equal (await page.$eval (out, e => e.getAttribute ('aria-pressed')), 'true');
+    assert.match (await page.evaluate (() => st.note), /once your DAW turns on Drenched.s Mic group 1 output/);
+    assert.match (await page.$eval ('.rmd .rg-o small.rg-warn', e => e.textContent), /Mic group 1 output is off in your DAW, so it plays in the main mix/);
+
+    // The DAW turns it on: the header names its channels.
+    await fromPlugin ('state', { ui: { groupOuts: ['3-4', '', '', ''] } });
+    await drawn();
+    assert.equal (await page.$ ('.rmd .rg-o small.rg-warn'), null);
+    assert.match (await page.$eval ('.rmd .rg-o', e => e.textContent), /Plays on channels 3-4/);
+
+    // And back to the main mix.
+    await page.$eval (out, e => e.click());
+    await drawn();
+    assert.equal (await page.evaluate ((id) => st.rig.groups.find (x => x.id === id).output, g.id), 'main');
+    assert.match (await page.evaluate (() => st.note), /plays in the main mix again/);
+
+    // A group in Main mix has no lane, so no output of its own to offer.
+    const main = await page.evaluate (() => st.rig.groups.find (x => x.slot == null));
+    if (main)
+        assert.equal (await page.$ ('.rmd [data-act="grpout"][data-v="' + main.id + '"]'), null);
+    assert.deepEqual (errors, []);
+});
+
 test ('Mics: a ready-made array adds its mics in a group of its own, in Main mix, centred on the main pair', async () =>
 {
     await page.goto ('about:blank');

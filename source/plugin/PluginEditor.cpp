@@ -230,6 +230,8 @@ juce::var DrenchedEditor::uiValues()
     object->setProperty ("outputs", processor.outputSpeakerNames());
     sentLayout = outputLayoutName (processor);
     object->setProperty ("layout", sentLayout);
+    sentGroupOuts = juce::JSON::toString (processor.groupOutputNames(), true);
+    object->setProperty ("groupOuts", processor.groupOutputNames());
     object->setProperty ("ir", processor.impulseResponseInfo());
     object->setProperty ("room", processor.describedRoomInfo());
     object->setProperty ("irError", ui.getProperty (UiIDs::irError, "").toString());
@@ -523,8 +525,10 @@ void DrenchedEditor::timerCallback()
         web.emitEventIfBrowserIsVisible (PageEvents::tempo, juce::var (tempo.release()));
     }
 
-    // The host can change the output layout with the window open; the page's meters follow.
-    if (processor.shortenedSeconds() != sentShortened || outputLayoutName (processor) != sentLayout)
+    // The host can change the output layout, or turn group outputs on and off, with the
+    // window open; the page's meters and Mics window follow.
+    if (processor.shortenedSeconds() != sentShortened || outputLayoutName (processor) != sentLayout
+        || juce::JSON::toString (processor.groupOutputNames(), true) != sentGroupOuts)
     {
         uiDirty.store (true);
         triggerAsyncUpdate();
@@ -576,7 +580,7 @@ void DrenchedEditor::timerCallback()
 
     juce::Array<juce::var> speakers;
 
-    for (int i = 0; i < std::min (processor.getTotalNumOutputChannels(), static_cast<int> (maxChannels)); ++i)
+    for (int i = 0; i < std::min (processor.getMainBusNumOutputChannels(), static_cast<int> (maxChannels)); ++i)
         speakers.add (speakerDb[static_cast<size_t> (i)]);
 
     object->setProperty ("spk", speakers);

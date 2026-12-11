@@ -5,6 +5,8 @@
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
+#include <array>
+#include <cmath>
 #include <optional>
 
 namespace drenched
@@ -141,6 +143,102 @@ namespace channelLayouts
     inline bool isSupported (const juce::AudioChannelSet& set)
     {
         return ! speakersOf (set).empty();
+    }
+
+    /** How a mic group's reverberation, made for the main output's speakers, plays on a
+        group output with other speakers: gains [to channel][from channel]. The same layout
+        plays channel for channel. Otherwise a speaker the group output also has plays there
+        whole; any other goes to its nearest speaker on the group output at -3 dB (split
+        between the nearest when two are as near, as a centre between left and right), and
+        a mono group output takes everything at a level that keeps its power. An LFE plays
+        only on an LFE. */
+    using Fold = std::array<std::array<float, maxChannels>, maxChannels>;
+
+    inline Fold fold (const juce::AudioChannelSet& from, const juce::AudioChannelSet& to)
+    {
+        Fold gains {};
+        const auto fromTypes = from.getChannelTypes();
+        const auto toTypes = to.getChannelTypes();
+        const auto numFrom = std::min (fromTypes.size(), static_cast<int> (maxChannels));
+        const auto numTo = std::min (toTypes.size(), static_cast<int> (maxChannels));
+        const auto isLfe = [] (juce::AudioChannelSet::ChannelType t)
+        {
+            return t == juce::AudioChannelSet::LFE || t == juce::AudioChannelSet::LFE2;
+        };
+
+        if (numTo == 0)
+            return gains;
+
+        if (from == to)
+        {
+            for (int c = 0; c < numFrom; ++c)
+                gains[static_cast<std::size_t> (c)][static_cast<std::size_t> (c)] = 1.0f;
+
+            return gains;
+        }
+
+        if (numTo == 1)
+        {
+            int heard = 0;
+
+            for (int f = 0; f < numFrom; ++f)
+                heard += isLfe (fromTypes[f]) ? 0 : 1;
+
+            for (int f = 0; f < numFrom; ++f)
+                if (! isLfe (fromTypes[f]) || numFrom == 1)
+                    gains[0][static_cast<std::size_t> (f)] = 1.0f / std::sqrt (static_cast<float> (std::max (1, heard)));
+
+            return gains;
+        }
+
+        for (int f = 0; f < numFrom; ++f)
+        {
+            const auto type = fromTypes[f];
+
+            if (const auto same = toTypes.indexOf (type); same >= 0 && same < numTo)
+            {
+                gains[static_cast<std::size_t> (same)][static_cast<std::size_t> (f)] = 1.0f;
+                continue;
+            }
+
+            const auto where = speakerFor (type);
+
+            if (isLfe (type) || ! where.has_value())
+                continue;
+
+            // How far apart two speakers are, in degrees round and up.
+            const auto apart = [&where] (juce::AudioChannelSet::ChannelType other)
+            {
+                const auto s = speakerFor (other);
+
+                if (! s.has_value() || s->lfe)
+                    return 1.0e9f;
+
+                auto round = std::abs (s->azimuth - where->azimuth);
+                round = std::min (round, 360.0f - round);
+                return round + std::abs (s->elevation - where->elevation);
+            };
+
+            auto nearest = 1.0e9f;
+
+            for (int t = 0; t < numTo; ++t)
+                nearest = std::min (nearest, apart (toTypes[t]));
+
+            if (nearest >= 1.0e9f)
+                continue;
+
+            int ties = 0;
+
+            for (int t = 0; t < numTo; ++t)
+                ties += apart (toTypes[t]) <= nearest + 1.0f ? 1 : 0;
+
+            for (int t = 0; t < numTo; ++t)
+                if (apart (toTypes[t]) <= nearest + 1.0f)
+                    gains[static_cast<std::size_t> (t)][static_cast<std::size_t> (f)] = ties > 1 ? 1.0f / std::sqrt (static_cast<float> (ties))
+                                                                                                 : std::sqrt (0.5f);
+        }
+
+        return gains;
     }
 
     /** Whether an extensible WAV file says it holds B-format (the type .amb

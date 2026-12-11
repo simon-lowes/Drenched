@@ -80,10 +80,28 @@ namespace
     }
 }
 
+juce::AudioProcessor::BusesProperties DrenchedProcessor::busesProperties()
+{
+    auto buses = BusesProperties()
+                     .withInput ("Input", juce::AudioChannelSet::stereo(), true)
+                     .withOutput ("Output", juce::AudioChannelSet::stereo(), true);
+
+    // One output per mic group lane, off until the host turns it on. An Audio Unit has no
+    // outputs that are off (all of them are on, always), and Logic and GarageBand play only
+    // the first output of an effect, so a group sent elsewhere would go silent there: the
+    // Audio Units and the standalone app have no group outputs at all.
+    using W = juce::AudioProcessor;
+    const auto loadedAs = juce::PluginHostType::getPluginLoadedAs();
+
+    if (loadedAs != W::wrapperType_AudioUnit && loadedAs != W::wrapperType_AudioUnitv3 && loadedAs != W::wrapperType_Standalone)
+        for (int slot = 1; slot <= micGroupSlots; ++slot)
+            buses = buses.withOutput ("Mic group " + juce::String (slot), juce::AudioChannelSet::stereo(), false);
+
+    return buses;
+}
+
 DrenchedProcessor::DrenchedProcessor()
-    : AudioProcessor (BusesProperties()
-                          .withInput ("Input", juce::AudioChannelSet::stereo(), true)
-                          .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+    : AudioProcessor (busesProperties()),
       state (*this, nullptr, stateType, createParameterLayout())
 {
     const auto raw = [this] (const char* id)
@@ -448,7 +466,10 @@ void DrenchedProcessor::cacheRig()
     const auto lanes = rig::lanesOf (ui);
 
     for (size_t slot = 0; slot < lanes.size(); ++slot)
+    {
         laneSide[slot].store (lanes[slot].side);
+        laneOwn[slot].store (lanes[slot].ownOutput);
+    }
 
     const std::lock_guard lock (rigLock);
 
@@ -1643,8 +1664,8 @@ void DrenchedProcessor::startCapture (const juce::var& options)
         return;
 
     const auto rate = preparedRate.load();
-    const auto inputs = getTotalNumInputChannels();
-    const auto outputs = getTotalNumOutputChannels();
+    const auto inputs = getMainBusNumInputChannels();
+    const auto outputs = getMainBusNumOutputChannels();
 
     if (rate <= 0.0 || inputs < 1 || outputs < 1)
     {
@@ -2358,6 +2379,12 @@ bool DrenchedProcessor::isBusesLayoutSupported (const BusesLayout& layouts) cons
     if (! channelLayouts::isSupported (out))
         return false;
 
+    // A group output can be off, or any layout the main output could have: the group's
+    // reverberation folds onto its speakers (channelLayouts::fold).
+    for (int bus = firstGroupBus; bus < layouts.outputBuses.size(); ++bus)
+        if (const auto& group = layouts.outputBuses.getReference (bus); ! group.isDisabled() && ! channelLayouts::isSupported (group))
+            return false;
+
     return in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo() || in == out;
 }
 
@@ -2400,6 +2427,23 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
     laneInput.setSize (static_cast<int> (std::max (inputs.size(), outputs.size())), laneChunk);
     laneWork.setSize (laneInput.getNumChannels(), laneChunk);
     laneGainNow.fill (0.0f);
+    laneOwnGainNow.fill (0.0f);
+
+    for (int slot = 0; slot < micGroupSlots; ++slot)
+    {
+        auto& out = groupOutputs[static_cast<size_t> (slot)];
+        const auto bus = firstGroupBus + slot;
+        out = {};
+
+        if (bus < getBusCount (false) && getBus (false, bus)->isEnabled())
+        {
+            const auto set = getChannelLayoutOfBus (false, bus);
+            out.channels = std::min (set.size(), static_cast<int> (maxChannels));
+            out.first = out.channels > 0 ? getChannelIndexInProcessBlockBuffer (false, bus, 0) : -1;
+            out.fold = channelLayouts::fold (getChannelLayoutOfBus (false, 0), set);
+        }
+    }
+
     preparedRate.store (sampleRate);
     updateLatency (sampleRate);
 
@@ -2473,8 +2517,19 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
 
     // A host can hand over fewer channels than the buses have (a bus switched off, a call
     // only to pass on automation): only the channels that are there are read or written.
-    const auto numInputs = std::min (getTotalNumInputChannels(), buffer.getNumChannels());
-    const auto numOutputs = std::min (getTotalNumOutputChannels(), buffer.getNumChannels());
+    const auto numInputs = std::min (getMainBusNumInputChannels(), buffer.getNumChannels());
+    const auto numOutputs = std::min (getMainBusNumOutputChannels(), buffer.getNumChannels());
+
+    // The main reverb plays the main buses' channels; the group outputs, after them, hold
+    // only what the lanes put there (silence by default: a host may hand them over holding
+    // anything). They are cleared only once the input they may share has been read.
+    const auto mainChannels = std::min (buffer.getNumChannels(), std::max (numInputs, numOutputs));
+    const auto clearGroupOutputs = [this, &buffer] (int start, int n)
+    {
+        for (const auto& out : groupOutputs)
+            for (int c = std::max (0, out.first); out.first >= 0 && c < std::min (out.first + out.channels, buffer.getNumChannels()); ++c)
+                buffer.clear (c, start, n);
+    };
     const auto numSamples = buffer.getNumSamples();
 
     const auto notePeak = [this, &buffer, numSamples] (size_t slot, int numChannels)
@@ -2502,6 +2557,7 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
     if (capture.process (buffer.getArrayOfReadPointers(), numInputs, buffer.getArrayOfWritePointers(), numOutputs,
                          static_cast<size_t> (numSamples)))
     {
+        clearGroupOutputs (0, numSamples);
         notePeak (2, numOutputs);
         return;
     }
@@ -2576,10 +2632,13 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
 
     if (std::any_of (laneActive.begin(), laneActive.end(), [] (const auto& a) { return a.load (std::memory_order_relaxed); })
         || std::any_of (laneGainNow.begin(), laneGainNow.end(), [] (float g) { return g > 0.0f; }))
-        renderWithLanes (buffer, numSamples, controls);
+        renderWithLanes (buffer, numSamples, mainChannels, controls);
     else
-        reverb.process (buffer.getArrayOfWritePointers(), static_cast<size_t> (buffer.getNumChannels()),
+    {
+        reverb.process (buffer.getArrayOfWritePointers(), static_cast<size_t> (std::min (mainChannels, static_cast<int> (maxChannels))),
                         static_cast<size_t> (numSamples), controls);
+        clearGroupOutputs (0, numSamples);
+    }
 
     notePeak (2, numOutputs);
 
@@ -2623,12 +2682,15 @@ void DrenchedProcessor::buildChangedRoom (int numSamples)
     }
 }
 
-void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int numSamples, const ReverbControls& controls) noexcept
+void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int numSamples, int mainChannels,
+                                         const ReverbControls& controls) noexcept
 {
     // The lanes hear the block as it came in, so it is kept a stretch at a time while the
     // main reverb plays over it. The reverb plays the same whatever stretches it is
     // given, so a session sounds the same with lanes as without, apart from the lanes.
-    const auto channels = std::min (buffer.getNumChannels(), laneInput.getNumChannels());
+    const auto channels = std::min (mainChannels, laneInput.getNumChannels());
+    const auto mainSpan = std::min (mainChannels, static_cast<int> (maxChannels));
+    const auto mainOutputs = std::min (channels, getMainBusNumOutputChannels());
     std::array<float*, maxChannels> at {}, laneAt {};
 
     auto laneControls = controls;
@@ -2636,22 +2698,30 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
     const auto wet = equalPowerMix (controls.mix).wet;
 
     // Each lane's gain glides to where its group's controls are, about 10 ms to settle,
-    // the same in any block size.
+    // the same in any block size. A lane plays in the main mix or on its own output, and
+    // moving between them crossfades the same way, so the sum of the outputs never jumps.
     const auto rate = std::max (1.0, preparedRate.load());
     const auto coef = static_cast<float> (1.0 - std::exp (-1.0 / (0.01 * rate)));
-    std::array<float, micGroupSlots> target {};
+    std::array<float, micGroupSlots> target {}, ownTarget {};
 
     for (size_t slot = 0; slot < target.size(); ++slot)
     {
         const auto active = laneActive[slot].load (std::memory_order_relaxed);
-        target[slot] = active ? wet * rig::laneGain (params.micGroupLevel[slot].load(), params.micGroupMute[slot].load() >= 0.5f,
-                                                     params.closeFar.load(), laneSide[slot].load (std::memory_order_relaxed))
-                              : 0.0f;
+        const auto gain = active ? wet * rig::laneGain (params.micGroupLevel[slot].load(), params.micGroupMute[slot].load() >= 0.5f,
+                                                        params.closeFar.load(), laneSide[slot].load (std::memory_order_relaxed))
+                                 : 0.0f;
+        const auto& out = groupOutputs[slot];
+        const auto own = laneOwn[slot].load (std::memory_order_relaxed) && out.first >= mainOutputs
+                         && out.first + out.channels <= buffer.getNumChannels();
+
+        target[slot] = own ? 0.0f : gain;
+        ownTarget[slot] = own ? gain : 0.0f;
 
         if (laneRestart[slot].exchange (false, std::memory_order_relaxed))
         {
             laneReverbs[slot].reset();
             laneGainNow[slot] = 0.0f;
+            laneOwnGainNow[slot] = 0.0f;
         }
     }
 
@@ -2659,18 +2729,23 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
     {
         const auto n = std::min (laneChunk, numSamples - start);
 
-        for (int c = 0; c < buffer.getNumChannels() && c < static_cast<int> (maxChannels); ++c)
+        for (int c = 0; c < mainSpan; ++c)
             at[static_cast<size_t> (c)] = buffer.getWritePointer (c, start);
 
         for (int c = 0; c < channels; ++c)
             laneInput.copyFrom (c, 0, buffer, c, start, n);
 
-        reverb.process (at.data(), static_cast<size_t> (std::min (buffer.getNumChannels(), static_cast<int> (maxChannels))),
-                        static_cast<size_t> (n), controls);
+        reverb.process (at.data(), static_cast<size_t> (mainSpan), static_cast<size_t> (n), controls);
+
+        // The input is read now, so the group outputs (which may share its channels) can be
+        // cleared for the lanes.
+        for (const auto& out : groupOutputs)
+            for (int c = std::max (0, out.first); out.first >= 0 && c < std::min (out.first + out.channels, buffer.getNumChannels()); ++c)
+                buffer.clear (c, start, n);
 
         for (size_t slot = 0; slot < laneReverbs.size(); ++slot)
         {
-            if (! laneActive[slot].load (std::memory_order_relaxed) && laneGainNow[slot] <= 0.0f)
+            if (! laneActive[slot].load (std::memory_order_relaxed) && laneGainNow[slot] <= 0.0f && laneOwnGainNow[slot] <= 0.0f)
                 continue;
 
             for (int c = 0; c < channels; ++c)
@@ -2683,18 +2758,74 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
 
             // A lane on its way out glides to silence, then stops (and starts afresh).
             auto gain = laneGainNow[slot];
+            auto ownGain = laneOwnGainNow[slot];
+            const auto& out = groupOutputs[slot];
+            const auto ownChannels = out.first >= mainOutputs && out.first + out.channels <= buffer.getNumChannels() ? out.channels : 0;
 
             for (int i = 0; i < n; ++i)
             {
                 gain += coef * (target[slot] - gain);
+                ownGain += coef * (ownTarget[slot] - ownGain);
 
-                for (int c = 0; c < channels; ++c)
+                for (int c = 0; c < mainOutputs; ++c)
                     at[static_cast<size_t> (c)][i] += gain * laneAt[static_cast<size_t> (c)][i];
+
+                if (ownGain > 0.0f)
+                    for (int t = 0; t < ownChannels; ++t)
+                    {
+                        const auto& row = out.fold[static_cast<size_t> (t)];
+                        auto sum = 0.0f;
+
+                        for (int c = 0; c < mainOutputs; ++c)
+                            sum += row[static_cast<size_t> (c)] * laneAt[static_cast<size_t> (c)][i];
+
+                        buffer.getWritePointer (out.first + t, start)[i] += ownGain * sum;
+                    }
             }
 
             laneGainNow[slot] = gain < 1.0e-6f && target[slot] == 0.0f ? 0.0f : gain;
+            laneOwnGainNow[slot] = ownGain < 1.0e-6f && ownTarget[slot] == 0.0f ? 0.0f : ownGain;
         }
     }
+}
+
+bool DrenchedProcessor::laneOnOwnOutput (int slot) const noexcept
+{
+    if (! juce::isPositiveAndBelow (slot, micGroupSlots))
+        return false;
+
+    const auto& out = groupOutputs[static_cast<size_t> (slot)];
+    return laneOwn[static_cast<size_t> (slot)].load() && out.first >= 0 && out.channels > 0;
+}
+
+juce::var DrenchedProcessor::groupOutputNames() const
+{
+    juce::Array<juce::var> names;
+
+    // None at all in a format without group outputs (an Audio Unit, the standalone app).
+    if (getBusCount (false) <= firstGroupBus)
+        return names;
+
+    for (int slot = 0; slot < micGroupSlots; ++slot)
+    {
+        const auto bus = firstGroupBus + slot;
+        juce::String name;
+
+        if (bus < getBusCount (false) && getBus (false, bus)->isEnabled())
+        {
+            const auto count = getChannelCountOfBus (false, bus);
+            const auto first = getChannelIndexInProcessBlockBuffer (false, bus, 0) + 1;
+
+            if (count == 1)
+                name = juce::String (first);
+            else if (count > 1)
+                name = juce::String (first) + "-" + juce::String (first + count - 1);
+        }
+
+        names.add (name);
+    }
+
+    return names;
 }
 
 juce::AudioProcessorEditor* DrenchedProcessor::createEditor()
