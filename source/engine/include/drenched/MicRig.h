@@ -3,6 +3,7 @@
 #include <array>
 #include <cstdint>
 #include <string_view>
+#include <vector>
 
 namespace drenched
 {
@@ -38,6 +39,25 @@ inline constexpr int maxMics = 256;
 
 /** How many mic group lanes there are (each an automatable level and mute). */
 inline constexpr int micGroupSlots = 4;
+
+/** How a mic group lane's mics are moved by automation, all together: across the room
+    (metres, + towards the right-hand wall as the listener faces the stage), along it
+    (metres, + away from the stage) and turned (degrees, + to the right) about the middle
+    of the lane's mics, aims and places alike. All 0 leaves them where the rig puts them.
+    A mic moved past a wall stops just inside it. At a captured spot (a recorded room's
+    B-format capture) the mics can't move, so only the turn is heard. */
+struct MicMove
+{
+    float acrossMetres = 0.0f;
+    float alongMetres = 0.0f;
+    float turnDegrees = 0.0f;
+
+    bool operator== (const MicMove&) const = default;
+};
+
+/** The mics with each lane's turn added to their aims (slot -1, the main mix, never
+    moves). Places are left to the room model, which knows where onMain mics stand. */
+std::vector<VirtualMic> turnedMics (const std::vector<VirtualMic>& mics, const std::array<MicMove, micGroupSlots>& moves);
 
 /** A mic's noise seed from its id (FNV-1a, 64-bit), the same in every build, so a mic
     keeps its sound when the rig around it changes or the session is reopened. */

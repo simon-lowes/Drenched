@@ -970,3 +970,148 @@ TEST_CASE ("Group outputs can be off or any layout the main output can be", "[ri
     CHECK (names[0].toString() == "3-4");
     CHECK (names[1].toString().isEmpty());
 }
+
+namespace
+{
+    /** The room in Mic group 1 (one mic at 4, 9, 3, of the pattern given) and a mic nearer
+        the stage in Mic group 2, muted: it only sets when time zero falls, as any other mic
+        of the rig does, so a move of group 1 is heard as a later or earlier arrival. */
+    std::vector<float> playMoved (const char* moved, float value, float pattern = 0.0f, bool bouncing = false)
+    {
+        testing::Plugin p;
+
+        testing::onMessageThread ([&]
+        {
+            p->setNonRealtime (bouncing);
+            p->getUiState().setProperty (UiIDs::spaceId, "modelled-room", nullptr);
+            set (*p, ParamIDs::mix, 100.0f);
+            set (*p, ParamIDs::micGroupMute[1], 1.0f);
+
+            if (moved != nullptr)
+                set (*p, moved, value);
+
+            const auto front = R"({"op":"add","group":{"id":"front","name":"Front","role":"close","closeFar":"close"}})";
+            REQUIRE (p->applyRigMessage (message (1, "[" + roomGroup + "," + front
+                                                         + R"(,{"op":"assignGroup","group":"room","slot":1},{"op":"assignGroup","group":"front","slot":2},)"
+                                                         + micOp ("a", "room", R"(,"pattern":)" + juce::String (pattern)) // the later key wins
+                                                         + R"(,{"op":"add","mic":{"id":"f","group":"front","anchor":{"free":{"x":4,"y":3,"z":3}},"aim":{"az":0,"el":0},"pattern":0}}])")).ok);
+            p->prepareToPlay (48000.0, 512);
+        });
+
+        REQUIRE (testing::builderIdle (*p));
+        REQUIRE (p->laneRunning (0));
+
+        // The left output alone, end to end.
+        const auto both = playImpulse (*p, 512, 48000);
+        std::vector<float> left;
+
+        for (std::size_t t = 0; t < 48000; ++t)
+            left.push_back (both[(t / 512) * 1024 + t % 512]);
+
+        return left;
+    }
+
+    std::size_t onsetOf (const std::vector<float>& x)
+    {
+        float peak = 0.0f;
+
+        for (const auto v : x)
+            peak = std::max (peak, std::abs (v));
+
+        for (std::size_t i = 0; i < x.size(); ++i)
+            if (std::abs (x[i]) > 0.05f * peak)
+                return i;
+
+        return x.size();
+    }
+}
+
+TEST_CASE ("A mic group's Across, Along and Turn move what its lane hears, and only its lane", "[rig][audio][move]")
+{
+    const auto still = playMoved (nullptr, 0.0f);
+    REQUIRE (onsetOf (still) < still.size());
+
+    // A group with no mics moved changes nothing at all.
+    CHECK (playMoved (ParamIDs::micGroupAlong[2], 5.0f) == still);
+    CHECK (playMoved (ParamIDs::micGroupTurn[3], 90.0f) == still);
+
+    // Group 1 five metres further back hears the room later, by no more than five metres take.
+    const auto back = playMoved (ParamIDs::micGroupAlong[0], 5.0f);
+    const auto later = static_cast<double> (onsetOf (back)) - static_cast<double> (onsetOf (still));
+    INFO ("onset moved by " << later << " samples");
+    CHECK (later > 200.0);
+    CHECK (later < 5.0 / 343.0 * 48000.0 + 8.0);
+
+    // Across moves it too, and changes what it hears.
+    CHECK (playMoved (ParamIDs::micGroupAcross[0], 3.0f) != still);
+
+    // A cardioid turned round hears the stage from behind: its first sound is far quieter.
+    const auto firstPeak = [] (const std::vector<float>& x)
+    {
+        const auto from = onsetOf (x);
+        float peak = 0.0f;
+
+        for (auto i = from; i < std::min (x.size(), from + 48); ++i)
+            peak = std::max (peak, std::abs (x[i]));
+
+        return peak;
+    };
+
+    const auto facing = playMoved (nullptr, 0.0f, 0.5f);
+    const auto turned = playMoved (ParamIDs::micGroupTurn[0], 180.0f, 0.5f);
+    REQUIRE (turned != facing);
+    CHECK (firstPeak (turned) < 0.5f * firstPeak (facing));
+}
+
+TEST_CASE ("A bounce follows Across, Along and Turn automation at the same place every time", "[rig][audio][move][host]")
+{
+    const auto bounce = [] (int changeAtBlock)
+    {
+        testing::Plugin p;
+
+        testing::onMessageThread ([&]
+        {
+            p->setNonRealtime (true);
+            p->getUiState().setProperty (UiIDs::spaceId, "modelled-room", nullptr);
+            set (*p, ParamIDs::mix, 100.0f);
+            REQUIRE (p->applyRigMessage (message (1, "[" + roomGroup + R"(,{"op":"assignGroup","group":"room","slot":1},)"
+                                                         + micOp ("a", "room", R"(,"pan":-1)") + "," + micOp ("b", "room", R"(,"pan":1)") + "]")).ok);
+            p->prepareToPlay (48000.0, 512);
+        });
+
+        REQUIRE (testing::builderIdle (*p));
+
+        std::vector<float> out;
+        juce::AudioBuffer<float> buffer (2, 512);
+        juce::MidiBuffer midi;
+        juce::Random noise (11);
+
+        for (int block = 0; block < 200; ++block)
+        {
+            if (block == changeAtBlock)
+            {
+                set (*p, ParamIDs::micGroupAlong[0], -4.0f);
+                set (*p, ParamIDs::micGroupTurn[0], 60.0f);
+            }
+
+            for (int c = 0; c < 2; ++c)
+                for (int n = 0; n < 512; ++n)
+                    buffer.setSample (c, n, noise.nextFloat() - 0.5f);
+
+            p->processBlock (buffer, midi);
+
+            for (int n = 0; n < 512; ++n)
+                out.push_back (buffer.getSample (0, n));
+        }
+
+        return out;
+    };
+
+    const auto unmoved = bounce (-1);
+    const auto first = bounce (100);
+    const auto second = bounce (100);
+
+    CHECK (first == second);
+    CHECK (std::equal (unmoved.begin(), unmoved.begin() + 100 * 512, first.begin()));
+    CHECK_FALSE (std::equal (unmoved.begin() + 100 * 512, unmoved.end(), first.begin() + 100 * 512));
+}

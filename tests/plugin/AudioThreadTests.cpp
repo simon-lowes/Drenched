@@ -361,6 +361,22 @@ TEST_CASE ("Mic group lanes start, play, change and stop without memory taken or
 
     host.check ("lane controls");
 
+    // Moving and turning a group rebuilds its lane (and the main kernel, which keeps time
+    // with every mic); a group with no mics moved changes nothing.
+    for (const auto* id : { ParamIDs::micGroupAcross[0], ParamIDs::micGroupAlong[1], ParamIDs::micGroupTurn[0], ParamIDs::micGroupAlong[3] })
+    {
+        auto* control = find (*p, id);
+
+        for (const auto value : { 0.7f, 0.2f, 0.5f })
+        {
+            control->setValueNotifyingHost (value);
+            host.play (0.05);
+        }
+    }
+
+    host.playThrough ([] {});
+    host.check ("groups moved and turned");
+
     // A mic moved rebuilds its lane; a group taken out glides its lane to silence.
     host.playThrough ([&] { REQUIRE (p->applyRigMessage (rigMessage (R"([{"op":"move","id":"b","aim":{"az":40}}])")).ok); });
     host.check ("a mic moved");

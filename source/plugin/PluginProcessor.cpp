@@ -148,6 +148,9 @@ DrenchedProcessor::DrenchedProcessor()
     {
         params.micGroupLevel[g] = raw (ParamIDs::micGroupLevel[g]);
         params.micGroupMute[g] = raw (ParamIDs::micGroupMute[g]);
+        params.micGroupAcross[g] = raw (ParamIDs::micGroupAcross[g]);
+        params.micGroupAlong[g] = raw (ParamIDs::micGroupAlong[g]);
+        params.micGroupTurn[g] = raw (ParamIDs::micGroupTurn[g]);
     }
     params.cloudSize = raw (ParamIDs::cloudSize);
     params.listenerX = raw (ParamIDs::listenerX);
@@ -429,6 +432,12 @@ std::optional<ImpulseResponseRequest> DrenchedProcessor::currentRequest (double 
         const std::lock_guard lock (rigLock);
         request.mics = rigMics;
     }
+
+    // Each lane's automated move, only where there are mics to move, so it builds nothing
+    // new for a session without them.
+    if (! request.mics.empty())
+        for (size_t g = 0; g < request.laneMoves.size(); ++g)
+            request.laneMoves[g] = { params.micGroupAcross[g].load(), params.micGroupAlong[g].load(), params.micGroupTurn[g].load() };
 
     return request;
 }
