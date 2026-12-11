@@ -78,6 +78,22 @@ namespace ParamIDs
     inline constexpr std::array<const char*, 4> micGroupLevelShortNames { "G1 level", "G2 level", "G3 level", "G4 level" };
     inline constexpr std::array<const char*, 4> micGroupMuteShortNames { "G1 mute", "G2 mute", "G3 mute", "G4 mute" };
 
+    // Each group lane's mics moved together, for automation (see MicMove): across the room,
+    // along it and turned about their middle. 0 leaves them where the Mics window put them.
+    inline constexpr std::array<const char*, 4> micGroupAcross { "micGroup1Across", "micGroup2Across", "micGroup3Across", "micGroup4Across" };
+    inline constexpr std::array<const char*, 4> micGroupAlong { "micGroup1Along", "micGroup2Along", "micGroup3Along", "micGroup4Along" };
+    inline constexpr std::array<const char*, 4> micGroupTurn { "micGroup1Turn", "micGroup2Turn", "micGroup3Turn", "micGroup4Turn" };
+    inline constexpr std::array<const char*, 4> micGroupAcrossNames { "Mic group 1 across", "Mic group 2 across", "Mic group 3 across",
+                                                                      "Mic group 4 across" };
+    inline constexpr std::array<const char*, 4> micGroupAlongNames { "Mic group 1 along", "Mic group 2 along", "Mic group 3 along",
+                                                                     "Mic group 4 along" };
+    inline constexpr std::array<const char*, 4> micGroupTurnNames { "Mic group 1 turn", "Mic group 2 turn", "Mic group 3 turn",
+                                                                    "Mic group 4 turn" };
+    inline constexpr std::array<const char*, 4> micGroupAcrossShortNames { "G1 acrs", "G2 acrs", "G3 acrs", "G4 acrs" };
+    inline constexpr std::array<const char*, 4> micGroupAlongShortNames { "G1 along", "G2 along", "G3 along", "G4 along" };
+    inline constexpr std::array<const char*, 4> micGroupTurnShortNames { "G1 turn", "G2 turn", "G3 turn", "G4 turn" };
+    inline constexpr float micMoveAcrossMetres = 25.0f, micMoveAlongMetres = 50.0f;
+
     inline constexpr std::array<const char*, 8> decay { "decay63",  "decay125", "decay250", "decay500",
                                                         "decay1k",  "decay2k",  "decay4k",  "decay8k" };
     inline constexpr std::array<const char*, 8> decayNames { "Decay 63 Hz",  "Decay 125 Hz", "Decay 250 Hz", "Decay 500 Hz",
@@ -121,7 +137,7 @@ namespace ParamIDs
     inline constexpr bool eqOnByDefault (std::size_t band) noexcept { return band < 6; }
 
     /** Every id, in a fixed order, for code that keeps per-parameter state. */
-    inline constexpr std::array<const char*, 123> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
+    inline constexpr std::array<const char*, 135> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
                                                            predelaySync, crossover, wetLowCut, wetHighCut, width, ducking, monoBelow,
                                                            decay[0], decay[1], decay[2], decay[3], decay[4], decay[5], decay[6], decay[7],
                                                            living, movement, movementRate, reverse, gate, attack, directLevel, directDelay,
@@ -143,7 +159,11 @@ namespace ParamIDs
                                                            bypass, predelayNote, diffusion, density, closeFar,
                                                            micGroupLevel[0], micGroupMute[0], micGroupLevel[1], micGroupMute[1],
                                                            micGroupLevel[2], micGroupMute[2], micGroupLevel[3], micGroupMute[3],
-                                                           shimmer, shimmerInterval, morph };
+                                                           shimmer, shimmerInterval, morph,
+                                                           micGroupAcross[0], micGroupAlong[0], micGroupTurn[0],
+                                                           micGroupAcross[1], micGroupAlong[1], micGroupTurn[1],
+                                                           micGroupAcross[2], micGroupAlong[2], micGroupTurn[2],
+                                                           micGroupAcross[3], micGroupAlong[3], micGroupTurn[3] };
 
     /** The same, as strings. */
     inline const juce::StringArray& all()
@@ -614,6 +634,26 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
     // every earlier session played.
     layout.add (std::make_unique<Float> ("Morph", ParameterID { ParamIDs::morph, 1 }, "Morph",
                                          NormalisableRange<float> (0.0f, 100.0f, 0.1f), 0.0f, percent));
+
+    // Mic group moves, for automation. 0 is where the Mics window put the group, which is
+    // how every earlier session played.
+    // Plain signed numbers, so a value a host shows reads back as itself.
+    const auto metres = AudioParameterFloatAttributes().withLabel ("m");
+    const auto degrees = AudioParameterFloatAttributes().withLabel (String (CharPointer_UTF8 ("\xc2\xb0")));
+
+    for (size_t g = 0; g < ParamIDs::micGroupAcross.size(); ++g)
+    {
+        layout.add (std::make_unique<Float> (ParamIDs::micGroupAcrossShortNames[g], ParameterID { ParamIDs::micGroupAcross[g], 1 },
+                                             ParamIDs::micGroupAcrossNames[g],
+                                             NormalisableRange<float> (-ParamIDs::micMoveAcrossMetres, ParamIDs::micMoveAcrossMetres, 0.01f),
+                                             0.0f, metres));
+        layout.add (std::make_unique<Float> (ParamIDs::micGroupAlongShortNames[g], ParameterID { ParamIDs::micGroupAlong[g], 1 },
+                                             ParamIDs::micGroupAlongNames[g],
+                                             NormalisableRange<float> (-ParamIDs::micMoveAlongMetres, ParamIDs::micMoveAlongMetres, 0.01f),
+                                             0.0f, metres));
+        layout.add (std::make_unique<Float> (ParamIDs::micGroupTurnShortNames[g], ParameterID { ParamIDs::micGroupTurn[g], 1 },
+                                             ParamIDs::micGroupTurnNames[g], NormalisableRange<float> (-180.0f, 180.0f, 0.1f), 0.0f, degrees));
+    }
 
     return layout;
 }

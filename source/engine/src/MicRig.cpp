@@ -25,4 +25,22 @@ float micDirectivity (const VirtualMic& mic, const std::array<double, 3>& direct
     return static_cast<float> ((1.0 - p) + p * cosine);
 }
 
+std::vector<VirtualMic> turnedMics (const std::vector<VirtualMic>& mics, const std::array<MicMove, micGroupSlots>& moves)
+{
+    auto out = mics;
+
+    for (auto& m : out)
+    {
+        if (m.slot < 0 || m.slot >= static_cast<int> (moves.size()))
+            continue;
+
+        const auto turn = moves[static_cast<std::size_t> (m.slot)].turnDegrees;
+
+        if (std::isfinite (turn) && std::isfinite (m.azimuthDegrees) && turn != 0.0f)
+            m.azimuthDegrees = std::remainder (m.azimuthDegrees + std::clamp (turn, -180.0f, 180.0f), 360.0f);
+    }
+
+    return out;
+}
+
 } // namespace drenched

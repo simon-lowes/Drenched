@@ -128,3 +128,15 @@ micGroup4Mute 0 0 1 0 1 1
 shimmer 0 0 100 25 50 75
 shimmerInterval 3 0 5 1 2 4
 morph 0 0 100 25 50 75
+micGroup1Across 0 -25 25 -12.5 0 12.5
+micGroup1Along 0 -50 50 -25 0 25
+micGroup1Turn 0 -180 180 -90 0 90
+micGroup2Across 0 -25 25 -12.5 0 12.5
+micGroup2Along 0 -50 50 -25 0 25
+micGroup2Turn 0 -180 180 -90 0 90
+micGroup3Across 0 -25 25 -12.5 0 12.5
+micGroup3Along 0 -50 50 -25 0 25
+micGroup3Turn 0 -180 180 -90 0 90
+micGroup4Across 0 -25 25 -12.5 0 12.5
+micGroup4Along 0 -50 50 -25 0 25
+micGroup4Turn 0 -180 180 -90 0 90

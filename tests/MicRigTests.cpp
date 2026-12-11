@@ -294,3 +294,90 @@ TEST_CASE ("Every build of a rig is the same, and odd mics are kept in the room"
 
     REQUIRE (totalEnergy (a) > 0.0);
 }
+
+TEST_CASE ("A lane moved along the room hears its source as far away as it now stands", "[mics][move]")
+{
+    auto r = roomRequest();
+    auto near = inFrontOfLeftSource (r, 1.0, 0.0f, 0.0f); // sets time zero, in the main mix
+    auto lane = inFrontOfLeftSource (r, 3.0, 0.0f, 0.0f);
+    lane.seed = micSeed ("lane");
+    lane.slot = 0;
+    r.micSlot = 0;
+    r.mics = { near, lane };
+
+    const auto still = synthesiseImpulseResponse (r).paths[ImpulseResponseSet::leftToLeft];
+
+    // No move is no change, to the sample.
+    r.laneMoves[1].acrossMetres = 0.0f;
+    CHECK (synthesiseImpulseResponse (r).paths[ImpulseResponseSet::leftToLeft] == still);
+
+    r.laneMoves[0].alongMetres = 2.0f;
+    const auto moved = synthesiseImpulseResponse (r).paths[ImpulseResponseSet::leftToLeft];
+
+    // 2 m further from the source: about 5.8 ms later, and quieter, as 1/r has it.
+    const auto threshold = 1.0e-3f * *std::max_element (still.begin(), still.end());
+    const auto shift = static_cast<double> (onset (moved, threshold)) - static_cast<double> (onset (still, threshold));
+    CHECK (shift == Catch::Approx (2.0 / 343.0 * 48000.0).margin (6.0));
+    // The direct sound's sum (linear interpolation keeps it, wherever the arrival falls
+    // between samples).
+    const auto directSum = [threshold] (const std::vector<float>& path)
+    {
+        const auto from = onset (path, threshold);
+        double sum = 0.0;
+
+        for (auto n = from > 8 ? from - 8 : 0; n < std::min (path.size(), from + 24); ++n)
+            sum += path[n];
+
+        return sum;
+    };
+
+    CHECK (directSum (moved) == Catch::Approx (directSum (still) * 3.0 / 5.0).epsilon (0.08));
+
+    // A lane moved past a wall stops just inside it, and still plays.
+    r.laneMoves[0].alongMetres = 1000.0f;
+    const auto atWall = synthesiseImpulseResponse (r).paths[ImpulseResponseSet::leftToLeft];
+    CHECK (energy (atWall) > 0.0);
+    CHECK (std::all_of (atWall.begin(), atWall.end(), [] (float v) { return std::isfinite (v); }));
+}
+
+TEST_CASE ("A lane turned round faces away from what it faced, places and aims alike", "[mics][move]")
+{
+    auto r = roomRequest();
+    auto lane = inFrontOfLeftSource (r, 3.0, 0.0f, 0.5f); // a cardioid facing the stage
+    lane.slot = 0;
+    r.micSlot = 0;
+    r.mics = { lane };
+
+    const auto facing = directSample (synthesiseImpulseResponse (r).paths[ImpulseResponseSet::leftToLeft]);
+    r.laneMoves[0].turnDegrees = 180.0f;
+    const auto away = directSample (synthesiseImpulseResponse (r).paths[ImpulseResponseSet::leftToLeft]);
+
+    REQUIRE (facing > 0.0f);
+    CHECK (std::abs (away) < 0.1f * facing);
+
+    // Another lane's turn, or the main mix, changes nothing here.
+    r.laneMoves[0].turnDegrees = 0.0f;
+    r.laneMoves[1].turnDegrees = 180.0f;
+    CHECK (directSample (synthesiseImpulseResponse (r).paths[ImpulseResponseSet::leftToLeft]) == facing);
+
+    // Turned, a lane's mics swing about their middle: a spaced pair across the room
+    // turned a quarter becomes a pair along it, nearer and further from the stage.
+    VirtualMic left = lane, right = lane;
+    left.position[0] -= 1.0f;
+    right.position[0] += 1.0f;
+    right.seed = micSeed ("right");
+    left.pan = -1.0f;
+    right.pan = 1.0f;
+    left.pattern = right.pattern = 0.0f;
+    r.mics = { left, right };
+    r.laneMoves = {};
+    r.laneMoves[0].turnDegrees = 90.0f;
+
+    const auto pair = synthesiseImpulseResponse (r);
+    const auto threshold = 1.0e-3f * *std::max_element (pair.paths[0].begin(), pair.paths[0].end());
+    const auto leftOnset = static_cast<double> (onset (pair.paths[ImpulseResponseSet::leftToLeft], threshold));
+    const auto rightOnset = static_cast<double> (onset (pair.paths[ImpulseResponseSet::leftToRight], threshold));
+
+    // Turning right swings the left mic towards the stage and the right one away.
+    CHECK (rightOnset - leftOnset > 0.8 * 2.0 / 343.0 * 48000.0);
+}

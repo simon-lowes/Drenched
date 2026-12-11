@@ -1021,7 +1021,7 @@ std::vector<std::vector<float>> resampleChannels (const std::vector<std::vector<
 ImpulseResponseSet shapeSpotMics (const ImpulseResponseRequest& request, const ImpulseResponseSet& stereoAtRate,
                                   const std::vector<std::vector<float>>& ambiXAtRate)
 {
-    auto spot = spotMics (ambiXAtRate, request.sampleRate, request.mics, request.micSlot, stereoAtRate);
+    auto spot = spotMics (ambiXAtRate, request.sampleRate, turnedMics (request.mics, request.laneMoves), request.micSlot, stereoAtRate);
 
     if (spot.share <= 0.0)
     {

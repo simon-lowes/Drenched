@@ -362,6 +362,59 @@ Vec3 micPosition (const VirtualMic& mic, const ListeningPositions& positions, do
     return { inside (mic.position[0], W), inside (mic.position[1], D), inside (mic.position[2], H) };
 }
 
+/** Moves each lane's mic places as its MicMove asks: turned about the middle of the lane's
+    mics (in the floor's plane), then across and along, each kept just inside the room. */
+void moveLanes (std::vector<Vec3>& places, const std::vector<VirtualMic>& mics, const std::array<MicMove, micGroupSlots>& moves,
+                double W, double D, double H) noexcept
+{
+    const auto finite = [] (float v, float limit) { return std::isfinite (v) ? static_cast<double> (std::clamp (v, -limit, limit)) : 0.0; };
+    const auto inside = [] (double v, double size)
+    {
+        const auto margin = std::min (0.05, 0.5 * size);
+        return std::clamp (v, margin, size - margin);
+    };
+
+    for (std::size_t slot = 0; slot < moves.size(); ++slot)
+    {
+        const auto& move = moves[slot];
+
+        if (move == MicMove {})
+            continue;
+
+        double cx = 0.0, cy = 0.0;
+        int n = 0;
+
+        for (std::size_t m = 0; m < places.size(); ++m)
+            if (mics[m].slot == static_cast<int> (slot))
+            {
+                cx += places[m].x;
+                cy += places[m].y;
+                ++n;
+            }
+
+        if (n == 0)
+            continue;
+
+        cx /= n;
+        cy /= n;
+
+        // Turning right: what was ahead of the middle (towards the stage) swings towards
+        // the right-hand wall, as the mics' aims do (see micAim()).
+        const auto t = finite (move.turnDegrees, 180.0f) * std::numbers::pi / 180.0;
+        const auto c = std::cos (t), s = std::sin (t);
+        const auto across = finite (move.acrossMetres, 1000.0f), along = finite (move.alongMetres, 1000.0f);
+
+        for (std::size_t m = 0; m < places.size(); ++m)
+        {
+            if (mics[m].slot != static_cast<int> (slot))
+                continue;
+
+            const auto dx = places[m].x - cx, dy = places[m].y - cy;
+            places[m] = { inside (cx + dx * c - dy * s + across, W), inside (cy + dx * s + dy * c + along, D), inside (places[m].z, H) };
+        }
+    }
+}
+
 double micDelaySeconds (const VirtualMic& mic) noexcept
 {
     return std::isfinite (mic.delayMs) ? std::clamp (static_cast<double> (mic.delayMs), 0.0, 50.0) / 1000.0 : 0.0;
@@ -401,7 +454,7 @@ MicRender renderMics (const ImpulseResponseRequest& request, Take&& take)
     const std::array<Vec3, 2> receivers { toVec (positions.receivers[0]), toVec (positions.receivers[1]) };
 
     const auto count = std::min (request.mics.size(), static_cast<std::size_t> (maxMics));
-    const auto& mics = request.mics;
+    const auto mics = turnedMics (request.mics, request.laneMoves);
 
     // Everything that sets the timing and the level is taken from the whole rig, not
     // just the mics this kernel plays, so every lane of it lines up and keeps its balance.
@@ -409,8 +462,12 @@ MicRender renderMics (const ImpulseResponseRequest& request, Take&& take)
     Vec3 centre { 0.0, 0.0, 0.0 };
 
     for (std::size_t m = 0; m < count; ++m)
-    {
         places[m] = micPosition (mics[m], positions, W, D, H);
+
+    moveLanes (places, mics, request.laneMoves, W, D, H);
+
+    for (std::size_t m = 0; m < count; ++m)
+    {
         centre = { centre.x + places[m].x / static_cast<double> (count), centre.y + places[m].y / static_cast<double> (count),
                    centre.z + places[m].z / static_cast<double> (count) };
     }

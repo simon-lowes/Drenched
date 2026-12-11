@@ -90,6 +90,7 @@ struct ImpulseResponseRequest
     // main pair plays, as in every earlier version.
     std::vector<VirtualMic> mics {};
     int micSlot = -1; // the mics this kernel plays, those with this slot; every slot shares one level
+    std::array<MicMove, micGroupSlots> laneMoves {}; // each lane's automated move (see MicMove); all 0 = as placed
 
     // The speakers the kernel feeds. The response itself is always true
     // stereo; the builder spreads it over these (see spreadResponses()).
