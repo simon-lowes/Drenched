@@ -320,6 +320,79 @@ TEST_CASE ("Width zero makes the wet signal mono", "[reverb]")
         REQUIRE (std::abs (l[n] - r[n]) < 1.0e-5f);
 }
 
+TEST_CASE ("The wet level scales the reverberation and never the dry sound", "[reverb][morph]")
+{
+    const auto play = [] (float wetLevel, float mix)
+    {
+        ConvolutionReverb reverb;
+        reverb.prepare (48000.0);
+        reverb.submit (std::make_unique<ReverbKernel> (synthesiseImpulseResponse (hall (48000.0))));
+
+        auto l = testing::noise (20000, 3), r = testing::noise (20000, 4);
+        ReverbControls c;
+        c.mix = mix;
+        c.wetLevel = wetLevel;
+        run (reverb, l, r, c);
+        l.insert (l.end(), r.begin(), r.end());
+        return l;
+    };
+
+    for (const auto mix : { 0.3f, 1.0f })
+    {
+        const auto dry = play (0.0f, mix), full = play (1.0f, mix), quarter = play (0.25f, mix);
+
+        // Linear in the wet part: a quarter of the way there, sample for sample.
+        for (std::size_t n = 0; n < dry.size(); ++n)
+            REQUIRE (std::abs (quarter[n] - (dry[n] + 0.25f * (full[n] - dry[n]))) < 1.0e-5f);
+
+        // Nothing wet at all at zero, and the dry part as the mix sets it.
+        const auto input = testing::noise (20000, 3);
+
+        for (std::size_t n = 0; n < input.size(); ++n)
+            REQUIRE (std::abs (dry[n] - equalPowerMix (mix).dry * input[n]) < 1.0e-5f);
+    }
+
+    // The default changes nothing.
+    REQUIRE (ReverbControls {}.wetLevel == 1.0f);
+}
+
+TEST_CASE ("Moving the wet level while sound plays never clicks", "[reverb][morph]")
+{
+    constexpr double sr = 48000.0;
+    ConvolutionReverb reverb;
+    reverb.prepare (sr);
+    reverb.submit (std::make_unique<ReverbKernel> (synthesiseImpulseResponse (hall (sr))));
+
+    // A steady sine through a fully wet reverb, the wet level jumping 1 -> 0 -> 1.
+    std::vector<float> l (48000), r (48000);
+    for (std::size_t n = 0; n < l.size(); ++n)
+        l[n] = r[n] = 0.5f * static_cast<float> (std::sin (2.0 * std::numbers::pi * 220.0 * static_cast<double> (n) / sr));
+
+    ReverbControls c;
+    c.mix = 1.0f;
+    std::array<float*, 2> io {};
+
+    for (std::size_t start = 0; start < l.size(); start += 480)
+    {
+        c.wetLevel = start >= 16000 && start < 32000 ? 0.0f : 1.0f;
+        io = { l.data() + start, r.data() + start };
+        reverb.process (io.data(), 2, std::min<std::size_t> (480, l.size() - start), c);
+    }
+
+    // The largest sample-to-sample step at the jumps is no bigger than in steady playing.
+    const auto step = [&l] (std::size_t from, std::size_t to)
+    {
+        auto most = 0.0f;
+        for (std::size_t n = from + 1; n < to; ++n)
+            most = std::max (most, std::abs (l[n] - l[n - 1]));
+        return most;
+    };
+
+    const auto steady = step (8000, 15500);
+    REQUIRE (step (15500, 17500) <= steady * 1.05f);
+    REQUIRE (step (31500, 33500) <= steady * 1.05f);
+}
+
 TEST_CASE ("Ducking lowers the wet signal while the input is loud", "[reverb]")
 {
     const auto wetLevelWith = [] (float ducking)
@@ -1154,7 +1227,8 @@ TEST_CASE ("A control that isn't a number keeps the last one that was", "[reverb
         [] (ReverbControls& c) { c.crossoverHz = nan; },     [] (ReverbControls& c) { c.movement = nan; },
         [] (ReverbControls& c) { c.movementRateHz = inf; },  [] (ReverbControls& c) { c.eq[0].frequencyHz = nan; },
         [] (ReverbControls& c) { c.eq[2].gainDb = inf; },    [] (ReverbControls& c) { c.eq[3].q = nan; },
-        [] (ReverbControls& c) { c.speakerLevelDb[0] = nan; }, [] (ReverbControls& c) { c.speakerDelayMs[1] = inf; });
+        [] (ReverbControls& c) { c.speakerLevelDb[0] = nan; }, [] (ReverbControls& c) { c.speakerDelayMs[1] = inf; },
+        [] (ReverbControls& c) { c.wetLevel = nan; });
 
     ReverbControls good;
     good.mix = 0.5f;

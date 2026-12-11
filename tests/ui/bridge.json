@@ -122,11 +122,12 @@
     {"id": "micGroup4Level", "kind": "float", "min": -60.0, "max": 12.0, "step": 0.1, "default": 0.0},
     {"id": "micGroup4Mute", "kind": "bool", "min": 0.0, "max": 1.0, "step": 1.0, "default": 0.0},
     {"id": "shimmer", "kind": "float", "min": 0.0, "max": 100.0, "step": 1.0, "default": 0.0},
-    {"id": "shimmerInterval", "kind": "choice", "choices": ["Octave down", "Fourth up", "Fifth up", "Octave up", "Octave and fifth up", "Two octaves up"], "min": 0.0, "max": 5.0, "step": 1.0, "default": 3.0}
+    {"id": "shimmerInterval", "kind": "choice", "choices": ["Octave down", "Fourth up", "Fifth up", "Octave up", "Octave and fifth up", "Two octaves up"], "min": 0.0, "max": 5.0, "step": 1.0, "default": 3.0},
+    {"id": "morph", "kind": "float", "min": 0.0, "max": 100.0, "step": 0.1, "default": 0.0}
   ],
   "toPlugin": ["ready", "params", "gesture", "ui", "rig", "loadIr", "dropIr", "match", "describe", "describePhoto", "displays", "eqSolo", "sceneStore", "sceneRename", "sceneDelete", "sceneRecall", "startCapture", "cancelCapture", "licenceOpen", "licenceActivate", "licenceCode", "licenceDeactivate", "licencePage", "copyText", "copyReport", "reportOpen", "reportSend", "reportDismissCrash", "spots", "spotChoose", "spotDownload", "pasteText", "tipsSeen", "prefs"],
   "toPage": ["state", "meters", "capture", "licence", "matched", "analysis", "spectrum", "pasted", "dropFailed", "report", "described", "tempo", "spots"],
-  "interfaceKeys": ["spaceId", "locks", "mode", "view", "graph", "speakers", "skin"],
+  "interfaceKeys": ["spaceId", "morphSpace", "locks", "mode", "view", "graph", "speakers", "skin"],
   "rigOps": ["add", "set", "move", "remove", "assignGroup", "dragBegin", "dragEnd"],
   "rigErrors": ["BAD_PAYLOAD", "TOO_LARGE", "UNKNOWN_ID", "ID_TAKEN", "LIMIT", "CONFLICT"]
 }

@@ -85,6 +85,7 @@ body{font:14px system-ui,sans-serif;color:#eee}
 .psy[aria-pressed="true"]{color:var(--ac);border-color:var(--ac);opacity:1}
 .shi{flex:none;min-width:30px;height:16px;line-height:14px;margin:0 0 0 4px;padding:0 4px;border-radius:var(--rad);border:1px solid var(--ln);background:transparent;color:var(--num,var(--tx));font:11px var(--fnum,inherit);font-variant-numeric:tabular-nums;vertical-align:middle;cursor:pointer}
 .shi.off{color:var(--tx2);opacity:.75}.shi:hover{opacity:1}
+.shi.mph{max-width:92px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:var(--fui,inherit);font-variant-numeric:normal}
 /* The decay link: one curve for both sides, or a side to edit while the other shows faintly.
    A quiet segment control by default; each look restyles it below in its own idiom. */
 .dlk{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:400;letter-spacing:0;text-transform:none;flex-shrink:0}
@@ -358,6 +359,8 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .brw .brw-spk{display:block}.brw .brw-spk rect{fill:var(--tx2);opacity:.8}.brw .brw-row.on .brw-spk rect{fill:var(--ac);opacity:1}
 .brw .brw-sim{width:26px;height:26px;border:0;border-radius:var(--rad,6px);background:transparent;color:var(--tx2);font:16px/1 var(--fui);opacity:.45;flex:none;padding:0}
 .brw .brw-row:hover .brw-sim,.brw .brw-sim:focus-visible{opacity:1}.brw .brw-sim:hover{background:var(--p);color:var(--ac)}
+.brw .brw-mor{display:inline-flex;align-items:center;justify-content:center}.brw .brw-mor[aria-pressed="true"]{opacity:1;color:var(--ac)}
+.brw .brw-mor-gap{width:26px;flex:none}
 .brw .brw-empty{padding:48px 16px;text-align:center;color:var(--tx2);font-size:13px;line-height:1.5}
 .brw .brw-empty button{margin-top:12px;border:1px solid var(--ln);background:transparent;border-radius:var(--rad,6px);padding:6px 14px;font-size:12px;color:var(--tx)}
 .brw .brw-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 4px;margin:0 -8px;padding:10px 0 0;border-top:1px solid var(--ln)}

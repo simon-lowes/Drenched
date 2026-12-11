@@ -92,6 +92,38 @@ TEST_CASE ("The response is deterministic and the four paths are decorrelated", 
     REQUIRE (std::abs (lr / std::sqrt (ll * rr)) < 0.1);
 }
 
+TEST_CASE ("Another noise seed gives the same room with a diffuse field of its own", "[irsynth][morph]")
+{
+    auto request = requestFor (0);
+    const auto usual = synthesiseImpulseResponse (request);
+    request.noiseSeed = 0x4D6F7270682D3031ull;
+    const auto own = synthesiseImpulseResponse (request);
+
+    for (std::size_t p = 0; p < 4; ++p)
+    {
+        const auto& a = usual.paths[p];
+        const auto& b = own.paths[p];
+        REQUIRE (a.size() == b.size());
+
+        // The same decay, band for band, and the same level...
+        CHECK (measureRt60 (b, request.sampleRate, 1000.0) == Catch::Approx (measureRt60 (a, request.sampleRate, 1000.0)).epsilon (0.08));
+        CHECK (10.0 * std::log10 (energy (b) / energy (a)) == Catch::Approx (0.0).margin (0.5));
+
+        // ...but past the direct sound and the first reflections, which the room's shape
+        // fixes, the two tails hardly correlate, so played together they add up in power.
+        const auto late = static_cast<std::size_t> (0.1 * request.sampleRate);
+        double ab = 0.0;
+
+        for (std::size_t n = late; n < a.size(); ++n)
+            ab += static_cast<double> (a[n]) * b[n];
+
+        CHECK (std::abs (ab / std::sqrt (energy (a, late) * energy (b, late))) < 0.1);
+    }
+
+    // 0 is the noise every earlier version made.
+    CHECK (ImpulseResponseRequest {}.noiseSeed == 0);
+}
+
 TEST_CASE ("Level is normalised, so every space plays at a similar loudness", "[irsynth]")
 {
     const auto space = GENERATE (0, 1, 2, 3);

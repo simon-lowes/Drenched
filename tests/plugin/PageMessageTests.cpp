@@ -272,8 +272,9 @@ TEST_CASE ("ui sets the interface state the page owns, and nothing else", "[brid
     tree.addListener (&watcher);
 
     REQUIRE (b.send ("ui", R"({"spaceId": "chapel", "locks": "mix,decay", "mode": "stage", "view": "section",
-                               "speakers": "-3 10;0 0", "skin": "catalogue", "graph": "eq"})"));
+                               "speakers": "-3 10;0 0", "skin": "catalogue", "graph": "eq", "morphSpace": "modelled-room"})"));
     CHECK (b.ui (UiIDs::spaceId) == "chapel");
+    CHECK (b.ui (UiIDs::morphSpace) == "modelled-room");
     CHECK (b.ui (UiIDs::graph) == "eq");
     CHECK (b.ui (UiIDs::locks) == "mix,decay");
     CHECK (b.ui (UiIDs::mode) == "stage");

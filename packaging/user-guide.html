@@ -251,11 +251,16 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 <li><strong>Kind buttons</strong> filter the list and show their counts. <strong>Your IR</strong> appears once you have loaded a file.</li>
 <li>Each row shows the RT60, the volume and eight small bars of decay by band.</li>
 <li><strong>Similar</strong>: the button at the end of a row lists the spaces that sound most like it, closest first, saying how each differs (longer, darker, bigger). <strong>Similar to this space</strong> does it for the current space; <strong>Sounding like …</strong> returns to the whole list.</li>
+<li><strong>Morph to</strong>: the two-circle button beside a space makes it the morph space (see <a href="#morphing-to-a-second-space">Morphing to a second space</a>); pressed again, it clears it. The current space, your own IR and a described room have none.</li>
 <li>Keys: arrows move, Enter picks, Shift+Enter lists the spaces like the highlighted one.</li>
 </ul>
 <p>Along the bottom of the browser are the tools: <strong>Load your own IR…</strong>, <strong>Describe a room…</strong>, <strong>Capture a space…</strong>, <strong>Reverb speakers…</strong>, <strong>Wet EQ…</strong>, <strong>Waterfall…</strong>, <strong>Scenes…</strong> and <strong>Recording credits…</strong>.</p>
 <h2 id="what-changes-when-you-change-space">What changes when you change space</h2>
 <p>The new room brings its own decay curve and pre-delay, and Size goes back to 100%. Everything else stays. To keep yours, use the lock buttons beside the controls (Mix has one in every look; Stage view and the Section, Contact and Folio looks show more). A locked Decay keeps the overall length by scaling the new room’s curve to match, and locked Pre-delay and Size keep your values.</p>
+<h2 id="morphing-to-a-second-space">Morphing to a second space</h2>
+<p><strong>Morph</strong> moves the reverberation from the space you chose to a second one, smoothly, so a sound can walk from a chapel into a hall, or a plate can open out into a room. Pick the second space with the two-circle <strong>Morph to</strong> button beside it in the Spaces browser; the button beside Morph in <strong>All parameters</strong> names it and opens the browser. Then turn up <strong>Morph</strong>: at 0% you hear only the chosen space, at 100% only the morph space, and in between both at equal power, so the level holds steady all the way. Morph can be automated, and it never clicks, however fast it moves.</p>
+<p>The morph space can be any recorded space (its stereo recording), any modelled space or any algorithm. It follows your decay: if you made the chosen space’s decay twice as long, the morph space plays twice its own length too, band by band. An algorithm as morph space keeps its own diffusion and density unless the chosen space is an algorithm as well. Everything else (pre-delay, size, envelope, direct sound, EQ, width, output) is shared by both. Mics placed in the Mics window belong to the chosen space and fade out with it as Morph goes up.</p>
+<p>Sessions and scenes keep the morph space. A scene saved before Morph existed leaves the morph space as it is. With no morph space chosen, Morph does nothing. The second space costs CPU only while Morph is above 0%.</p>
 <h2 id="captured-positions">Captured positions</h2>
 <p>Three rooms were recorded from several places or with several microphone setups: St Paul’s Hall (five recordings), Detmold Konzerthaus (two) and WDR Großer Sendesaal (two). One control beside the space names where the current recording was made, the distance from the stage where known, and the microphones used. Click it to see the others and choose one to move there; the old position rings out as the new one takes over.</p>
 <h2 id="your-own-impulse-responses">Your own impulse responses</h2>
@@ -398,18 +403,24 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 <td>Off</td>
 </tr>
 <tr class="odd">
+<td>Morph</td>
+<td>Moves the reverberation from this space to the morph space, at equal power. The button beside the value names the morph space and opens the Spaces browser to choose it (see <a href="#morphing-to-a-second-space">Morphing to a second space</a>)</td>
+<td>Off to 100%</td>
+<td>Off</td>
+</tr>
+<tr class="even">
 <td>Diffusion</td>
 <td>Algorithms only, in Living tail’s place (an algorithm’s tail is always living): how quickly the first echoes smear into a smooth wash</td>
 <td>0 to 100%</td>
 <td>Set by each algorithm (70% otherwise, where it does nothing)</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Density</td>
 <td>Algorithms only: how closely the echoes follow one another, grainy to smooth</td>
 <td>0 to 100%</td>
 <td>Set by each algorithm (50% otherwise, where it does nothing)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Crossover</td>
 <td>Where Freeze stops holding: below it a frozen room keeps fading, so the bass never builds up</td>
 <td>100 to 1000 Hz</td>
@@ -1042,6 +1053,11 @@ marble, metal, foam, books), what is in it (empty, furnished, cluttered, full of
 <td>Shimmer interval</td>
 <td>Octave down, Fourth up, Fifth up, Octave up, Octave and fifth up, Two octaves up</td>
 <td>Octave up</td>
+</tr>
+<tr class="even">
+<td>Morph</td>
+<td>0 to 100% (0 is the chosen space alone; heard only with a morph space chosen)</td>
+<td>0%</td>
 </tr>
 </tbody>
 </table>

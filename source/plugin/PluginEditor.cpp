@@ -222,6 +222,7 @@ juce::var DrenchedEditor::uiValues()
 
     object->setProperty ("spaceId", processor.chosenSpaceId());
     object->setProperty ("locks", ui.getProperty (UiIDs::locks, "").toString());
+    object->setProperty ("morphSpace", ui.getProperty (UiIDs::morphSpace, "").toString());
     object->setProperty ("mode", ui.getProperty (UiIDs::mode, "studio").toString());
     object->setProperty ("view", ui.getProperty (UiIDs::view, "plan").toString());
     object->setProperty ("graph", ui.getProperty (UiIDs::graph, "decay").toString());

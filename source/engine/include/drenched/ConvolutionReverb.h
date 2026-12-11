@@ -75,6 +75,7 @@ private:
 struct ReverbControls
 {
     float mix = 0.3f;            // 0 dry .. 1 wet, equal power
+    float wetLevel = 1.0f;       // 0 .. 1, scales the wet part of the mix (a morph fading this reverb out for another)
     float predelayMs = 0.0f;
     float brightnessDb = 0.0f;   // tilt: half up above 2.5 kHz, half down below 250 Hz
     float lowCutHz = 20.0f;
@@ -199,6 +200,10 @@ public:
 
     /** True once a kernel for the current sample rate is running. */
     bool isReady() const noexcept { return ready.load (std::memory_order_relaxed); }
+
+    /** True once a kernel is running, or submitted and starting with the next block: a
+        reverb that is only run while wanted (a morph's) knows it will have a room to play. */
+    bool hasRoom() const noexcept { return isReady() || incoming.load (std::memory_order_relaxed) != nullptr; }
 
     std::size_t numOutputs() const noexcept { return outputLayout.size(); }
 

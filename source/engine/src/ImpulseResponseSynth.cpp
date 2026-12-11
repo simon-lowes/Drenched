@@ -502,7 +502,7 @@ ImpulseResponseSet synthesiseMics (const ImpulseResponseRequest& request)
         {
             auto& channel = field[s][c];
             channel.resize (noiseLength);
-            Noise generator (0x5A1D0B3Eu + 104729u * (4u * s + c));
+            Noise generator ((0x5A1D0B3Eu + 104729u * (4u * s + c)) ^ request.noiseSeed);
             const auto scale = c == 0 ? 1.0f : static_cast<float> (std::sqrt (1.0 / 3.0));
 
             for (auto& v : channel)
@@ -582,7 +582,7 @@ ImpulseResponseSet synthesiseMics (const ImpulseResponseRequest& request)
 
             // ---- Late field: the diffuse field through the mic's pattern ----
             const auto start = lead + static_cast<std::size_t> (std::max (0.0, direct) * sr);
-            Noise generator (mic.seed ^ (0x9E3779B97F4A7C15ull * (s + 1)));
+            Noise generator (mic.seed ^ (0x9E3779B97F4A7C15ull * (s + 1)) ^ request.noiseSeed);
             const auto ownScale = static_cast<float> (own * std::sqrt (efficiency));
 
             for (std::size_t n = 0; n < noiseLength; ++n)
@@ -763,7 +763,7 @@ ImpulseResponseSet synthesiseImpulseResponse (const ImpulseResponseRequest& requ
 
         // ---- Late tail: decorrelated noise, each band decaying at its RT60 ----
         std::vector<float> noise (lead + length, 0.0f);
-        Noise generator (0xD5E7C1A0u + 7919u * path);
+        Noise generator ((0xD5E7C1A0u + 7919u * path) ^ request.noiseSeed);
 
         for (std::size_t n = lead; n < noise.size(); ++n)
         {

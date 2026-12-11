@@ -3064,6 +3064,82 @@ test ('Mics: the window fits and reads in every look', async () =>
     }
 });
 
+test ('Morph has a row in All parameters in every look, and its space is chosen in Spaces', async () =>
+{
+    await open ('anodised');
+    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+
+    for (const look of looks)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.click ('[data-act="adv"]');
+        await drawn();
+
+        // The row sits inside the panel, and the morph space's button inside the row, once scrolled to.
+        const field = (await visible ('input[data-fid="ro-morph"]'))[0];
+        assert.ok (field, look + ': the Morph value field');
+        await field.scrollIntoViewIfNeeded();
+        const place = await page.evaluate (() =>
+        {
+            const box = e => e.getBoundingClientRect();
+            const input = [...document.querySelectorAll ('input[data-fid="ro-morph"]')].find (e => box (e).width > 0);
+            const panel = box (input.closest ('.adv')), row = box (input.closest ('.row')), chip = box (input.closest ('.row').querySelector ('.mph'));
+            const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+            return { row: inside (row, panel), chip: inside (chip, row), label: input.closest ('.row').firstElementChild.textContent };
+        });
+        assert.deepEqual (place, { row: true, chip: true, label: 'Morph' }, look);
+    }
+
+    // No morph space yet: the button says so, and opens Spaces.
+    await page.evaluate (() => { window.__sent = []; });
+    assert.equal (await shown ('ro-morph'), 'Off');
+    assert.equal (await page.$eval ('.adv .mph', e => e.textContent), 'None');
+    await page.click ('.adv .mph');
+    await drawn();
+    assert.ok (await page.$ ('.brw'), 'Spaces opened');
+
+    // The chosen space has no morph button; another space's picks it, and the plugin hears.
+    const current = await page.evaluate (() => SPACES[st.sp].name);
+    const rowOf = name => page.locator ('.brw-row', { has: page.locator ('.brw-nm b', { hasText: name }) }).first();
+    assert.equal (await rowOf (current).locator ('.brw-mor').count(), 0, 'no morphing to the space itself');
+    const other = await page.evaluate (() => SPACES.find ((x, i) => i !== st.sp && canMorphTo (st, i)).name);
+    const otherId = await page.evaluate (n => SPACES.find (x => x.name === n).id, other);
+    await rowOf (other).hover();
+    await rowOf (other).locator ('.brw-mor').click();
+    await drawn();
+    assert.equal ((await sentWith ('ui', 'morphSpace')).at (-1).morphSpace, otherId);
+    assert.ok (await page.$ ('.brw'), 'Spaces stays open');
+    assert.equal (await rowOf (other).locator ('.brw-mor').getAttribute ('aria-pressed'), 'true');
+    assert.match (await rowOf (other).locator ('.brw-nm small').textContent(), /Morph space/);
+
+    // Back in All parameters the button names it; typed, the amount is sent.
+    await page.click ('.brw [data-act="browse"]');
+    await drawn();
+    assert.equal (await page.$eval ('.adv .mph', e => e.textContent), other);
+    const field = (await visible ('input[data-fid="ro-morph"]'))[0];
+    await field.fill ('40');
+    await page.keyboard.press ('Enter');
+    assert.equal ((await sentWith ('params', 'morph')).at (-1).morph, 40);
+    await drawn();
+    assert.ok (! (await page.$eval ('.adv .mph', e => e.classList.contains ('off'))), 'lit while Morph is up');
+
+    // Pressed again in Spaces, it clears; from the plugin (a scene, a session) it is shown as it comes.
+    await page.click ('.adv .mph');
+    await drawn();
+    await rowOf (other).hover();
+    await rowOf (other).locator ('.brw-mor').click();
+    assert.equal ((await sentWith ('ui', 'morphSpace')).at (-1).morphSpace, '');
+    await page.click ('.brw [data-act="browse"]');
+    await fromPlugin ('state', { ui: { morphSpace: otherId } });
+    await drawn();
+    assert.equal (await page.$eval ('.adv .mph', e => e.textContent), other);
+    await fromPlugin ('state', { ui: { morphSpace: 'no-such-space' } });
+    await drawn();
+    assert.equal (await page.$eval ('.adv .mph', e => e.textContent), 'None');
+    assert.deepEqual (errors, []);
+});
+
 test ('Shimmer has a row in All parameters in every look, with an interval button beside its amount', async () =>
 {
     await open ('anodised');

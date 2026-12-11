@@ -120,7 +120,7 @@ juce::StringArray PageMessages::names()
 
 juce::StringArray PageMessages::interfaceKeys()
 {
-    return { "spaceId", "locks", "mode", "view", "graph", "speakers", "skin" };
+    return { "spaceId", "morphSpace", "locks", "mode", "view", "graph", "speakers", "skin" };
 }
 
 bool PageMessages::handle (const juce::String& name, const juce::var& payload)
@@ -213,6 +213,7 @@ void PageMessages::onUi (const juce::var& payload)
     forEachProperty (payload, [this, &ui] (const juce::String& key, const juce::var& value)
     {
         if (key == "spaceId")    ui.setProperty (UiIDs::spaceId, value.toString(), nullptr);
+        else if (key == "morphSpace") ui.setProperty (UiIDs::morphSpace, value.toString().substring (0, 128), nullptr); // "" for none
         else if (key == "locks") ui.setProperty (UiIDs::locks, value.toString(), nullptr);
         else if (key == "mode")  ui.setProperty (UiIDs::mode, value.toString(), nullptr);
         else if (key == "view")  ui.setProperty (UiIDs::view, value.toString(), nullptr);
