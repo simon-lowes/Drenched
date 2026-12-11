@@ -377,7 +377,18 @@ double micSide (const VirtualMic& mic) noexcept
     return 0.5 * (std::clamp (std::isfinite (mic.pan) ? static_cast<double> (mic.pan) : 0.0, -1.0, 1.0) + 1.0);
 }
 
-ImpulseResponseSet synthesiseMics (const ImpulseResponseRequest& request)
+/** Renders each of a request's mics in its lane (request.micSlot) from each source:
+    take (mic index, source, signal) once for each, the signal `length` samples long
+    from time zero. Returns the length and the level every signal is then brought to,
+    the same for every lane of the rig. */
+struct MicRender
+{
+    std::size_t length = 0;
+    float gain = 0.0f;
+};
+
+template <typename Take>
+MicRender renderMics (const ImpulseResponseRequest& request, Take&& take)
 {
     const auto sr = request.sampleRate;
     const auto [W, D, H] = roomMetresOf (request);
@@ -484,12 +495,6 @@ ImpulseResponseSet synthesiseMics (const ImpulseResponseRequest& request)
         }
     }
 
-    ImpulseResponseSet result;
-    result.sampleRate = sr;
-
-    for (auto& p : result.paths)
-        p.assign (length, 0.0f);
-
     // The diffuse field each source sets up, as first-order B-format (W and the three
     // figure-8s, each with a third of W's energy as in a diffuse field): coincident mics
     // hear it together, so their pickups correlate as real ones do. Each mic also hears
@@ -509,7 +514,7 @@ ImpulseResponseSet synthesiseMics (const ImpulseResponseRequest& request)
                 v = generator.next() * scale;
         }
 
-    std::vector<float> noise (noiseLength);
+    std::vector<float> noise (noiseLength), heard (length);
 
     for (std::size_t m = 0; m < count; ++m)
     {
@@ -524,8 +529,6 @@ ImpulseResponseSet synthesiseMics (const ImpulseResponseRequest& request)
         const auto aim = micAim (mic);
         const auto polarity = mic.invert ? -1.0 : 1.0;
         const auto delay = micDelaySeconds (mic);
-        const auto panAngle = micSide (mic) * std::numbers::pi / 2.0;
-        const std::array<double, 2> pan { std::cos (panAngle), std::sin (panAngle) };
 
         // How far from the rig's centre: within half a metre, mostly the shared field.
         const auto spread = distance (place, centre) / 0.5;
@@ -602,38 +605,100 @@ ImpulseResponseSet synthesiseMics (const ImpulseResponseRequest& request)
             const auto lateEnergy = energyOf (late);
             const auto lateScale = lateEnergy > 0.0 ? polarity * std::sqrt (lateTarget / lateEnergy) : 0.0;
 
-            for (std::size_t o = 0; o < 2; ++o)
+            for (std::size_t n = 0; n < length; ++n)
             {
-                auto& out = result.paths[2 * s + o];
-
-                for (std::size_t n = 0; n < length; ++n)
-                {
-                    const auto src = n + lead;
-                    const auto e = src < earlyLength ? static_cast<double> (earlyPart[src]) : 0.0;
-                    out[n] += static_cast<float> (pan[o] * (earlyGain * e + lateGain * lateScale * late[src]));
-                }
+                const auto src = n + lead;
+                const auto e = src < earlyLength ? static_cast<double> (earlyPart[src]) : 0.0;
+                heard[n] = static_cast<float> (earlyGain * e + lateGain * lateScale * late[src]);
             }
+
+            take (m, s, heard);
         }
     }
 
     // One level for every lane, brought to where the main pair's response is (each
     // output about half the input energy).
-    const auto gain = reference > 0.0 ? static_cast<float> (std::sqrt (1.0 / reference)) : 0.0f;
-    const auto fade = std::min (length, static_cast<std::size_t> (endFadeSeconds * sr));
+    return { length, reference > 0.0 ? static_cast<float> (std::sqrt (1.0 / reference)) : 0.0f };
+}
+
+/** Brings rendered signals to their level and fades out their last moments. */
+void finishMics (std::vector<float>& signal, const MicRender& render, double sampleRate)
+{
+    const auto fade = std::min (render.length, static_cast<std::size_t> (endFadeSeconds * sampleRate));
+
+    for (auto& v : signal)
+        v *= render.gain;
+
+    for (std::size_t n = 0; n < fade; ++n)
+        signal[render.length - 1 - n] *= static_cast<float> (raisedCosine (static_cast<double> (n) / static_cast<double> (fade)));
+}
+
+ImpulseResponseSet synthesiseMics (const ImpulseResponseRequest& request)
+{
+    ImpulseResponseSet result;
+    result.sampleRate = request.sampleRate;
+
+    const auto render = renderMics (request, [&] (std::size_t m, std::size_t s, const std::vector<float>& heard)
+    {
+        const auto panAngle = micSide (request.mics[m]) * std::numbers::pi / 2.0;
+        const std::array<double, 2> pan { std::cos (panAngle), std::sin (panAngle) };
+
+        for (std::size_t o = 0; o < 2; ++o)
+        {
+            auto& out = result.paths[2 * s + o];
+            out.resize (heard.size(), 0.0f);
+
+            for (std::size_t n = 0; n < heard.size(); ++n)
+                out[n] += static_cast<float> (pan[o] * heard[n]);
+        }
+    });
 
     for (auto& p : result.paths)
     {
-        for (auto& v : p)
-            v *= gain;
-
-        for (std::size_t n = 0; n < fade; ++n)
-            p[length - 1 - n] *= static_cast<float> (raisedCosine (static_cast<double> (n) / static_cast<double> (fade)));
+        p.resize (render.length, 0.0f);
+        finishMics (p, render, request.sampleRate);
     }
 
     return result;
 }
 
 } // namespace
+
+std::vector<std::vector<float>> synthesiseAmbisonic (const ImpulseResponseRequest& request)
+{
+    // Four coincident mics where the main pair stands: an omni for W and figure-8s
+    // facing left (Y), up (Z) and the stage (X). A figure-8 hears cos (angle), which is
+    // just what SN3D asks of each first-order channel.
+    auto wanted = request;
+    wanted.mics.clear();
+    wanted.micSlot = -1;
+
+    const auto mic = [] (float azimuth, float elevation, float pattern)
+    {
+        VirtualMic m;
+        m.onMain = true;
+        m.azimuthDegrees = azimuth;
+        m.elevationDegrees = elevation;
+        m.pattern = pattern;
+        return m;
+    };
+
+    wanted.mics = { mic (0.0f, 0.0f, 0.0f), mic (-90.0f, 0.0f, 1.0f), mic (0.0f, 90.0f, 1.0f), mic (0.0f, 0.0f, 1.0f) };
+
+    std::vector<std::vector<float>> channels (8);
+    const auto render = renderMics (wanted, [&] (std::size_t m, std::size_t s, const std::vector<float>& heard)
+    {
+        channels[4 * s + m] = heard;
+    });
+
+    for (auto& c : channels)
+    {
+        c.resize (render.length, 0.0f);
+        finishMics (c, render, request.sampleRate);
+    }
+
+    return channels;
+}
 
 ImpulseResponseSet synthesiseImpulseResponse (const ImpulseResponseRequest& request)
 {

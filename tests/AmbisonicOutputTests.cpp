@@ -1,5 +1,6 @@
 #include <drenched/Ambisonics.h>
 #include <drenched/ConvolutionReverb.h>
+#include <drenched/ImpulseResponseSynth.h>
 #include <drenched/KernelBuilder.h>
 #include <drenched/RecordedResponse.h>
 #include <drenched/Spaces.h>
@@ -18,13 +19,30 @@
 using namespace drenched;
 
 /*  An Ambisonic output: first order, AmbiX (W Y Z X, SN3D). The dry sound is encoded
-    from where it plays, a room's B-format capture plays as recorded, and any other
-    room is encoded from its stereo response (encodeStereoAmbisonic()). */
+    from where it plays, a room's B-format capture plays as recorded, a modelled room or
+    an algorithm is rendered in B-format (synthesiseAmbisonic()), and any other room is
+    encoded from its stereo response (encodeStereoAmbisonic()). */
 
 namespace
 {
     constexpr double rate = 48000.0;
     const auto foa = layouts::firstOrderAmbisonic();
+
+    /** The first sample whose size is near the largest in the first `seconds`: the direct sound. */
+    std::size_t firstPeak (const std::vector<float>& x, double seconds = 0.2)
+    {
+        const auto end = std::min (x.size(), static_cast<std::size_t> (seconds * rate));
+        float largest = 0.0f;
+
+        for (std::size_t n = 0; n < end; ++n)
+            largest = std::max (largest, std::abs (x[n]));
+
+        for (std::size_t n = 0; n < end; ++n)
+            if (std::abs (x[n]) >= 0.5f * largest)
+                return n;
+
+        return 0;
+    }
 
     double energyOf (const std::vector<float>& x, std::size_t from = 0, std::size_t to = 0)
     {
@@ -321,4 +339,77 @@ TEST_CASE ("Width on an Ambisonic output scales Y, Z and X against W", "[ambison
 
     for (std::size_t c = 1; c < 4; ++c)
         CHECK (energyOf (mono[c]) < 1.0e-6 * energyOf (full[c]));
+}
+
+TEST_CASE ("A modelled room in B-format hears each reflection from where it comes", "[ambisonic][output][synth]")
+{
+    ImpulseResponseRequest request;
+    request.space = 0;
+    request.sampleRate = rate;
+    request.decaySeconds = bundledSpaces[0].decaySeconds;
+
+    const auto field = synthesiseAmbisonic (request);
+    REQUIRE (field.size() == 8);
+
+    for (const auto& c : field)
+        REQUIRE (c.size() == field[0].size());
+
+    // The left source is ahead and to the left, the right one ahead and to the right.
+    for (std::size_t s = 0; s < 2; ++s)
+    {
+        INFO ((s == 0 ? "left" : "right") << " source");
+        const auto& w = field[4 * s];
+        const auto peak = firstPeak (w);
+        const auto at = [&] (std::size_t c) { return static_cast<double> (field[4 * s + c][peak]) / w[peak]; };
+
+        CHECK (at (3) > 0.7);                        // X: ahead
+        CHECK ((s == 0 ? at (1) : -at (1)) > 0.1);   // Y: towards its side
+        CHECK (std::abs (at (2)) < 0.3);             // Z: about ear height
+
+        // The floor and ceiling send reflections from below and above, which a pair
+        // encoded from stereo never has.
+        const auto early = static_cast<std::size_t> (0.06 * rate);
+        CHECK (energyOf (field[4 * s + 2], peak + 10, peak + early) > 0.05 * energyOf (w, peak + 10, peak + early));
+    }
+
+    // Late on, each figure-8 hears a third of W's diffuse field, give or take.
+    const auto from = static_cast<std::size_t> (0.3 * rate);
+
+    for (std::size_t c = 1; c < 4; ++c)
+    {
+        INFO ("channel " << c);
+        CHECK (energyOf (field[c], from) / energyOf (field[0], from) == Catch::Approx (1.0 / 3.0).margin (0.12));
+    }
+}
+
+TEST_CASE ("An algorithm on an Ambisonic output is as loud as in stereo, with its tail all round", "[ambisonic][output][builder]")
+{
+    const auto& a = algorithmSpaces[0];
+    ImpulseResponseRequest request;
+    request.algorithmic = true;
+    request.roomMetres = { a.width, a.depth, a.height };
+    request.decaySeconds = a.decaySeconds;
+    request.diffusionPercent = a.diffusionPercent;
+    request.densityPercent = a.densityPercent;
+
+    const auto out = impulseThrough (request, foa, {}, 1.5);
+    const auto stereo = impulseThrough (request, layouts::stereo(), {}, 1.5);
+
+    const auto ratio = energyOf (out[0]) / (energyOf (stereo[0]) + energyOf (stereo[1]));
+    CHECK (10.0 * std::log10 (ratio) == Catch::Approx (0.0).margin (1.5));
+
+    // The early reflections come from their walls: some from above and below.
+    const auto peak = firstPeak (out[0]);
+    const auto early = static_cast<std::size_t> (0.05 * rate);
+    CHECK (energyOf (out[2], peak + 10, peak + early) > 0.03 * energyOf (out[0], peak + 10, peak + early));
+
+    const auto from = static_cast<std::size_t> (0.3 * rate);
+
+    for (std::size_t c = 1; c < 4; ++c)
+    {
+        INFO ("channel " << c);
+        const auto share = energyOf (out[c], from) / energyOf (out[0], from);
+        CHECK (share > 0.1);
+        CHECK (share < 0.7);
+    }
 }

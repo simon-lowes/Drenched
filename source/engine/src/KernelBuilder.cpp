@@ -283,6 +283,11 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
     const auto ambisonic = layouts::isAmbisonic (wanted.outputs);
     const auto captured = ambisonic && wanted.recorded != nullptr && wanted.spatial != nullptr && ! playsMics (wanted)
                           && resampledSpatial.size() >= 4;
+
+    // A modelled room or an algorithm is rendered in B-format from the same model as its
+    // stereo response and shaped the same way, so its reflections come from where its
+    // walls send them.
+    const auto modelledField = ambisonic && wanted.recorded == nullptr && ! playsMics (wanted);
     std::vector<ImpulseResponseSet> capturedSets;
 
     if (captured)
@@ -298,6 +303,25 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
 
             if (! cutsTail (wanted))
                 applyLivingBlend (shaped, wanted.livingPercent, mixingTimeSeconds (wanted));
+        }
+    }
+    else if (modelledField)
+    {
+        for (auto& set : inSets (synthesiseAmbisonic (wanted), wanted.sampleRate))
+        {
+            auto& shaped = capturedSets.emplace_back (std::move (set));
+
+            if (algorithm)
+                applyLivingBlend (shaped, 100.0f, mixingTimeSeconds (wanted));
+
+            applyDirect (shaped, wanted);
+            applyEnvelope (shaped, wanted);
+
+            if (! cutsTail (wanted) && ! algorithm)
+                applyLivingBlend (shaped, wanted.livingPercent, mixingTimeSeconds (wanted));
+
+            if (algorithm)
+                trimSilentEnd (shaped);
         }
     }
 
@@ -351,12 +375,13 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
 
     if (stereo)
         kernel = std::make_unique<ReverbKernel> (responses, tail, wanted.latencySamples);
-    else if (captured)
-        kernel = std::make_unique<ReverbKernel> (placeAmbisonicResponses (outOfSets (std::move (capturedSets), resampledSpatial.size()), responses),
+    else if (captured || modelledField)
+        kernel = std::make_unique<ReverbKernel> (placeAmbisonicResponses (outOfSets (std::move (capturedSets), captured ? resampledSpatial.size() : 8), responses),
                                                  tail, wanted.latencySamples);
     else if (ambisonic)
     {
-        // Anything else is encoded from its stereo response.
+        // Anything else (a recording with no B-format capture, or mics) is encoded from
+        // its stereo response.
         kernel = std::make_unique<ReverbKernel> (encodeStereoAmbisonic (responses, mixingTimeSeconds (wanted)), tail, wanted.latencySamples);
     }
     else if (native)
