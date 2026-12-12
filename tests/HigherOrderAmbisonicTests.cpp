@@ -1,5 +1,6 @@
 #include <drenched/Ambisonics.h>
 #include <drenched/ConvolutionReverb.h>
+#include <drenched/ImpulseResponseSynth.h>
 #include <drenched/KernelBuilder.h>
 #include <drenched/RecordedResponse.h>
 #include <drenched/Spaces.h>
@@ -19,8 +20,9 @@ using namespace drenched;
 
 /*  Ambisonic outputs of second and third order (9 and 16 channels, AmbiX: ACN, SN3D).
     The first four channels play as on a first-order output; the rest carry the finer
-    detail: the dry sound and a stereo room's pair encoded at that order, and a diffuse
-    field after the mixing time. A first-order capture leaves them silent. */
+    detail: the dry sound and a stereo room's pair encoded at that order, a modelled
+    room's reflections from their walls, and a diffuse field. A first-order capture
+    leaves them silent. */
 
 namespace
 {
@@ -71,6 +73,30 @@ namespace
 
         buffer.resize (numOut);
         return buffer;
+    }
+
+    std::size_t firstPeak (const std::vector<float>& x, double seconds = 0.2)
+    {
+        const auto end = std::min (x.size(), static_cast<std::size_t> (seconds * rate));
+        float largest = 0.0f;
+
+        for (std::size_t n = 0; n < end; ++n)
+            largest = std::max (largest, std::abs (x[n]));
+
+        for (std::size_t n = 0; n < end; ++n)
+            if (std::abs (x[n]) >= 0.5f * largest)
+                return n;
+
+        return 0;
+    }
+
+    ImpulseResponseRequest modelledHall()
+    {
+        ImpulseResponseRequest request;
+        request.space = 0;
+        request.sampleRate = rate;
+        request.decaySeconds = bundledSpaces[0].decaySeconds;
+        return request;
     }
 
     std::vector<std::vector<float>> impulseThrough (ImpulseResponseRequest request, const SpeakerLayout& outputs, double seconds = 1.0)
@@ -344,4 +370,103 @@ TEST_CASE ("The living tail at third order fills every channel at its order's sh
     // W at third order is W at first order: the room as loud.
     const auto first = impulseThrough (request, layouts::ambisonic (1), 1.5);
     CHECK (10.0 * std::log10 (w / energyOf (first[0], from)) == Catch::Approx (0.0).margin (0.5));
+}
+
+TEST_CASE ("A modelled room renders at third order: the first four channels as at first order, the rest from the same room", "[ambisonic][hoa][synth]")
+{
+    const auto request = modelledHall();
+    const auto first = synthesiseAmbisonic (request);
+    const auto third = synthesiseAmbisonic (request, 3);
+    REQUIRE (synthesiseAmbisonic (request, 1) == first);
+    REQUIRE (third.size() == 32);
+
+    for (const auto& c : third)
+        REQUIRE (c.size() == third[0].size());
+
+    for (std::size_t s = 0; s < 2; ++s)
+    {
+        INFO ((s == 0 ? "left" : "right") << " source");
+        const auto* field = &third[16 * s];
+
+        // To the sample, first order is unchanged.
+        for (std::size_t c = 0; c < 4; ++c)
+            CHECK (field[c] == first[4 * s + c]);
+
+        // The direct sound comes from one direction, which W Y Z X give; every other
+        // channel holds that direction's spherical harmonic.
+        const auto peak = firstPeak (field[0]);
+        const auto w = static_cast<double> (field[0][peak]);
+        const auto x = field[3][peak] / w, y = field[1][peak] / w, z = field[2][peak] / w;
+        const auto norm = std::sqrt (x * x + y * y + z * z);
+        REQUIRE (norm == Catch::Approx (1.0).margin (0.05));
+        const auto sh = sphericalHarmonics (x / norm, y / norm, z / norm);
+
+        for (std::size_t c = 4; c < 16; ++c)
+        {
+            INFO ("channel " << c);
+            CHECK (field[c][peak] / w == Catch::Approx (sh[c]).margin (0.05));
+        }
+
+        // Late on, each channel of order n hears 1 / (2n + 1) of W's diffuse field, and
+        // none of them follows another.
+        const auto from = static_cast<std::size_t> (0.3 * rate);
+        const auto late = energyOf (field[0], from);
+
+        for (std::size_t c = 4; c < 16; ++c)
+        {
+            INFO ("channel " << c);
+            const auto n = layouts::ambisonicOrderOf (static_cast<int> (c));
+            CHECK (energyOf (field[c], from) / late == Catch::Approx (1.0 / (2 * n + 1)).margin (0.04));
+
+            for (std::size_t k = 0; k < c; ++k)
+                CHECK (std::abs (correlation (field[k], field[c], from)) < 0.15);
+        }
+    }
+
+    // Second order is third order's first nine channels.
+    const auto second = synthesiseAmbisonic (request, 2);
+    REQUIRE (second.size() == 18);
+
+    for (std::size_t s = 0; s < 2; ++s)
+        for (std::size_t c = 0; c < 9; ++c)
+            CHECK (second[9 * s + c] == third[16 * s + c]);
+}
+
+TEST_CASE ("A modelled room and an algorithm play every channel of a third-order output", "[ambisonic][hoa][builder]")
+{
+    const auto& a = algorithmSpaces[0];
+    ImpulseResponseRequest algorithm;
+    algorithm.algorithmic = true;
+    algorithm.roomMetres = { a.width, a.depth, a.height };
+    algorithm.decaySeconds = a.decaySeconds;
+    algorithm.diffusionPercent = a.diffusionPercent;
+    algorithm.densityPercent = a.densityPercent;
+
+    for (const auto& [name, request] : { std::pair { "modelled room", modelledHall() }, std::pair { "algorithm", algorithm } })
+    {
+        INFO (name);
+        const auto first = impulseThrough (request, layouts::ambisonic (1));
+        const auto third = impulseThrough (request, layouts::ambisonic (3));
+        REQUIRE (third.size() == 16);
+
+        // The first four as at first order, and as loud.
+        for (std::size_t c = 0; c < 4; ++c)
+            CHECK (correlation (third[c], first[c]) > 0.999);
+
+        CHECK (energyOf (third[0]) == Catch::Approx (energyOf (first[0])).epsilon (0.01));
+
+        // The rest at about their order's share of W.
+        const auto from = static_cast<std::size_t> (0.1 * rate);
+        const auto w = energyOf (third[0], from);
+
+        for (std::size_t c = 4; c < 16; ++c)
+        {
+            INFO ("channel " << c);
+            const auto n = layouts::ambisonicOrderOf (static_cast<int> (c));
+            const auto share = energyOf (third[c], from) / w;
+            CHECK (std::isfinite (share));
+            CHECK (share > 0.4 / (2 * n + 1));
+            CHECK (share < 2.0 / (2 * n + 1));
+        }
+    }
 }

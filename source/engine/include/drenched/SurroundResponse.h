@@ -76,13 +76,15 @@ SpatialResponseSet placeSpeakerResponses (const std::vector<std::vector<float>>&
 SpatialResponseSet encodeStereoAmbisonic (const ImpulseResponseSet& stereo, double mixingTimeSeconds, int order = 1);
 
 /** A B-format recording played on an Ambisonic output as it was captured:
-    `ambiX` holds W Y Z X for one source, or for the left source then the right
-    (eight channels), already shaped like `stereo`. A single capture feeds both
-    inputs. The level is set so that the W channels hold the energy of `stereo`,
-    as encodeStereoAmbisonic() gives it. On an output of higher `order` the
-    capture, being first order, fills the first four channels and the rest stay
-    silent, as any first-order recording plays in a higher-order mix. */
-SpatialResponseSet placeAmbisonicResponses (const std::vector<std::vector<float>>& ambiX, const ImpulseResponseSet& stereo, int order = 1);
+    `ambiX` holds `perSource` channels in ACN order (4 for first order, W Y Z X)
+    for one source, or for the left source then the right, already shaped like
+    `stereo`. A single capture feeds both inputs. The level is set so that the W
+    channels hold the energy of `stereo`, as encodeStereoAmbisonic() gives it.
+    On an output of higher `order` than the capture's, the channels it lacks stay
+    silent, as any lower-order recording plays in a higher-order mix; on a lower
+    one, the channels past the output's order are left out. */
+SpatialResponseSet placeAmbisonicResponses (const std::vector<std::vector<float>>& ambiX, const ImpulseResponseSet& stereo, int order = 1,
+                                            std::size_t perSource = 4);
 
 /** Where reflections blur into a diffuse tail, for a request: measured for a
     loaded response, estimated from the volume for a bundled space. */

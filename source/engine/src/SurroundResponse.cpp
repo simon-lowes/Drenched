@@ -466,12 +466,14 @@ SpatialResponseSet encodeStereoAmbisonic (const ImpulseResponseSet& stereo, doub
     return out;
 }
 
-SpatialResponseSet placeAmbisonicResponses (const std::vector<std::vector<float>>& ambiX, const ImpulseResponseSet& stereo, int order)
+SpatialResponseSet placeAmbisonicResponses (const std::vector<std::vector<float>>& ambiX, const ImpulseResponseSet& stereo, int order,
+                                            std::size_t perSource)
 {
     SpatialResponseSet out;
     out.sampleRate = stereo.sampleRate;
+    perSource = std::max<std::size_t> (perSource, 4);
 
-    if (ambiX.size() < 4)
+    if (ambiX.size() < perSource)
         throw std::invalid_argument ("An Ambisonic response needs four channels: W, Y, Z and X.");
 
     std::size_t length = 0;
@@ -480,19 +482,20 @@ SpatialResponseSet placeAmbisonicResponses (const std::vector<std::vector<float>
         length = std::max (length, c.size());
 
     // The left source's capture, then the right's (the same capture when there is one).
-    const auto second = ambiX.size() >= 8 ? std::size_t { 4 } : std::size_t { 0 };
+    const auto second = ambiX.size() >= 2 * perSource ? perSource : std::size_t { 0 };
+    const auto channels = layouts::ambisonic (order).size();
 
     for (std::size_t s = 0; s < 2; ++s)
     {
-        for (std::size_t c = 0; c < 4; ++c)
+        for (std::size_t c = 0; c < std::min (perSource, channels); ++c)
         {
             auto path = ambiX[(s == 0 ? 0 : second) + c];
             path.resize (length, 0.0f);
             out.paths[s].push_back (std::move (path));
         }
 
-        // A first-order capture says nothing of the higher orders.
-        out.paths[s].resize (layouts::ambisonic (order).size(), std::vector<float> (length, 0.0f));
+        // A lower-order capture says nothing of the higher orders.
+        out.paths[s].resize (channels, std::vector<float> (length, 0.0f));
     }
 
     double w = 0.0, reference = 0.0;
