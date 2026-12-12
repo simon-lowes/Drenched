@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstddef>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace drenched
@@ -91,6 +92,11 @@ struct ImpulseResponseRequest
     std::vector<VirtualMic> mics {};
     int micSlot = -1; // the mics this kernel plays, those with this slot; every slot shares one level
     std::array<MicMove, micGroupSlots> laneMoves {}; // each lane's automated move (see MicMove); all 0 = as placed
+    // Whether a mic group lane at a captured spot (a recorded room with `spatial`) moves
+    // with its Across and Along, a little way from the spot (see modelSpotTwin()). False,
+    // as every earlier version played and every build without DRENCHED_LISTENER_MOVE
+    // plays, keeps every mic at the spot, turned only.
+    bool movesAtSpot = false;
 
     // The speakers the kernel feeds. The response itself is always true
     // stereo; the builder spreads it over these (see spreadResponses()).
@@ -143,6 +149,39 @@ ImpulseResponseSet synthesiseImpulseResponse (const ImpulseResponseRequest& requ
     the stereo response's level. The request's own mics are not heard. Allocates;
     run it away from the audio thread. */
 std::vector<std::vector<float>> synthesiseAmbisonic (const ImpulseResponseRequest& request, int order = 1);
+
+/** The furthest a mic group lane moves from a captured spot (see modelSpotTwin()), in
+    metres; a longer move goes this far in the same direction. */
+inline constexpr double spotMoveMetres = 1.5;
+
+/** How far a lane moves before its early sound is all the room's modelled twin, in
+    metres; nearer the spot the recording's own early sound is crossfaded in. */
+inline constexpr double spotBlendMetres = 0.25;
+
+/** A mic group lane moved a little way from a captured spot, as its room's modelled
+    twin hears it: a shoebox of the recorded room's size and measured decay, with the
+    spot where the main pair stands and every mic of the rig standing there, before
+    and after the lane's move (the move capped at spotMoveMetres). Only the early
+    sound is modelled; the recording keeps the rest (see shapeSpotMics()). Nothing is
+    taken from the recording but its size, its decay and, later, its level.
+
+    Both sets hold the lane's direct sound and early reflections, true stereo at the
+    request's rate, from time zero where the spot hears the direct sound (a lane moved
+    nearer the stage than that starts there too). `blend` says how much of the lane's
+    early sound the twin takes: 0 at the spot, rising to 1 by spotBlendMetres. The
+    recording takes over between crossoverStart and crossoverEnd (seconds).
+
+    Empty unless the request asks for it (movesAtSpot), plays mics at a captured spot
+    in a mic group lane, and that lane has moved across or along. Allocates and takes
+    tens of milliseconds; run it away from the audio thread. */
+struct SpotTwin
+{
+    ImpulseResponseSet atSpot, moved;
+    double blend = 0.0;
+    double crossoverStart = 0.0, crossoverEnd = 0.0;
+};
+
+std::optional<SpotTwin> modelSpotTwin (const ImpulseResponseRequest& request);
 
 /** Whether a request is heard through its virtual mics rather than the main pair: a
     modelled room, or a recorded one with its B-format capture (spatial), with mics. */

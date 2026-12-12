@@ -1,5 +1,9 @@
 #pragma once
 
+#ifndef DRENCHED_LISTENER_MOVE
+ #define DRENCHED_LISTENER_MOVE 0
+#endif
+
 #include "ChannelLayouts.h"
 #include "Library.h"
 #include "LicenceManager.h"
@@ -116,6 +120,10 @@ public:
         them ("3-4", "5", ...), or "" when that output is off; an empty list when this format
         has no group outputs. Message thread. */
     juce::var groupOutputNames() const;
+
+    /** Whether this build lets a mic group move at a recorded room's captured spot
+        (DRENCHED_LISTENER_MOVE, off until counsel clears it): elsewhere it only turns there. */
+    static constexpr bool movesAtSpot() noexcept { return DRENCHED_LISTENER_MOVE != 0; }
 
     /** Whether a group lane plays on its own output now (its group asks to, and the output
         was on when the host last prepared the plugin). */

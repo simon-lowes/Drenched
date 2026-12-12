@@ -29,6 +29,7 @@ function patternName(p){for(var i=0;i<MIC_PATTERNS.length;i++)if(Math.abs(MIC_PA
    algorithms keep the rig but play as they always did. */
 function atSpot(sp){return !!sp&&!!sp.spatial&&(!!sp.recorded||sp.kind==='user');}
 function micsPlay(sp){return !!sp&&!sp.algorithm&&(atSpot(sp)||(!sp.recorded&&sp.kind!=='user'));}
+var SPOT_REACH=1.5; /* spotMoveMetres in ImpulseResponseSynth.h */
 var SPOT_FIXED='In this room every mic stands at the captured spot. Turn it with [ and ], or set its aim, tilt and pattern.';
 function micsSilentWhy(sp){if(!sp)return '';if(sp.algorithm)return 'Algorithms have no room to place mics in. Your mics return when you choose a room.';
  if(sp.kind==='user')return 'Your own impulse response is one fixed recording, so mics can\u2019t be placed in it. A B-format file gets mics at its captured spot. Your mics return when you choose a modelled room.';
@@ -49,7 +50,8 @@ function micWhere(m,g){var a=m.anchor||{};if(a.free&&!g.spot)return [+a.free.x||
 
 /* Where lane `slot`'s automation (Mic group N across, along and turn) takes its mics, as the engine
    moves them (moveLanes() in ImpulseResponseSynth.cpp): turned about their middle in the floor
-   plan, then moved, kept inside the room. At a captured spot they only turn. Returns
+   plan, then moved, kept inside the room. At a captured spot they only turn, unless this build lets
+   them move there (spotMoves): then up to SPOT_REACH metres from the spot. Returns
    {id:[x,y,z,az]} for the mics of that lane, or null while the lane is where it was put. */
 function laneMove(s){var o={};for(var k=1;k<=RIG_SLOTS;k++){var x=+s['g'+k+'x']||0,y=+s['g'+k+'y']||0,t=+s['g'+k+'t']||0;
  if(Math.abs(x)>=0.005||Math.abs(y)>=0.005||Math.abs(t)>=0.05)o[k]={x:x,y:y,t:t};}return o;}
@@ -60,7 +62,8 @@ function movedMics(s,r,g){var mv=laneMove(s),out={},any=false;
   ws.forEach(function(w){cx+=w[0]/ws.length;cy+=w[1]/ws.length;});
   var a=m.t*Math.PI/180,c=Math.cos(a),sn=Math.sin(a),inside=function(v,n){var e=Math.min(0.05,0.5*n);return clamp(v,e,n-e);};
   ms.forEach(function(mc,i){var w=ws[i],dx=w[0]-cx,dy=w[1]-cy,az=(+mc.aim.az||0)+m.t;az=((az+180)%360+360)%360-180;
-   out[mc.id]=g.spot?[w[0],w[1],w[2],az]:[inside(cx+dx*c-dy*sn+m.x,g.W),inside(cy+dx*sn+dy*c+m.y,g.D),w[2],az];});});
+   var d=Math.hypot(m.x,m.y),q=d>SPOT_REACH?SPOT_REACH/d:1;
+   out[mc.id]=g.spot?(s.spotMoves?[inside(w[0]+m.x*q,g.W),inside(w[1]+m.y*q,g.D),w[2],az]:[w[0],w[1],w[2],az]):[inside(cx+dx*c-dy*sn+m.x,g.W),inside(cy+dx*sn+dy*c+m.y,g.D),w[2],az];});});
  return any?out:null;}
 
 /* ---- ops, applied here as RigState applies them: all of a message or none of it ---- */
@@ -150,8 +153,8 @@ function groupHead(s,r,g){var n=r.mics.filter(function(m){return m.group===g.id;
  var out=sl==null||!(s.groupOuts&&s.groupOuts.length)?'':'<div class="rg-o"><button class="rg-tg rg-out" data-act="grpout" data-v="'+gid+'" aria-pressed="'+own+'" aria-label="Play '+esc(groupName(g))+' on its own output, Mic group '+sl+'">Own output</button>'+
   '<small'+(own&&!ch?' class="rg-warn"':'')+'>'+(!own?'Plays in the main mix.':ch?'Plays on channels '+esc(ch)+', a track of its own in your DAW.':'Mic group '+sl+' output is off in your DAW, so it plays in the main mix for now.')+'</small></div>';
  var spot=roomGeom(s).spot,fld=function(k,lab,off){var el=roEl(s,'g'+sl+k,'rg-mvf');return '<label class="rg-f'+(off?' off':'')+'"><span>'+lab+'</span>'+(off?el.replace('<input ','<input disabled '):el)+'</label>';};
- var move=sl==null?'':'<div class="rg-mv">'+fld('x','Across',spot)+fld('y','Along',spot)+fld('t','Turn',false)+
-  '<small>'+(spot?'At a captured spot the group can only turn.':'Moves the whole group; automate it in your DAW.')+'</small></div>';
+ var move=sl==null?'':'<div class="rg-mv">'+fld('x','Across',spot&&!s.spotMoves)+fld('y','Along',spot&&!s.spotMoves)+fld('t','Turn',false)+
+  '<small>'+(spot&&s.spotMoves?'At a captured spot the group moves up to 1.5 m from it; its early sound then comes from a model of the room.':spot?'At a captured spot the group can only turn.':'Moves the whole group; automate it in your DAW.')+'</small></div>';
  return '<div class="rg-h"><b>'+esc(groupName(g))+'</b><small>'+n+(n===1?' mic':' mics')+'</small>'+lane+side+lv+'<button class="rg-x" data-act="grpremove" data-v="'+gid+'" aria-label="Remove the '+esc(groupName(g))+' group and its mics">\u00d7</button></div>'+move+out;}
 
 function micRow(r,m,sel){var cur=m.id===sel,id=esc(m.id);

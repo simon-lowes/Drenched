@@ -1032,7 +1032,62 @@ ImpulseResponseSet shapeSpotMics (const ImpulseResponseRequest& request, const I
         return spot.responses;
     }
 
-    const auto energy = shapedEnergy (*request.recorded, stereoAtRate, request) * spot.share;
+    auto energy = shapedEnergy (*request.recorded, stereoAtRate, request) * spot.share;
+
+    if (const auto twin = modelSpotTwin (request))
+    {
+        // Moved a little way from the spot: the early sound becomes the room's modelled
+        // twin's, heard from the new place, and the recording plays on from the mixing
+        // time. The recording lends the twin only its early energy at the spot, so the
+        // lane keeps its level there and grows or fades as the move takes it nearer to
+        // or further from the stage.
+        auto& lane = spot.responses.paths;
+        const auto sr = request.sampleRate;
+        const auto t0 = twin->crossoverStart, t1 = twin->crossoverEnd;
+        const auto recordingFrom = [&] (std::size_t n)
+        {
+            const auto t = static_cast<double> (n) / sr;
+            return t <= t0 ? 0.0 : t >= t1 ? 1.0 : bands::raisedCosine ((t - t0) / (t1 - t0));
+        };
+
+        const auto end = std::min (spot.responses.length(), static_cast<std::size_t> (std::ceil (t1 * sr)) + 1);
+        double recordedEarly = 0.0, twinEarly = 0.0, before = 0.0;
+
+        for (std::size_t p = 0; p < 4; ++p)
+        {
+            before += bands::energyOf (lane[p]);
+            twinEarly += bands::energyOf (twin->atSpot.paths[p]);
+
+            for (std::size_t n = 0; n < end; ++n)
+            {
+                const auto v = static_cast<double> (lane[p][n]) * (1.0 - recordingFrom (n));
+                recordedEarly += v * v;
+            }
+        }
+
+        const auto level = twinEarly > 0.0 ? std::sqrt (recordedEarly / twinEarly) : 0.0;
+        const auto angle = twin->blend * std::numbers::pi / 2.0;
+        const auto kept = std::cos (angle), modelled = std::sin (angle) * level;
+        double after = 0.0;
+
+        for (std::size_t p = 0; p < 4; ++p)
+        {
+            const auto& heard = twin->moved.paths[p];
+
+            for (std::size_t n = 0; n < lane[p].size(); ++n)
+            {
+                const auto w = n < end ? recordingFrom (n) : 1.0;
+                const auto twinPart = n < heard.size() ? modelled * heard[n] : 0.0;
+                lane[p][n] = static_cast<float> (static_cast<double> (lane[p][n]) * (w + (1.0 - w) * kept) + twinPart);
+            }
+
+            after += bands::energyOf (lane[p]);
+        }
+
+        if (before > 0.0)
+            energy *= after / before;
+    }
+
     return shapeRecordedResponse (std::move (spot.responses), *request.spatial, request, stereoPathSides, energy);
 }
 

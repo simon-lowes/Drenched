@@ -233,6 +233,7 @@ juce::var DrenchedEditor::uiValues()
     object->setProperty ("layout", sentLayout);
     sentGroupOuts = juce::JSON::toString (processor.groupOutputNames(), true);
     object->setProperty ("groupOuts", processor.groupOutputNames());
+    object->setProperty ("spotMoves", DrenchedProcessor::movesAtSpot());
     object->setProperty ("ir", processor.impulseResponseInfo());
     object->setProperty ("room", processor.describedRoomInfo());
     object->setProperty ("irError", ui.getProperty (UiIDs::irError, "").toString());
