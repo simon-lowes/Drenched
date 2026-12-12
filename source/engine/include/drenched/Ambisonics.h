@@ -64,5 +64,8 @@ inline std::array<float, 4> planeWaveGains (const Speaker& direction) noexcept
     energy, which is what a diffuse field gives each channel. */
 std::array<float, 16> sphericalHarmonics (const Speaker& direction) noexcept;
 
+/** The same for a unit vector towards the sound: x ahead, y to the left, z up. */
+std::array<float, 16> sphericalHarmonics (double x, double y, double z) noexcept;
+
 
 } // namespace drenched

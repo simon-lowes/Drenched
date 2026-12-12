@@ -307,7 +307,7 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
     }
     else if (modelledField)
     {
-        for (auto& set : inSets (synthesiseAmbisonic (wanted), wanted.sampleRate))
+        for (auto& set : inSets (synthesiseAmbisonic (wanted, layouts::ambisonicOrder (wanted.outputs)), wanted.sampleRate))
         {
             auto& shaped = capturedSets.emplace_back (std::move (set));
 
@@ -376,9 +376,14 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
     if (stereo)
         kernel = std::make_unique<ReverbKernel> (responses, tail, wanted.latencySamples);
     else if (captured || modelledField)
-        kernel = std::make_unique<ReverbKernel> (placeAmbisonicResponses (outOfSets (std::move (capturedSets), captured ? resampledSpatial.size() : 8), responses,
-                                                                          layouts::ambisonicOrder (wanted.outputs)),
+    {
+        // A capture is first order; a modelled field is rendered at the output's order.
+        const auto order = layouts::ambisonicOrder (wanted.outputs);
+        const auto perSource = captured ? std::size_t { 4 } : layouts::ambisonic (order).size();
+        kernel = std::make_unique<ReverbKernel> (placeAmbisonicResponses (outOfSets (std::move (capturedSets), captured ? resampledSpatial.size() : 2 * perSource),
+                                                                          responses, order, perSource),
                                                  tail, wanted.latencySamples);
+    }
     else if (ambisonic)
     {
         // Anything else (a recording with no B-format capture, or mics) is encoded from

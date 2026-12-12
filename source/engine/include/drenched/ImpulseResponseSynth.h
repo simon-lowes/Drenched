@@ -134,13 +134,15 @@ struct ImpulseResponseSet
     it away from the audio thread. */
 ImpulseResponseSet synthesiseImpulseResponse (const ImpulseResponseRequest& request);
 
-/** A modelled room or algorithm as first-order B-format (AmbiX: W Y Z X, SN3D), heard
-    where the main pair stands: eight channels, the left source's four then the right's.
-    Early reflections arrive from where the room's walls send them; the diffuse field
-    comes from all round, each figure-8 with a third of W's energy. The level is the
-    mics' (see VirtualMic), so the caller brings W to the stereo response's level. The
-    request's own mics are not heard. Allocates; run it away from the audio thread. */
-std::vector<std::vector<float>> synthesiseAmbisonic (const ImpulseResponseRequest& request);
+/** A modelled room or algorithm as B-format of `order` 1 to 3 (AmbiX: ACN, SN3D),
+    heard where the main pair stands: (order + 1) squared channels for the left
+    source, then as many for the right. Early reflections arrive from where the
+    room's walls send them; the diffuse field comes from all round, each channel of
+    order n with 1 / (2n + 1) of W's energy. The first four channels are the same at
+    every order. The level is the mics' (see VirtualMic), so the caller brings W to
+    the stereo response's level. The request's own mics are not heard. Allocates;
+    run it away from the audio thread. */
+std::vector<std::vector<float>> synthesiseAmbisonic (const ImpulseResponseRequest& request, int order = 1);
 
 /** Whether a request is heard through its virtual mics rather than the main pair: a
     modelled room, or a recorded one with its B-format capture (spatial), with mics. */

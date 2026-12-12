@@ -54,7 +54,11 @@ std::array<float, 16> sphericalHarmonics (const Speaker& direction) noexcept
 
     // The unit vector towards the sound: x ahead, y to the left, z up.
     const auto azimuth = -static_cast<double> (direction.azimuth) * radians, elevation = static_cast<double> (direction.elevation) * radians;
-    const auto x = std::cos (azimuth) * std::cos (elevation), y = std::sin (azimuth) * std::cos (elevation), z = std::sin (elevation);
+    return sphericalHarmonics (std::cos (azimuth) * std::cos (elevation), std::sin (azimuth) * std::cos (elevation), std::sin (elevation));
+}
+
+std::array<float, 16> sphericalHarmonics (double x, double y, double z) noexcept
+{
     const auto r3 = std::sqrt (3.0), r15 = std::sqrt (15.0), r58 = std::sqrt (5.0 / 8.0), r38 = std::sqrt (3.0 / 8.0);
 
     const std::array<double, 16> g {

@@ -1,4 +1,5 @@
 #include "drenched/ImpulseResponseSynth.h"
+#include "drenched/Ambisonics.h"
 #include "drenched/Spaces.h"
 #include "Bands.h"
 
@@ -433,7 +434,12 @@ double micSide (const VirtualMic& mic) noexcept
 /** Renders each of a request's mics in its lane (request.micSlot) from each source:
     take (mic index, source, signal) once for each, the signal `length` samples long
     from time zero. Returns the length and the level every signal is then brought to,
-    the same for every lane of the rig. */
+    the same for every lane of the rig.
+
+    `harmonics` can make a mic an Ambisonic component of second or third order: an
+    ACN index from 4 to 15 for mic m in harmonics[m] (anything else leaves the mic as
+    it is). Such a mic picks up as that spherical harmonic, facing as a mic of its
+    own aimed at the stage would, and hears that component of the diffuse field. */
 struct MicRender
 {
     std::size_t length = 0;
@@ -441,7 +447,7 @@ struct MicRender
 };
 
 template <typename Take>
-MicRender renderMics (const ImpulseResponseRequest& request, Take&& take)
+MicRender renderMics (const ImpulseResponseRequest& request, Take&& take, const std::vector<int>& harmonics = {})
 {
     const auto sr = request.sampleRate;
     const auto [W, D, H] = roomMetresOf (request);
@@ -555,21 +561,37 @@ MicRender renderMics (const ImpulseResponseRequest& request, Take&& take)
     // The diffuse field each source sets up, as first-order B-format (W and the three
     // figure-8s, each with a third of W's energy as in a diffuse field): coincident mics
     // hear it together, so their pickups correlate as real ones do. Each mic also hears
-    // a share of its own, more of it the further it stands from the rig's centre.
+    // a share of its own, more of it the further it stands from the rig's centre. Mics
+    // that are higher-order components (see harmonics) need the field to their order:
+    // each further component its own noise, with 1 / (2n + 1) of W's energy.
+    const auto isHigher = [] (int acn) { return acn >= 4 && acn < 16; };
+    std::size_t fieldChannels = 4;
+
+    for (std::size_t m = 0; m < std::min (harmonics.size(), count); ++m)
+        if (isHigher (harmonics[m]))
+            fieldChannels = std::max (fieldChannels, static_cast<std::size_t> (harmonics[m]) + 1);
+
     const auto noiseLength = lead + length;
-    std::array<std::array<std::vector<float>, 4>, 2> field;
+    std::array<std::vector<std::vector<float>>, 2> field;
 
     for (std::size_t s = 0; s < 2; ++s)
-        for (std::size_t c = 0; c < 4; ++c)
+    {
+        field[s].resize (fieldChannels);
+
+        for (std::size_t c = 0; c < fieldChannels; ++c)
         {
             auto& channel = field[s][c];
             channel.resize (noiseLength);
-            Noise generator ((0x5A1D0B3Eu + 104729u * (4u * s + c)) ^ request.noiseSeed);
-            const auto scale = c == 0 ? 1.0f : static_cast<float> (std::sqrt (1.0 / 3.0));
+            const auto n = layouts::ambisonicOrderOf (static_cast<int> (c));
+            Noise generator ((c < 4 ? 0x5A1D0B3Eu + 104729u * (4u * static_cast<unsigned> (s) + static_cast<unsigned> (c))
+                                    : 0x3B9ACA07u + 104729u * (16u * static_cast<unsigned> (s) + static_cast<unsigned> (c)))
+                             ^ request.noiseSeed);
+            const auto scale = c == 0 ? 1.0f : static_cast<float> (std::sqrt (1.0 / (2.0 * n + 1.0)));
 
             for (auto& v : channel)
                 v = generator.next() * scale;
         }
+    }
 
     std::vector<float> noise (noiseLength), heard (length);
 
@@ -592,7 +614,28 @@ MicRender renderMics (const ImpulseResponseRequest& request, Take&& take)
         const auto coherence = 1.0 / (1.0 + spread * spread);
         const auto shared = std::sqrt (coherence);
         const auto own = std::sqrt (1.0 - coherence);
-        const auto efficiency = (1.0 - pattern) * (1.0 - pattern) + pattern * pattern / 3.0; // diffuse pickup, 1/3 for a cardioid
+        const auto acn = m < harmonics.size() && isHigher (harmonics[m]) ? harmonics[m] : -1;
+        const auto efficiency = acn >= 0 ? 1.0 / (2.0 * layouts::ambisonicOrderOf (acn) + 1.0) // the component's share of a diffuse field
+                                         : (1.0 - pattern) * (1.0 - pattern) + pattern * pattern / 3.0; // diffuse pickup, 1/3 for a cardioid
+
+        // A higher-order component's axes: ahead (the stage), left and up, as figure-8s of
+        // its own would face.
+        std::array<std::array<double, 3>, 3> axes {};
+
+        if (acn >= 0)
+        {
+            auto facing = mic;
+            facing.azimuthDegrees = 0.0f;
+            facing.elevationDegrees = 0.0f;
+            axes[0] = micAim (facing);
+            facing.azimuthDegrees = -90.0f;
+            axes[1] = micAim (facing);
+            facing.azimuthDegrees = 0.0f;
+            facing.elevationDegrees = 90.0f;
+            axes[2] = micAim (facing);
+        }
+
+        const auto along = [] (const std::array<double, 3>& a, const std::array<double, 3>& b) { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; };
 
         for (std::size_t s = 0; s < 2; ++s)
         {
@@ -617,7 +660,8 @@ MicRender renderMics (const ImpulseResponseRequest& request, Take&& take)
 
                 const auto taper = 1.0 - raisedCosine ((since - mixingTime) / (earlyEnd - mixingTime));
                 const std::array<double, 3> from { (image.x - place.x) / r, (image.y - place.y) / r, (image.z - place.z) / r };
-                const auto pickup = (1.0 - pattern) + pattern * (aim[0] * from[0] + aim[1] * from[1] + aim[2] * from[2]);
+                const auto pickup = acn >= 0 ? static_cast<double> (sphericalHarmonics (along (from, axes[0]), along (from, axes[1]), along (from, axes[2]))[static_cast<std::size_t> (acn)])
+                                             : (1.0 - pattern) + pattern * (aim[0] * from[0] + aim[1] * from[1] + aim[2] * from[2]);
                 const auto position = static_cast<double> (lead) + t * sr;
 
                 for (std::size_t b = 0; b < 8; ++b)
@@ -648,7 +692,8 @@ MicRender renderMics (const ImpulseResponseRequest& request, Take&& take)
             for (std::size_t n = 0; n < noiseLength; ++n)
             {
                 const auto x = field[s][1][n] * aim[0] + field[s][2][n] * aim[1] + field[s][3][n] * aim[2];
-                const auto heard = shared * ((1.0 - pattern) * field[s][0][n] + pattern * x);
+                const auto heard = shared * (acn >= 0 ? static_cast<double> (field[s][static_cast<std::size_t> (acn)][n])
+                                                      : (1.0 - pattern) * field[s][0][n] + pattern * x);
                 const auto value = static_cast<float> (heard) + ownScale * generator.next();
                 const auto t = n < start ? -1.0 : static_cast<double> (n - start) / sr;
                 noise[n] = t < 0.0 ? 0.0f : value * static_cast<float> (raisedCosine (t / mixingTime));
@@ -721,7 +766,7 @@ ImpulseResponseSet synthesiseMics (const ImpulseResponseRequest& request)
 
 } // namespace
 
-std::vector<std::vector<float>> synthesiseAmbisonic (const ImpulseResponseRequest& request)
+std::vector<std::vector<float>> synthesiseAmbisonic (const ImpulseResponseRequest& request, int order)
 {
     // Four coincident mics where the main pair stands: an omni for W and figure-8s
     // facing left (Y), up (Z) and the stage (X). A figure-8 hears cos (angle), which is
@@ -742,11 +787,22 @@ std::vector<std::vector<float>> synthesiseAmbisonic (const ImpulseResponseReques
 
     wanted.mics = { mic (0.0f, 0.0f, 0.0f), mic (-90.0f, 0.0f, 1.0f), mic (0.0f, 90.0f, 1.0f), mic (0.0f, 0.0f, 1.0f) };
 
-    std::vector<std::vector<float>> channels (8);
+    // Past first order, a coincident mic for each further component, picking up as its
+    // spherical harmonic (see renderMics()).
+    const auto perSource = layouts::ambisonic (order).size();
+    std::vector<int> harmonics (perSource, -1);
+
+    for (std::size_t c = 4; c < perSource; ++c)
+    {
+        wanted.mics.push_back (mic (0.0f, 0.0f, 0.0f));
+        harmonics[c] = static_cast<int> (c);
+    }
+
+    std::vector<std::vector<float>> channels (2 * perSource);
     const auto render = renderMics (wanted, [&] (std::size_t m, std::size_t s, const std::vector<float>& heard)
     {
-        channels[4 * s + m] = heard;
-    });
+        channels[perSource * s + m] = heard;
+    }, harmonics);
 
     for (auto& c : channels)
     {
