@@ -1089,7 +1089,7 @@ TEST_CASE ("At a captured spot a mic group moves only in a build that allows it"
     const auto still = play (0.0f), moved = play (1.0f);
     REQUIRE (still.size() == moved.size());
 
-    // Held until counsel clears it: a build without DRENCHED_LISTENER_MOVE plays the
+    // Held until a patent attorney clears it: a build without DRENCHED_LISTENER_MOVE plays the
     // group at the spot wherever Along says, as every earlier version did.
     if (DrenchedProcessor::movesAtSpot())
         CHECK (moved != still);

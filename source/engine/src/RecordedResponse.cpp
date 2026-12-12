@@ -1040,7 +1040,9 @@ ImpulseResponseSet shapeSpotMics (const ImpulseResponseRequest& request, const I
         // twin's, heard from the new place, and the recording plays on from the mixing
         // time. The recording lends the twin only its early energy at the spot, so the
         // lane keeps its level there and grows or fades as the move takes it nearer to
-        // or further from the stage.
+        // or further from the stage. The handover is in time only: before the mixing
+        // time the lane is all twin, however short the move, so no part of the
+        // recording's early sound is re-gained for the new place.
         auto& lane = spot.responses.paths;
         const auto sr = request.sampleRate;
         const auto t0 = twin->crossoverStart, t1 = twin->crossoverEnd;
@@ -1066,8 +1068,6 @@ ImpulseResponseSet shapeSpotMics (const ImpulseResponseRequest& request, const I
         }
 
         const auto level = twinEarly > 0.0 ? std::sqrt (recordedEarly / twinEarly) : 0.0;
-        const auto angle = twin->blend * std::numbers::pi / 2.0;
-        const auto kept = std::cos (angle), modelled = std::sin (angle) * level;
         double after = 0.0;
 
         for (std::size_t p = 0; p < 4; ++p)
@@ -1077,8 +1077,8 @@ ImpulseResponseSet shapeSpotMics (const ImpulseResponseRequest& request, const I
             for (std::size_t n = 0; n < lane[p].size(); ++n)
             {
                 const auto w = n < end ? recordingFrom (n) : 1.0;
-                const auto twinPart = n < heard.size() ? modelled * heard[n] : 0.0;
-                lane[p][n] = static_cast<float> (static_cast<double> (lane[p][n]) * (w + (1.0 - w) * kept) + twinPart);
+                const auto twinPart = n < heard.size() ? level * heard[n] : 0.0;
+                lane[p][n] = static_cast<float> (static_cast<double> (lane[p][n]) * w + twinPart);
             }
 
             after += bands::energyOf (lane[p]);

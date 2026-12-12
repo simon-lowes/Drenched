@@ -897,7 +897,6 @@ std::optional<SpotTwin> modelSpotTwin (const ImpulseResponseRequest& request)
     const auto mixingTime = std::clamp (std::sqrt (W * D * H) / 1000.0, 0.01, 0.2);
     out.crossoverStart = mixingTime;
     out.crossoverEnd = 2.0 * mixingTime;
-    out.blend = std::clamp (std::hypot (across, along) / spotBlendMetres, 0.0, 1.0);
     return out;
 }
 

@@ -3051,7 +3051,7 @@ test ('Mics: in a recorded room captured in B-format every mic stands at the spo
     assert.deepEqual (turned[1].slice (0, 3), turned[0], 'it stays at the spot');
     assert.equal (turned[1][3], 105, 'and turns');
 
-    // A build that lets groups move at the spot (held from release until counsel clears it)
+    // A build that lets groups move at the spot (held from release until a patent attorney clears it)
     // says so: Across and Along open, and the group goes at most a metre and a half.
     await fromPlugin ('state', { ui: { spotMoves: true } });
     await page.evaluate (() => { st.rig.groups[0].slot = 1; st.g1x = 3; st.g1y = 4; st.g1t = 90; rigEnv.render(); });

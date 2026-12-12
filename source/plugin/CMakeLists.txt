@@ -147,9 +147,9 @@ set_property(SOURCE ReportSender.cpp APPEND PROPERTY COMPILE_DEFINITIONS "DRENCH
 
 # Moving a mic group a little way from a recorded room's captured spot (its Across and
 # Along there; see modelSpotTwin() in the engine). Off in every build, betas included,
-# until counsel has cleared it against a patent on moving the listener in a recorded room
+# until a patent attorney has cleared it against a patent on moving the listener in a recorded room
 # (EP4158911). Off, a group at a captured spot only turns, as it always has.
-option(DRENCHED_LISTENER_MOVE "Let mic groups move at a recorded room's captured spot (held until counsel clears it)" OFF)
+option(DRENCHED_LISTENER_MOVE "Let mic groups move at a recorded room's captured spot (held until a patent attorney clears it)" OFF)
 target_compile_definitions(Drenched PRIVATE DRENCHED_LISTENER_MOVE=$<BOOL:${DRENCHED_LISTENER_MOVE}>)
 
 # Beta builds, for testers before sales start, have no trial or licence check.
