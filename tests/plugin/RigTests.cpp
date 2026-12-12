@@ -1063,6 +1063,40 @@ TEST_CASE ("A mic group's Across, Along and Turn move what its lane hears, and o
     CHECK (firstPeak (turned) < 0.5f * firstPeak (facing));
 }
 
+TEST_CASE ("At a captured spot a mic group moves only in a build that allows it", "[rig][audio][move][library]")
+{
+    const auto play = [] (float along)
+    {
+        testing::Plugin p;
+
+        testing::onMessageThread ([&]
+        {
+            p->getUiState().setProperty (UiIDs::spaceId, "york-dixon", nullptr);
+            p->storeScene (8, "york-dixon");
+            p->recallScene (8, true);
+            set (*p, ParamIDs::mix, 100.0f);
+            set (*p, ParamIDs::micGroupAlong[0], along);
+            REQUIRE (p->applyRigMessage (message (1, "[" + roomGroup + R"(,{"op":"assignGroup","group":"room","slot":1},)"
+                                                         + micOp ("a", "room", R"(,"pattern":0.5)") + "]")).ok);
+            p->prepareToPlay (48000.0, 512);
+        });
+
+        REQUIRE (testing::builderIdle (*p));
+        REQUIRE (p->laneRunning (0));
+        return playImpulse (*p, 512, 24000);
+    };
+
+    const auto still = play (0.0f), moved = play (1.0f);
+    REQUIRE (still.size() == moved.size());
+
+    // Held until counsel clears it: a build without DRENCHED_LISTENER_MOVE plays the
+    // group at the spot wherever Along says, as every earlier version did.
+    if (DrenchedProcessor::movesAtSpot())
+        CHECK (moved != still);
+    else
+        CHECK (moved == still);
+}
+
 TEST_CASE ("A bounce follows Across, Along and Turn automation at the same place every time", "[rig][audio][move][host]")
 {
     const auto bounce = [] (int changeAtBlock)

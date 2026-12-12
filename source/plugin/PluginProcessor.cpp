@@ -439,6 +439,8 @@ std::optional<ImpulseResponseRequest> DrenchedProcessor::currentRequest (double 
         for (size_t g = 0; g < request.laneMoves.size(); ++g)
             request.laneMoves[g] = { params.micGroupAcross[g].load(), params.micGroupAlong[g].load(), params.micGroupTurn[g].load() };
 
+    // At a captured spot those moves are heard only in a build that allows it.
+    request.movesAtSpot = movesAtSpot() && request.spatial != nullptr && ! request.mics.empty();
     return request;
 }
 

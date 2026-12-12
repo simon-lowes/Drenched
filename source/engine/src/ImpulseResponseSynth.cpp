@@ -1,5 +1,6 @@
 #include "drenched/ImpulseResponseSynth.h"
 #include "drenched/Ambisonics.h"
+#include "drenched/RecordedResponse.h"
 #include "drenched/Spaces.h"
 #include "Bands.h"
 
@@ -811,6 +812,93 @@ std::vector<std::vector<float>> synthesiseAmbisonic (const ImpulseResponseReques
     }
 
     return channels;
+}
+
+std::optional<SpotTwin> modelSpotTwin (const ImpulseResponseRequest& request)
+{
+    if (! request.movesAtSpot || ! playsMics (request) || request.recorded == nullptr || request.spatial == nullptr
+        || request.micSlot < 0 || request.micSlot >= micGroupSlots)
+        return std::nullopt;
+
+    const auto& move = request.laneMoves[static_cast<std::size_t> (request.micSlot)];
+    const auto finite = [] (float v) { return std::isfinite (v) ? static_cast<double> (v) : 0.0; };
+    auto across = finite (move.acrossMetres), along = finite (move.alongMetres);
+    const auto reach = std::hypot (across, along);
+
+    if (reach <= 0.0)
+        return std::nullopt;
+
+    if (reach > spotMoveMetres)
+    {
+        across *= spotMoveMetres / reach;
+        along *= spotMoveMetres / reach;
+    }
+
+    // The twin: the recorded room's shoebox and measured decay, unstretched (Size
+    // stretches the whole response afterwards, as it does the recording), the spot
+    // where the main pair stands by default. Early sound only.
+    const auto& analysed = request.recorded->room;
+    auto twin = request;
+    twin.recorded.reset();
+    twin.spatial.reset();
+    twin.algorithmic = false;
+    twin.roomMetres = { analysed.width, analysed.depth, analysed.height };
+    twin.decaySeconds = analysed.decaySeconds;
+    twin.rightDecaySeconds = {};
+    twin.sizePercent = 100.0f;
+    twin.distancePercent = 40.0f;
+    twin.listenerX = 0.5f;
+    twin.sourceX = 0.5f;
+    twin.earlyLatePercent = 0.0f;
+
+    const auto positions = listeningPositionsOf (twin);
+    const auto& a = positions.receivers[0];
+    const auto& b = positions.receivers[1];
+    const std::array<float, 3> spot { static_cast<float> (0.5 * (a.x + b.x)), static_cast<float> (0.5 * (a.y + b.y)),
+                                      static_cast<float> (0.5 * (a.z + b.z)) };
+
+    // Every mic stands at the spot, as at a captured one, and one more that no lane
+    // plays and never moves keeps time zero at the spot's own direct sound.
+    VirtualMic anchor;
+    anchor.position = spot;
+    anchor.slot = -2;
+    twin.mics.assign (1, anchor);
+
+    for (const auto& m : request.mics)
+    {
+        if (twin.mics.size() >= static_cast<std::size_t> (maxMics))
+            break;
+
+        auto placed = m;
+        placed.onMain = false;
+        placed.position = spot;
+        twin.mics.push_back (placed);
+    }
+
+    auto still = request.laneMoves;
+
+    for (auto& m : still)
+    {
+        m.acrossMetres = 0.0f;
+        m.alongMetres = 0.0f;
+    }
+
+    auto moved = still;
+    moved[static_cast<std::size_t> (request.micSlot)].acrossMetres = static_cast<float> (across);
+    moved[static_cast<std::size_t> (request.micSlot)].alongMetres = static_cast<float> (along);
+
+    SpotTwin out;
+    twin.laneMoves = still;
+    out.atSpot = synthesiseMics (twin);
+    twin.laneMoves = moved;
+    out.moved = synthesiseMics (twin);
+
+    const auto [W, D, H] = roomMetresOf (twin);
+    const auto mixingTime = std::clamp (std::sqrt (W * D * H) / 1000.0, 0.01, 0.2);
+    out.crossoverStart = mixingTime;
+    out.crossoverEnd = 2.0 * mixingTime;
+    out.blend = std::clamp (std::hypot (across, along) / spotBlendMetres, 0.0, 1.0);
+    return out;
 }
 
 ImpulseResponseSet synthesiseImpulseResponse (const ImpulseResponseRequest& request)

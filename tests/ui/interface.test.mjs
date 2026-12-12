@@ -3050,7 +3050,18 @@ test ('Mics: in a recorded room captured in B-format every mic stands at the spo
     const turned = await page.evaluate ((id) => { const g = roomGeom (st), m = st.rig.mics.find (x => x.id === id); return [micWhere (m, g), movedMics (st, st.rig, g)[id]]; }, sel);
     assert.deepEqual (turned[1].slice (0, 3), turned[0], 'it stays at the spot');
     assert.equal (turned[1][3], 105, 'and turns');
-    await page.evaluate (() => { st.rig.groups[0].slot = null; st.g1x = 0; st.g1t = 0; });
+
+    // A build that lets groups move at the spot (held from release until counsel clears it)
+    // says so: Across and Along open, and the group goes at most a metre and a half.
+    await fromPlugin ('state', { ui: { spotMoves: true } });
+    await page.evaluate (() => { st.rig.groups[0].slot = 1; st.g1x = 3; st.g1y = 4; st.g1t = 90; rigEnv.render(); });
+    await drawn();
+    assert.deepEqual (await page.$$eval ('.rmd .rg-mv input', l => l.map (e => e.disabled)), [false, false, false]);
+    assert.match (await page.$eval ('.rmd .rg-mv small', e => e.textContent), /up to 1\.5 m/);
+    const moved = await page.evaluate ((id) => { const g = roomGeom (st), m = st.rig.mics.find (x => x.id === id); return [micWhere (m, g), movedMics (st, st.rig, g)[id]]; }, sel);
+    assert.ok (Math.abs (moved[1][0] - moved[0][0] - 0.9) < 1e-9 && Math.abs (moved[1][1] - moved[0][1] - 1.2) < 1e-9, JSON.stringify (moved));
+    await fromPlugin ('state', { ui: { spotMoves: false } });
+    await page.evaluate (() => { st.rig.groups[0].slot = null; st.g1x = 0; st.g1y = 0; st.g1t = 0; });
 
     // The Spaces window marks such rooms, and finds them.
     assert.deepEqual (await page.evaluate (() => browseResults ({ brwQ: 'spot mics', brwKind: 'all' }).rows.map (r => r.sp.id)), ['edinburgh-tunnel']);

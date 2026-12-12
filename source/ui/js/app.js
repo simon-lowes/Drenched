@@ -64,6 +64,7 @@ function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},fro
  if(u.skin&&SKINS.some(function(x){return x.id===u.skin;})){st.skin=u.skin;lastUi.skin=u.skin;}
  if(Array.isArray(u.outputs)&&u.outputs.length)st.outputs=u.outputs.map(function(o){return {name:String(o&&o.name||''),wet:!!(o&&o.wet)};});
  if(u.layout!=null)st.layout=String(u.layout);
+ if(u.spotMoves!=null)st.spotMoves=!!u.spotMoves;
  if(Array.isArray(u.groupOuts))st.groupOuts=u.groupOuts.map(function(x){return x==null?'':String(x);});
  if(u.speakers!=null){st.speakers=parseSpeakers(String(u.speakers));lastUi.speakers=speakersText(st);}
  rigFromHost(u);
