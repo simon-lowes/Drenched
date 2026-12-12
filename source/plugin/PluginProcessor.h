@@ -122,7 +122,7 @@ public:
     juce::var groupOutputNames() const;
 
     /** Whether this build lets a mic group move at a recorded room's captured spot
-        (DRENCHED_LISTENER_MOVE, off until counsel clears it): elsewhere it only turns there. */
+        (DRENCHED_LISTENER_MOVE, off until a patent attorney clears it): elsewhere it only turns there. */
     static constexpr bool movesAtSpot() noexcept { return DRENCHED_LISTENER_MOVE != 0; }
 
     /** Whether a group lane plays on its own output now (its group asks to, and the output

@@ -167,7 +167,6 @@ TEST_CASE ("A moved mic group keeps the recording's tail and takes its early sou
     request.laneMoves[0] = { 0.0f, 1.0f, 0.0f }; // a metre further from the stage
     const auto twin = modelSpotTwin (request);
     REQUIRE (twin.has_value());
-    CHECK (twin->blend == 1.0);
     REQUIRE (twin->crossoverEnd > twin->crossoverStart);
 
     const auto moved = renderImpulseResponse (request);
@@ -218,28 +217,30 @@ TEST_CASE ("A mic group moved away from the stage hears the direct sound later a
     CHECK (loudest (closer) <= loudest (still));
 }
 
-TEST_CASE ("A small move eases the twin in, and a long one stops a metre and a half out", "[spotmove]")
+TEST_CASE ("However small the move, the twin takes the whole early sound, and a long one stops a metre and a half out", "[spotmove]")
 {
     auto request = spotRoom();
-    request.laneMoves[0] = { 0.1f, 0.0f, 0.0f };
-    REQUIRE (modelSpotTwin (request).has_value());
-    CHECK (modelSpotTwin (request)->blend == Catch::Approx (0.1 / spotBlendMetres));
+    const auto atSpot = renderImpulseResponse (request);
 
-    const auto atSpot = [&]
-    {
-        auto still = request;
-        still.laneMoves = {};
-        return renderImpulseResponse (still);
-    }();
-
-    // A centimetre from the spot is still almost the recording.
+    // A centimetre from the spot: the handover is in time only, so the recording's
+    // early sound is not kept at some lower level; it is gone, and the twin's plays.
     request.laneMoves[0] = { 0.0f, 0.01f, 0.0f };
+    const auto twin = modelSpotTwin (request);
+    REQUIRE (twin.has_value());
     const auto nudged = renderImpulseResponse (request);
+    REQUIRE (allFinite (nudged));
+
+    const auto tailFrom = static_cast<std::size_t> ((twin->crossoverEnd + 0.01) * rate);
+    const auto earlyTo = static_cast<std::size_t> (twin->crossoverStart * rate);
 
     for (const auto p : { P::leftToLeft, P::rightToLeft })
-        CHECK (correlation (nudged.paths[p], atSpot.paths[p], 0, nudged.length()) > 0.99);
+    {
+        CHECK (correlation (nudged.paths[p], atSpot.paths[p], tailFrom, nudged.length()) > 0.9999);
+        CHECK (correlation (nudged.paths[p], atSpot.paths[p], 0, earlyTo) < 0.9);
+    }
 
-    CHECK (energy (nudged) == Catch::Approx (energy (atSpot)).epsilon (0.05));
+    // At the spot's level still: the twin takes the recording's early energy.
+    CHECK (energy (nudged) == Catch::Approx (energy (atSpot)).epsilon (0.25));
 
     // Three metres goes a metre and a half, in the same direction.
     request.laneMoves[0] = { 1.8f, 2.4f, 0.0f };

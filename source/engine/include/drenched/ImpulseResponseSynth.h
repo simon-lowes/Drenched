@@ -154,10 +154,6 @@ std::vector<std::vector<float>> synthesiseAmbisonic (const ImpulseResponseReques
     metres; a longer move goes this far in the same direction. */
 inline constexpr double spotMoveMetres = 1.5;
 
-/** How far a lane moves before its early sound is all the room's modelled twin, in
-    metres; nearer the spot the recording's own early sound is crossfaded in. */
-inline constexpr double spotBlendMetres = 0.25;
-
 /** A mic group lane moved a little way from a captured spot, as its room's modelled
     twin hears it: a shoebox of the recorded room's size and measured decay, with the
     spot where the main pair stands and every mic of the rig standing there, before
@@ -167,9 +163,10 @@ inline constexpr double spotBlendMetres = 0.25;
 
     Both sets hold the lane's direct sound and early reflections, true stereo at the
     request's rate, from time zero where the spot hears the direct sound (a lane moved
-    nearer the stage than that starts there too). `blend` says how much of the lane's
-    early sound the twin takes: 0 at the spot, rising to 1 by spotBlendMetres. The
-    recording takes over between crossoverStart and crossoverEnd (seconds).
+    nearer the stage than that starts there too). However short the move, the twin
+    takes the whole early sound: the recording's own early sound is never re-gained for
+    the new place. The recording takes over, in time only, between crossoverStart and
+    crossoverEnd (seconds).
 
     Empty unless the request asks for it (movesAtSpot), plays mics at a captured spot
     in a mic group lane, and that lane has moved across or along. Allocates and takes
@@ -177,7 +174,6 @@ inline constexpr double spotBlendMetres = 0.25;
 struct SpotTwin
 {
     ImpulseResponseSet atSpot, moved;
-    double blend = 0.0;
     double crossoverStart = 0.0, crossoverEnd = 0.0;
 };
 

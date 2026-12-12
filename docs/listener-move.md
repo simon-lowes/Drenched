@@ -1,6 +1,9 @@
 # Moving a mic group at a captured spot (held from release)
 
-**Status: built, switched off in every build, betas included, until counsel clears it.**
+**Status: built, switched off in every build, betas included, until a patent attorney has looked at it.**
+
+Internal triage (not legal advice): `legal/fto-triage-listener-move-2026-12-12.md` in the
+project files; brief for an attorney: https://claude.ai/artifact/2gvcHjgJokeBngFVAo7gaZ.
 
 In the rooms with spot mics (a recorded room with its B-format capture), every mic
 stands at the captured spot: a mic group's **Across** and **Along** are greyed and only
@@ -11,7 +14,9 @@ stands at the captured spot: a mic group's **Across** and **Along** are greyed a
 A patent (atmoky, WO2021237265A1 / EP4158911) covers moving the listener in a measured
 multichannel room response by finding its salient reflections, locating them, and
 re-gaining, turning and delaying each for the new place. S chose on 2026-12-12 to build a
-design-around and hold it until counsel has looked at it.
+design-around and hold it until counsel has looked at it. There is no counsel yet, so on
+the same day S chose to remove the one borderline step (below) and keep it switched off
+until a patent attorney has looked at it.
 
 ## How it works (the design-around)
 
@@ -26,11 +31,16 @@ moved. `shapeSpotMics()` (`RecordedResponse.cpp`) then:
 - sets the twin's level from the energy of the recording's early window at the spot (one
   number for the lane), so the lane keeps its level at the spot and grows or fades as the
   move takes it nearer to or further from the stage;
-- eases the twin in over the first 25 cm of a move (equal power), so a small move is
-  close to the recording.
+- hands over in time only: however short the move, the twin's early sound replaces the
+  recording's whole, and the recording comes back only after the mixing time, the same
+  at every distance. Nothing in the recording's early window is turned down or up for
+  the new place. (Until 2026-12-12 the twin was eased in over the first 25 cm by turning
+  the recording's early window down; the internal patent triage flagged that as the one
+  borderline step, so it was removed.) A small move therefore changes the early sound at
+  once rather than gradually; the 40 ms kernel crossfade keeps that change click-free.
 
 Nothing is taken from the recording's reflections: no peak is found, located, re-gained,
-turned or delayed. The recording supplies the twin's size, its decay and one energy
+turned or delayed, and no part of its early sound is re-gained for the new place. The recording supplies the twin's size, its decay and one energy
 figure; everything else in the early sound is modelled.
 
 ## The switch
@@ -42,9 +52,9 @@ figure; everything else in the early sound is modelled.
 - Off, the engine never calls the twin and sessions play exactly as before (tested by
   `[spotmove]` in the engine tests and `[move]` in the plugin tests).
 - No CI workflow or beta build sets it. Do not turn it on for a beta or release until
-  counsel has said yes.
+  a patent attorney has said yes.
 
-## When counsel clears it
+## When a patent attorney clears it
 
 1. Turn the option on by default (or remove it) and drop the `if` in the plugin test.
 2. Replace the guide's sentence "In a room with **Spot mics** the mics can't leave the
