@@ -53,18 +53,39 @@ namespace settings
         file.saveIfNeeded();
     }
 
+    /** The most help tags the person can hide one at a time (there are far fewer controls). */
+    constexpr int maxHiddenTips = 400;
+
+    /** A help catalogue key, such as "wet" or "act:freeze": short, and only letters, digits and
+        ':', '_' or '-', so nothing else can reach the settings file. */
+    inline bool isTipKey (const juce::String& key)
+    {
+        return key.isNotEmpty() && key.length() <= 48
+            && key.containsOnly ("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:_-");
+    }
+
     /** The interface's own preferences, kept per computer and never in a session: whether the
-        help tags show beside a control (helpTags, on by default). The page gets them in its
+        help tags show beside a control (helpTags, on by default), and the tags the person hid one
+        at a time (hiddenTips, the catalogue keys, none by default). The page gets them in its
         initialisation data as an object and sends the ones it changes (the prefs event). */
     inline juce::var loadPrefs()
     {
         juce::PropertiesFile file (options());
         auto o = std::make_unique<juce::DynamicObject>();
         o->setProperty ("helpTags", file.getBoolValue ("helpTags", true));
+
+        juce::Array<juce::var> hidden;
+
+        for (auto& key : juce::StringArray::fromLines (file.getValue ("hiddenTips")))
+            if (isTipKey (key) && hidden.size() < maxHiddenTips)
+                hidden.addIfNotAlreadyThere (key);
+
+        o->setProperty ("hiddenTips", hidden);
         return juce::var (o.release());
     }
 
-    /** Keeps the preferences the page sent: only the keys loadPrefs() knows, as booleans. */
+    /** Keeps the preferences the page sent: only the keys loadPrefs() knows, helpTags as a
+        boolean and hiddenTips as a list of catalogue keys. */
     inline void savePrefs (const juce::var& prefs)
     {
         if (auto* o = prefs.getDynamicObject())
@@ -73,6 +94,17 @@ namespace settings
 
             if (o->hasProperty ("helpTags"))
                 file.setValue ("helpTags", static_cast<bool> (o->getProperty ("helpTags")));
+
+            if (auto* list = o->getProperty ("hiddenTips").getArray())
+            {
+                juce::StringArray keys;
+
+                for (auto& k : *list)
+                    if (k.isString() && isTipKey (k.toString()) && keys.size() < maxHiddenTips)
+                        keys.addIfNotAlreadyThere (k.toString());
+
+                file.setValue ("hiddenTips", keys.joinIntoString ("\n"));
+            }
 
             file.saveIfNeeded();
         }

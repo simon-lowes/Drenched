@@ -77,7 +77,7 @@ The screen has four parts:
 - **The top bar**: **Studio** and **Stage**, **A** and **B**, and **Bypass** (see [Bypass](#bypass)).
 - **The strip along the bottom**: a line about the control under the pointer, the **In** and **Out** meters and a **Beta** label.
 
-Rest the pointer on any control, or give it the keyboard, and after a moment a small **help tag** appears beside it: the control's name, its value and one sentence on what it does. Moving on to another control brings its tag at once. While you drag, scroll or type, the tag shrinks to the name and the value. Escape puts a tag away. The strip says the same sentence, so if you would rather not have the tags, turn them off with **Help tags** in the Spaces window's tools (see [Help tags](#help-tags)); the choice is kept on this computer.
+Rest the pointer on any control, or give it the keyboard, and after a moment a small **help tag** appears beside it: the control's name, its value and one sentence on what it does. Moving on to another control brings its tag at once. While you drag, scroll or type, the tag shrinks to the name and the value. Escape puts a tag away for the moment. Under its sentence each tag has two small links: **Hide this tip** stops that one tag from showing, and **Hide all tips** turns help tags off. The strip still says the same sentence either way. To bring them back, see [Help tags](#help-tags); both choices are kept on this computer.
 
 The line describes whatever the pointer or the keyboard is on, with its value and the captured space's, and is empty otherwise. A message about what just happened (a space loaded, a value locked) shows there for a few seconds. A small dot beside a control means it differs from the captured space. When a message is too long for the line, **More** beside it opens the whole message; **Less** or Escape closes it. Each meter shows both sides, with a mark that holds the recent peak and a lamp that lights when a side reaches full scale.
 
@@ -297,6 +297,12 @@ A scene stores every setting, the space and your mics (with the spot they stand 
 ### Help tags
 
 **Help tags** in the Spaces window's tools turns the tags that appear beside each control on or off. Off, nothing appears beside a control, but the strip still describes the control under the pointer or with the keyboard, and screen readers still read each control's sentence. The setting is kept per computer, not in the session, so every instance and every session follows it.
+
+- **Hide one tag.** Click **Hide this tip** at the bottom of the tag. From then on, resting on that control shows only a small **Show tip** in place of the tag; click it to bring that one tag back.
+- **Hide them all.** Click **Hide all tips** on any tag, or click **Help tags** in the Spaces window's tools.
+- **Bring them back.** Click **Help tags** again to turn them on. When you have hidden any one at a time, **Show hidden tips** appears beside it and brings back every one of them (and turns help tags on).
+
+Tags you hide one at a time are kept per computer too.
 
 ### Tips
 

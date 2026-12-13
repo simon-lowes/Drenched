@@ -3,6 +3,7 @@
 
 #include <LicenceManager.h>
 #include <PageMessages.h>
+#include <Settings.h>
 
 #include <drenched/SceneNet.h>
 
@@ -482,6 +483,27 @@ TEST_CASE ("The window's own messages go to the window", "[bridge]")
     CHECK (static_cast<bool> (b.window.prefs[0]["helpTags"]) == false);
     CHECK (b.window.prefs[1].getDynamicObject()->getProperties().size() == 1);
     CHECK (static_cast<bool> (b.window.prefs[1]["helpTags"]) == true);
+
+    // The tags hidden one at a time: a list of catalogue keys; anything that is not one is
+    // dropped (other types, odd characters, too long, repeats), and a non-list is ignored.
+    b.window.prefs.clear();
+    b.send ("prefs", R"({"hiddenTips": ["wet", "act:freeze", "wet", 3, "../etc", "a\nb", "x y", ""]})");
+    b.send ("prefs", R"({"hiddenTips": "wet"})");
+    b.send ("prefs", R"({"hiddenTips": []})");
+    REQUIRE (b.window.prefs.size() == 2);
+    auto* kept = b.window.prefs[0]["hiddenTips"].getArray();
+    REQUIRE (kept != nullptr);
+    CHECK (kept->size() == 2);
+    CHECK ((*kept)[0] == juce::var ("wet"));
+    CHECK ((*kept)[1] == juce::var ("act:freeze"));
+    REQUIRE (b.window.prefs[1]["hiddenTips"].getArray() != nullptr);
+    CHECK (b.window.prefs[1]["hiddenTips"].getArray()->isEmpty());
+
+    juce::String longKey;
+    longKey = longKey.paddedRight ('a', 49);
+    CHECK (drenched::settings::isTipKey ("act:freeze"));
+    CHECK_FALSE (drenched::settings::isTipKey (longKey));
+    CHECK_FALSE (drenched::settings::isTipKey ("a/b"));
 }
 
 TEST_CASE ("Report a bug shows what a report sends, and sends it to the relay", "[bridge][report][messageloop]")
