@@ -88,7 +88,7 @@ public:
         virtual void tipsSeen() = 0;
 
         /** The page changed a preference kept per computer (settings::savePrefs): an object
-            holding only known keys as booleans, such as { helpTags: false }. */
+            holding only known keys, such as { helpTags: false } or { hiddenTips: ["wet"] }. */
         virtual void prefsChanged (const juce::var& prefs) = 0;
 
         virtual void openInBrowser (const juce::URL&) = 0;

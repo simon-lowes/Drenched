@@ -2137,6 +2137,105 @@ test ('A help tag names the control under the pointer or the keyboard in every l
     assert.deepEqual (errors, []);
 });
 
+test ('Each help tag can be hidden on its own or with all the others, and brought back, in every look', async (t) =>
+{
+    await page.goto ('about:blank');
+    await page.addInitScript (() => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: {}, prefs: { helpTags: true, hiddenTips: [] }, tipsSeen: true, library: [] }] }; });
+    await open ('aperture');
+    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+    const box = (sel) => page.evaluate ((sel) =>
+    {
+        const screen = document.querySelector ('#live .screen'), e = screen.querySelector (sel), k = screen.getBoundingClientRect().width / 1200;
+        if (! e) return null;
+        const r = e.getBoundingClientRect(), s = screen.getBoundingClientRect(), c = getComputedStyle (e);
+        return { l: (r.left - s.left) / k, t: (r.top - s.top) / k, r: (r.right - s.left) / k, b: (r.bottom - s.top) / k, text: e.textContent, opacity: +c.opacity, color: c.color, bg: getComputedStyle (e.closest ('.tip')).backgroundColor };
+    }, sel);
+    const rest = async (sel) =>
+    {
+        await page.mouse.move (600, 2);
+        await page.keyboard.press ('Escape');
+        await page.waitForTimeout (1600);
+        await page.locator (sel).first().hover();
+        await page.waitForTimeout (900);
+    };
+    const prefs = () => page.evaluate (() => window.__sent.filter (s => s[0] === 'prefs').map (s => s[1]));
+
+    // every look: the two buttons are on the tag, readable, and inside the screen
+    for (const look of looks)
+        await t.test (look, async () =>
+        {
+            await open (look);
+            await rest ('[data-knob="mix"]');
+            for (const v of ['one', 'all'])
+            {
+                const b = await box ('.tip [data-act="taghide"][data-v="' + v + '"]');
+                assert.ok (b && b.r - b.l > 20 && b.l >= 0 && b.r <= 1200 && b.t >= 0 && b.b <= 760, look + ': ' + v + ' on screen: ' + JSON.stringify (b));
+                assert.ok (b.opacity >= 0.6 && b.color !== b.bg, look + ': ' + v + ' readable: ' + JSON.stringify (b));
+            }
+            assert.equal ((await box ('.tip .t3')).text, 'Hide this tipHide all tips');
+        });
+
+    // Hide this tip: that tag goes, the plugin keeps the list, the strip still explains
+    await open ('aperture');
+    await page.evaluate (() => { window.__sent.length = 0; });
+    const mixTip = await page.evaluate (() => HELP.mix.tip);
+    await rest ('[data-knob="mix"]');
+    await page.click ('.tip [data-act="taghide"][data-v="one"]');
+    await page.waitForTimeout (50);
+    assert.equal (await box ('.tip'), null, 'the tag went at once');
+    assert.deepEqual (await prefs(), [{ hiddenTips: ['mix'] }], 'the plugin keeps the hidden tag');
+    assert.ok ((await page.textContent ('#live .hint')).includes ('Show tip'), 'the note says how to bring it back');
+
+    // back on the control: only a small Show tip marker; other controls keep their tags
+    await rest ('[data-knob="mix"]');
+    assert.equal ((await box ('.tip')).text, 'Show tip', 'a marker in place of the hidden tag');
+    assert.ok ((await page.textContent ('#live .hint')).includes (mixTip), 'the strip still explains');
+    await rest ('[data-act="freeze"]');
+    assert.ok ((await box ('.tip .t2')), 'other tags still show');
+
+    // Show tip brings that one back at once
+    await rest ('[data-knob="mix"]');
+    await page.click ('.tip [data-act="tagshow"]');
+    await page.waitForTimeout (50);
+    assert.equal ((await box ('.tip .t2')).text, mixTip, 'the full tag is back');
+    assert.deepEqual ((await prefs()).at (-1), { hiddenTips: [] });
+
+    // Hide all tips turns Help tags off; the Spaces window says so and Show hidden tips appears once one is hidden
+    await page.click ('.tip [data-act="taghide"][data-v="one"]');
+    await rest ('[data-act="freeze"]');
+    await page.click ('.tip [data-act="taghide"][data-v="all"]');
+    await page.waitForTimeout (50);
+    assert.deepEqual ((await prefs()).at (-1), { helpTags: false });
+    assert.equal (await page.evaluate (() => st.helpTags), false);
+    assert.ok ((await page.textContent ('#live .hint')).includes ('Help tags'), 'the note says where to turn them back on');
+    await rest ('[data-knob="mix"]');
+    assert.equal (await box ('.tip'), null, 'no tags, not even a marker');
+    await page.click ('[data-act="browse"]');
+    await page.waitForTimeout (100);
+    assert.equal (await page.getAttribute ('.brw [data-act="helptags"]', 'aria-pressed'), 'false');
+    assert.ok ((await page.textContent ('.brw [data-act="tipsshow"]')).includes ('the one you hid'));
+    await page.click ('.brw [data-act="tipsshow"]');
+    await page.waitForTimeout (50);
+    assert.ok (await page.$ ('.brw'), 'the Spaces window stays open');
+    assert.equal (await page.getAttribute ('.brw [data-act="helptags"]', 'aria-pressed'), 'true', 'Help tags back on');
+    assert.equal (await page.$ ('.brw [data-act="tipsshow"]'), null, 'nothing left hidden');
+    assert.deepEqual ((await prefs()).slice (-2), [{ hiddenTips: [] }, { helpTags: true }]);
+    await page.keyboard.press ('Escape');
+    await rest ('[data-knob="mix"]');
+    assert.equal ((await box ('.tip .t2')).text, mixTip, 'tags show again');
+
+    // the plugin's saved list arrives with the first message; unknown keys are dropped
+    await page.goto ('about:blank');
+    await page.addInitScript (() => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: {}, prefs: { helpTags: true, hiddenTips: ['mix', 'nonsense', 3] }, tipsSeen: true, library: [] }] }; });
+    await open ('aperture');
+    assert.deepEqual (await page.evaluate (() => st.tipsHidden), ['mix']);
+    await rest ('[data-knob="mix"]');
+    assert.equal ((await box ('.tip')).text, 'Show tip');
+    assert.deepEqual (errors, []);
+    // later tests open as the one before this left them: tags off
+    await page.addInitScript (() => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: {}, prefs: { helpTags: false }, tipsSeen: true, library: [] }] }; });
+});
+
 test ('Tips opened from the Spaces window light only controls on the screen, as ? does, in every look', async () =>
 {
     // The tips are listed while the Spaces window is still drawn; a control only that window

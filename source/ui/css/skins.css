@@ -459,6 +459,13 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .tip .tv{font-weight:400;font-variant-numeric:tabular-nums}
 .tip .t2{margin-top:2px}
 .tip.val .t2{display:none}
+.tip .t3{display:flex;gap:14px;margin-top:5px;padding-top:4px;border-top:1px solid rgba(128,128,128,.35)}
+.tip .t3 button,.tip.hid button{all:unset;cursor:pointer;font:11px/1.3 var(--fui);color:var(--tip-tx);opacity:.66;text-decoration:underline;text-underline-offset:2px}
+.tip .t3 button:hover,.tip.hid button:hover{opacity:1;text-decoration-color:currentColor}
+.tip.val .t3{display:none}
+.tip.hid{padding:3px 8px 4px;opacity:.82;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.tip.hid button{opacity:.9;text-decoration:none}
+@supports (color:color-mix(in srgb,red 50%,blue)){.tip .t3{border-top-color:color-mix(in srgb,var(--tip-tx) 18%,transparent)}.tip .t3 button{text-decoration-color:color-mix(in srgb,var(--tip-tx) 35%,transparent)}.tip .t3 button:hover{text-decoration-color:currentColor}}
 @keyframes tipin{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.tip{animation:none}}
 .hint-more{flex:none;background:none;border:0;padding:0 2px;font:inherit;font-size:12px;color:var(--tx);text-decoration:underline;text-underline-offset:2px}

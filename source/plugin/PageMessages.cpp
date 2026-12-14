@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "CrashReports.h"
+#include "Settings.h"
 
 namespace drenched
 {
@@ -188,8 +189,9 @@ void PageMessages::onGesture (const juce::var& payload)
     }
 }
 
-/** A preference the page keeps per computer: only the keys the settings know, each read as a
-    boolean, so the page can never write anything else into the settings file. */
+/** A preference the page keeps per computer: only the keys the settings know, helpTags read as a
+    boolean and hiddenTips as a list of catalogue keys (anything else in it dropped), so the page
+    can never write anything else into the settings file. */
 void PageMessages::onPrefs (const juce::var& payload)
 {
     static const juce::StringArray known { "helpTags" };
@@ -199,6 +201,17 @@ void PageMessages::onPrefs (const juce::var& payload)
     {
         if (known.contains (key) && (value.isBool() || value.isInt() || value.isDouble()))
             out->setProperty (key, static_cast<bool> (value));
+
+        if (key == "hiddenTips" && value.isArray())
+        {
+            juce::Array<juce::var> keys;
+
+            for (auto& k : *value.getArray())
+                if (k.isString() && settings::isTipKey (k.toString()) && keys.size() < settings::maxHiddenTips)
+                    keys.addIfNotAlreadyThere (k);
+
+            out->setProperty (key, keys);
+        }
     });
 
     if (out->getProperties().size() > 0)

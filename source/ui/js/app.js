@@ -783,7 +783,10 @@ live.addEventListener('focusout',function(e){var to=e.relatedTarget;if(!to||!liv
    strip shows. It never covers its control: above it, else below. Drawn as part of the screen
    (tagHTML, placed by tagFit after the morph), so it scales with the page and redraws with the
    value while the control is adjusted; then it shrinks to the name and value. Escape hides it
-   and nothing else; Help tags in the Spaces window turns them off (prefs, kept per computer). ---- */
+   and nothing else; Help tags in the Spaces window turns them off (prefs, kept per computer).
+   Each tag carries two quiet buttons, Hide this tip (that control's tag, kept per computer in
+   st.tipsHidden) and Hide all tips (Help tags off). A control whose tag is hidden shows only a
+   small Show tip marker in its place, and the Spaces window brings back every hidden one. ---- */
 var peekSrc=null,peekVis=false,tagT=0,tagWarm=0,tagEsc=null,tagEl=null;
 function tagKey(){return peekVis&&!drag&&st.helpTags!==false?helpKey(st.peek):null;}
 function tagPlan(){clearTimeout(tagT);var key=tagKey();if(tagEsc&&tagEsc!==key)tagEsc=null;
@@ -791,12 +794,17 @@ function tagPlan(){clearTimeout(tagT);var key=tagKey();if(tagEsc&&tagEsc!==key)t
  if(st.tag&&st.tag.key===key)return;
  var el=peekSrc&&peekSrc.closest?peekSrc.closest('[data-knob],input[data-type],[data-act]'):null;if(!el)return;
  var d=(st.tag||Date.now()-tagWarm<1500)?100:700;
- tagT=setTimeout(function(){if(tagKey()!==key)return;tagEl=tagAnchor(el);st.tag={key:key,p:st.peek};st.tagVal=false;tagWarm=Date.now();renderLive();},d);}
+ tagT=setTimeout(function(){if(tagKey()!==key)return;tagEl=tagAnchor(el);st.tag={key:key,p:st.peek,hid:tipHidden(key)};st.tagVal=false;tagWarm=Date.now();renderLive();},d);}
 /* the whole control, not the part of it under the pointer: a numeric control's knob and its value share one tag */
 function tagAnchor(el){var k=el.getAttribute('data-knob')||el.getAttribute('data-type'),top=el.closest('.nc')||el;if(k)for(var q=top.parentElement;q&&q!==live;q=q.parentElement)if(q.getAttribute&&q.getAttribute('data-knob')===k)top=q;return top;}
 function hideTag(){clearTimeout(tagT);if(!st.tag)return;st.tag=null;tagEl=null;tagWarm=Date.now();renderLive();}
-function tagHTML(){var h=helpFor(viewState(),st.tag.p);if(!h)return '';
- return '<div class="tip'+(st.tagVal||drag||wheel?' val':'')+'" aria-hidden="true"><div class="t1"><span class="tn">'+esc(h.n)+'</span>'+(h.val?'<span class="tv">'+esc(h.val)+'</span>':'')+'</div><div class="t2">'+esc(h.tip)+'</div></div>';}
+function tipHidden(key){return (st.tipsHidden||[]).indexOf(key)>=0;}
+function tipsSave(){if(JUCE)JUCE.emitEvent('prefs',{hiddenTips:(st.tipsHidden||[]).slice()});}
+/* the buttons are for the pointer (the tag is aria-hidden); the keyboard has Escape, and Help tags in the Spaces window */
+function tagHTML(){var h=helpFor(viewState(),st.tag.p);if(!h)return '';var v=st.tagVal||drag||wheel;
+ if(st.tag.hid)return v?'':'<div class="tip hid" aria-hidden="true"><button data-act="tagshow" tabindex="-1" title="Show the help tag for this control again">Show tip</button></div>';
+ return '<div class="tip'+(v?' val':'')+'" aria-hidden="true"><div class="t1"><span class="tn">'+esc(h.n)+'</span>'+(h.val?'<span class="tv">'+esc(h.val)+'</span>':'')+'</div><div class="t2">'+esc(h.tip)+'</div>'+
+  '<div class="t3"><button data-act="taghide" data-v="one" tabindex="-1" title="Stop showing this tag; the strip still explains the control">Hide this tip</button><button data-act="taghide" data-v="all" tabindex="-1" title="Turn help tags off; Help tags in the Spaces window turns them back on">Hide all tips</button></div></div>';}
 function tagFit(){var d=live.querySelector('.tip');if(!d)return;var sc=live.firstElementChild,el=tagEl&&live.contains(tagEl)?tagEl:null;
  var sr=sc.getBoundingClientRect(),k=sr.width/W||1,r=el?el.getBoundingClientRect():null;
  if(!r||r.width<=0||r.height<=0){d.style.display='none';return;}
@@ -812,7 +820,7 @@ function describeControls(){var sc=live.firstElementChild;if(!sc)return;var els=
 (function(){var box=document.getElementById('help-desc');if(!box)return;box.innerHTML=Object.keys(HELP).map(function(k){var h=HELP[k];return '<span id="hd-'+k.replace(':','-')+'">'+esc(h.tip||(h.v?Object.keys(h.v).map(function(v){return h.v[v];}).join(' '):''))+'</span>';}).join('');})();
 live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
  if(!b){var was=st.posOpen;st.posOpen=false;if(st.browse&&!e.target.closest('.brw .cbox')){st.browse=false;renderLive();}else if(was)renderLive();return;}
- var a=b.getAttribute('data-act'),v=b.getAttribute('data-v'),wasOpen=dialogOpen(),from=refOf(b),before=twSnap();if(a!=='browse'&&a!=='pick'&&a!=='helptags'&&a.indexOf('brw')!==0)st.browse=false;if(a!=='posmenu')st.posOpen=false;clearTimeout(tagT);st.tag=null;
+ var a=b.getAttribute('data-act'),v=b.getAttribute('data-v'),wasOpen=dialogOpen(),from=refOf(b),before=twSnap();if(a!=='browse'&&a!=='pick'&&a!=='helptags'&&a!=='tipsshow'&&a.indexOf('brw')!==0)st.browse=false;if(a!=='posmenu')st.posOpen=false;clearTimeout(tagT);var was=st.tag;st.tag=null;
  if(rigAct(a,v)){}else switch(a){
   case 'mode':st.mode=v;st.note=v==='stage'?'<b>Stage view</b> for post: large numerals, channel meters and locks, on the same tokens.':'<b>Studio view</b>: the space and its decay lead.';st.hint=null;break;
   case 'slot':if(v!==st.slot){st.slots[st.slot]=snap(st);var nx=st.slots[v]||snap(st);Object.keys(nx).forEach(function(k){st[k]=Array.isArray(nx[k])?nx[k].slice():nx[k];});st.slot=v;st.hint=null;st.note='<b>Snapshot '+v+'.</b> Changes now go to '+v+'. Switch back to compare.';}break;
@@ -885,6 +893,11 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'next':changeSpace((st.sp+1)%SPACES.length);break;
   case 'skins':st.skins=!st.skins;break;
   case 'tips':openTour(false);break;
+  case 'taghide':if(!was)break;if(v==='all'){st.helpTags=false;st.hint=null;if(JUCE)JUCE.emitEvent('prefs',{helpTags:false});st.note='<b>Help tags off.</b> To bring them back, open the Spaces window and click Help tags.';}
+   else{if(!tipHidden(was.key))(st.tipsHidden=st.tipsHidden||[]).push(was.key);tipsSave();st.note='<b>Tip hidden.</b> Rest on the control and click Show tip to bring it back, or bring back every hidden tip from the Spaces window.';}
+   tagEsc=was.key;tagWarm=Date.now();break;
+  case 'tagshow':if(!was)break;st.tipsHidden=(st.tipsHidden||[]).filter(function(k){return k!==was.key;});tipsSave();st.tag={key:was.key,p:was.p,hid:false};st.tagVal=false;tagWarm=Date.now();break;
+  case 'tipsshow':var nh=(st.tipsHidden||[]).length;st.tipsHidden=[];tipsSave();st.helpTags=true;if(JUCE)JUCE.emitEvent('prefs',{helpTags:true});st.note=nh?'<b>'+nh+(nh===1?' hidden tip is':' hidden tips are')+' back.</b> Help tags are on.':'<b>Help tags on.</b>';break;
   case 'helptags':st.helpTags=st.helpTags===false;st.hint=null;if(JUCE)JUCE.emitEvent('prefs',{helpTags:st.helpTags});st.note=st.helpTags?'<b>Help tags on.</b> Rest on a control, or give it the keyboard, to read what it does beside it.':'<b>Help tags off.</b> The strip still describes the control under the pointer.';break;
   case 'tournext':tourNext();break;
   case 'tourback':tourBack();break;
@@ -979,7 +992,7 @@ function sendDropped(f,keep){var id=Date.now()%1e9,at=0;dropping=f.name;
    function(){JUCE.emitEvent('dropIr',{stage:'cancel',id:id});dropping=null;errNote=st.note='<b>'+esc(f.name)+'</b> couldn\u2019t be read.';schedule();});})();}
 var init=null;
 try{var d=window.__JUCE__&&window.__JUCE__.initialisationData&&window.__JUCE__.initialisationData.drenched;if(d&&d.length)init=d[0];}catch(_){}
-if(init){setLibrary(init.library);Object.assign(st,{sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});applyFromHost(init);if(init.licence)Object.assign(st.licence,init.licence);if(init.report){Object.assign(st.report,init.report);if(init.report.crash)st.rep=true;}st.bits=+init.bits||64;if(init.prefs&&init.prefs.helpTags===false)st.helpTags=false;if(init.tipsSeen===false&&!st.rep)openTour(true);}
+if(init){setLibrary(init.library);Object.assign(st,{sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});applyFromHost(init);if(init.licence)Object.assign(st.licence,init.licence);if(init.report){Object.assign(st.report,init.report);if(init.report.crash)st.rep=true;}st.bits=+init.bits||64;if(init.prefs&&init.prefs.helpTags===false)st.helpTags=false;if(init.prefs&&Array.isArray(init.prefs.hiddenTips))st.tipsHidden=init.prefs.hiddenTips.filter(function(k){return typeof k==='string'&&HELP[k];});if(init.tipsSeen===false&&!st.rep)openTour(true);}
 else{setLibrary(PREVIEW_LIBRARY);Object.assign(st,{bpm:120,sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});}
 try{var hs=(location.hash||'').slice(1);if(SKINS.some(function(x){return x.id===hs;}))st.skin=hs;if(/[?&]tips\b/.test(location.search))openTour(true);}catch(_){}
 Object.assign(lastSent,paramValues(st));Object.assign(lastUi,uiState(st));
