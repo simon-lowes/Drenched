@@ -945,7 +945,7 @@ TEST_CASE ("Group outputs can be off or any layout the main output can be", "[ri
 {
     using Set = juce::AudioChannelSet;
     testing::Plugin p;
-    CHECK (p->getBusCount (false) == 1 + micGroupSlots);
+    CHECK (p->getBusCount (false) == 1 + micGroupSlots + 1); // and the Ambisonic output
 
     for (const auto& set : { Set::disabled(), Set::mono(), Set::stereo(), Set::create5point1(), Set::create7point1point4() })
     {

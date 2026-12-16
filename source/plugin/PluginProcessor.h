@@ -112,6 +112,16 @@ public:
         and the host gives that output channels; otherwise it plays in the main mix. */
     static constexpr int firstGroupBus = 1;
 
+    /** After the group outputs, one more, also off until the host turns it on: the same
+        room in Ambisonics (AmbiX, first to third order), beside whatever the main output
+        plays, for a VR or 360 mix or a bed made at the same time as the stereo one. It
+        plays what the main output would if it were set to that Ambisonic layout: the
+        chosen space and the dry sound (not yet the morph space). */
+    static constexpr int ambisonicBus = firstGroupBus + micGroupSlots;
+
+    /** The Ambisonic output's order as prepared, or 0 while it is off or absent. */
+    int ambisonicOutputOrder() const noexcept { return ambiOrder.load(); }
+
     /** The buses: main input and output, and the group outputs in the formats that can
         turn them on and off (not Audio Units or the standalone app). */
     static BusesProperties busesProperties();
@@ -299,6 +309,7 @@ public:
         for (const auto& lane : laneBuilders)
             idle = lane->waitUntilIdle (std::chrono::milliseconds (timeoutMs)) && idle;
 
+        idle = ambiBuilder->waitUntilIdle (std::chrono::milliseconds (timeoutMs)) && idle;
         return morphBuilder->waitUntilIdle (std::chrono::milliseconds (timeoutMs)) && idle;
     }
 
@@ -656,6 +667,19 @@ private:
     void loadMorphSpace (const juce::String& id, bool now);
     std::optional<ImpulseResponseRequest> morphRequest (double sampleRate) const;
     void requestMorph (double sampleRate, bool settle, bool now);
+
+    // The Ambisonic output (ambisonicBus): a third reverb, the chosen room built for the
+    // bus's Ambisonic layout, fed the same input and controls as the main one. Prepared and
+    // built only while the host has the output on, so without it nothing runs or changes.
+    ConvolutionReverb ambiReverb;
+    std::unique_ptr<KernelBuilder> ambiBuilder; // after ambiReverb
+    std::atomic<int> ambiOrder { 0 };           // as prepared; 0 = off
+    SpeakerLayout ambiSpeakers;                 // its channels, guarded by layoutLock
+    int ambiFirst = -1, ambiChannels = 0;       // where they are in the block (prepareToPlay)
+    int ambiInputs = 0;                         // input channels it reads
+    juce::AudioBuffer<float> ambiWork;          // audio thread: a stretch of input, played through it
+
+    void requestAmbisonic (double sampleRate, bool settle, bool now);
 
     std::array<std::atomic<float>, 4> peaks { 0.0f, 0.0f, 0.0f, 0.0f };
     LoadMeter loadMeter;

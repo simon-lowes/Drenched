@@ -8,6 +8,7 @@ add_executable(drenched_plugin_tests
     ChannelLayoutTests.cpp
     RigTests.cpp
     MorphTests.cpp
+    AmbisonicOutputTests.cpp
     SceneTests.cpp
     DisplayTests.cpp
     ReportTests.cpp
