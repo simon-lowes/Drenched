@@ -90,13 +90,19 @@ juce::AudioProcessor::BusesProperties DrenchedProcessor::busesProperties()
     // One output per mic group lane, off until the host turns it on. An Audio Unit has no
     // outputs that are off (all of them are on, always), and Logic and GarageBand play only
     // the first output of an effect, so a group sent elsewhere would go silent there: the
-    // Audio Units and the standalone app have no group outputs at all.
+    // Audio Units and the standalone app have no group outputs at all. The same goes for
+    // the Ambisonic output after them (there, set the main output to Ambisonics instead).
+    // Outputs are only ever added at the end, so a host's routing to the old ones holds.
     using W = juce::AudioProcessor;
     const auto loadedAs = juce::PluginHostType::getPluginLoadedAs();
 
     if (loadedAs != W::wrapperType_AudioUnit && loadedAs != W::wrapperType_AudioUnitv3 && loadedAs != W::wrapperType_Standalone)
+    {
         for (int slot = 1; slot <= micGroupSlots; ++slot)
             buses = buses.withOutput ("Mic group " + juce::String (slot), juce::AudioChannelSet::stereo(), false);
+
+        buses = buses.withOutput ("Ambisonic", juce::AudioChannelSet::ambisonic (1), false);
+    }
 
     return buses;
 }
@@ -196,6 +202,7 @@ DrenchedProcessor::DrenchedProcessor()
         laneBuilders[slot] = std::make_unique<KernelBuilder> (laneReverbs[slot]);
 
     morphBuilder = std::make_unique<KernelBuilder> (morphReverb);
+    ambiBuilder = std::make_unique<KernelBuilder> (ambiReverb);
     cacheUiState();
     state.state.addListener (this);
     keepSessionForSaving();
@@ -521,6 +528,40 @@ void DrenchedProcessor::requestLanes (double sampleRate, bool settle, bool now)
     }
 }
 
+void DrenchedProcessor::requestAmbisonic (double sampleRate, bool settle, bool now)
+{
+    if (ambiOrder.load() <= 0)
+        return;
+
+    // The main room as asked for now, for the Ambisonic output's channels.
+    auto request = currentRequest (sampleRate);
+
+    if (! request)
+        return;
+
+    {
+        const std::lock_guard lock (layoutLock);
+        request->outputs = ambiSpeakers;
+    }
+
+    try
+    {
+        if (now)
+        {
+            if (request != ambiBuilder->lastBuilt())
+                ambiBuilder->buildNow (*request);
+        }
+        else
+        {
+            ambiBuilder->request (*request, settle);
+        }
+    }
+    catch (const std::exception&)
+    {
+        // Out of memory: the Ambisonic output keeps what it had.
+    }
+}
+
 namespace
 {
     /** A space's own decay, as choosing it sets the decay controls: a library recording's
@@ -802,6 +843,7 @@ rig::Ack DrenchedProcessor::applyRigMessage (const juce::var& message)
                 builder->request (*request, false);
 
             requestLanes (rate, false, false);
+            requestAmbisonic (rate, false, false);
         }
     }
 
@@ -843,6 +885,7 @@ void DrenchedProcessor::timerCallback()
             builder->request (*request);
 
         requestLanes (rate, true, false);
+        requestAmbisonic (rate, true, false);
         requestMorph (rate, true, false);
     }
 
@@ -2593,6 +2636,7 @@ void DrenchedProcessor::recallScene (int number, bool loadNow)
             builder->request (*request, false);
 
         requestLanes (rate, false, false);
+        requestAmbisonic (rate, false, false);
         requestMorph (rate, false, false);
     }
 }
@@ -2707,9 +2751,19 @@ bool DrenchedProcessor::isBusesLayoutSupported (const BusesLayout& layouts) cons
     // reverberation folds onto its speakers (channelLayouts::fold). Ambisonics doesn't fold
     // to speakers or back, so a group output is Ambisonic, of the same order, when the
     // main output is.
-    for (int bus = firstGroupBus; bus < layouts.outputBuses.size(); ++bus)
+    for (int bus = firstGroupBus; bus < std::min (layouts.outputBuses.size(), ambisonicBus); ++bus)
         if (const auto& group = layouts.outputBuses.getReference (bus);
             ! group.isDisabled() && (! channelLayouts::isSupported (group) || group.getAmbisonicOrder() != out.getAmbisonicOrder()))
+            return false;
+
+    // The Ambisonic output is off, or Ambisonic of first to third order, whatever the main
+    // output is. It hears the input as the main output would if it were that layout: mono,
+    // stereo or the same as it.
+    if (ambisonicBus < layouts.outputBuses.size())
+        if (const auto& ambi = layouts.outputBuses.getReference (ambisonicBus);
+            ! ambi.isDisabled()
+            && (ambi.getAmbisonicOrder() < 1 || ! channelLayouts::isSupported (ambi)
+                || (in != juce::AudioChannelSet::mono() && in != juce::AudioChannelSet::stereo() && in != ambi)))
             return false;
 
     return in == juce::AudioChannelSet::mono() || in == juce::AudioChannelSet::stereo() || in == out;
@@ -2775,6 +2829,34 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
         }
     }
 
+    // The Ambisonic output, when the host has it on: its own reverb, built for its layout.
+    {
+        auto order = 0;
+        ambiFirst = -1;
+        ambiChannels = 0;
+
+        if (ambisonicBus < getBusCount (false) && getBus (false, ambisonicBus)->isEnabled())
+        {
+            const auto set = getChannelLayoutOfBus (false, ambisonicBus);
+            const auto speakers = channelLayouts::speakersOf (set);
+
+            if (set.getAmbisonicOrder() >= 1 && ! speakers.empty() && speakers.size() <= maxChannels)
+            {
+                order = set.getAmbisonicOrder();
+                ambiChannels = static_cast<int> (speakers.size());
+                ambiFirst = getChannelIndexInProcessBlockBuffer (false, ambisonicBus, 0);
+                ambiInputs = static_cast<int> (inputs.size());
+                ambiReverb.prepare (sampleRate, inputs, speakers);
+                ambiWork.setSize (std::max (ambiInputs, ambiChannels), laneChunk);
+
+                const std::lock_guard lock (layoutLock);
+                ambiSpeakers = speakers;
+            }
+        }
+
+        ambiOrder.store (order);
+    }
+
     preparedRate.store (sampleRate);
     updateLatency (sampleRate);
 
@@ -2815,6 +2897,7 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
     }
 
     requestLanes (sampleRate, false, true);
+    requestAmbisonic (sampleRate, false, true);
     requestMorph (sampleRate, false, true);
     offlineSinceBuild = 0;
 
@@ -2864,6 +2947,9 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
         for (const auto& out : groupOutputs)
             for (int c = std::max (0, out.first); out.first >= 0 && c < std::min (out.first + out.channels, buffer.getNumChannels()); ++c)
                 buffer.clear (c, start, n);
+
+        for (int c = std::max (0, ambiFirst); ambiFirst >= 0 && c < std::min (ambiFirst + ambiChannels, buffer.getNumChannels()); ++c)
+            buffer.clear (c, start, n);
     };
     const auto numSamples = buffer.getNumSamples();
 
@@ -2977,7 +3063,7 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
 
     if (std::any_of (laneActive.begin(), laneActive.end(), [] (const auto& a) { return a.load (std::memory_order_relaxed); })
         || std::any_of (laneGainNow.begin(), laneGainNow.end(), [] (float g) { return g > 0.0f; })
-        || morphTarget > 0.0f || morphGainNow > 0.0f)
+        || morphTarget > 0.0f || morphGainNow > 0.0f || ambiChannels > 0)
         renderWithLanes (buffer, numSamples, mainChannels, controls, morphTarget);
     else
     {
@@ -3031,6 +3117,7 @@ void DrenchedProcessor::buildChangedRoom (int numSamples)
     {
         builder->buildNow (*request);
         requestLanes (rate, false, true);
+        requestAmbisonic (rate, false, true);
         offlineSinceBuild = 0;
     }
     catch (const std::exception&)
@@ -3048,7 +3135,10 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
     const auto channels = std::min (mainChannels, laneInput.getNumChannels());
     const auto mainSpan = std::min (mainChannels, static_cast<int> (maxChannels));
     const auto mainOutputs = std::min (channels, getMainBusNumOutputChannels());
-    std::array<float*, maxChannels> at {}, laneAt {};
+    std::array<float*, maxChannels> at {}, laneAt {}, ambiAt {};
+
+    auto ambiControls = controls;
+    ambiControls.wetLevel = 1.0f;
 
     auto laneControls = controls;
     laneControls.mix = 1.0f; // wet only: the main reverb plays the dry sound once
@@ -3121,6 +3211,32 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
         for (const auto& out : groupOutputs)
             for (int c = std::max (0, out.first); out.first >= 0 && c < std::min (out.first + out.channels, buffer.getNumChannels()); ++c)
                 buffer.clear (c, start, n);
+
+        // The Ambisonic output: the same input through the room built for it, with the same
+        // controls (the morph space isn't on it, so its wet part doesn't fade for one).
+        if (ambiChannels > 0)
+        {
+            const auto fits = ambiFirst >= mainOutputs && ambiFirst + ambiChannels <= buffer.getNumChannels();
+
+            for (int c = 0; c < ambiWork.getNumChannels(); ++c)
+            {
+                if (c < std::min (ambiInputs, channels))
+                    ambiWork.copyFrom (c, 0, laneInput, c, 0, n);
+                else
+                    ambiWork.clear (c, 0, n);
+
+                ambiAt[static_cast<size_t> (c)] = ambiWork.getWritePointer (c);
+            }
+
+            ambiReverb.process (ambiAt.data(), static_cast<size_t> (ambiWork.getNumChannels()), static_cast<size_t> (n), ambiControls);
+
+            for (int c = 0; fits && c < ambiChannels; ++c)
+                buffer.copyFrom (ambiFirst + c, start, ambiWork, c, 0, n);
+
+            if (! fits)
+                for (int c = std::max ({ 0, ambiFirst, mainOutputs }); ambiFirst >= 0 && c < std::min (ambiFirst + ambiChannels, buffer.getNumChannels()); ++c)
+                    buffer.clear (c, start, n);
+        }
 
         for (size_t slot = 0; slot < laneReverbs.size(); ++slot)
         {

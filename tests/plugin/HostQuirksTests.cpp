@@ -981,8 +981,12 @@ TEST_CASE ("An Ambisonic output names its channels W Y Z X, and its group output
         layout.inputBuses.add (Set::stereo());
         layout.outputBuses.add (main);
 
-        while (layout.outputBuses.size() < p->getBusCount (false))
+        // The group outputs, then the Ambisonic output (off: it has rules of its own).
+        while (layout.outputBuses.size() < std::min (p->getBusCount (false), DrenchedProcessor::ambisonicBus))
             layout.outputBuses.add (group);
+
+        while (layout.outputBuses.size() < p->getBusCount (false))
+            layout.outputBuses.add (Set::disabled());
 
         return layout;
     };

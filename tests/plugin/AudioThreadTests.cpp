@@ -466,3 +466,48 @@ TEST_CASE ("An Ambisonic output plays modelled, recorded and B-format rooms with
         host.check ("odd block sizes");
     }
 }
+
+TEST_CASE ("The Ambisonic output beside a stereo one plays without memory taken or given back on the audio thread", "[plugin][realtime][ambisonic]")
+{
+    using Set = juce::AudioChannelSet;
+    testing::Plugin p;
+    Host host { *p };
+
+    for (const auto order : { 1, 3 })
+    {
+        INFO ("order " << order);
+        juce::AudioProcessor::BusesLayout layout;
+        layout.inputBuses.add (Set::stereo());
+        layout.outputBuses.add (Set::stereo());
+
+        while (layout.outputBuses.size() < p->getBusCount (false))
+            layout.outputBuses.add (layout.outputBuses.size() == DrenchedProcessor::ambisonicBus ? Set::ambisonic (order) : Set::disabled());
+
+        REQUIRE (testing::onMessageThread ([&] { return p->setBusesLayout (layout); }));
+        testing::onMessageThread ([&] { p->prepareToPlay (rate, blockSize); });
+        REQUIRE (p->ambisonicOutputOrder() == order);
+        host.channels = p->getTotalNumOutputChannels();
+        host.playThrough ([] {});
+        host.allocations = host.frees = 0;
+
+        for (const auto* id : { "modelled-hall", "stpauls-ortf", "newgrange", "algorithm-plate" })
+        {
+            host.playThrough ([&] { chooseSpace (*p, id); });
+            host.play (0.1);
+            host.check (id);
+        }
+
+        find (*p, ParamIDs::width)->setValueNotifyingHost (0.2f);
+        find (*p, ParamIDs::lowCpu)->setValueNotifyingHost (1.0f);
+        host.play (0.2);
+        host.check ("width and Low CPU moved");
+        host.bypassed = true;
+        host.play (0.1);
+        host.bypassed = false;
+        host.check ("bypassed");
+        host.play (0.1, 4096);
+        host.play (0.1, 7);
+        host.check ("odd block sizes");
+        find (*p, ParamIDs::lowCpu)->setValueNotifyingHost (0.0f);
+    }
+}
