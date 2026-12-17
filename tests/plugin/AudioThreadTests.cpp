@@ -497,6 +497,14 @@ TEST_CASE ("The Ambisonic output beside a stereo one plays without memory taken 
             host.check (id);
         }
 
+        host.playThrough ([&]
+        {
+            p->getUiState().setProperty (UiIDs::morphSpace, "modelled-hall", nullptr);
+            find (*p, ParamIDs::morph)->setValueNotifyingHost (0.6f);
+        });
+        host.play (0.2);
+        host.check ("morph up");
+
         find (*p, ParamIDs::width)->setValueNotifyingHost (0.2f);
         find (*p, ParamIDs::lowCpu)->setValueNotifyingHost (1.0f);
         host.play (0.2);
