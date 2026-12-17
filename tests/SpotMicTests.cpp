@@ -301,3 +301,27 @@ TEST_CASE ("A room recorded with a source on each side plays each input through 
     CHECK (prepared->responses.paths[P::leftToLeft] != prepared->responses.paths[P::rightToLeft]);
     CHECK_THROWS_AS (prepareSpotCapture (std::vector<std::vector<float>> (5, std::vector<float> (4800, 0.1f)), rate, "five"), std::invalid_argument);
 }
+
+TEST_CASE ("Mics at the captured spot that nearly cancel each other never make a lane louder than the main pair", "[spotmics]")
+{
+    // A group's mic and its twin in the main mix, the twin's polarity turned over and
+    // panned a touch: together they almost cancel. Brought up to the main pair's level as
+    // a whole, each one alone (the lane, or the main mix if the group is muted) would be
+    // enormous. Each may be at most a few times the main pair's level.
+    const auto room = diffuseRoom();
+    const auto ref = reference (3.0);
+    auto twin = micAimed (0.0f, 0.0f, -1);
+    twin.invert = true;
+    twin.pan = 0.01f;
+    const std::vector<VirtualMic> mics { micAimed (0.0f, 0.0f, 0), twin };
+
+    const auto lane = spotMics (room, rate, mics, 0, ref);
+    const auto main = spotMics (room, rate, mics, -1, ref);
+
+    CHECK (energy (lane.responses) <= 3.0 * 16.0);
+    CHECK (energy (main.responses) <= 3.0 * 16.0);
+
+    // The share, which sets the shaped lane's level, says the same.
+    CHECK (lane.share <= 16.0);
+    CHECK (energy (lane.responses) == Catch::Approx (3.0 * lane.share).epsilon (1e-6));
+}

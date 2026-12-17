@@ -930,6 +930,10 @@ SpotMics spotMics (const std::vector<std::vector<float>>& ambiX, double sampleRa
 
     auto lane = all;
 
+    // Each mic's own energy, heard alone: what the rig would have if no two of its mics
+    // cancelled each other (see the gain below).
+    auto apart = 0.0;
+
     for (std::size_t i = 0; i < count; ++i)
     {
         for (std::size_t s = 0; s < sources; ++s)
@@ -946,6 +950,7 @@ SpotMics spotMics (const std::vector<std::vector<float>>& ambiX, double sampleRa
             const auto sign = mic.invert ? -1.0 : 1.0;
             const std::array<float, 2> gains { static_cast<float> (sign * std::cos (angle)), static_cast<float> (sign * std::sin (angle)) };
             const auto mine = mic.slot == slot;
+            apart += (sources == 1 ? 2.0 : 1.0) * bands::energyOf (heard);
 
             for (std::size_t o = 0; o < 2; ++o)
             {
@@ -980,14 +985,19 @@ SpotMics spotMics (const std::vector<std::vector<float>>& ambiX, double sampleRa
     for (const auto& p : reference.paths)
         target += bands::energyOf (p);
 
-    const auto gain = allEnergy > 0.0 ? static_cast<float> (std::sqrt (target / allEnergy)) : 0.0f;
+    // The rig together plays at the main pair's level. Mics that nearly cancel each other
+    // (a twin with its polarity turned over, say) would bring the rest up without end, so
+    // the rig counts as no quieter than a sixteenth (12 dB under) of its mics heard apart.
+    // A rig that doesn't cancel that much, as every ordinary one, is left as it was.
+    const auto level = std::max (allEnergy, apart / 16.0);
+    const auto gain = level > 0.0 ? static_cast<float> (std::sqrt (target / level)) : 0.0f;
 
     for (auto& source : lane)
         for (auto& o : source)
             for (auto& v : o)
                 v *= gain;
 
-    out.share = allEnergy > 0.0 ? laneEnergy / allEnergy : 0.0;
+    out.share = level > 0.0 ? laneEnergy / level : 0.0;
     const auto& fromRight = lane[sources - 1];
     out.responses.paths[P::rightToLeft] = fromRight[0];
     out.responses.paths[P::rightToRight] = fromRight[1];
