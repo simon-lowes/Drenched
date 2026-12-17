@@ -33,7 +33,7 @@ namespace
     /** A stereo impulse through a plugin with the layout given, in the space given at 50 %
         mix: every output channel of the block, main output first. */
     std::vector<std::vector<float>> play (Set main, Set ambisonic, const char* space, bool bypassed = false,
-                                          const char* morphSpace = "", float morph = 0.0f)
+                                          const char* morphSpace = "", float morph = 0.0f, const juce::String& rigOps = {})
     {
         testing::Plugin p;
         REQUIRE (testing::onMessageThread ([&] { return p->setBusesLayout (layoutWith (*p, main, ambisonic)); }));
@@ -44,6 +44,10 @@ namespace
             p->getUiState().setProperty (UiIDs::morphSpace, morphSpace, nullptr);
             set (*p, ParamIDs::mix, 50.0f);
             set (*p, ParamIDs::morph, morph);
+
+            if (rigOps.isNotEmpty())
+                REQUIRE (p->applyRigMessage (juce::JSON::parse (R"({"seq":1,"base":0,"ops":)" + rigOps + "}")).ok);
+
             p->prepareToPlay (48000.0, 512);
         });
 
@@ -224,4 +228,96 @@ TEST_CASE ("With Morph up, the Ambisonic output fades to the morph space as the 
     const auto chosen = play (Set::stereo(), Set::ambisonic (1), "modelled-room", false, "modelled-hall", 0.0f);
     const auto morphed = play (Set::stereo(), Set::ambisonic (1), "modelled-room", false, "modelled-hall", 100.0f);
     CHECK (worstDifference (chosen[2], morphed[2]) > 1.0e-3);
+}
+
+TEST_CASE ("Mic groups in lanes play on the Ambisonic output as the main output would play them in Ambisonics", "[plugin][audio][ambisonic][rig]")
+{
+    // A far group in lane 1 and a close one in lane 2, a mic in each, and one in the main mix.
+    const juce::String ops = R"([{"op":"add","group":{"id":"room","name":"Room","role":"room","closeFar":"far"}},)"
+                             R"({"op":"add","group":{"id":"spots","name":"Spots","role":"close","closeFar":"close"}},)"
+                             R"({"op":"assignGroup","group":"room","slot":1},{"op":"assignGroup","group":"spots","slot":2},)"
+                             R"({"op":"add","mic":{"id":"a","group":"room","anchor":{"free":{"x":4,"y":9,"z":3}},"aim":{"az":0,"el":0},"pattern":0}},)"
+                             R"({"op":"add","mic":{"id":"b","group":"spots","anchor":{"free":{"x":3,"y":2,"z":2}},"aim":{"az":0,"el":0},"pattern":0.5}}])";
+
+    const auto both = play (Set::stereo(), Set::ambisonic (1), "modelled-room", false, "", 0.0f, ops);
+    const auto stereoOnly = play (Set::stereo(), Set::disabled(), "modelled-room", false, "", 0.0f, ops);
+    const auto ambisonicMain = play (Set::ambisonic (1), Set::disabled(), "modelled-room", false, "", 0.0f, ops);
+    REQUIRE (both.size() == 6);
+
+    for (std::size_t c = 0; c < 2; ++c)
+        CHECK (worstDifference (both[c], stereoOnly[c]) < 1.0e-6);
+
+    for (std::size_t c = 0; c < 4; ++c)
+    {
+        INFO ("component " << c);
+        CHECK (worstDifference (both[2 + c], ambisonicMain[c]) < 1.0e-5);
+    }
+}
+
+TEST_CASE ("A mic group on its own output is on the Ambisonic output too, which carries the whole mix", "[plugin][audio][ambisonic][rig]")
+{
+    const juce::String rig = R"([{"op":"add","group":{"id":"room","name":"Room","role":"room","closeFar":"far"}},)"
+                             R"({"op":"assignGroup","group":"room","slot":1},)"
+                             R"({"op":"add","mic":{"id":"a","group":"room","anchor":{"free":{"x":4,"y":9,"z":3}},"aim":{"az":0,"el":0},"pattern":0}})";
+    const auto own = R"(,{"op":"set","id":"room","fields":{"output":"own"}}])";
+
+    // Main stereo, Mic group 1 stereo, the Ambisonic output first order.
+    const auto playWith = [] (const juce::String& ops)
+    {
+        testing::Plugin p;
+        auto layout = layoutWith (*p, Set::stereo(), Set::ambisonic (1));
+        layout.outputBuses.getReference (DrenchedProcessor::firstGroupBus) = Set::stereo();
+        REQUIRE (testing::onMessageThread ([&] { return p->setBusesLayout (layout); }));
+
+        testing::onMessageThread ([&]
+        {
+            p->getUiState().setProperty (UiIDs::spaceId, "modelled-room", nullptr);
+            set (*p, ParamIDs::mix, 50.0f);
+            REQUIRE (p->applyRigMessage (juce::JSON::parse (R"({"seq":1,"base":0,"ops":)" + ops + "}")).ok);
+            p->prepareToPlay (48000.0, 512);
+        });
+
+        REQUIRE (testing::builderIdle (*p));
+        CHECK (p->getTotalNumOutputChannels() == 2 + 2 + 4);
+
+        juce::AudioBuffer<float> buffer (8, 512);
+        juce::MidiBuffer midi;
+        std::vector<std::vector<float>> out (8);
+
+        for (int start = 0; start < 48000; start += 512)
+        {
+            buffer.clear();
+
+            if (start == 0)
+            {
+                buffer.setSample (0, 0, 1.0f);
+                buffer.setSample (1, 0, 1.0f);
+            }
+
+            p->processBlock (buffer, midi);
+
+            for (int c = 0; c < 8; ++c)
+                for (int i = 0; i < 512; ++i)
+                    out[static_cast<std::size_t> (c)].push_back (buffer.getSample (c, i));
+        }
+
+        return out;
+    };
+
+    const auto inMix = playWith (rig + "]");
+    const auto onOwn = playWith (rig + own);
+
+    // The group moved to its own output: the main output lost it, the group output has
+    // it, and the Ambisonic output is as it was.
+    CHECK (energyOf (inMix[2]) == 0.0);
+    CHECK (energyOf (onOwn[2]) > 0.0);
+    CHECK (worstDifference (inMix[0], onOwn[0]) > 1.0e-3);
+
+    CHECK (energyOf (inMix[4]) > 0.0);
+
+    for (std::size_t c = 4; c < 8; ++c)
+    {
+        INFO ("component " << c - 4);
+        CHECK (worstDifference (inMix[c], onOwn[c]) < 1.0e-6);
+    }
 }

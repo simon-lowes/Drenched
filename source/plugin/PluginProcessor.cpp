@@ -204,6 +204,9 @@ DrenchedProcessor::DrenchedProcessor()
     morphBuilder = std::make_unique<KernelBuilder> (morphReverb);
     ambiBuilder = std::make_unique<KernelBuilder> (ambiReverb);
     ambiMorphBuilder = std::make_unique<KernelBuilder> (ambiMorphReverb);
+
+    for (size_t slot = 0; slot < ambiLaneBuilders.size(); ++slot)
+        ambiLaneBuilders[slot] = std::make_unique<KernelBuilder> (ambiLaneReverbs[slot]);
     cacheUiState();
     state.state.addListener (this);
     keepSessionForSaving();
@@ -525,6 +528,37 @@ void DrenchedProcessor::requestLanes (double sampleRate, bool settle, bool now)
             }
         }
 
+        // The lane for the Ambisonic output, when it is on.
+        const auto onAmbisonic = request.has_value() && ambiOrder.load() > 0;
+
+        if (onAmbisonic)
+        {
+            auto ambiRequest = *request;
+
+            {
+                const std::lock_guard lock (layoutLock);
+                ambiRequest.outputs = ambiSpeakers;
+            }
+
+            try
+            {
+                if (now)
+                {
+                    if (ambiRequest != ambiLaneBuilders[s]->lastBuilt())
+                        ambiLaneBuilders[s]->buildNow (ambiRequest);
+                }
+                else
+                {
+                    ambiLaneBuilders[s]->request (ambiRequest, settle);
+                }
+            }
+            catch (const std::exception&)
+            {
+                // Out of memory: it keeps what it had.
+            }
+        }
+
+        ambiLaneActive[s].store (onAmbisonic);
         laneActive[s].store (request.has_value());
     }
 }
@@ -2883,6 +2917,9 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
                 ambiInputs = static_cast<int> (inputs.size());
                 ambiReverb.prepare (sampleRate, inputs, speakers);
                 ambiMorphReverb.prepare (sampleRate, inputs, speakers);
+
+                for (auto& lane : ambiLaneReverbs)
+                    lane.prepare (sampleRate, inputs, speakers);
                 ambiWork.setSize (std::max (ambiInputs, ambiChannels), laneChunk);
 
                 const std::lock_guard lock (layoutLock);
@@ -2893,7 +2930,12 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
         ambiOrder.store (order);
 
         if (order == 0)
+        {
             ambiMorphActive.store (false);
+
+            for (auto& active : ambiLaneActive)
+                active.store (false);
+        }
     }
 
     preparedRate.store (sampleRate);
@@ -3235,6 +3277,7 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
         if (laneRestart[slot].exchange (false, std::memory_order_relaxed))
         {
             laneReverbs[slot].reset();
+            ambiLaneReverbs[slot].reset();
             laneGainNow[slot] = 0.0f;
             laneOwnGainNow[slot] = 0.0f;
         }
@@ -3322,6 +3365,34 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
 
                         buffer.getWritePointer (out.first + t, start)[i] += ownGain * sum;
                     }
+            }
+
+            // On the Ambisonic output, the lane plays at its whole gain, on its own output or
+            // not, gliding just as it does there.
+            if (ambiFits && ambiLaneActive[slot].load (std::memory_order_relaxed) && ambiLaneReverbs[slot].hasRoom())
+            {
+                for (int c = 0; c < ambiWork.getNumChannels(); ++c)
+                {
+                    if (c < std::min (ambiInputs, channels))
+                        ambiWork.copyFrom (c, 0, laneInput, c, 0, n);
+                    else
+                        ambiWork.clear (c, 0, n);
+
+                    ambiAt[static_cast<size_t> (c)] = ambiWork.getWritePointer (c);
+                }
+
+                ambiLaneReverbs[slot].process (ambiAt.data(), static_cast<size_t> (ambiWork.getNumChannels()), static_cast<size_t> (n), laneControls);
+                auto inMix = laneGainNow[slot];
+                auto onOwn = laneOwnGainNow[slot];
+
+                for (int i = 0; i < n; ++i)
+                {
+                    inMix += coef * (target[slot] - inMix);
+                    onOwn += coef * (ownTarget[slot] - onOwn);
+
+                    for (int c = 0; c < ambiChannels; ++c)
+                        buffer.getWritePointer (ambiFirst + c, start)[i] += (inMix + onOwn) * ambiAt[static_cast<size_t> (c)][i];
+                }
             }
 
             laneGainNow[slot] = gain < 1.0e-6f && target[slot] == 0.0f ? 0.0f : gain;
