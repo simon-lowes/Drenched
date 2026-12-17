@@ -97,6 +97,8 @@ in the plugin (space menu, Recording credits) and in
 | [ARVERIR](https://zenodo.org/records/20098848): Federico Miotello, Gioele Greco, Paolo Ostan, Francesca Del Gaudio, Luca Comanducci, Raffaele Malvermi, Mirco Pezzoli and Fabio Antonacci, Politecnico di Milano (2026) | Arvedi Auditorium, Cremona | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [ChurchIR](https://zenodo.org/records/14901751): Riccardo Giampiccolo, Sofia Parrinelli and Fabio Antonacci, Politecnico di Milano (2025) | Ss. Marcellino e Pietro, Cremona | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [WDR broadcast studios compilation](https://zenodo.org/records/3930833): P. Stade, B. Bernschütz and M. Rühl, TH Köln (2012) | WDR Großer Sendesaal (ORTF, spaced omnis), WDR Kleiner Sendesaal | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [St Nicholas Chapel measurements](https://zenodo.org/records/23312556): Martin Zerwas and Selin Kayku (2026) | St Nicholas Chapel, Aachen Cathedral | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [BBC Maida Vale impulse response dataset](https://zenodo.org/records/10020866): Gavin Kearney, Helena Daffern, Patrick Cairns, Anthony Hunt, Ben Lee, Jacob Cooper, Panos Tsagkarakis, Tomasz Rudzki and Daniel Johnston, University of York, with BBC R&D (2023) | Maida Vale Studio 4, Maida Vale Studio 5 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
 The changes made to each recording (B-format decoding, array encoding,
 resampling, trimming, channel mapping, normalising) are listed in [library/README.md](library/README.md)

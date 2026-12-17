@@ -98,13 +98,13 @@ The **Studio** and **Stage** buttons at the top switch views (the Catalogue look
 
 ### The Spaces browser
 
-Click the space's name. In Aperture, click the line under the name (its place and volume); some looks have a button such as **All spaces** or **Browse the collection**. There are 51 spaces: 42 recorded, 4 modelled and 5 algorithms.
+Click the space's name. In Aperture, click the line under the name (its place and volume); some looks have a button such as **All spaces** or **Browse the collection**. There are 54 spaces: 45 recorded, 4 modelled and 5 algorithms.
 
 | Kind | Count | For example |
 | --- | --- | --- |
 | Halls | 16 | St Paul's Hall |
-| Churches | 9 | York Minster |
-| Rooms | 5 | Genesis 6 Studio, Live Room |
+| Churches | 10 | York Minster |
+| Rooms | 7 | Genesis 6 Studio, Live Room |
 | Industrial | 4 | Spring Lane Stairwell |
 | Outdoors | 3 | Troller's Gill |
 | Underground | 5 | Gill Heads Mine |
