@@ -203,6 +203,7 @@ DrenchedProcessor::DrenchedProcessor()
 
     morphBuilder = std::make_unique<KernelBuilder> (morphReverb);
     ambiBuilder = std::make_unique<KernelBuilder> (ambiReverb);
+    ambiMorphBuilder = std::make_unique<KernelBuilder> (ambiMorphReverb);
     cacheUiState();
     state.state.addListener (this);
     keepSessionForSaving();
@@ -687,6 +688,7 @@ void DrenchedProcessor::requestMorph (double sampleRate, bool settle, bool now)
     if (morphIndex.load() < 0)
     {
         morphActive.store (false);
+        ambiMorphActive.store (false);
         return;
     }
 
@@ -714,6 +716,39 @@ void DrenchedProcessor::requestMorph (double sampleRate, bool settle, bool now)
     }
 
     morphActive.store (true);
+
+    // The Ambisonic output's morph space: the same, for its channels.
+    if (ambiOrder.load() <= 0)
+    {
+        ambiMorphActive.store (false);
+        return;
+    }
+
+    auto ambiRequest = *request;
+
+    {
+        const std::lock_guard lock (layoutLock);
+        ambiRequest.outputs = ambiSpeakers;
+    }
+
+    try
+    {
+        if (now)
+        {
+            if (ambiRequest != ambiMorphBuilder->lastBuilt())
+                ambiMorphBuilder->buildNow (ambiRequest);
+        }
+        else
+        {
+            ambiMorphBuilder->request (ambiRequest, settle);
+        }
+    }
+    catch (const std::exception&)
+    {
+        // Out of memory: its morph space plays as it was.
+    }
+
+    ambiMorphActive.store (true);
 }
 
 void DrenchedProcessor::loadMorphSpace (const juce::String& id, bool now)
@@ -2847,6 +2882,7 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
                 ambiFirst = getChannelIndexInProcessBlockBuffer (false, ambisonicBus, 0);
                 ambiInputs = static_cast<int> (inputs.size());
                 ambiReverb.prepare (sampleRate, inputs, speakers);
+                ambiMorphReverb.prepare (sampleRate, inputs, speakers);
                 ambiWork.setSize (std::max (ambiInputs, ambiChannels), laneChunk);
 
                 const std::lock_guard lock (layoutLock);
@@ -2855,6 +2891,9 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
         }
 
         ambiOrder.store (order);
+
+        if (order == 0)
+            ambiMorphActive.store (false);
     }
 
     preparedRate.store (sampleRate);
@@ -3137,8 +3176,14 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
     const auto mainOutputs = std::min (channels, getMainBusNumOutputChannels());
     std::array<float*, maxChannels> at {}, laneAt {}, ambiAt {};
 
+    // The Ambisonic output fades its chosen space for the morph space as the main output
+    // does, once its own morph room is there to fade to.
+    const auto ambiMorph = ambiChannels > 0 && ambiMorphReady();
+    const auto ambiFits = ambiChannels > 0 && ambiFirst >= mainOutputs && ambiFirst + ambiChannels <= buffer.getNumChannels();
     auto ambiControls = controls;
-    ambiControls.wetLevel = 1.0f;
+
+    if (! ambiMorph)
+        ambiControls.wetLevel = 1.0f;
 
     auto laneControls = controls;
     laneControls.mix = 1.0f; // wet only: the main reverb plays the dry sound once
@@ -3161,6 +3206,7 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
     if (morphGoal > 0.0f && morphIdle)
     {
         morphReverb.reset();
+        ambiMorphReverb.reset();
         morphGainNow = 0.0f;
         morphFadeIn = 0;
         morphIdle = false;
@@ -3213,10 +3259,10 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
                 buffer.clear (c, start, n);
 
         // The Ambisonic output: the same input through the room built for it, with the same
-        // controls (the morph space isn't on it, so its wet part doesn't fade for one).
+        // controls.
         if (ambiChannels > 0)
         {
-            const auto fits = ambiFirst >= mainOutputs && ambiFirst + ambiChannels <= buffer.getNumChannels();
+            const auto fits = ambiFits;
 
             for (int c = 0; c < ambiWork.getNumChannels(); ++c)
             {
@@ -3290,16 +3336,23 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
                 laneAt[static_cast<size_t> (c)] = laneWork.getWritePointer (c);
             }
 
-            for (int i = 0; i < n && morphFadeIn < fadeLength; ++i, ++morphFadeIn)
+            const auto fadeStart = morphFadeIn;
+            const auto fadeIn = [fadeLength] (float* const* to, int count, int n, int from)
             {
-                const auto w = 0.5f - 0.5f * std::cos (std::numbers::pi_v<float> * static_cast<float> (morphFadeIn) / static_cast<float> (fadeLength));
+                for (int i = 0; i < n && from + i < fadeLength; ++i)
+                {
+                    const auto w = 0.5f - 0.5f * std::cos (std::numbers::pi_v<float> * static_cast<float> (from + i) / static_cast<float> (fadeLength));
 
-                for (int c = 0; c < channels; ++c)
-                    laneAt[static_cast<size_t> (c)][i] *= w;
-            }
+                    for (int c = 0; c < count; ++c)
+                        to[c][i] *= w;
+                }
+            };
 
+            fadeIn (laneAt.data(), channels, n, fadeStart);
+            morphFadeIn = std::min (fadeLength, fadeStart + n);
             morphReverb.process (laneAt.data(), static_cast<size_t> (channels), static_cast<size_t> (n), morphControls);
-            auto gain = morphGainNow;
+            const auto gainStart = morphGainNow;
+            auto gain = gainStart;
 
             for (int i = 0; i < n; ++i)
             {
@@ -3307,6 +3360,32 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
 
                 for (int c = 0; c < mainOutputs; ++c)
                     at[static_cast<size_t> (c)][i] += gain * laneAt[static_cast<size_t> (c)][i];
+            }
+
+            // The Ambisonic output's morph space, faded in and gliding just as the main one.
+            if (ambiMorph && ambiFits)
+            {
+                for (int c = 0; c < ambiWork.getNumChannels(); ++c)
+                {
+                    if (c < std::min (ambiInputs, channels))
+                        ambiWork.copyFrom (c, 0, laneInput, c, 0, n);
+                    else
+                        ambiWork.clear (c, 0, n);
+
+                    ambiAt[static_cast<size_t> (c)] = ambiWork.getWritePointer (c);
+                }
+
+                fadeIn (ambiAt.data(), std::min (ambiInputs, channels), n, fadeStart);
+                ambiMorphReverb.process (ambiAt.data(), static_cast<size_t> (ambiWork.getNumChannels()), static_cast<size_t> (n), morphControls);
+                auto ambiGain = gainStart;
+
+                for (int i = 0; i < n; ++i)
+                {
+                    ambiGain += morphCoef * (morphGoal - ambiGain);
+
+                    for (int c = 0; c < ambiChannels; ++c)
+                        buffer.getWritePointer (ambiFirst + c, start)[i] += ambiGain * ambiAt[static_cast<size_t> (c)][i];
+                }
             }
 
             // Faded right out, it stops.

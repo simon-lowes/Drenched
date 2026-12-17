@@ -32,7 +32,8 @@ namespace
 
     /** A stereo impulse through a plugin with the layout given, in the space given at 50 %
         mix: every output channel of the block, main output first. */
-    std::vector<std::vector<float>> play (Set main, Set ambisonic, const char* space, bool bypassed = false)
+    std::vector<std::vector<float>> play (Set main, Set ambisonic, const char* space, bool bypassed = false,
+                                          const char* morphSpace = "", float morph = 0.0f)
     {
         testing::Plugin p;
         REQUIRE (testing::onMessageThread ([&] { return p->setBusesLayout (layoutWith (*p, main, ambisonic)); }));
@@ -40,7 +41,9 @@ namespace
         testing::onMessageThread ([&]
         {
             p->getUiState().setProperty (UiIDs::spaceId, space, nullptr);
+            p->getUiState().setProperty (UiIDs::morphSpace, morphSpace, nullptr);
             set (*p, ParamIDs::mix, 50.0f);
+            set (*p, ParamIDs::morph, morph);
             p->prepareToPlay (48000.0, 512);
         });
 
@@ -195,4 +198,30 @@ TEST_CASE ("Bypassed, the Ambisonic output plays the dry sound, encoded as the m
 
     // The dry impulse is there, at time zero (no Low CPU latency), on W at least.
     CHECK (std::abs (both[2][0]) > 0.1f);
+}
+
+TEST_CASE ("With Morph up, the Ambisonic output fades to the morph space as the main output would in Ambisonics", "[plugin][audio][ambisonic][morph]")
+{
+    for (const auto morph : { 0.0f, 60.0f, 100.0f })
+    {
+        INFO ("morph " << morph);
+        const auto both = play (Set::stereo(), Set::ambisonic (1), "modelled-room", false, "modelled-hall", morph);
+        const auto stereoOnly = play (Set::stereo(), Set::disabled(), "modelled-room", false, "modelled-hall", morph);
+        const auto ambisonicMain = play (Set::ambisonic (1), Set::disabled(), "modelled-room", false, "modelled-hall", morph);
+        REQUIRE (both.size() == 6);
+
+        for (std::size_t c = 0; c < 2; ++c)
+            CHECK (worstDifference (both[c], stereoOnly[c]) < 1.0e-6);
+
+        for (std::size_t c = 0; c < 4; ++c)
+        {
+            INFO ("component " << c);
+            CHECK (worstDifference (both[2 + c], ambisonicMain[c]) < 1.0e-5);
+        }
+    }
+
+    // And the morph space is really heard there: fully morphed, it isn't the chosen room.
+    const auto chosen = play (Set::stereo(), Set::ambisonic (1), "modelled-room", false, "modelled-hall", 0.0f);
+    const auto morphed = play (Set::stereo(), Set::ambisonic (1), "modelled-room", false, "modelled-hall", 100.0f);
+    CHECK (worstDifference (chosen[2], morphed[2]) > 1.0e-3);
 }

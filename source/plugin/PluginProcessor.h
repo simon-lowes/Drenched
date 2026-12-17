@@ -116,7 +116,7 @@ public:
         room in Ambisonics (AmbiX, first to third order), beside whatever the main output
         plays, for a VR or 360 mix or a bed made at the same time as the stereo one. It
         plays what the main output would if it were set to that Ambisonic layout: the
-        chosen space and the dry sound (not yet the morph space). */
+        chosen space, the morph space and the dry sound. */
     static constexpr int ambisonicBus = firstGroupBus + micGroupSlots;
 
     /** The Ambisonic output's order as prepared, or 0 while it is off or absent. */
@@ -310,6 +310,7 @@ public:
             idle = lane->waitUntilIdle (std::chrono::milliseconds (timeoutMs)) && idle;
 
         idle = ambiBuilder->waitUntilIdle (std::chrono::milliseconds (timeoutMs)) && idle;
+        idle = ambiMorphBuilder->waitUntilIdle (std::chrono::milliseconds (timeoutMs)) && idle;
         return morphBuilder->waitUntilIdle (std::chrono::milliseconds (timeoutMs)) && idle;
     }
 
@@ -678,6 +679,13 @@ private:
     int ambiFirst = -1, ambiChannels = 0;       // where they are in the block (prepareToPlay)
     int ambiInputs = 0;                         // input channels it reads
     juce::AudioBuffer<float> ambiWork;          // audio thread: a stretch of input, played through it
+
+    // ... and the morph space for it, built and run beside the main morph reverb (requestMorph).
+    ConvolutionReverb ambiMorphReverb;
+    std::unique_ptr<KernelBuilder> ambiMorphBuilder; // after ambiMorphReverb
+    std::atomic<bool> ambiMorphActive { false };     // a morph space is asked for on it
+
+    bool ambiMorphReady() const noexcept { return ambiMorphActive.load() && ambiMorphReverb.hasRoom(); }
 
     void requestAmbisonic (double sampleRate, bool settle, bool now);
 
