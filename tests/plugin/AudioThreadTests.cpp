@@ -505,6 +505,20 @@ TEST_CASE ("The Ambisonic output beside a stereo one plays without memory taken 
         host.play (0.2);
         host.check ("morph up");
 
+        // Mics in a lane, then that lane on its own output (which the host hasn't turned on).
+        host.playThrough ([&]
+        {
+            chooseSpace (*p, "modelled-hall");
+            const auto rig = juce::JSON::parse (R"({"seq":1,"base":0,"ops":[{"op":"add","group":{"id":"room","name":"Room","role":"room","closeFar":"far"}},)"
+                                                R"({"op":"assignGroup","group":"room","slot":1},)"
+                                                R"({"op":"add","mic":{"id":"a","group":"room","anchor":{"free":{"x":4,"y":9,"z":3}},"aim":{"az":0,"el":0},"pattern":0}}]})");
+            // The rig stays from the first pass.
+            if (order == 1)
+                REQUIRE (p->applyRigMessage (rig).ok);
+        });
+        host.play (0.2);
+        host.check ("a mic group in a lane");
+
         find (*p, ParamIDs::width)->setValueNotifyingHost (0.2f);
         find (*p, ParamIDs::lowCpu)->setValueNotifyingHost (1.0f);
         host.play (0.2);

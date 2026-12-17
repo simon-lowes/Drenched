@@ -116,7 +116,8 @@ public:
         room in Ambisonics (AmbiX, first to third order), beside whatever the main output
         plays, for a VR or 360 mix or a bed made at the same time as the stereo one. It
         plays what the main output would if it were set to that Ambisonic layout: the
-        chosen space, the morph space and the dry sound. */
+        chosen space, the morph space, the mic groups and the dry sound. A group on its
+        own output is on it too: it is the whole mix, as a sound field. */
     static constexpr int ambisonicBus = firstGroupBus + micGroupSlots;
 
     /** The Ambisonic output's order as prepared, or 0 while it is off or absent. */
@@ -311,6 +312,9 @@ public:
 
         idle = ambiBuilder->waitUntilIdle (std::chrono::milliseconds (timeoutMs)) && idle;
         idle = ambiMorphBuilder->waitUntilIdle (std::chrono::milliseconds (timeoutMs)) && idle;
+
+        for (const auto& lane : ambiLaneBuilders)
+            idle = lane->waitUntilIdle (std::chrono::milliseconds (timeoutMs)) && idle;
         return morphBuilder->waitUntilIdle (std::chrono::milliseconds (timeoutMs)) && idle;
     }
 
@@ -686,6 +690,12 @@ private:
     std::atomic<bool> ambiMorphActive { false };     // a morph space is asked for on it
 
     bool ambiMorphReady() const noexcept { return ambiMorphActive.load() && ambiMorphReverb.hasRoom(); }
+
+    // ... and each mic group lane for it, built beside the lane (requestLanes) and played
+    // at the lane's gain.
+    std::array<ConvolutionReverb, micGroupSlots> ambiLaneReverbs;
+    std::array<std::unique_ptr<KernelBuilder>, micGroupSlots> ambiLaneBuilders; // after ambiLaneReverbs
+    std::array<std::atomic<bool>, micGroupSlots> ambiLaneActive {};
 
     void requestAmbisonic (double sampleRate, bool settle, bool now);
 
