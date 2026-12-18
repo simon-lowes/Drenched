@@ -134,6 +134,14 @@ def taull (name, md5):
     return zenodo (3558319, "ImpulseResponses.zip", f"ImpulseResponses/Church/B-Format/{name}", md5)
 
 
+# RSoANU (Chesworth, Bastine and Abhayapala, Australian National University, CC BY 4.0):
+# first-order B-format (FuMa: W, X, Y, Z) responses in a recording studio whose two
+# variable walls were set to felt and to wood. The names of the zip and its folder carry
+# the make of the microphone, so they are matched with a wildcard.
+def anu (panels, name, md5):
+    return zenodo (10720345, "RSoANU_RIRs_Bformat_*.zip", f"RSoANU_RIRs_Bformat_*/{panels}_Source2/WAV Files/{name}", md5)
+
+
 # Motus (Götz, Schlecht and Pulkki, Aalto University, CC BY 4.0): fourth-order AmbiX
 # (ACN, SN3D, 25 channels) responses in one small room, bare and furnished.
 def motus (config, md5):
@@ -336,6 +344,13 @@ SOURCES = {
     "motus-bare": {"bformat": motus ("0001", "632d6639919297c4218a60cf2f355da6"), "acn": 25},
     "motus-furnished": {"bformat": motus ("0020", "4b486755b0c443fdbaab5fb876d009dc"), "acn": 25},
 
+    # RSoANU studio: receiver 06x03y, 2.5 m from source 2 in the middle of the room.
+    # The microphone's front pointed about 90 degrees left of the room's x axis (the
+    # direct sound arrives from 89 degrees with the felt and 86 with the wood), so each
+    # pair is turned to face the source.
+    "anu-studio-felt": {"bformat": anu ("Felt", "RIR_S2_R06x03y.wav", "a8fd2db75d42e8c53a4e9d5967e2502d"), "turn": 89},
+    "anu-studio-wood": {"bformat": anu ("Wood", "RIR_S2_R06x03y.wav", "a4195da3419319f50c0ec34e353c922c"), "turn": 86},
+
     # TH Köln's Audimax: the sphere at P1, 10.7 m from the stage on the raked seating,
     # with the left and right loudspeakers (4.35 m either side of the centre), each
     # toned to the omni at P1. The sphere faced about 5 degrees left of the stage's
@@ -393,6 +408,19 @@ def fetch (request, attempts=8):
             time.sleep (5 * 2 ** attempt)
 
 
+def resolved (address):
+    """A Zenodo file address whose name holds a * wildcard (where the real name carries
+    the make of a microphone), made into the real address from the record's file list."""
+    if "*" not in address:
+        return address
+    record, name = re.match (r"(.*)/files/(.*)/content$", address).groups()
+    files = json.loads (fetch (record)[0])["files"]
+    names = [f["key"] for f in files if fnmatch.fnmatchcase (f["key"], name)]
+    if len (names) != 1:
+        sys.exit (f"{record}: expected one {name}, found {len (names)}")
+    return f"{record}/files/{names[0]}/content"
+
+
 def save (url, target):
     target.write_bytes (fetch (url)[0])
 
@@ -405,8 +433,8 @@ class RemoteFile (io.RawIOBase):
     block_size = 4 << 20
 
     def __init__ (self, url):
-        self.url, self.pos = url, 0
-        headers = fetch (urllib.request.Request (url, headers={"Range": "bytes=0-0"}))[1]
+        self.url, self.pos = resolved (url), 0
+        headers = fetch (urllib.request.Request (self.url, headers={"Range": "bytes=0-0"}))[1]
         self.size = int (headers["Content-Range"].split ("/")[1])
         self.block_start, self.block = 0, b""
 
@@ -466,14 +494,7 @@ def download (url, target):
 
     if url.count ("#") == 1:
         address, md5 = url.split ("#")
-        if "*" in address:
-            record, name = re.match (r"(.*)/files/(.*)/content$", address).groups()
-            files = json.loads (fetch (record)[0])["files"]
-            names = [f["key"] for f in files if fnmatch.fnmatchcase (f["key"], name)]
-            if len (names) != 1:
-                sys.exit (f"{record}: expected one {name}, found {len (names)}")
-            address = f"{record}/files/{names[0]}/content"
-        save (address, target)
+        save (resolved (address), target)
         if hashlib.md5 (target.read_bytes()).hexdigest() != md5:
             target.unlink()
             sys.exit (f"{target.name}: checksum does not match the one recorded")

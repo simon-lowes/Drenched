@@ -48,6 +48,8 @@ maida-vale-5 0af034beeee08cae
 motus-bare c1914ea5b763ff1e
 motus-furnished a37c17e9875050e1
 thk-classroom 86576244ba4dafa5
+anu-studio-felt 5cbc736b932b2870
+anu-studio-wood 1063a6d1450a27a3
 hamilton-mausoleum 9a541ca2db5f4e44
 tyndall-monument 06c95a03ee51e998
 terrys-warehouse 6ab577641ece230f
