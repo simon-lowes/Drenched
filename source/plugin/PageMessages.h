@@ -31,13 +31,16 @@ namespace PageEvents
     inline const juce::Identifier described { "described" };
     inline const juce::Identifier tempo { "tempo" };
     inline const juce::Identifier spots { "spots" };
+    inline const juce::Identifier newer { "newer" };
+    inline const juce::Identifier library { "library" };
 
     /** Every one, for the record the interface tests check the page against. */
     inline juce::StringArray all()
     {
         return { state.toString(), meters.toString(), capture.toString(), licence.toString(), matched.toString(),
                  analysis.toString(), spectrum.toString(), pasted.toString(), dropFailed.toString(), report.toString(),
-                 described.toString(), tempo.toString(), spots.toString() };
+                 described.toString(), tempo.toString(), spots.toString(), newer.toString(),
+                 library.toString() };
     }
 }
 
@@ -128,6 +131,11 @@ public:
         changed since (a download moved on). The window's timer calls this. */
     void refreshSpots();
 
+    /** Sends the page the library again once a newer space has been downloaded, and the
+        spaces published since this build (while the page has asked for them) when they
+        change. The window's timer calls this. */
+    void refreshNewer();
+
 private:
     void onReady (const juce::var&);
     void onParams (const juce::var&);
@@ -154,6 +162,9 @@ private:
     const juce::File importFolder, crashFolder;
     juce::String spotsRoom; // the room whose spots the page has open, if any
     int sentSpotsVersion = -1;
+    bool newerWanted = false; // the page shows the spaces published since this build
+    int sentNewerVersion = -1;
+    int sentLibrary; // library::added() when the page last had the library
 
     HeldControls held { state };
     DroppedFile dropped;

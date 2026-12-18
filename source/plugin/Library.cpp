@@ -3,6 +3,8 @@
 
 #include <DrenchedLibrary.h>
 
+#include <atomic>
+#include <deque>
 #include <stdexcept>
 
 namespace drenched
@@ -126,11 +128,107 @@ const std::vector<LibrarySpace>& spaces()
     return all;
 }
 
+namespace
+{
+    std::mutex downloadedLock;
+
+    // Appended to only, so pointers to them last. They hold juce::vars and MemoryBlocks:
+    // one of each made first has JUCE's leak detector make its counters before them, so
+    // the counters outlive them and never report them as leaked when the program ends.
+    std::deque<LibrarySpace>& downloadedHeld()
+    {
+        struct Held
+        {
+            juce::var anchor { new juce::DynamicObject() };
+            juce::MemoryBlock blockAnchor;
+            std::deque<LibrarySpace> spaces;
+        };
+
+        static Held held;
+        return held.spaces;
+    }
+
+    std::deque<LibrarySpace>& downloadedSpaces = downloadedHeld();
+    std::atomic<int> addedCount { 0 };
+
+    bool isFlac (const juce::MemoryBlock& data)
+    {
+        juce::FlacAudioFormat flac;
+        std::unique_ptr<juce::AudioFormatReader> reader (flac.createReaderFor (new juce::MemoryInputStream (data, false), true));
+        return reader != nullptr && reader->lengthInSamples > 0;
+    }
+}
+
+std::vector<const LibrarySpace*> downloaded()
+{
+    const std::lock_guard lock (downloadedLock);
+    std::vector<const LibrarySpace*> list;
+
+    for (const auto& space : downloadedSpaces)
+        list.push_back (&space);
+
+    return list;
+}
+
+int added()
+{
+    return addedCount.load();
+}
+
+const LibrarySpace* add (const juce::var& info, juce::MemoryBlock recording, juce::MemoryBlock spatial)
+{
+    const auto id = info["id"].toString();
+
+    if (id.isEmpty() || ! isFlac (recording) || (spatial.getSize() > 0 && ! isFlac (spatial)))
+        return nullptr;
+
+    for (const auto& space : spaces())
+        if (space.id == id)
+            return nullptr;
+
+    // Its own copy of the entry, marked as the bundled ones are.
+    auto entry = juce::JSON::parse (juce::JSON::toString (info));
+
+    if (auto* fields = entry.getDynamicObject())
+    {
+        fields->setProperty ("spatial", spatial.getSize() > 0);
+        fields->setProperty ("downloaded", true);
+    }
+
+    LibrarySpace space;
+    space.id = id;
+    space.info = entry;
+    space.file = std::make_shared<const juce::MemoryBlock> (std::move (recording));
+    space.data = static_cast<const char*> (space.file->getData());
+    space.size = static_cast<int> (space.file->getSize());
+
+    if (spatial.getSize() > 0)
+    {
+        space.spatialFile = std::make_shared<const juce::MemoryBlock> (std::move (spatial));
+        space.spatialData = static_cast<const char*> (space.spatialFile->getData());
+        space.spatialSize = static_cast<int> (space.spatialFile->getSize());
+    }
+
+    const std::lock_guard lock (downloadedLock);
+
+    for (const auto& other : downloadedSpaces)
+        if (other.id == id)
+            return nullptr;
+
+    downloadedSpaces.push_back (std::move (space));
+    addedCount.fetch_add (1);
+    return &downloadedSpaces.back();
+}
+
 const LibrarySpace* find (const juce::String& id)
 {
     for (const auto& space : spaces())
         if (space.id == id)
             return &space;
+
+    for (const auto* space : downloaded())
+        if (space->id == id)
+            return space;
 
     return nullptr;
 }
@@ -141,6 +239,9 @@ juce::var forInterface()
 
     for (const auto& space : spaces())
         list.add (space.info);
+
+    for (const auto* space : downloaded())
+        list.add (space->info);
 
     return list;
 }

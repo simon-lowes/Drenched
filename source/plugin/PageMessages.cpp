@@ -47,7 +47,8 @@ PageMessages::PageMessages (DrenchedProcessor& p, LicenceManager& l, ReportSende
       watch (w),
       window (win),
       importFolder (std::move (imports)),
-      crashFolder (std::move (crashes))
+      crashFolder (std::move (crashes)),
+      sentLibrary (library::added())
 {
 }
 
@@ -101,6 +102,10 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "spots",        [] (M& m, V v) { m.spotsRoom = v["room"].toString(); m.sentSpotsVersion = -1; m.refreshSpots(); } },
         { "spotChoose",   [] (M& m, V v) { m.processor.chooseSpot (v["room"].toString(), v["spot"].toString()); m.refreshSpots(); } },
         { "spotDownload", [] (M& m, V v) { m.processor.downloadSpot (v["room"].toString(), v["spot"].toString()); m.refreshSpots(); } },
+        // The recorded spaces published since this build: listed while the page shows
+        // them, and downloaded on request.
+        { "newer",      [] (M& m, V v) { m.newerWanted = static_cast<bool> (v.getProperty ("open", true)); m.sentNewerVersion = -1; m.refreshNewer(); } },
+        { "spaceGet",   [] (M& m, V v) { m.processor.downloadSpace (v["id"].toString()); m.refreshNewer(); } },
         { "pasteText",  [] (M& m, V v) { m.onPasteText (v); } },
         { "tipsSeen",   [] (M& m, V)   { m.window.tipsSeen(); } },
         { "prefs",      [] (M& m, V v) { m.onPrefs (v); } },
@@ -410,6 +415,21 @@ void PageMessages::noteStep (const juce::String& name, const juce::var& payload)
     // A drag sends the same change many times; once is enough.
     if (what != lastStep)
         crashReports::step (lastStep = what);
+}
+
+void PageMessages::refreshNewer()
+{
+    if (library::added() != sentLibrary)
+    {
+        sentLibrary = library::added();
+        window.send (PageEvents::library, library::forInterface());
+    }
+
+    if (! newerWanted || processor.newerSpacesVersion() == sentNewerVersion)
+        return;
+
+    sentNewerVersion = processor.newerSpacesVersion();
+    window.send (PageEvents::newer, processor.newerSpacesInfo());
 }
 
 void PageMessages::refreshSpots()

@@ -9,6 +9,7 @@
 #include "LicenceManager.h"
 #include "Parameters.h"
 #include "RigState.h"
+#include "NewerSpaces.h"
 #include "Spots.h"
 
 #include <drenched/ConvolutionReverb.h>
@@ -188,6 +189,18 @@ public:
 
     /** Goes up whenever spotsInfo() would answer differently (a download moved on). */
     int spotsVersion() const { return spotsChanged.load() + spots::newer(); }
+
+    /** The recorded spaces published since this build that aren't downloaded yet, for the
+        interface: each one's entry, size and how its download is going. Looks for newer
+        ones in the background, at most once a day. Message thread. */
+    juce::var newerSpacesInfo();
+
+    /** Downloads a newer space in the background; once it is here it is a library space
+        like the bundled ones, and if it is the chosen space it starts to play. Message thread. */
+    void downloadSpace (const juce::String& id);
+
+    /** Goes up whenever newerSpacesInfo() would answer differently. */
+    int newerSpacesVersion() const { return spaceDownloadsChanged.load() + newerSpaces::version(); }
 
     /** Reads and analyses an impulse response file on a background thread, then (on the
         message thread) plays it, sets the decay graph to its measured decay (unless
@@ -598,6 +611,9 @@ private:
     struct SpotDownload { juce::int64 done = 0, total = 0; bool going = false; juce::String error; };
     std::map<juce::String, SpotDownload> spotDownloads; // message thread
     std::atomic<int> spotsChanged { 0 };
+    std::map<juce::String, SpotDownload> spaceDownloads; // message thread
+    std::atomic<int> spaceDownloadsChanged { 0 };
+    void checkForNewerSpaces();
     std::atomic<bool> spotsClosing { false };
 
     /** At most once a day, while the interface asks about a room's spots: looks for spots

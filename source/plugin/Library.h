@@ -7,6 +7,7 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 
 #include <memory>
+#include <mutex>
 #include <vector>
 
 namespace drenched
@@ -26,6 +27,10 @@ struct LibrarySpace
     // captured spot; null for a space not captured in B-format. info["spatial"] says so.
     const char* spatialData = nullptr;
     int spatialSize = 0;
+
+    // A space published after this build and downloaded (see NewerSpaces.h): its files,
+    // read into memory, which data and spatialData point into. Null for a bundled space.
+    std::shared_ptr<const juce::MemoryBlock> file, spatialFile;
 };
 
 namespace library
@@ -33,10 +38,22 @@ namespace library
     /** Every bundled recording, in the manifest's order. Built once, on first use. */
     const std::vector<LibrarySpace>& spaces();
 
-    /** The space with this id, or null. */
+    /** The spaces published after this build that have been downloaded, in the order
+        they were added. They last as long as the process: pointers to them stay good. */
+    std::vector<const LibrarySpace*> downloaded();
+
+    /** Adds a downloaded space: its manifest entry and its files (the B-format one may be
+        empty). Returns it, or null if a space with its id is there already or a file
+        isn't FLAC. Not on the audio thread. */
+    const LibrarySpace* add (const juce::var& info, juce::MemoryBlock recording, juce::MemoryBlock spatial);
+
+    /** How many spaces add() has added: goes up, never down. */
+    int added();
+
+    /** The space with this id, bundled or downloaded, or null. */
     const LibrarySpace* find (const juce::String& id);
 
-    /** The manifest entries, for the interface. */
+    /** The manifest entries, bundled then downloaded, for the interface. */
     juce::var forInterface();
 
     /** Decodes and prepares a bundled recording. Allocates; never on the audio thread.

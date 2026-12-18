@@ -3231,6 +3231,53 @@ test ('Mics: a room captured at more spots lists them, and choosing one asks the
     assert.deepEqual (errors, []);
 });
 
+test ('Spaces: spaces published since this build are offered for download, and join the list when they arrive', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('aperture');
+    const library = JSON.parse (fs.readFileSync (path.resolve (here, '../../library/library.json'), 'utf8'));
+    const first = library[0], newer = { ...library[1], id: 'newer-hall', name: 'Newer Hall', place: 'Recorded after this build' };
+    await page.evaluate ((x) => { setLibrary ([x]); st.sp = 0; window.__sent = []; }, first);
+    const sent = (name) => page.evaluate ((n) => window.__sent.filter (([e]) => e === n).map (([, p]) => p), name);
+
+    // Opening the browser asks for them; with none, nothing more shows.
+    await page.$eval ('[data-act="browse"]', e => e.click());
+    await drawn();
+    assert.deepEqual (await sent ('newer'), [{ open: true }]);
+    assert.equal (await page.$ ('.brw .brw-new'), null);
+
+    // One offered: its row, its size and a Download button, searched with the list.
+    await page.evaluate ((x) => window.__fromPlugin ('newer', { canDownload: true, spaces: [{ ...x, bytes: 2400000 }] }), newer);
+    await drawn();
+    assert.match (await page.$eval ('.brw .brw-new', e => e.textContent), /1 space published since this version.*Newer Hall.*2\.4 MB.*Download/);
+    await page.$eval ('.brw [data-act="brwget"]', e => e.click());
+    assert.deepEqual (await sent ('spaceGet'), [{ id: 'newer-hall' }]);
+    assert.notEqual (await page.$ ('.brw'), null, 'the browser stays open');
+
+    // While it downloads, how far; a failed one says why and offers to try again.
+    await page.evaluate ((x) => window.__fromPlugin ('newer', { canDownload: true, spaces: [{ ...x, bytes: 2400000, going: true, done: 1200000 }] }), newer);
+    await drawn();
+    assert.match (await page.$eval ('.brw .brw-dlst', e => e.textContent), /50%/);
+    await page.evaluate ((x) => window.__fromPlugin ('newer', { canDownload: true, spaces: [{ ...x, bytes: 2400000, error: 'Check your internet connection.' }] }), newer);
+    await drawn();
+    assert.match (await page.$eval ('.brw .brw-new', e => e.textContent), /Check your internet connection.*Try again/);
+
+    // Arrived: the library comes again with it, the chosen space stays chosen, and the offer goes.
+    const chosen = await page.evaluate (() => SPACES[st.sp].id);
+    await page.evaluate ((l) => { window.__fromPlugin ('library', l); window.__fromPlugin ('newer', { canDownload: true, spaces: [] }); }, [first, newer]);
+    await drawn();
+    assert.equal (await page.evaluate (() => SPACES[st.sp].id), chosen);
+    assert.ok (await page.evaluate (() => spaceIndex ('newer-hall') >= 0));
+    assert.equal (await page.$ ('.brw .brw-new'), null);
+
+    // A session that named it before it arrived plays it once it is here.
+    await page.evaluate ((x) => { setLibrary ([x]); window.__fromPlugin ('state', { ui: { spaceId: 'newer-hall' } }); }, first);
+    await page.evaluate ((l) => window.__fromPlugin ('library', l), [first, newer]);
+    await drawn();
+    assert.equal (await page.evaluate (() => SPACES[st.sp].id), 'newer-hall');
+    assert.deepEqual (errors, []);
+});
+
 test ('Mics: the window fits and reads in every look', async () =>
 {
     for (const look of await page.evaluate (() => SKINS.map (x => x.id)))
