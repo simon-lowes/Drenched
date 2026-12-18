@@ -99,6 +99,7 @@ in the plugin (space menu, Recording credits) and in
 | [WDR broadcast studios compilation](https://zenodo.org/records/3930833): P. Stade, B. Bernschütz and M. Rühl, TH Köln (2012) | WDR Großer Sendesaal (ORTF, spaced omnis), WDR Kleiner Sendesaal | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [St Nicholas Chapel measurements](https://zenodo.org/records/23312556): Martin Zerwas and Selin Kayku (2026) | St Nicholas Chapel, Aachen Cathedral | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Sant Climent de Taüll impulse responses](https://zenodo.org/records/3558319): Adrià M. Cassorla, Gavin Kearney and Damian T. Murphy (2019) | Sant Climent de Taüll, Vall de Boí | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| [Motus](https://zenodo.org/records/4923187): Georg Götz, Sebastian J. Schlecht and Ville Pulkki (2021) | Motus Room, Bare and Furnished | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [BBC Maida Vale impulse response dataset](https://zenodo.org/records/10020866): Gavin Kearney, Helena Daffern, Patrick Cairns, Anthony Hunt, Ben Lee, Jacob Cooper, Panos Tsagkarakis, Tomasz Rudzki and Daniel Johnston, University of York, with BBC R&D (2023) | Maida Vale Studio 4, Maida Vale Studio 5 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
 The changes made to each recording (B-format decoding, array encoding,
