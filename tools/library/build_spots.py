@@ -145,6 +145,8 @@ ZENODO = {
                      lambda m: (m[1].lower(), f"Spot {m[1]}")),
     "arvedi-auditorium": (r"arvedi_auditorium_dataset/rirs/rir-S1-A(\d)(\d\d)\.wav",
                           lambda m: (f"a{m[1]}{m[2]}", f"Row {m[1]}, seat {int (m[2])}")),
+    "cremona-church": (r"([A-Z]{3})/SL_M([LCR])_\1_(\d+)\.wav",
+                       lambda m: (f"{m[2].lower()}{m[3]}", f"Row {m[3]}, {dict (L='left', C='centre', R='right')[m[2]]}")),
     "motus-bare": (r"0001_(\d)_sh_rirs\.wav", lambda m: (f"source-{m[1]}", f"Source {m[1]}")),
     "motus-furnished": (r"0020_(\d)_sh_rirs\.wav", lambda m: (f"source-{m[1]}", f"Source {m[1]}")),
 }
@@ -153,7 +155,8 @@ ZENODO = {
 def zenodo_spots (room, recipe):
     """A Zenodo room's spots: the bundled one's name, and (id, name, member) for the
     others, in the order of the zip's names."""
-    archive, bundled, _ = recipe["bformat" if "bformat" in recipe else "left_array"].split ("#")
+    first = recipe["left_sphere"][0] if "left_sphere" in recipe else recipe["bformat" if "bformat" in recipe else "left_array"]
+    archive, bundled, _ = first.split ("#")
     pattern, describe = ZENODO[room]
     packed = zipfile.ZipFile (io.BufferedReader (lib.RemoteFile (archive), buffer_size=1 << 16))
     spots, bundled_label = [], None
@@ -163,6 +166,8 @@ def zenodo_spots (room, recipe):
             spot_id, label = describe (m)
             if "left_array" in recipe and name.replace ("rir-S1-", "rir-S4-") not in names:
                 continue
+            if "left_sphere" in recipe and not all (each in names for each in sphere_members (name)[1:]):
+                continue
             if name == bundled or fnmatch.fnmatchcase (name, bundled):
                 bundled_label = label
             else:
@@ -170,11 +175,24 @@ def zenodo_spots (room, recipe):
     return bundled_label, spots, packed, archive
 
 
-def build_spot (target, wavs, recipe=None, array=None):
+def sphere_members (member):
+    """A ChurchIR spot's files: the spherical microphone and the omni at that spot, for
+    the left source and then the right."""
+    folder, spot, row = re.fullmatch (r"([A-Z]{3})/SL_(M[LCR])_\1_(\d+)\.wav", member).groups()
+    return [member, f"OMNI/SL_{spot}_OMNI_{row}.wav", f"{folder}/SR_{spot}_{folder}_{row}.wav", f"OMNI/SR_{spot}_OMNI_{row}.wav"]
+
+
+def build_spot (target, wavs, recipe=None, array=None, sphere=None):
     """One spot file from its source recordings: B-format files (OpenAIR's, or read as
     the room's recipe says), or, with array (the positions file and the receiver), the
-    capsule recordings of an array, one per source."""
+    capsule recordings of an array, one per source, or, with sphere (the same), a
+    spherical microphone's recordings, each followed by the omni's at that spot."""
     channels = []
+    if sphere:
+        for capsules, omni in zip (wavs[::2], wavs[1::2]):
+            audio, rate = lib.sphere_spot (capsules, omni, *sphere)
+            channels += lib.ambix (audio, rate)
+        wavs = []
     for path in wavs:
         if array:
             capsules, rate = lib.read (path, 8)
@@ -210,25 +228,31 @@ def build_zenodo (room, recipe, args, listed):
     with tempfile.TemporaryDirectory() as scratch:
         source_dir = args.keep or pathlib.Path (scratch)
         source_dir.mkdir (parents=True, exist_ok=True)
-        array = None
-        if "left_array" in recipe:
+        array = sphere = None
+        if "positions" in recipe:
             positions = source_dir / f"{room}.positions.csv"
             positions.write_bytes (lib.unzip (packed, recipe["positions"].split ("#")[1], archive))
         for spot_id, name, member in spots:
             # An array room plays a source on each side, as its bundled spot does.
             members = [member, member.replace ("rir-S1-", "rir-S4-")] if "left_array" in recipe else [member]
+            if "left_sphere" in recipe:
+                members = sphere_members (member)
             paths, sources = [], []
             for i, each in enumerate (members):
                 data = lib.unzip (packed, each, archive)
                 path = source_dir / f"{room}.{spot_id}.{i}.wav"
                 path.write_bytes (data)
                 paths.append (path)
-                sources.append ({"file": re.sub (r"^(MV\d_AS\d_)[^_]+(_R_)", r"\1*\2", each.rsplit ("/", 1)[-1]),
+                # The make of a microphone in a file name stays a wildcard.
+                hidden = re.sub (r"_[A-Z]{3}_(\d+\.wav)$", r"_*_\1", each.rsplit ("/", 1)[-1])
+                sources.append ({"file": re.sub (r"^(MV\d_AS\d_)[^_]+(_R_)", r"\1*\2", hidden),
                                  "md5": hashlib.md5 (data).hexdigest()})
             if "left_array" in recipe:
                 array = (positions, re.search (r"-(A\d+)\.wav$", member)[1])
+            if "left_sphere" in recipe:
+                sphere = (positions, re.search (r"_(M[LCR])_[A-Z]{3}_(\d+)\.wav$", member).expand (r"\1_\2"))
             target = args.out_dir / f"{room}.{spot_id}.foa.flac"
-            rate, channels, seconds = build_spot (target, paths, recipe, array)
+            rate, channels, seconds = build_spot (target, paths, recipe, array, sphere)
             built = target.read_bytes()
             entries.append ({"id": spot_id, "name": name, "file": target.name, "bytes": len (built),
                              "sha256": hashlib.sha256 (built).hexdigest(), "channels": channels, "rate": rate,

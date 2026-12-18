@@ -25,6 +25,11 @@ The sources come in six shapes:
     as above, and made into true stereo; the B-format of both is kept as for two
     B-format files.
 
+A space whose stereo comes from omnis can also keep the B-format of a 32-capsule
+spherical microphone at the same spot (ChurchIR), with the source on either side:
+each encoded to first order and toned to match the omni there, for its spot mics
+only.
+
 The level between channels is kept, and each file is peak-normalised to -1 dBFS
 before it is stored as 24-bit FLAC. Files recorded above 48 kHz are resampled to
 48 kHz, and every space except St Paul's Hall has the silence after its tail cut off
@@ -139,9 +144,11 @@ def arvedi (name, md5):
     return zenodo (20098848, "arvedi_auditorium_dataset.zip", f"arvedi_auditorium_dataset/{name}", md5)
 
 
-# ChurchIR (Politecnico di Milano, CC BY 4.0): omni responses in Ss. Marcellino e Pietro.
-def church (name, md5):
-    return zenodo (14901751, "ChurchIR.zip", f"OMNI/{name}", md5)
+# ChurchIR (Politecnico di Milano, CC BY 4.0): omni responses in Ss. Marcellino e Pietro,
+# and the 32 capsules of a spherical microphone at the same spots (its folder and file
+# names carry a short form of its make, so they are matched with "???" in its place).
+def church (name, md5, folder="OMNI/"):
+    return zenodo (14901751, "ChurchIR.zip", f"{folder}{name}", md5)
 
 
 # WDR broadcast studios (TH Köln, CC BY 4.0): the stereo microphone responses.
@@ -274,7 +281,15 @@ SOURCES = {
                                 church ("SL_MR_OMNI_5.wav", "cb0469cb94339ddb40540318756baa8f")],
                        "right": [church ("SR_ML_OMNI_5.wav", "1af1a1b428c0d0cfae916675532a13e3"),
                                  church ("SR_MR_OMNI_5.wav", "3780a31540bb6ccd68432592aeade93c")],
-                       "trim": True},
+                       "trim": True,
+                       # The spherical microphone at the centre of row 5, between that
+                       # pair, each side with the omni at the same spot to match its tone.
+                       "left_sphere": [church ("SL_MC_???_5.wav", "21eda169569c0107cb842ce09d387237", "???/"),
+                                       church ("SL_MC_OMNI_5.wav", "2bc83ac3ead2a2b5310e120de4a1168e")],
+                       "right_sphere": [church ("SR_MC_???_5.wav", "7cb1dfa2017a20839744734ab39bdc52", "???/"),
+                                        church ("SR_MC_OMNI_5.wav", "42638f1d88f7f5f7df1a3b23a279c01b")],
+                       "positions": church ("pos.csv", "73e6deb2fbd13d085d72dc7521f603e5", ""),
+                       "receiver": "MC_5"},
 
     # WDR: the stereo pairs in the large (CHL) and small (CHS) studios, with the
     # omni source at the centre of the stage (SBC).
@@ -322,7 +337,7 @@ def urls (recipe):
 
 
 def local (source_dir, url):
-    name = url.split ("#")[1].replace ("!", "/").replace ("/", "_").replace ("*", "-") if "#" in url else url.rsplit ("/", 1)[1]
+    name = url.split ("#")[1].replace ("!", "/").replace ("/", "_").replace ("*", "-").replace ("?", "-") if "#" in url else url.rsplit ("/", 1)[1]
     return source_dir / name
 
 
@@ -365,7 +380,7 @@ def unzip (packed, name, archive):
     past 4 GB without their top bits; the member's header is then a multiple of 4 GB
     before where it says."""
     members = [m for m in packed.infolist()
-               if name in (m.filename, m.filename.rsplit ("/", 1)[-1]) or ("*" in name and fnmatch.fnmatchcase (m.filename, name))]
+               if name in (m.filename, m.filename.rsplit ("/", 1)[-1]) or (any (c in name for c in "*?") and fnmatch.fnmatchcase (m.filename, name))]
     if len (members) != 1:
         sys.exit (f"{archive}: expected one {name}, found {len (members)}")
     info = members[0]
@@ -471,6 +486,86 @@ def array_bformat (capsules, positions, receiver):
     return [w, front @ velocity, left @ velocity, up @ velocity]
 
 
+# The 32 omni capsules of a rigid spherical array 4.2 cm in radius (ChurchIR's
+# fourth-order microphone): colatitude and azimuth in degrees, azimuth to the left.
+SPHERE_RADIUS = 0.042
+SPHERE_CAPSULES = [(69, 0), (90, 32), (111, 0), (90, 328), (32, 0), (55, 45), (90, 69), (125, 45),
+                   (148, 0), (125, 315), (90, 291), (55, 315), (21, 91), (58, 90), (121, 90), (159, 89),
+                   (69, 180), (90, 212), (111, 180), (90, 148), (32, 180), (55, 225), (90, 249), (125, 225),
+                   (148, 180), (125, 135), (90, 111), (55, 135), (21, 269), (58, 270), (122, 270), (159, 271)]
+
+
+def sphere_bformat (capsules, rate):
+    """W, X, Y, Z from the 32 capsules of a rigid spherical array. A least-squares fit
+    of a constant and a dipole over the capsules gives the zeroth and first orders (the
+    layout keeps orders two to four out of them to within 1 %); each is then divided by
+    how strongly a rigid sphere that size picks up a plane wave in that order, limited
+    to 20 dB of lift, so W is the pressure and X, Y and Z the velocity, as from a
+    coincident B-format microphone, up to where the capsules alias (about 8 kHz)."""
+    colatitude, azimuth = np.radians (np.array (SPHERE_CAPSULES, dtype=float)).T
+    facing = np.stack ([np.sin (colatitude) * np.cos (azimuth), np.sin (colatitude) * np.sin (azimuth), np.cos (colatitude)], axis=1)
+    fit = np.linalg.pinv (np.hstack ([np.ones ((len (facing), 1)), facing])) @ capsules
+
+    size = 1 << int (np.ceil (np.log2 (capsules.shape[1] + rate // 4)))
+    spectra = np.fft.rfft (fit, size, axis=1)
+    kr = np.maximum (2 * np.pi * np.fft.rfftfreq (size, 1 / rate) * SPHERE_RADIUS / 343.0, 1e-6)
+    # Spherical Hankel functions of the first kind and their derivatives.
+    h0 = -1j * np.exp (1j * kr) / kr
+    h1 = -np.exp (1j * kr) * (kr + 1j) / kr ** 2
+    derivatives = (-h1, h0 - 2 * h1 / kr)
+    lift = 10 ** (20 / 20)
+    for order, derivative in enumerate (derivatives):
+        # The sphere's pickup in this order of a plane wave arriving from a source,
+        # with numpy's sign of time (hence the conjugate).
+        pickup = np.conj ((-1j) ** order * 1j / (kr ** 2 * derivative)) * (1 if order == 0 else 3)
+        inverse = 1 / pickup
+        size_of = np.abs (inverse)
+        inverse *= (2 * lift / np.pi) * np.arctan (np.pi * size_of / (2 * lift)) / size_of
+        rows = slice (0, 1) if order == 0 else slice (1, 4)
+        spectra[rows] *= inverse
+    w, x, y, z = np.fft.irfft (spectra, size, axis=1)[:, :capsules.shape[1]]
+    return [w, x, y, z]
+
+
+def matched_tone (wxyz, reference, rate):
+    """W, X, Y and Z through one smooth, zero-phase filter that gives W's reverberant
+    tail the spectrum of the reference's (an omni at the same spot), in third octaves,
+    by no more than 12 dB either way."""
+    def tail_power (signal, size):
+        onset = int (np.argmax (np.abs (signal) > 0.3 * np.max (np.abs (signal))))
+        tail = signal[onset + int (0.05 * rate):onset + int (1.0 * rate)]
+        return np.abs (np.fft.rfft (tail, size)) ** 2
+
+    size = 1 << int (np.ceil (np.log2 (len (wxyz[0]) + rate // 4)))
+    frequencies = np.fft.rfftfreq (size, 1 / rate)
+    # Each power summed over the third octave around every frequency, from 20 Hz up.
+    summed = [np.concatenate ([[0.0], np.cumsum (tail_power (signal, size))]) for signal in (reference, wxyz[0])]
+    centres = np.maximum (frequencies, 20.0)
+    low = np.searchsorted (frequencies, centres * 2 ** (-1 / 6))
+    high = np.searchsorted (frequencies, centres * 2 ** (1 / 6), side="right")
+    wanted, got = ((total[high] - total[low]) for total in summed)
+    gain = np.clip (np.sqrt (wanted / np.maximum (got, 1e-30)), 10 ** (-12 / 20), 10 ** (12 / 20))
+    return list (np.fft.irfft (np.fft.rfft (wxyz, size, axis=1) * gain, size, axis=1)[:, :len (wxyz[0])])
+
+
+def sphere_spot (sphere, omni, positions, receiver):
+    """W, X, Y, Z and the sample rate at one ChurchIR spot: the spherical microphone,
+    toned to the omni at that spot and turned so X faces the centre of the stage, with
+    Y to the listener's left. The microphone stood with its front towards the stage (along -x in the
+    positions; the direct sound of the three sources, at 17 spots, comes from where the
+    positions put it to within about 10 degrees, with no turn common to them)."""
+    capsules, rate = read (sphere, 32)
+    reference, other = read (omni)
+    if other != rate:
+        sys.exit (f"{sphere}: the omni's sample rate differs")
+    w, x, y, z = matched_tone (sphere_bformat (capsules, rate), reference, rate)
+    rows = {row["name"]: row for row in csv.DictReader (io.StringIO (positions.read_text (encoding="utf-8")), delimiter=";")}
+    spot, stage = rows[receiver], rows["SC"]
+    # Where the stage centre lies, in the microphone's frame (X = -x, Y = -y).
+    angle = np.arctan2 (float (spot["y"]) - float (stage["y"]), float (spot["x"]) - float (stage["x"]))
+    return [w, np.cos (angle) * x + np.sin (angle) * y, np.cos (angle) * y - np.sin (angle) * x, z], rate
+
+
 def decode_array (capsules, positions, receiver):
     """The supercardioid pair from an array of cardioid capsules, as array_bformat
     turns it."""
@@ -551,7 +646,7 @@ def build (space_id, recipe, source_dir):
     audio *= 10 ** (-1 / 20) / max (np.max (np.abs (audio)), 1e-9)
     write_flac (OUT / f"{space_id}.flac", audio, rate)
 
-    if "bformat" in recipe or "left_bformat" in recipe or "left_array" in recipe:
+    if any (key in recipe for key in ("bformat", "left_bformat", "left_array", "left_sphere")):
         build_spatial (space_id, recipe, source_dir, n, fade)
 
 
@@ -577,6 +672,12 @@ def build_spatial (space_id, recipe, source_dir, n, fade):
         for side in ("left_array", "right_array"):
             capsules, rate = read (local (source_dir, recipe[side]), 8)
             channels += ambix (array_bformat (capsules, positions, recipe["receiver"]), rate)
+    if "left_sphere" in recipe:
+        positions = local (source_dir, recipe["positions"])
+        for side in ("left_sphere", "right_sphere"):
+            sphere, omni = (local (source_dir, url) for url in recipe[side])
+            audio, rate = sphere_spot (sphere, omni, positions, recipe["receiver"])
+            channels += ambix (audio, rate)
     for side in [s for s in ("bformat", "left_bformat", "right_bformat") if s in recipe]:
         audio, rate = first_order (local (source_dir, recipe[side]), recipe)
         channels += ambix (audio, rate)
