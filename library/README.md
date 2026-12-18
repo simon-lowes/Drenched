@@ -118,6 +118,14 @@ What the script does to each kind of source:
   walls set to felt and to wood, decoded as for OpenAIR and turned to face the
   source (the microphone's front pointed about 90 degrees from it). The zip and
   folder names carry the make of the microphone, so they are matched with `*`.
+- OK5 (Aalto University, Otakaari 5; published after a release, in `newer.json`):
+  a probe of six omnis in opposed pairs on three axes, about 25 mm apart. W is
+  their mean and X, Y and Z the pairs' differences, integrated (divided by
+  2j sin(pi f d / c), floored at 100 Hz); above about 6 kHz the differences alias.
+  In the late tail the differences' noise is held to the reverberant field (each
+  third octave scaled to the ratio to W seen from 80 to 500 ms). The main stair
+  hall, loudspeaker 3 m ahead on the first axis, cut at 1.5 s where the tail meets
+  the noise floor. The make of the probe is never named.
 - TH Köln (Audimax and classroom): each loudspeaker measured at 2702 points on a
   rigid sphere 8.75 cm in radius, one point at a time. A constant and a dipole
   fitted over the points give the first order, equalised for the rigid sphere as
@@ -177,6 +185,7 @@ What the script does to each kind of source:
 | ANU Recording Studio, Felt and Wood Walls | Grace Chesworth, Amy Bastine and Thushara Abhayapala, Australian National University: [RSoANU room impulse response dataset](https://zenodo.org/records/10720345) (Applied Sciences 2024). Changes: first-order B-format decoded to a pair of virtual supercardioids turned to face the source, silence after the tail removed, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Audimax and Classroom, TH Köln | Tim Lübeck, Johannes M. Arend and Christoph Pörschmann, TH Köln: [A High-Resolution Spatial Room Impulse Response Database](https://zenodo.org/records/5031335) (DAGA 2021). Changes: responses measured at 2702 points on a rigid sphere encoded to first-order B-format (the tail's first order scaled to what a sound field can carry), toned to match the omni at the same spot, decoded to a pair of virtual supercardioids, two sources (left and right) combined into a true-stereo file, silence after the tail removed, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Motus Room, Bare and Furnished (Aalto Acoustics Lab) | Georg Götz, Sebastian J. Schlecht and Ville Pulkki, Aalto University: [Motus: a dataset of higher-order Ambisonic room impulse responses and 3D models measured in a room with varying furniture](https://zenodo.org/records/4923187) (2021). Changes: first order of the fourth-order response decoded to a pair of virtual supercardioids, silence after the tail removed, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Stair Hall, Otakaari 5, Espoo (published after a release: `newer.json`) | Sergio de las Heras, Nils Meyer-Kahlen, Tapio Lokki and Johannes M. Arend, Aalto University: [OK5, spatial room impulse responses from 25 spaces in our work environment](https://zenodo.org/records/18622201) (2026). Changes: six omnis in opposed pairs made into first-order B-format (their mean and the pairs' integrated differences, the differences' noise in the late tail held to the reverberant field), decoded to a coincident pair of virtual supercardioids 110 degrees apart, cut where the tail meets the noise floor, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Maida Vale Studio 4 and Studio 5, London | Gavin Kearney, Helena Daffern, Patrick Cairns, Anthony Hunt, Ben Lee, Jacob Cooper, Panos Tsagkarakis, Tomasz Rudzki and Daniel Johnston, University of York, with BBC R&D: [BBC Maida Vale impulse response dataset](https://zenodo.org/records/10020866) (Kearney et al., "Measuring the Acoustical Properties of the BBC Maida Vale Recording Studios for Virtual Reality", Acoustics 4(3), 2022). Changes: first order taken from third-order Ambisonic responses, turned to face the source and decoded to a pair of virtual supercardioids, silence after the tail removed, level normalised. | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
 ## Extra captured spots (spots.json)

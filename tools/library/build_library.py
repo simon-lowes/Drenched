@@ -25,6 +25,10 @@ The sources come in six shapes:
     as above, and made into true stereo; the B-format of both is kept as for two
     B-format files.
 
+A space measured with a probe of six omnis in opposed pairs on three axes (OK5) is
+made into first-order B-format from their mean and the pairs' differences, and
+decoded as above.
+
 A space whose stereo comes from omnis can also keep the B-format of a 32-capsule
 spherical microphone at the same spot (ChurchIR), with the source on either side:
 each encoded to first order and toned to match the omni there, for its spot mics
@@ -182,6 +186,13 @@ def church (name, md5, folder="OMNI/"):
 # the same spot (whose file names carry its make, so they are matched with a wildcard).
 def thk (name, md5):
     return f"{ZENODO}5031335/files/{name}/content#{md5}"
+
+
+# OK5 (Aalto University, CC BY 4.0, in its files too): 25 spaces of the Otakaari 5
+# building in Espoo, each measured with a probe of six omnis in opposed pairs on three
+# axes, the loudspeaker straight ahead on the first axis at 1.5, 2 and 3 m.
+def ok5 (name, md5):
+    return zenodo (18622201, "measurements.zip", f"measurements/{name}.sofa", md5)
 
 
 # WDR broadcast studios (TH Köln, CC BY 4.0): the stereo microphone responses.
@@ -380,6 +391,11 @@ SOURCES = {
                                     thk ("Omni_ir_*_Classroom_LSL_P1.wav", "e1a0c56278126dd8a4f0726175e75295")],
                       "right_sofa": [thk ("DRIR_Classroom_LSR_SMA_P1_lbdv2702.sofa", "7823769e824d6697bf50e018f4f4014e"),
                                      thk ("Omni_ir_*_Classroom_LSR_P1.wav", "130287ded0e698bfe8e7ec0524675ea9")]},
+
+    # Published after a release (library/newer.json): the main stair hall of Otakaari 5,
+    # terrazzo and glass over two floors, the loudspeaker 3 m ahead of the probe.
+    "otakaari-stair-hall": {"probe": ok5 ("main_stairway_second_floor", "34bc260aa3093630b2cb7f02103c5c97"), "source": 2,
+                            "seconds": 1.5},
 }
 
 
@@ -744,6 +760,70 @@ def sofa_spot (sofa, omni, turn):
     return [w, np.cos (angle) * x + np.sin (angle) * y, np.cos (angle) * y - np.sin (angle) * x, z], rate
 
 
+PROBE_SPACING = 0.025 # metres between the two omnis of a pair, from the direct sound's arrival
+
+
+def probe_bformat (path, source):
+    """W, X, Y, Z and the sample rate of one source measured with a probe of six omnis
+    in opposed pairs (channels: front, back, then the two lateral and the two vertical
+    pairs). W is their mean; each axis is the difference of its pair, integrated, its
+    gain held where the pair is too close for the wavelength (below 100 Hz) or too far
+    (above a quarter wave). A difference of two close omnis carries their noise far
+    above the room's, so the late tail's X, Y and Z are made to follow W: wherever, in
+    a third octave and a moment of the tail, they carry more of W's energy than they
+    did early in it (as noise makes them), they are scaled down to that."""
+    import h5py  # only the SOFA spaces need it
+
+    with h5py.File (path, "r") as sofa:
+        rate = int (sofa["Data.SamplingRate"][0])
+        mics = np.asarray (sofa["Data.IR"][source], dtype=np.float64)
+    n = mics.shape[1]
+    size = 1 << int (np.ceil (np.log2 (n + 2048)))
+    spectra = np.fft.rfft (mics, size, axis=1)
+    phase = np.pi * np.fft.rfftfreq (size, 1 / rate) * PROBE_SPACING / 343.0
+    gain = 2j * np.maximum (np.sin (np.minimum (phase, np.pi / 2)), np.sin (np.pi * 100.0 * PROBE_SPACING / 343.0))
+    w = spectra.mean (axis=0)
+    x, y, z = ((spectra[a] - spectra[b]) / gain for a, b in ((0, 1), (2, 3), (5, 4)))
+    return follow_pressure ([np.fft.irfft (v, size)[:n] for v in (w, x, y, z)], rate), rate
+
+
+def follow_pressure (wxyz, rate, frame=1024):
+    """X, Y and Z scaled down, frame by frame and third octave by third octave after
+    the first 80 ms, wherever they carry more of W's energy than in 80-500 ms."""
+    w, *velocity = wxyz
+    hop, window, n = frame // 4, np.hanning (frame), len (w)
+    starts = np.arange (0, n + frame, hop)
+
+    def frames (signal):
+        padded = np.pad (signal, (frame, 2 * frame))
+        return np.fft.rfft (np.stack ([padded[i:i + frame] * window for i in starts]), axis=1)
+
+    def third_octaves (energy):
+        bins = energy.shape[1]
+        summed = np.pad (np.cumsum (energy, axis=1), ((0, 0), (1, 0)))
+        low = (np.arange (bins) * 2 ** (-1 / 6)).astype (int)
+        high = np.maximum (np.minimum (bins, (np.arange (bins) * 2 ** (1 / 6)).astype (int) + 1), low + 1)
+        return (summed[:, high] - summed[:, low]) / (high - low)
+
+    pressure = frames (w)
+    motion = [frames (v) for v in velocity]
+    ew = third_octaves (np.abs (pressure) ** 2)
+    ev = third_octaves (sum (np.abs (m) ** 2 for m in motion))
+    onset = int (np.argmax (np.abs (w) > 0.3 * np.max (np.abs (w))))
+    at = lambda seconds: (onset + frame + int (seconds * rate)) // hop
+    ratio = np.median (ev[at (0.08):at (0.5)] / np.maximum (ew[at (0.08):at (0.5)], 1e-30), axis=0)
+    scale = np.minimum (1.0, np.sqrt (ratio * ew / np.maximum (ev, 1e-30)))
+    scale[:at (0.08)] = 1.0
+    norm = np.sum (window ** 2) / hop
+    result = []
+    for m in motion:
+        out = np.zeros (len (starts) * hop + 3 * frame)
+        for k, i in enumerate (starts):
+            out[i:i + frame] += np.fft.irfft (m[k] * scale[k], frame) * window
+        result.append (out[frame:frame + n] / norm)
+    return [w, *result]
+
+
 def decode_array (capsules, positions, receiver):
     """The supercardioid pair from an array of cardioid capsules, as array_bformat
     turns it."""
@@ -795,6 +875,9 @@ def build (space_id, recipe, source_dir):
             audio, rate = sofa_spot (*(local (source_dir, url) for url in recipe[side]), recipe.get ("turn", 0))
             channels += decode_bformat (audio, rate)
         trimmed = True
+    elif "probe" in recipe:
+        audio, rate = probe_bformat (local (source_dir, recipe["probe"]), recipe["source"])
+        channels, trimmed = decode_bformat (audio, rate), True # and its original, below
     elif "file" in recipe:
         audio, rate = read (local (source_dir, recipe["file"]), 2)
         channels, trimmed = list (audio), True
@@ -830,7 +913,7 @@ def build (space_id, recipe, source_dir):
     audio *= 10 ** (-1 / 20) / max (np.max (np.abs (audio)), 1e-9)
     write_flac (OUT / f"{space_id}.flac", audio, rate)
 
-    if any (key in recipe for key in ("bformat", "left_bformat", "left_array", "left_sphere", "left_sofa")):
+    if any (key in recipe for key in ("bformat", "left_bformat", "left_array", "left_sphere", "left_sofa", "probe")):
         build_spatial (space_id, recipe, source_dir, n, fade)
 
 
@@ -865,6 +948,9 @@ def build_spatial (space_id, recipe, source_dir, n, fade):
     for side in [s for s in ("left_sofa", "right_sofa") if s in recipe]:
         audio, rate = sofa_spot (*(local (source_dir, url) for url in recipe[side]), recipe.get ("turn", 0))
         channels += ambix (audio, rate)
+    if "probe" in recipe:
+        audio, rate = probe_bformat (local (source_dir, recipe["probe"]), recipe["source"])
+        channels += ambix (audio, rate)
     for side in [s for s in ("bformat", "left_bformat", "right_bformat") if s in recipe]:
         audio, rate = first_order (local (source_dir, recipe[side]), recipe)
         channels += ambix (audio, rate)
@@ -884,7 +970,8 @@ def write_flac (target, audio, rate):
                      "-i", "-", "-map_metadata", "-1", "-c:a", "flac", "-sample_fmt", "s32", "-bits_per_raw_sample", "24",
                      "-compression_level", "12", str (target)],
                     input=audio.T.astype ("<f4").tobytes(), check=True)
-    print (f"{target.relative_to (ROOT)}: {audio.shape[0]} channels, {rate} Hz, {n / rate:.2f} s, {target.stat().st_size // 1024} KB")
+    shown = target.relative_to (ROOT) if target.is_relative_to (ROOT) else target
+    print (f"{shown}: {audio.shape[0]} channels, {rate} Hz, {n / rate:.2f} s, {target.stat().st_size // 1024} KB")
 
 
 def main():
@@ -907,6 +994,10 @@ def main():
         args.only = args.only or sorted (listed)
         if not args.only:
             sys.exit (f"{NEWER.relative_to (ROOT)} lists no spaces")
+    elif not args.only:
+        # Spaces published after a release are built only with --newer.
+        newer = {space["id"] for space in json.loads (NEWER.read_text (encoding="utf-8"))}
+        args.only = [space_id for space_id in SOURCES if space_id not in newer]
     chosen = {space_id: recipe for space_id, recipe in SOURCES.items() if not args.only or space_id in args.only}
 
     for space_id in args.only or []:
