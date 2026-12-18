@@ -158,7 +158,8 @@ def main():
 
     files = index()
     rooms = {room: recipe for room, recipe in lib.SOURCES.items()
-             if ("bformat" in recipe or "left_bformat" in recipe) and (not args.only or room in args.only)}
+             if ("bformat" in recipe or "left_bformat" in recipe) and (not args.only or room in args.only)
+             and all (url.startswith (f"{lib.AUDB}openair/") for url in lib.urls (recipe))}
     listed = json.loads (SPOTS.read_text (encoding="utf-8")) if SPOTS.exists() else {"format": FORMAT, "rooms": {}}
     listed["format"] = FORMAT
     listed.setdefault ("base", "")

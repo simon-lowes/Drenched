@@ -26,7 +26,7 @@ out, and so is anything made for or taken from another reverb product.
   with W scaled to the pressure the others are measured against; eight channels,
   the left source's four then the right's, for a space recorded with a source on
   each side. The plugin stands the Mics window's mics there, turned and patterned
-  as asked, and tells the interface (`spatial`). About 9 MB for the fifteen such
+  as asked, and tells the interface (`spatial`). About 10 MB for the sixteen such
   spaces.
 
 ## Rebuilding
@@ -46,7 +46,8 @@ and AIR files come from audEERING's public copies of those databases
 (`audb-public` on Amazon S3: `openair` 1.0.0 and `air` 1.4.x), because the
 original servers were not reachable from the build machine; each file is
 checked against the MD5 sum in the database's own file table. The Detmold,
-ARVERIR, ChurchIR, WDR, St Nicholas Chapel and Maida Vale files come from their
+ARVERIR, ChurchIR, WDR, St Nicholas Chapel, Maida Vale and Sant Climent de Taüll
+files come from their
 Zenodo records: the script
 reads only the files it needs out of each zip, using HTTP range requests, and
 checks each against the MD5 sum recorded when it was first fetched.
@@ -97,6 +98,9 @@ What the script does to each kind of source:
   performance area, source PA-19 4 m away. Studio 5: receiver PA-01, source
   PA-7B 4.2 m away. The file names carry the make of the array, so the script
   matches them with a wildcard in its place.
+- Sant Climent de Taüll: the first-order B-format response measured in the church
+  (not the dataset's computer models) at receiver 4, the farthest from source 1,
+  the microphone already facing the source, decoded as for OpenAIR.
 - Files above 48 kHz are resampled to 48 kHz (soxr). Every space except St
   Paul's Hall is cut a quarter of a second after its tail sinks into the noise
   floor (or 100 dB below its loudest). Elveden Hall's Smoking Room and Gill
@@ -143,6 +147,7 @@ What the script does to each kind of source:
 | Ss. Marcellino e Pietro, Cremona | Riccardo Giampiccolo, Sofia Parrinelli and Fabio Antonacci, Politecnico di Milano: [ChurchIR dataset](https://zenodo.org/records/14901751) (2025). Changes: four omni responses (left and right microphone positions, sources on the left and right) combined into a true-stereo file, silence after the tail removed, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | WDR Großer Sendesaal (ORTF, spaced omnis) and Kleiner Sendesaal, Cologne | P. Stade, B. Bernschütz and M. Rühl, TH Köln: [WDR broadcast studios compilation](https://zenodo.org/records/3930833) (Stade, Bernschütz and Rühl, "A Spatial Audio Impulse Response Compilation Captured at the WDR Broadcast Studios", 27th Tonmeistertagung, 2012). Changes: silence after the tail removed, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | St Nicholas Chapel, Aachen Cathedral | Martin Zerwas and Selin Kayku: [room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral](https://zenodo.org/records/23312556) (Zerwas and Kayku, "Room acoustic characterisation of the St. Nicholas Chapel in Aachen Cathedral", Acta Acustica, 2026). Changes: B-format turned to face the source and decoded to a pair of virtual supercardioids, silence after the tail removed, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Sant Climent de Taüll, Vall de Boí | Adrià M. Cassorla, Gavin Kearney and Damian T. Murphy, University of York: [Model of Sant Climent de Taüll: impulse responses and auralisations](https://zenodo.org/records/3558319) (2019). Only the measurements taken in the church are used. Changes: B-format decoded to a pair of virtual supercardioids, resampled to 48 kHz, silence after the tail removed, level normalised. | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
 | Maida Vale Studio 4 and Studio 5, London | Gavin Kearney, Helena Daffern, Patrick Cairns, Anthony Hunt, Ben Lee, Jacob Cooper, Panos Tsagkarakis, Tomasz Rudzki and Daniel Johnston, University of York, with BBC R&D: [BBC Maida Vale impulse response dataset](https://zenodo.org/records/10020866) (Kearney et al., "Measuring the Acoustical Properties of the BBC Maida Vale Recording Studios for Virtual Reality", Acoustics 4(3), 2022). Changes: first order taken from third-order Ambisonic responses, turned to face the source and decoded to a pair of virtual supercardioids, silence after the tail removed, level normalised. | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
 ## Extra captured spots (spots.json)

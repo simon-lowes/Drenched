@@ -35,6 +35,7 @@ heslington-church 458fa14c9db6c406
 aachen-aula 4d0986417a7bb89e
 cremona-church 161b33de057a3aa7
 aachen-stnicholas bb516d45f3c19d8a
+taull-climent 21d9c7613da47d13
 york-stairwell 186ec09074e3ed48
 york-genesis-studio 353094e77226b0c2
 aachen-office f271bff8151617d4
