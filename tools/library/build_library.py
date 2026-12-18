@@ -14,7 +14,7 @@ The sources come in six shapes:
     tree's centre folded into both sides;
   - a stereo file (OpenAIR ORTF pairs, dummy heads, WDR's stereo pairs): used as it is;
   - a first-order B-format file (OpenAIR, the St Nicholas Chapel, Sant Climent de Taüll), or the first
-    order of a higher-order AmbiX file (Maida Vale): decoded to a coincident pair of
+    order of a higher-order AmbiX file (Maida Vale, Motus): decoded to a coincident pair of
     virtual supercardioids 110 degrees apart, turned to face the source where the
     recipe says;
   - two B-format files of one microphone, with the source on either side: each
@@ -120,6 +120,12 @@ def nicholas (name, md5):
 # first-order B-format (FuMa: W, X, Y, Z) responses measured in the church.
 def taull (name, md5):
     return zenodo (3558319, "ImpulseResponses.zip", f"ImpulseResponses/Church/B-Format/{name}", md5)
+
+
+# Motus (Götz, Schlecht and Pulkki, Aalto University, CC BY 4.0): fourth-order AmbiX
+# (ACN, SN3D, 25 channels) responses in one small room, bare and furnished.
+def motus (config, md5):
+    return zenodo (4923187, "sh_rirs.zip", f"{config}_1_sh_rirs.wav", md5)
 
 
 # Detmold SRIR database (Detmold University of Music, CC BY 4.0), dummy-head responses.
@@ -294,6 +300,12 @@ SOURCES = {
     # Sant Climent de Taüll: receiver 4, the farthest from source 1, the
     # array already facing it.
     "taull-climent": {"bformat": taull ("Source1_Receiver4.wav", "d3753b6ba132089ad8491691d2be88e7")},
+
+    # Motus: the first order of the fourth-order response from source 1, 1.6 m in
+    # front of the array, in the bare room (configuration 1) and with carpet, shelves,
+    # containers and absorbers in it (configuration 20).
+    "motus-bare": {"bformat": motus ("0001", "632d6639919297c4218a60cf2f355da6"), "acn": 25},
+    "motus-furnished": {"bformat": motus ("0020", "4b486755b0c443fdbaab5fb876d009dc"), "acn": 25},
 }
 
 
