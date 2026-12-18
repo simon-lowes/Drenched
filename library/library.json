@@ -494,7 +494,7 @@
    "credit": "Riccardo Giampiccolo, Sofia Parrinelli and Fabio Antonacci, Politecnico di Milano: ChurchIR dataset (2025)",
    "licence": "CC BY 4.0",
    "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
-   "changes": "Four omni responses (left and right microphone positions, sources on the left and right) combined into a true-stereo file, silence after the tail removed, level normalised.",
+   "changes": "Four omni responses (left and right microphone positions, sources on the left and right) combined into a true-stereo file, silence after the tail removed, level normalised. Spot mics: the 32 capsules of the spherical microphone at the centre of the same row encoded to first-order B-format, its tone matched to the omni there.",
    "source": "https://zenodo.org/records/14901751",
    "bands": [9.42, 4.77, 4.56, 4.3, 3.75, 3.3, 2.82, 1.78],
    "W": 8.6,
