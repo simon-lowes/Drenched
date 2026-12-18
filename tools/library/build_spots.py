@@ -145,9 +145,19 @@ ZENODO = {
                           lambda m: (f"a{m[1]}{m[2]}", f"Row {m[1]}, seat {int (m[2])}")),
     "cremona-church": (r"([A-Z]{3})/SL_M([LCR])_\1_(\d+)\.wav",
                        lambda m: (f"{m[2].lower()}{m[3]}", f"Row {m[3]}, {dict (L='left', C='centre', R='right')[m[2]]}")),
+    "anu-studio-felt": (r"RSoANU_RIRs_Bformat_[^/]+/Felt_Source(\d)/WAV Files/RIR_S\d_R(e?)(\d\d)x(\d\d)y\.wav", lambda m: anu_spot (m)),
+    "anu-studio-wood": (r"RSoANU_RIRs_Bformat_[^/]+/Wood_Source(\d)/WAV Files/RIR_S\d_R(e?)(\d\d)x(\d\d)y\.wav", lambda m: anu_spot (m)),
     "motus-bare": (r"0001_(\d)_sh_rirs\.wav", lambda m: (f"source-{m[1]}", f"Source {m[1]}")),
     "motus-furnished": (r"0020_(\d)_sh_rirs\.wav", lambda m: (f"source-{m[1]}", f"Source {m[1]}")),
 }
+
+
+def anu_spot (m):
+    """An RSoANU receiver: its code gives its place on the grid, in metres from 0.75 m
+    and 1.25 m (in tenths of a metre for the finer points, which start with e)."""
+    step = 0.1 if m[2] else 1.0
+    x, y = 0.75 + step * int (m[3]), 1.25 + step * int (m[4])
+    return f"s{m[1]}-{m[2]}{m[3]}x{m[4]}y", f"Source {m[1]}, {x:g} m by {y:g} m"
 
 
 def zenodo_spots (room, recipe):
