@@ -1,0 +1,79 @@
+name: Publish newer spaces
+
+# Builds the recorded spaces of library/newer.json (tools/library/build_library.py --newer),
+# measures them, and uploads them with the spaces.json that lists their sizes and SHA-256
+# as assets of the prerelease library/spaces.json names ("spaces-1"). Builds already out
+# fetch that list once a day and offer the new spaces in Spaces as free downloads.
+# Commit the run's spaces.json and newer.json (kept as a run artifact) afterwards, so the
+# next run keeps the spaces published before. Runs only by hand
+# (Actions > Publish newer spaces > Run workflow).
+
+on:
+  workflow_dispatch:
+    inputs:
+      spaces:
+        description: "Only these spaces (ids, separated by spaces); empty builds every space in library/newer.json"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spaces
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      TAG: spaces-1
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg python3-numpy python3-h5py ninja-build \
+            libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxcomposite-dev \
+            libfreetype-dev libfontconfig1-dev libcurl4-openssl-dev libgtk-3-dev libwebkit2gtk-4.1-dev ladspa-sdk
+      - name: Check the release address
+        run: |
+          python3 - <<'PY'
+          import json, os
+          base = json.load (open ("library/spaces.json"))["base"]
+          want = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['TAG']}/"
+          assert base == want, f"library/spaces.json names {base}, not {want}"
+          PY
+      - name: Build the measuring tool
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --target drenched_analyse_library --parallel
+      - name: Build and measure the spaces
+        env:
+          SPACES: ${{ inputs.spaces }}
+        run: |
+          only=()
+          for space in $SPACES; do only+=(--only "$space"); done
+          tool=$(find build -type f -name drenched_analyse_library -perm -u+x | head -1)
+          python3 tools/library/build_library.py --download --analyse "$tool" \
+            --newer "$RUNNER_TEMP/spaces" "${only[@]}" "$RUNNER_TEMP/sources"
+          cp library/newer.json "$RUNNER_TEMP/spaces/newer.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: spaces-json
+          path: |
+            ${{ runner.temp }}/spaces/spaces.json
+            ${{ runner.temp }}/spaces/newer.json
+          retention-days: 30
+      - name: Upload to the release
+        run: |
+          notes="Recorded spaces published after a Drenched release, which Drenched offers in Spaces as free downloads. Nothing here to install: each file is checked against spaces.json before it plays. Credits and licences are in spaces.json and in the plugin's Recording credits."
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
+              --title "Newer recorded spaces (set 1)" --notes "$notes"
+          else
+            gh release edit "$TAG" --notes "$notes"
+          fi
+          gh release upload "$TAG" --clobber "$RUNNER_TEMP"/spaces/ir/*.flac "$RUNNER_TEMP/spaces/spaces.json"
