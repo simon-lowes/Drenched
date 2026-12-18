@@ -9,6 +9,7 @@
 #include "LicenceManager.h"
 #include "Parameters.h"
 #include "RigState.h"
+#include "Spots.h"
 
 #include <drenched/ConvolutionReverb.h>
 #include <drenched/KernelBuilder.h>
@@ -186,7 +187,7 @@ public:
     juce::var spotsInfo (const juce::String& room);
 
     /** Goes up whenever spotsInfo() would answer differently (a download moved on). */
-    int spotsVersion() const noexcept { return spotsChanged.load(); }
+    int spotsVersion() const { return spotsChanged.load() + spots::newer(); }
 
     /** Reads and analyses an impulse response file on a background thread, then (on the
         message thread) plays it, sets the decay graph to its measured decay (unless
@@ -598,6 +599,10 @@ private:
     std::map<juce::String, SpotDownload> spotDownloads; // message thread
     std::atomic<int> spotsChanged { 0 };
     std::atomic<bool> spotsClosing { false };
+
+    /** At most once a day, while the interface asks about a room's spots: looks for spots
+        listed since this build, in the background. */
+    void checkForNewerSpots();
     juce::ThreadPool downloader { juce::ThreadPoolOptions{}.withThreadName ("Drenched spots").withNumberOfThreads (1) };
 
     juce::ThreadPool loader { juce::ThreadPoolOptions{}.withThreadName ("Drenched IR loader").withNumberOfThreads (1) };

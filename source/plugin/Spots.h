@@ -67,6 +67,24 @@ namespace spots
         can be downloaded again). Allocates; never on the audio thread. */
     std::shared_ptr<const RecordedResponse> load (const Spot& spot, juce::String& error);
 
+    /** How many spots have been listed since this build of the plugin: from the newest
+        spots.json, which is kept in the spots folder once fetched. Goes up, never down. */
+    int newer();
+
+    /** Whether it is time to look for newer spots: they can be downloaded, no check is
+        going, and the newest list was fetched over a day ago (or never). */
+    bool dueForCheck();
+
+    /** Fetches the newest spots.json from beside the spots, blocking, adds the spots it
+        lists that aren't listed yet (an id already listed keeps what it names), and keeps
+        it for next time. `added` is how many it added. Returns an empty string, or what
+        went wrong, in a sentence. Not on the message thread. */
+    juce::String check (int& added);
+
+    /** Adds the spots a spots.json's text lists that aren't listed yet, as check() does
+        with the one it fetches. Returns what went wrong, if it couldn't be read. */
+    juce::String readListing (const juce::String& text, int& added);
+
     /** Downloads a spot, blocking: to a temporary file, checked, then moved into place.
         `progress` is told the bytes so far and the total, and returns false to stop.
         Returns an empty string, or what went wrong, in a sentence. Not on the message

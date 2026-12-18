@@ -1329,8 +1329,22 @@ void DrenchedProcessor::downloadSpot (const juce::String& room, const juce::Stri
     });
 }
 
+void DrenchedProcessor::checkForNewerSpots()
+{
+    if (! spots::dueForCheck())
+        return;
+
+    // Whatever it adds shows through spotsVersion(); a failed check tries again next time.
+    downloader.addJob ([]
+    {
+        int added = 0;
+        spots::check (added);
+    });
+}
+
 juce::var DrenchedProcessor::spotsInfo (const juce::String& room)
 {
+    checkForNewerSpots();
     auto info = std::make_unique<juce::DynamicObject>();
     const auto chosen = chosenSpot (getUiState(), room);
     juce::String playing;
