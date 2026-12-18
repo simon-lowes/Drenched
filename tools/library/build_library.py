@@ -13,7 +13,7 @@ The sources come in six shapes:
   - mono files, one per microphone (MAIR, ChurchIR): paired into stereo, a Decca
     tree's centre folded into both sides;
   - a stereo file (OpenAIR ORTF pairs, dummy heads, WDR's stereo pairs): used as it is;
-  - a first-order B-format file (OpenAIR, the St Nicholas Chapel), or the first
+  - a first-order B-format file (OpenAIR, the St Nicholas Chapel, Sant Climent de Taüll), or the first
     order of a higher-order AmbiX file (Maida Vale): decoded to a coincident pair of
     virtual supercardioids 110 degrees apart, turned to face the source where the
     recipe says;
@@ -114,6 +114,12 @@ def maida_vale (studio, name, md5):
 # B-format (FuMa: W, X, Y, Z) responses to a dodecahedron.
 def nicholas (name, md5):
     return zenodo (23312556, "impulse_responses.zip", name, md5)
+
+
+# Sant Climent de Taüll (Cassorla, Kearney and Murphy, University of York, CC BY 2.0):
+# first-order B-format (FuMa: W, X, Y, Z) responses measured in the church.
+def taull (name, md5):
+    return zenodo (3558319, "ImpulseResponses.zip", f"ImpulseResponses/Church/B-Format/{name}", md5)
 
 
 # Detmold SRIR database (Detmold University of Music, CC BY 4.0), dummy-head responses.
@@ -284,6 +290,10 @@ SOURCES = {
                      "acn": 16, "turn": 170},
     "maida-vale-5": {"bformat": maida_vale ("MV5", "MV5/AS1/AS1/TOA/MV5_AS1_*_R_PA-01_S_PA-7B_N_3OA.wav", "a49759e0d40c6fb32d9ae3a72d806275"),
                      "acn": 16, "turn": -160},
+
+    # Sant Climent de Taüll: receiver 4, the farthest from source 1, the
+    # array already facing it.
+    "taull-climent": {"bformat": taull ("Source1_Receiver4.wav", "d3753b6ba132089ad8491691d2be88e7")},
 }
 
 
