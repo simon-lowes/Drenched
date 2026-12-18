@@ -7,6 +7,7 @@
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_cryptography/juce_cryptography.h>
 
+#include <algorithm>
 #include <mutex>
 
 namespace drenched
@@ -23,17 +24,15 @@ namespace
         juce::String base;
     };
 
-    Listing build()
+    // A spots.json, bundled or newer. Entries for a room the plugin doesn't have, or not
+    // captured in B-format, or with a file that isn't a path of its own, are left out.
+    Listing parse (const juce::var& json)
     {
         Listing listing;
-        int size = 0;
-        const auto* data = DrenchedLibrary::getNamedResource ("spots_json", size);
-
-        if (data == nullptr)
-            return listing;
-
-        const auto json = juce::JSON::parse (juce::String::fromUTF8 (data, size));
         listing.base = json["base"].toString();
+
+        if (static_cast<int> (json["format"]) != 1)
+            return listing;
 
         if (auto* rooms = json["rooms"].getDynamicObject())
         {
@@ -60,7 +59,8 @@ namespace
                         spot.bytes = static_cast<juce::int64> (entry["bytes"]);
 
                         // A path of its own under the folder: no "..", no absolute path.
-                        if (spot.id.isNotEmpty() && spot.bytes > 0 && spot.sha256.length() == 64
+                        if (spot.id.isNotEmpty() && spot.name.isNotEmpty() && spot.bytes > 0
+                            && spot.sha256.length() == 64 && spot.sha256.containsOnly ("0123456789abcdef")
                             && spot.file.matchesWildcard ("*.foa.flac", true) && ! spot.file.contains ("..")
                             && ! spot.file.startsWith ("/") && ! spot.file.containsChar ('\\') && ! spot.file.containsChar (':'))
                             listing.spots.push_back (spot);
@@ -72,12 +72,36 @@ namespace
         return listing;
     }
 
+    Listing build()
+    {
+        int size = 0;
+        const auto* data = DrenchedLibrary::getNamedResource ("spots_json", size);
+        return data == nullptr ? Listing() : parse (juce::JSON::parse (juce::String::fromUTF8 (data, size)));
+    }
+
     const Listing& listing()
     {
         static const auto built = build();
         return built;
     }
 
+    // Spots listed since this build of the plugin: read from the copy of the newest
+    // spots.json kept in the spots folder, or downloaded beside the spots themselves.
+    // Appended to only, so pointers to them last; never one the bundled listing has.
+    std::mutex newerLock;
+    std::deque<Spot> newerSpots;
+    juce::StringPairArray newerBundled;
+    std::atomic<int> newerAdded { 0 };
+    std::atomic<bool> checking { false };
+    std::once_flag keptRead;
+
+    constexpr const char* keptName = "spots.json";
+    constexpr juce::int64 largestListing = 16 * 1024 * 1024;
+
+    // Adds what the listing has that isn't listed yet. Returns how many spots it added.
+    int addNewer (const Listing& newer);
+
+    void readKept();
     std::mutex testingLock;
     juce::String testingBase;
     juce::File testingFolder;
@@ -96,11 +120,20 @@ const std::vector<Spot>& all()
 
 std::vector<const Spot*> of (const juce::String& room)
 {
+    readKept();
     std::vector<const Spot*> found;
 
     for (const auto& spot : all())
         if (spot.room == room)
             found.push_back (&spot);
+
+    {
+        const std::lock_guard lock (newerLock);
+
+        for (const auto& spot : newerSpots)
+            if (spot.room == room)
+                found.push_back (&spot);
+    }
 
     const std::lock_guard lock (testingLock);
 
@@ -128,7 +161,14 @@ void addForTesting (const Spot& spot)
 
 juce::String bundledName (const juce::String& room)
 {
-    return of (room).empty() ? juce::String() : listing().bundled[room];
+    if (of (room).empty())
+        return {};
+
+    if (const auto name = listing().bundled[room]; name.isNotEmpty())
+        return name;
+
+    const std::lock_guard lock (newerLock);
+    return newerBundled[room];
 }
 
 juce::String base()
@@ -165,6 +205,130 @@ void useForTesting (const juce::String& newBase, const juce::File& newFolder)
     const std::lock_guard lock (testingLock);
     testingBase = newBase;
     testingFolder = newFolder;
+}
+
+namespace
+{
+    int addNewer (const Listing& newer)
+    {
+        int added = 0;
+        const std::lock_guard lock (newerLock);
+
+        for (const auto& spot : newer.spots)
+        {
+            const auto same = [&spot] (const Spot& other) { return other.room == spot.room && other.id == spot.id; };
+
+            // An id never changes what it names: the first listing of it stands.
+            if (std::any_of (all().begin(), all().end(), same) || std::any_of (newerSpots.begin(), newerSpots.end(), same))
+                continue;
+
+            newerSpots.push_back (spot);
+            ++added;
+
+            if (listing().bundled[spot.room].isEmpty() && newerBundled[spot.room].isEmpty())
+                newerBundled.set (spot.room, newer.bundled[spot.room]);
+        }
+
+        if (added > 0)
+            newerAdded.fetch_add (added);
+
+        return added;
+    }
+
+    Listing parseText (const juce::String& text)
+    {
+        juce::var json;
+        return juce::JSON::parse (text, json).wasOk() ? parse (json) : Listing();
+    }
+
+    void readKept()
+    {
+        std::call_once (keptRead, []
+        {
+            const auto kept = folder().getChildFile (keptName);
+
+            if (kept.existsAsFile() && kept.getSize() <= largestListing)
+                addNewer (parseText (kept.loadFileAsString()));
+        });
+    }
+}
+
+int newer()
+{
+    readKept();
+    return newerAdded.load();
+}
+
+bool dueForCheck()
+{
+    if (base().isEmpty() || checking.load())
+        return false;
+
+    // The kept copy says when it was last fetched: once a day is plenty.
+    const auto kept = folder().getChildFile (keptName);
+    return ! kept.existsAsFile()
+        || juce::Time::getCurrentTime() - kept.getLastModificationTime() > juce::RelativeTime::days (1.0);
+}
+
+juce::String readListing (const juce::String& text, int& added)
+{
+    readKept();
+    const auto parsed = parseText (text);
+    added = 0;
+
+    if (parsed.spots.empty())
+        return "The list of spots couldn't be read.";
+
+    added = addNewer (parsed);
+    return {};
+}
+
+juce::String check (int& added)
+{
+    added = 0;
+    const auto from = base();
+
+    if (from.isEmpty())
+        return "Extra spots can't be downloaded yet.";
+
+    if (checking.exchange (true))
+        return "Already checking.";
+
+    struct Done
+    {
+        ~Done() { checking.store (false); }
+    } done;
+
+    readKept();
+    auto stream = juce::URL (from + keptName)
+                      .createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)
+                                              .withConnectionTimeoutMs (15000));
+
+    if (stream == nullptr)
+        return "Drenched couldn't reach the list of spots. Check your internet connection.";
+
+    juce::MemoryOutputStream text;
+
+    if (text.writeFromInputStream (*stream, largestListing + 1) > largestListing)
+        return "The list of spots is larger than Drenched expects, so it wasn't read.";
+
+    const auto received = text.toString();
+
+    if (const auto error = readListing (received, added); error.isNotEmpty())
+        return error;
+
+    // Kept, so the newer spots are there next time without a connection (and the check
+    // waits a day). Only a listing that read cleanly replaces the last one.
+    const auto kept = folder().getChildFile (keptName);
+    const auto temporary = kept.getSiblingFile (juce::String (keptName) + ".part");
+
+    if (! kept.getParentDirectory().createDirectory() || ! temporary.replaceWithText (received) || ! temporary.moveFileTo (kept))
+    {
+        temporary.deleteFile();
+        return "Drenched couldn't keep the list of spots. Check there is room on the disk.";
+    }
+
+    return {};
 }
 
 juce::File fileOf (const Spot& spot)
