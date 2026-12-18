@@ -143,6 +143,8 @@ ZENODO = {
                      lambda m: (m[1].lower(), f"Spot {m[1]}")),
     "maida-vale-5": (r"MV5/AS1/AS1/TOA/MV5_AS1_[^_/]+_R_((?!PA-7B_)[A-Z]{2}-\w+)_S_PA-7B_N_3OA\.wav",
                      lambda m: (m[1].lower(), f"Spot {m[1]}")),
+    "arvedi-auditorium": (r"arvedi_auditorium_dataset/rirs/rir-S1-A(\d)(\d\d)\.wav",
+                          lambda m: (f"a{m[1]}{m[2]}", f"Row {m[1]}, seat {int (m[2])}")),
     "motus-bare": (r"0001_(\d)_sh_rirs\.wav", lambda m: (f"source-{m[1]}", f"Source {m[1]}")),
     "motus-furnished": (r"0020_(\d)_sh_rirs\.wav", lambda m: (f"source-{m[1]}", f"Source {m[1]}")),
 }
@@ -151,13 +153,16 @@ ZENODO = {
 def zenodo_spots (room, recipe):
     """A Zenodo room's spots: the bundled one's name, and (id, name, member) for the
     others, in the order of the zip's names."""
-    archive, bundled, _ = recipe["bformat"].split ("#")
+    archive, bundled, _ = recipe["bformat" if "bformat" in recipe else "left_array"].split ("#")
     pattern, describe = ZENODO[room]
     packed = zipfile.ZipFile (io.BufferedReader (lib.RemoteFile (archive), buffer_size=1 << 16))
     spots, bundled_label = [], None
-    for name in sorted ((m.filename for m in packed.infolist()), key=natural):
+    names = {m.filename for m in packed.infolist()}
+    for name in sorted (names, key=natural):
         if m := re.fullmatch (pattern, name):
             spot_id, label = describe (m)
+            if "left_array" in recipe and name.replace ("rir-S1-", "rir-S4-") not in names:
+                continue
             if name == bundled or fnmatch.fnmatchcase (name, bundled):
                 bundled_label = label
             else:
@@ -165,10 +170,17 @@ def zenodo_spots (room, recipe):
     return bundled_label, spots, packed, archive
 
 
-def build_spot (target, wavs, recipe=None):
+def build_spot (target, wavs, recipe=None, array=None):
+    """One spot file from its source recordings: B-format files (OpenAIR's, or read as
+    the room's recipe says), or, with array (the positions file and the receiver), the
+    capsule recordings of an array, one per source."""
     channels = []
     for path in wavs:
-        audio, rate = lib.first_order (path, recipe) if recipe else lib.read (path, 4)
+        if array:
+            capsules, rate = lib.read (path, 8)
+            audio = lib.array_bformat (capsules, *array)
+        else:
+            audio, rate = lib.first_order (path, recipe) if recipe else lib.read (path, 4)
         channels += lib.ambix (audio, rate)
     m = max (len (c) for c in channels)
     audio = np.stack ([np.pad (c, (0, m - len (c))) for c in channels])
@@ -198,20 +210,32 @@ def build_zenodo (room, recipe, args, listed):
     with tempfile.TemporaryDirectory() as scratch:
         source_dir = args.keep or pathlib.Path (scratch)
         source_dir.mkdir (parents=True, exist_ok=True)
+        array = None
+        if "left_array" in recipe:
+            positions = source_dir / f"{room}.positions.csv"
+            positions.write_bytes (lib.unzip (packed, recipe["positions"].split ("#")[1], archive))
         for spot_id, name, member in spots:
-            path = source_dir / f"{room}.{spot_id}.wav"
-            data = lib.unzip (packed, member, archive)
-            path.write_bytes (data)
+            # An array room plays a source on each side, as its bundled spot does.
+            members = [member, member.replace ("rir-S1-", "rir-S4-")] if "left_array" in recipe else [member]
+            paths, sources = [], []
+            for i, each in enumerate (members):
+                data = lib.unzip (packed, each, archive)
+                path = source_dir / f"{room}.{spot_id}.{i}.wav"
+                path.write_bytes (data)
+                paths.append (path)
+                sources.append ({"file": re.sub (r"^(MV\d_AS\d_)[^_]+(_R_)", r"\1*\2", each.rsplit ("/", 1)[-1]),
+                                 "md5": hashlib.md5 (data).hexdigest()})
+            if "left_array" in recipe:
+                array = (positions, re.search (r"-(A\d+)\.wav$", member)[1])
             target = args.out_dir / f"{room}.{spot_id}.foa.flac"
-            rate, channels, seconds = build_spot (target, [path], recipe)
+            rate, channels, seconds = build_spot (target, paths, recipe, array)
             built = target.read_bytes()
             entries.append ({"id": spot_id, "name": name, "file": target.name, "bytes": len (built),
                              "sha256": hashlib.sha256 (built).hexdigest(), "channels": channels, "rate": rate,
-                             "seconds": round (seconds, 2),
-                             "sources": [{"file": re.sub (r"^(MV\d_AS\d_)[^_]+(_R_)", r"\1*\2", member.rsplit ("/", 1)[-1]),
-                                          "md5": hashlib.md5 (data).hexdigest()}]})
+                             "seconds": round (seconds, 2), "sources": sources})
             if not args.keep:
-                path.unlink()
+                for path in paths:
+                    path.unlink()
     listed["rooms"][room] = {"bundled": bundled, "spots": entries}
 
 
@@ -226,7 +250,7 @@ def main():
 
     files = index()
     rooms = {room: recipe for room, recipe in lib.SOURCES.items()
-             if ("bformat" in recipe or "left_bformat" in recipe) and (not args.only or room in args.only)
+             if ("bformat" in recipe or "left_bformat" in recipe or room in ZENODO) and (not args.only or room in args.only)
              and (room in ZENODO or all (url.startswith (f"{lib.AUDB}openair/") for url in lib.urls (recipe)))}
     listed = json.loads (SPOTS.read_text (encoding="utf-8")) if SPOTS.exists() else {"format": FORMAT, "rooms": {}}
     listed["format"] = FORMAT

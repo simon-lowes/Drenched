@@ -22,7 +22,8 @@ The sources come in six shapes:
   - two stereo files of one microphone, with the source on either side: true stereo;
   - two files of an array of cardioid capsules (ARVERIR), with the source on either
     side: each encoded to first-order B-format from the capsule positions, decoded
-    as above, and made into true stereo.
+    as above, and made into true stereo; the B-format of both is kept as for two
+    B-format files.
 
 The level between channels is kept, and each file is peak-normalised to -1 dBFS
 before it is stored as 24-bit FLAC. Files recorded above 48 kHz are resampled to
@@ -451,12 +452,12 @@ def decode_bformat (wxyz, rate):
     return supercardioids (w * gain, x, y)
 
 
-def decode_array (capsules, positions, receiver):
-    """The supercardioid pair from an array of cardioid capsules (ARVERIR). Each capsule
-    hears half the pressure plus half the particle velocity along the direction it
-    faces, out from the array's centre; a least-squares fit over the capsules gives the
-    pressure and velocity, turned so X faces the origin (the centre of the stage) and
-    Y is to the listener's left."""
+def array_bformat (capsules, positions, receiver):
+    """W, X, Y, Z from an array of cardioid capsules (ARVERIR). Each capsule hears half
+    the pressure plus half the particle velocity along the direction it faces, out from
+    the array's centre; a least-squares fit over the capsules gives the pressure and
+    velocity, turned so X faces the origin (the centre of the stage), Y is to the
+    listener's left and Z is up."""
     rows = {row["mic"]: row for row in csv.DictReader (io.StringIO (positions.read_text (encoding="utf-8")), delimiter=";")}
     row = rows[receiver]
     centre = np.array ([float (row[f"C_{k}"]) for k in "xyz"])
@@ -466,7 +467,15 @@ def decode_array (capsules, positions, receiver):
     front = -centre * [1, 1, 0]
     front /= np.linalg.norm (front)
     left = np.cross ([0, 0, 1], front)
-    return supercardioids (w, front @ velocity, left @ velocity)
+    up = np.cross (front, left)
+    return [w, front @ velocity, left @ velocity, up @ velocity]
+
+
+def decode_array (capsules, positions, receiver):
+    """The supercardioid pair from an array of cardioid capsules, as array_bformat
+    turns it."""
+    w, x, y, _ = array_bformat (capsules, positions, receiver)
+    return supercardioids (w, x, y)
 
 
 def supercardioids (pressure, x, y):
@@ -542,7 +551,7 @@ def build (space_id, recipe, source_dir):
     audio *= 10 ** (-1 / 20) / max (np.max (np.abs (audio)), 1e-9)
     write_flac (OUT / f"{space_id}.flac", audio, rate)
 
-    if "bformat" in recipe or "left_bformat" in recipe:
+    if "bformat" in recipe or "left_bformat" in recipe or "left_array" in recipe:
         build_spatial (space_id, recipe, source_dir, n, fade)
 
 
@@ -563,7 +572,12 @@ def build_spatial (space_id, recipe, source_dir, n, fade):
     right's) for a space recorded with a source on each side. Trimmed and faded as the
     stereo file is, and peak-normalised on its own (the plugin matches the levels)."""
     channels = []
-    for side in (["bformat"] if "bformat" in recipe else ["left_bformat", "right_bformat"]):
+    if "left_array" in recipe:
+        positions = local (source_dir, recipe["positions"])
+        for side in ("left_array", "right_array"):
+            capsules, rate = read (local (source_dir, recipe[side]), 8)
+            channels += ambix (array_bformat (capsules, positions, recipe["receiver"]), rate)
+    for side in [s for s in ("bformat", "left_bformat", "right_bformat") if s in recipe]:
         audio, rate = first_order (local (source_dir, recipe[side]), recipe)
         channels += ambix (audio, rate)
     m = max (len (c) for c in channels)
