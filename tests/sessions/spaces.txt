@@ -27,6 +27,7 @@ wdr-large-ab 70c630cf99a96b10
 wdr-small-ortf 0bc2c64110197153
 york-dixon bf9cae5b9180a7ae
 detmold-sommertheater 02399279f347799d
+thk-audimax 14a9b33640564fa7
 york-minster c339270d334ffe31
 stalbans-lady 27d58d51fe84c840
 patrington-church 9448d15b4506b106
@@ -46,6 +47,7 @@ maida-vale-4 1e216f174776dd5a
 maida-vale-5 0af034beeee08cae
 motus-bare c1914ea5b763ff1e
 motus-furnished a37c17e9875050e1
+thk-classroom 86576244ba4dafa5
 hamilton-mausoleum 9a541ca2db5f4e44
 tyndall-monument 06c95a03ee51e998
 terrys-warehouse 6ab577641ece230f

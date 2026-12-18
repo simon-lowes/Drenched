@@ -30,7 +30,6 @@ import re
 import subprocess
 import sys
 import tempfile
-import urllib.request
 import zipfile
 
 import numpy as np
@@ -45,8 +44,7 @@ FORMAT = 1
 
 def index():
     """Every file of audEERING's OpenAIR copy: its archive and MD5, by file name."""
-    with urllib.request.urlopen (INDEX) as response:
-        packed = zipfile.ZipFile (io.BytesIO (response.read()))
+    packed = zipfile.ZipFile (io.BytesIO (lib.fetch (INDEX)[0]))
     rows = csv.DictReader (io.StringIO (packed.read ("db.csv").decode ("utf-8")))
     return {row[""].split ("/")[-1]: (row["archive"], row["checksum"]) for row in rows if row[""].startswith ("wav/")}
 

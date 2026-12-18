@@ -28,7 +28,9 @@ The sources come in six shapes:
 A space whose stereo comes from omnis can also keep the B-format of a 32-capsule
 spherical microphone at the same spot (ChurchIR), with the source on either side:
 each encoded to first order and toned to match the omni there, for its spot mics
-only.
+only. A space measured on a rigid sphere at many points (TH Köln's SOFA files), with
+a source on either side, is encoded the same way and gives both its stereo file and
+its B-format.
 
 The level between channels is kept, and each file is peak-normalised to -1 dBFS
 before it is stored as 24-bit FLAC. Files recorded above 48 kHz are resampled to
@@ -44,18 +46,22 @@ first). Each --only names a space to build; without it every space is built. Wit
 `cmake --build build --target drenched_analyse_library`) then measures each space,
 and its decay per band and room size are written into library/library.json. A
 space whose entry has "fixedSize": true keeps the size the manifest gives it.
-Needs numpy and ffmpeg (with soxr).
+Needs numpy and ffmpeg (with soxr), and h5py for the SOFA spaces.
 """
 
 import argparse
 import csv
 import fnmatch
+import functools
 import hashlib
 import io
 import json
 import pathlib
+import re
 import subprocess
 import sys
+import time
+import urllib.error
 import urllib.request
 import zipfile
 
@@ -149,6 +155,13 @@ def arvedi (name, md5):
 # names carry a short form of its make, so they are matched with "???" in its place).
 def church (name, md5, folder="OMNI/"):
     return zenodo (14901751, "ChurchIR.zip", f"{folder}{name}", md5)
+
+
+# TH Köln's high-resolution spatial database (CC BY 4.0, in its files too): single
+# files, each source measured on a rigid sphere at 2702 points (SOFA), and an omni at
+# the same spot (whose file names carry its make, so they are matched with a wildcard).
+def thk (name, md5):
+    return f"{ZENODO}5031335/files/{name}/content#{md5}"
 
 
 # WDR broadcast studios (TH Köln, CC BY 4.0): the stereo microphone responses.
@@ -322,6 +335,24 @@ SOURCES = {
     # containers and absorbers in it (configuration 20).
     "motus-bare": {"bformat": motus ("0001", "632d6639919297c4218a60cf2f355da6"), "acn": 25},
     "motus-furnished": {"bformat": motus ("0020", "4b486755b0c443fdbaab5fb876d009dc"), "acn": 25},
+
+    # TH Köln's Audimax: the sphere at P1, 10.7 m from the stage on the raked seating,
+    # with the left and right loudspeakers (4.35 m either side of the centre), each
+    # toned to the omni at P1. The sphere faced about 5 degrees left of the stage's
+    # centre (from the direct sound of the two), so it is turned back.
+    "thk-audimax": {"left_sofa": [thk ("DRIR_Audimax_LSL_SMA_P1_lbdv2702.sofa", "501d489742f63ba8e7e82924903391c3"),
+                                  thk ("Omni_ir_*_Audimax_LSL_P1.wav", "bb5e3ae7cac168dbe6a0aee0ca3e66b6")],
+                    "right_sofa": [thk ("DRIR_Audimax_LSR_SMA_P1_lbdv2702.sofa", "b1ef587da62353dfc5f8bf2c54c49b34"),
+                                   thk ("Omni_ir_*_Audimax_LSR_P1.wav", "9324e1b89e1ac79deda2c7ba47320f18")],
+                    "turn": -5},
+
+    # TH Köln's classroom: the sphere at P1, 4.4 m from the loudspeakers at the front,
+    # with the left and right ones, each toned to the omni at P1. The two arrive from
+    # 21 degrees either side, so the sphere faced the front.
+    "thk-classroom": {"left_sofa": [thk ("DRIR_Classroom_LSL_SMA_P1_lbdv2702.sofa", "2c5b7e8377284f9f28cfb5fa065abb09"),
+                                    thk ("Omni_ir_*_Classroom_LSL_P1.wav", "e1a0c56278126dd8a4f0726175e75295")],
+                      "right_sofa": [thk ("DRIR_Classroom_LSR_SMA_P1_lbdv2702.sofa", "7823769e824d6697bf50e018f4f4014e"),
+                                     thk ("Omni_ir_*_Classroom_LSR_P1.wav", "130287ded0e698bfe8e7ec0524675ea9")]},
 }
 
 
@@ -337,8 +368,33 @@ def urls (recipe):
 
 
 def local (source_dir, url):
+    if url.count ("#") == 1: # a single file of a Zenodo record, and its MD5
+        return source_dir / url.split ("/content#")[0].rsplit ("/", 1)[1].replace ("*", "-")
     name = url.split ("#")[1].replace ("!", "/").replace ("/", "_").replace ("*", "-").replace ("?", "-") if "#" in url else url.rsplit ("/", 1)[1]
     return source_dir / name
+
+
+def fetch (request, attempts=8):
+    """The body of a web request. Zenodo answers 429 when many requests come from one
+    address (GitHub's runners share theirs), so busy or failing answers are retried,
+    waiting as long as the server asks or twice as long each time."""
+    for attempt in range (attempts):
+        try:
+            with urllib.request.urlopen (request, timeout=300) as response:
+                return response.read(), response.headers
+        except urllib.error.HTTPError as error:
+            if error.code not in (429, 500, 502, 503, 504) or attempt == attempts - 1:
+                raise
+            wait = error.headers.get ("Retry-After", "")
+            time.sleep (min (300, int (wait) if wait.isdigit() else 5 * 2 ** attempt))
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == attempts - 1:
+                raise
+            time.sleep (5 * 2 ** attempt)
+
+
+def save (url, target):
+    target.write_bytes (fetch (url)[0])
 
 
 class RemoteFile (io.RawIOBase):
@@ -346,8 +402,8 @@ class RemoteFile (io.RawIOBase):
 
     def __init__ (self, url):
         self.url, self.pos = url, 0
-        with urllib.request.urlopen (urllib.request.Request (url, headers={"Range": "bytes=0-0"})) as response:
-            self.size = int (response.headers["Content-Range"].split ("/")[1])
+        headers = fetch (urllib.request.Request (url, headers={"Range": "bytes=0-0"}))[1]
+        self.size = int (headers["Content-Range"].split ("/")[1])
 
     def readable (self):
         return True
@@ -367,8 +423,7 @@ class RemoteFile (io.RawIOBase):
         if end <= self.pos:
             return 0
         request = urllib.request.Request (self.url, headers={"Range": f"bytes={self.pos}-{end - 1}"})
-        with urllib.request.urlopen (request) as response:
-            data = response.read()
+        data = fetch (request)[0]
         buffer[:len (data)] = data
         self.pos += len (data)
         return len (data)
@@ -397,7 +452,22 @@ def unzip (packed, name, archive):
 
 def download (url, target):
     if "#" not in url:
-        urllib.request.urlretrieve (url, target)
+        save (url, target)
+        return
+
+    if url.count ("#") == 1:
+        address, md5 = url.split ("#")
+        if "*" in address:
+            record, name = re.match (r"(.*)/files/(.*)/content$", address).groups()
+            files = json.loads (fetch (record)[0])["files"]
+            names = [f["key"] for f in files if fnmatch.fnmatchcase (f["key"], name)]
+            if len (names) != 1:
+                sys.exit (f"{record}: expected one {name}, found {len (names)}")
+            address = f"{record}/files/{names[0]}/content"
+        save (address, target)
+        if hashlib.md5 (target.read_bytes()).hexdigest() != md5:
+            target.unlink()
+            sys.exit (f"{target.name}: checksum does not match the one recorded")
         return
 
     archive, name, md5 = url.split ("#")
@@ -495,20 +565,26 @@ SPHERE_CAPSULES = [(69, 0), (90, 32), (111, 0), (90, 328), (32, 0), (55, 45), (9
                    (148, 180), (125, 135), (90, 111), (55, 135), (21, 269), (58, 270), (122, 270), (159, 271)]
 
 
-def sphere_bformat (capsules, rate):
-    """W, X, Y, Z from the 32 capsules of a rigid spherical array. A least-squares fit
-    of a constant and a dipole over the capsules gives the zeroth and first orders (the
-    layout keeps orders two to four out of them to within 1 %); each is then divided by
-    how strongly a rigid sphere that size picks up a plane wave in that order, limited
-    to 20 dB of lift, so W is the pressure and X, Y and Z the velocity, as from a
-    coincident B-format microphone, up to where the capsules alias (about 8 kHz)."""
-    colatitude, azimuth = np.radians (np.array (SPHERE_CAPSULES, dtype=float)).T
-    facing = np.stack ([np.sin (colatitude) * np.cos (azimuth), np.sin (colatitude) * np.sin (azimuth), np.cos (colatitude)], axis=1)
+def sphere_bformat (capsules, rate, facing=None, radius=SPHERE_RADIUS):
+    """W, X, Y, Z from the capsules of a rigid spherical array (by default ChurchIR's
+    32). A least-squares fit of a constant and a dipole over the capsules gives the
+    zeroth and first orders (the 32-capsule layout keeps orders two to four out of
+    them to within 1 %), then sphere_orders equalises them."""
+    if facing is None:
+        colatitude, azimuth = np.radians (np.array (SPHERE_CAPSULES, dtype=float)).T
+        facing = np.stack ([np.sin (colatitude) * np.cos (azimuth), np.sin (colatitude) * np.sin (azimuth), np.cos (colatitude)], axis=1)
     fit = np.linalg.pinv (np.hstack ([np.ones ((len (facing), 1)), facing])) @ capsules
+    return sphere_orders (fit, rate, radius)
 
-    size = 1 << int (np.ceil (np.log2 (capsules.shape[1] + rate // 4)))
+
+def sphere_orders (fit, rate, radius):
+    """The zeroth and first orders a rigid sphere of that radius picked up, each divided
+    by how strongly it picks up a plane wave in that order, limited to 20 dB of lift,
+    so W is the pressure and X, Y and Z the velocity, as from a coincident B-format
+    microphone, up to where the capsules alias (about 8 kHz for 32 capsules)."""
+    size = 1 << int (np.ceil (np.log2 (fit.shape[1] + rate // 4)))
     spectra = np.fft.rfft (fit, size, axis=1)
-    kr = np.maximum (2 * np.pi * np.fft.rfftfreq (size, 1 / rate) * SPHERE_RADIUS / 343.0, 1e-6)
+    kr = np.maximum (2 * np.pi * np.fft.rfftfreq (size, 1 / rate) * radius / 343.0, 1e-6)
     # Spherical Hankel functions of the first kind and their derivatives.
     h0 = -1j * np.exp (1j * kr) / kr
     h1 = -np.exp (1j * kr) * (kr + 1j) / kr ** 2
@@ -523,8 +599,54 @@ def sphere_bformat (capsules, rate):
         inverse *= (2 * lift / np.pi) * np.arctan (np.pi * size_of / (2 * lift)) / size_of
         rows = slice (0, 1) if order == 0 else slice (1, 4)
         spectra[rows] *= inverse
-    w, x, y, z = np.fft.irfft (spectra, size, axis=1)[:, :capsules.shape[1]]
+    w, x, y, z = np.fft.irfft (spectra, size, axis=1)[:, :fit.shape[1]]
     return [w, x, y, z]
+
+
+def sofa_bformat (path):
+    """W, X, Y, Z and the sample rate from a SOFA file of one source measured on a rigid
+    sphere at many points (TH Köln's 2702-point Lebedev grid), read a block of points
+    at a time: the fit of a constant and a dipole is summed block by block."""
+    import h5py  # only the SOFA spaces need it
+
+    with h5py.File (path, "r") as sofa:
+        points = sofa["ReceiverPosition"][:, :, 0]
+        radius = float (np.mean (np.linalg.norm (points, axis=1)))
+        facing = points / np.linalg.norm (points, axis=1, keepdims=True)
+        rate = int (sofa["Data.SamplingRate"][0])
+        solve = np.linalg.pinv (np.hstack ([np.ones ((len (facing), 1)), facing]))
+        data = sofa["Data.IR"]
+        block = data.chunks[1] if data.chunks else 256
+        # The responses start just before the direct sound: room ahead of it for the
+        # equalisation's ringing.
+        lead = 1024
+        fit = np.zeros ((4, lead + data.shape[2]))
+        for start in range (0, data.shape[1], block):
+            fit[:, lead:] += solve[:, start:start + block] @ data[0, start:start + block, :]
+    return steady_tail (sphere_orders (fit, rate, radius), rate), rate
+
+
+def steady_tail (wxyz, rate):
+    """W, X, Y, Z with X, Y and Z scaled down, in third octaves, wherever together they
+    carry more of the reverberant tail's energy than W does, which no sound field can.
+    A sphere measured one point after another drifts over the hours it takes, so the
+    late tail's points no longer line up and its first order comes out too strong
+    (two to eight times in the Audimax, rising with frequency). The scaling holds for
+    the whole response; the direct sound still comes from where it did."""
+    w, *velocity = wxyz
+    onset = int (np.argmax (np.abs (w) > 0.3 * np.max (np.abs (w))))
+    tail = slice (onset + int (0.05 * rate), onset + int (1.0 * rate))
+    size = 1 << int (np.ceil (np.log2 (len (w) + rate // 4)))
+    frequencies = np.fft.rfftfreq (size, 1 / rate)
+    summed = [np.concatenate ([[0.0], np.cumsum (p)]) for p in
+              (np.abs (np.fft.rfft (w[tail], size)) ** 2, sum (np.abs (np.fft.rfft (v[tail], size)) ** 2 for v in velocity))]
+    centres = np.maximum (frequencies, 20.0)
+    low = np.searchsorted (frequencies, centres * 2 ** (-1 / 6))
+    high = np.searchsorted (frequencies, centres * 2 ** (1 / 6), side="right")
+    pressure, motion = ((total[high] - total[low]) for total in summed)
+    gain = np.minimum (1.0, np.sqrt (pressure / np.maximum (motion, 1e-30)))
+    velocity = np.fft.irfft (np.fft.rfft (velocity, size, axis=1) * gain, size, axis=1)[:, :len (w)]
+    return [w, *velocity]
 
 
 def matched_tone (wxyz, reference, rate):
@@ -563,6 +685,20 @@ def sphere_spot (sphere, omni, positions, receiver):
     spot, stage = rows[receiver], rows["SC"]
     # Where the stage centre lies, in the microphone's frame (X = -x, Y = -y).
     angle = np.arctan2 (float (spot["y"]) - float (stage["y"]), float (spot["x"]) - float (stage["x"]))
+    return [w, np.cos (angle) * x + np.sin (angle) * y, np.cos (angle) * y - np.sin (angle) * x, z], rate
+
+
+@functools.lru_cache (maxsize=4)
+def sofa_spot (sofa, omni, turn):
+    """W, X, Y, Z and the sample rate of one source at a SOFA sphere's spot, toned to
+    the omni there and turned that many degrees to the left (kept, as the stereo file
+    and the B-format original both read it)."""
+    wxyz, rate = sofa_bformat (sofa)
+    reference, other = read (omni)
+    if other != rate:
+        sys.exit (f"{sofa}: the omni's sample rate differs")
+    w, x, y, z = matched_tone (wxyz, reference, rate)
+    angle = np.radians (turn)
     return [w, np.cos (angle) * x + np.sin (angle) * y, np.cos (angle) * y - np.sin (angle) * x, z], rate
 
 
@@ -611,6 +747,12 @@ def build (space_id, recipe, source_dir):
             sys.exit (f"{space_id}: mixed sample rates")
         channels = decode_array (left, positions, recipe["receiver"]) + decode_array (right, positions, recipe["receiver"])
         trimmed = True
+    elif "left_sofa" in recipe:
+        channels = []
+        for side in ("left_sofa", "right_sofa"):
+            audio, rate = sofa_spot (*(local (source_dir, url) for url in recipe[side]), recipe.get ("turn", 0))
+            channels += decode_bformat (audio, rate)
+        trimmed = True
     elif "file" in recipe:
         audio, rate = read (local (source_dir, recipe["file"]), 2)
         channels, trimmed = list (audio), True
@@ -646,7 +788,7 @@ def build (space_id, recipe, source_dir):
     audio *= 10 ** (-1 / 20) / max (np.max (np.abs (audio)), 1e-9)
     write_flac (OUT / f"{space_id}.flac", audio, rate)
 
-    if any (key in recipe for key in ("bformat", "left_bformat", "left_array", "left_sphere")):
+    if any (key in recipe for key in ("bformat", "left_bformat", "left_array", "left_sphere", "left_sofa")):
         build_spatial (space_id, recipe, source_dir, n, fade)
 
 
@@ -678,6 +820,9 @@ def build_spatial (space_id, recipe, source_dir, n, fade):
             sphere, omni = (local (source_dir, url) for url in recipe[side])
             audio, rate = sphere_spot (sphere, omni, positions, recipe["receiver"])
             channels += ambix (audio, rate)
+    for side in [s for s in ("left_sofa", "right_sofa") if s in recipe]:
+        audio, rate = sofa_spot (*(local (source_dir, url) for url in recipe[side]), recipe.get ("turn", 0))
+        channels += ambix (audio, rate)
     for side in [s for s in ("bformat", "left_bformat", "right_bformat") if s in recipe]:
         audio, rate = first_order (local (source_dir, recipe[side]), recipe)
         channels += ambix (audio, rate)
