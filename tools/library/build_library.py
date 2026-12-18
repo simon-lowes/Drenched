@@ -13,8 +13,10 @@ The sources come in six shapes:
   - mono files, one per microphone (MAIR, ChurchIR): paired into stereo, a Decca
     tree's centre folded into both sides;
   - a stereo file (OpenAIR ORTF pairs, dummy heads, WDR's stereo pairs): used as it is;
-  - a first-order B-format file (OpenAIR): decoded to a coincident pair of virtual
-    supercardioids 110 degrees apart;
+  - a first-order B-format file (OpenAIR, the St Nicholas Chapel), or the first
+    order of a higher-order AmbiX file (Maida Vale): decoded to a coincident pair of
+    virtual supercardioids 110 degrees apart, turned to face the source where the
+    recipe says;
   - two B-format files of one microphone, with the source on either side: each
     decoded as above, and made into true stereo;
   - two stereo files of one microphone, with the source on either side: true stereo;
@@ -41,6 +43,7 @@ Needs numpy and ffmpeg (with soxr).
 
 import argparse
 import csv
+import fnmatch
 import hashlib
 import io
 import json
@@ -98,6 +101,19 @@ def air (archive, md5, name):
 def zenodo (record, archive, name, md5):
     """A file inside a zip in a Zenodo record. A name with "!" is a file in a zip inside that zip."""
     return f"{ZENODO}{record}/files/{archive}/content#{name}#{md5}"
+
+
+# BBC Maida Vale impulse responses (University of York, CC BY 3.0): third-order AmbiX
+# (ACN, 16 channels) spatial responses in studios MV4 and MV5. The file names carry the
+# make of the array, so they are matched with a wildcard in its place.
+def maida_vale (studio, name, md5):
+    return zenodo (10020866, f"{studio}.zip", name, md5)
+
+
+# St Nicholas Chapel, Aachen Cathedral (Zerwas and Kayku, CC BY 4.0): first-order
+# B-format (FuMa: W, X, Y, Z) responses to a dodecahedron.
+def nicholas (name, md5):
+    return zenodo (23312556, "impulse_responses.zip", name, md5)
 
 
 # Detmold SRIR database (Detmold University of Music, CC BY 4.0), dummy-head responses.
@@ -252,6 +268,22 @@ SOURCES = {
     "wdr-large-ortf": {"file": wdr ("CHL_MIC_ORTF_MK4-SBC.wav", "53ceb6d244cfff8b6edb8afe786d6ef8")},
     "wdr-large-ab":   {"file": wdr ("CHL_MIC_LargeAB_MK2-SBC.wav", "5fb7189719e0c6f13f8525e851d2e6a3")},
     "wdr-small-ortf": {"file": wdr ("CHS_MIC_ORTF_MK4-SBC.wav", "2a8f8a3b428ba382105dbe57579d0ae2")},
+
+    # St Nicholas Chapel: receiver 3 in the main hall, 6.5 m from source 1. The
+    # microphone faced away from the source (its direct sound arrives from 110 degrees
+    # to the left), so the pair is turned to face it.
+    "aachen-stnicholas": {"bformat": nicholas ("Nikolauskapelle_Source1_BRIR/S1-Do_R3.wav", "29d4264bb46ab2f0b890b3627571fcf9"),
+                          "turn": 110},
+
+    # Maida Vale: the 6DOF/3DOF grids (the ISO 3382 sets are not meant for listening),
+    # the first order of each third-order response, the loudspeaker facing north. MV4:
+    # receiver OA-03 in front of the performance area, source PA-19 4 m away. MV5:
+    # receiver PA-01, source PA-7B 4.2 m away. Both arrays faced away from the source
+    # (it arrives from about 170 and -160 degrees), so each pair is turned to face it.
+    "maida-vale-4": {"bformat": maida_vale ("MV4", "MV4/AS2/AS2/TOA/MV4_AS2_*_R_OA-03_S_PA-19_N_3OA.wav", "54a613fa19641460e3651886a3408f35"),
+                     "acn": 16, "turn": 170},
+    "maida-vale-5": {"bformat": maida_vale ("MV5", "MV5/AS1/AS1/TOA/MV5_AS1_*_R_PA-01_S_PA-7B_N_3OA.wav", "a49759e0d40c6fb32d9ae3a72d806275"),
+                     "acn": 16, "turn": -160},
 }
 
 
@@ -267,7 +299,7 @@ def urls (recipe):
 
 
 def local (source_dir, url):
-    name = url.split ("#")[1].replace ("!", "/").replace ("/", "_") if "#" in url else url.rsplit ("/", 1)[1]
+    name = url.split ("#")[1].replace ("!", "/").replace ("/", "_").replace ("*", "-") if "#" in url else url.rsplit ("/", 1)[1]
     return source_dir / name
 
 
@@ -305,10 +337,12 @@ class RemoteFile (io.RawIOBase):
 
 
 def unzip (packed, name, archive):
-    """One member of a zip, found by its path or, for the audb copies, its file name.
-    Some zip64 archives made on macOS (WDR's) give offsets past 4 GB without their top
-    bits; the member's header is then a multiple of 4 GB before where it says."""
-    members = [m for m in packed.infolist() if name in (m.filename, m.filename.rsplit ("/", 1)[-1])]
+    """One member of a zip, found by its path (which may hold a * wildcard) or, for the
+    audb copies, its file name. Some zip64 archives made on macOS (WDR's) give offsets
+    past 4 GB without their top bits; the member's header is then a multiple of 4 GB
+    before where it says."""
+    members = [m for m in packed.infolist()
+               if name in (m.filename, m.filename.rsplit ("/", 1)[-1]) or ("*" in name and fnmatch.fnmatchcase (m.filename, name))]
     if len (members) != 1:
         sys.exit (f"{archive}: expected one {name}, found {len (members)}")
     info = members[0]
@@ -369,6 +403,18 @@ def stereo_from (paths, source_dir):
         centre = signals[2] * 10 ** (-3 / 20)
         left, right = left + centre, right + centre
     return [left, right], rates[0]
+
+
+def first_order (path, recipe):
+    """W, X, Y, Z of a space's B-format file and its sample rate: a first-order file in
+    that order, or the first four channels of a higher-order AmbiX file ("acn": its
+    channel count; ACN order W, Y, Z, X). "turn" turns the microphone that many
+    degrees to the left, so a source at that azimuth ends up straight ahead."""
+    audio, rate = read (path, recipe.get ("acn", 4))
+    w, x, y, z = (audio[0], audio[3], audio[1], audio[2]) if "acn" in recipe else audio
+    angle = np.radians (recipe.get ("turn", 0))
+    x, y = np.cos (angle) * x + np.sin (angle) * y, np.cos (angle) * y - np.sin (angle) * x
+    return [w, x, y, z], rate
 
 
 def decode_bformat (wxyz, rate):
@@ -443,7 +489,7 @@ def build (space_id, recipe, source_dir):
         audio, rate = read (local (source_dir, recipe["file"]), 2)
         channels, trimmed = list (audio), True
     elif "bformat" in recipe:
-        audio, rate = read (local (source_dir, recipe["bformat"]), 4)
+        audio, rate = first_order (local (source_dir, recipe["bformat"]), recipe)
         channels, trimmed = decode_bformat (audio, rate), True # and its original, below
     elif "left_bformat" in recipe:
         (left, rate), (right, other) = (read (local (source_dir, recipe[side]), 4) for side in ("left_bformat", "right_bformat"))
@@ -496,7 +542,7 @@ def build_spatial (space_id, recipe, source_dir, n, fade):
     stereo file is, and peak-normalised on its own (the plugin matches the levels)."""
     channels = []
     for side in (["bformat"] if "bformat" in recipe else ["left_bformat", "right_bformat"]):
-        audio, rate = read (local (source_dir, recipe[side]), 4)
+        audio, rate = first_order (local (source_dir, recipe[side]), recipe)
         channels += ambix (audio, rate)
     m = max (len (c) for c in channels)
     audio = np.stack ([np.pad (c, (0, m - len (c))) for c in channels])[:, :n].copy()

@@ -34,12 +34,15 @@ york-stmargarets c7510b2deb24976a
 heslington-church 458fa14c9db6c406
 aachen-aula 4d0986417a7bb89e
 cremona-church 161b33de057a3aa7
+aachen-stnicholas bb516d45f3c19d8a
 york-stairwell 186ec09074e3ed48
 york-genesis-studio 353094e77226b0c2
 aachen-office f271bff8151617d4
 elveden-smoking-room 9bc2bd9adec97f29
 aachen-lecture 4df8d54894fb1ca7
 york-guildhall c948734d3d77bb8a
+maida-vale-4 1e216f174776dd5a
+maida-vale-5 0af034beeee08cae
 hamilton-mausoleum 9a541ca2db5f4e44
 tyndall-monument 06c95a03ee51e998
 terrys-warehouse 6ab577641ece230f
