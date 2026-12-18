@@ -1,5 +1,7 @@
 #include "PluginTestHelpers.h"
 
+#include <NewerSpaces.h>
+
 #include <catch2/catch_session.hpp>
 
 #include <atomic>
@@ -68,6 +70,11 @@ int main (int argc, char* argv[])
    #if ! JUCE_WINDOWS
     std::signal (SIGPIPE, SIG_IGN);
    #endif
+
+    // Newer spaces are never looked for online, nor read from this computer's own folder:
+    // a session naming a space the tests haven't got looks in an empty folder, quickly.
+    drenched::newerSpaces::useForTesting ("file:///drenched-tests-no-newer-spaces/",
+                                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("drenched-tests-newer-spaces"));
 
     // Never deleted: the leak detector reports once main has returned.
     static auto* const log = new AssertionLog();

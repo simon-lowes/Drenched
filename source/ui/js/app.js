@@ -55,7 +55,7 @@ function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},fro
  for(var id in p){if(p[id]==null)continue;var v=+p[id];if(!isFinite(v))continue;lastSent[id]=v;var bi=BAND_ID.indexOf(id);if(bi>=0){st.bands[bi]=v;continue;}
   var ri=RBAND_ID.indexOf(id);if(ri>=0){st.rbands[ri]=v;continue;}if(id===LINK_ID){st.link=v>=0.5;if(st.link)st.side='L';continue;}
   var k=keyOf(id);if(!k)continue;if(k==='freeze'||k==='bypass')st[k]=v>=0.5;else st[k]=v;}
- if(u.spaceId!=null){var si=spaceIndex(String(u.spaceId));if(si>=0){if(si!==st.sp){fadeFrom(st.sp);settle=true;}st.sp=si;lastUi.spaceId=String(u.spaceId);}}
+ if(u.spaceId!=null){var si=spaceIndex(String(u.spaceId));pendingSpace=si>=0?'':String(u.spaceId);if(si>=0){if(si!==st.sp){fadeFrom(st.sp);settle=true;}st.sp=si;lastUi.spaceId=String(u.spaceId);}}
  if(u.morphSpace!=null){st.morphId=String(u.morphSpace);lastUi.morphSpace=st.morphId;}
  if(u.locks!=null){st.locks={};String(u.locks).split(',').forEach(function(k){if(k&&P[k])st.locks[k]=true;});lastUi.locks=uiState(st).locks;}
  if(u.mode==='studio'||u.mode==='stage'){st.mode=u.mode;lastUi.mode=u.mode;}
@@ -262,6 +262,13 @@ function wfHTML(){if(!JUCE){var sig=st.sp+'|'+curBands(st).join(',');if(!ana||an
   '<div class="wfp wfs"><div class="wfh"><b>Live spectrum</b><span>The reverb alone, dB</span></div><canvas data-cv="spec" data-w="848" data-h="100" style="width:848px;height:100px" role="img" aria-label="Live spectrum of the reverb in third-octave bands"></canvas></div></div>'+
   '<div class="cft"><span class="ct" data-wf="note"></span></div></div></div>';}
 function onAnalysis(m){if(!m||!Array.isArray(m.waterfall)||!Array.isArray(m.decay)||!Array.isArray(m.rt60))return;ana=m;anaStale=false;if(st.wf)schedule();}
+/* A space published since this build arrived: the library again, the chosen space kept by its
+   id (the modelled ones and algorithms move along), or a session's space that only now exists. */
+var pendingSpace='';
+function onLibrary(list){if(!Array.isArray(list))return;st.brwSim=null;recompose(function(){setLibrary(list);});
+ if(pendingSpace){var pi=spaceIndex(pendingSpace);if(pi>=0){st.sp=pi;lastUi.spaceId=pendingSpace;pendingSpace='';}}renderLive();}
+/* the spaces published since this build, for the browser */
+function onNewer(m){if(!m||typeof m!=='object')return;st.newer=m;if(st.browse)renderLive();}
 function onSpectrum(m){if(!m||!Array.isArray(m.levels))return;for(var i=0;i<31;i++){var v=+m.levels[i];if(!isFinite(v))v=-100;specCur[i]=Math.max(v,specCur[i]-SPEC_FALL);}drawSpectra();}
 /* the plugin only analyses and taps the reverb while a display is open */
 function syncDisplays(){var want=!!(st.wf||st.eq||st.graph==='eq');if(want===dispOpen)return;dispOpen=want;if(JUCE)JUCE.emitEvent('displays',{open:want});
@@ -327,7 +334,7 @@ function brwReveal(){var l=live.querySelector('.brw-list'),r=live.querySelector(
 function brwFocus(){var q=live.querySelector('#brw-q');if(q)q.focus({preventScroll:true});}
 /* opening starts a fresh search; the kind and the Similar reference stay, so the next of the
    same kind, or the next closest, is one keypress away */
-function openBrowser(){st.browse=true;st.brwQ='';if(st.brwSim!=null&&!SPACES[st.brwSim])st.brwSim=null;var rows=browseResults(st).rows;st.brwCur=0;for(var j=0;j<rows.length;j++)if(rows[j].i===st.sp)st.brwCur=j;}
+function openBrowser(){if(JUCE)JUCE.emitEvent('newer',{open:true});st.browse=true;st.brwQ='';if(st.brwSim!=null&&!SPACES[st.brwSim])st.brwSim=null;var rows=browseResults(st).rows;st.brwCur=0;for(var j=0;j<rows.length;j++)if(rows[j].i===st.sp)st.brwCur=j;}
 
 /* ---- scenes: every setting and the space under a name, recalled here or by automating Scene ---- */
 st.scn=false;st.scenes=[];st.scene=0;st.scnLocal={};
@@ -843,6 +850,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'brwkind':st.brwKind=v;st.brwCur=0;break;
   case 'brwsim':st.brwSim=v==='off'?null:+v;st.brwCur=0;break;
   case 'brwmorph':var mx=SPACES[+v];if(mx&&canMorphTo(st,+v)){var was=morphOf(st)===+v;st.morphId=was?'':mx.id;st.note=was?'<b>No morph space.</b> Morph plays the chosen space alone.':'<b>Morphs to '+esc(mx.name)+'.</b> Turn up Morph in All parameters to move there.';}break;
+  case 'brwget':if(JUCE)JUCE.emitEvent('spaceGet',{id:v});break;
   case 'brwclear':st.brwQ='';st.brwKind='all';st.brwCur=0;break;
   case 'findir':st.browse=false;st.hint=null;if(JUCE){JUCE.emitEvent('loadIr',{keep:true});st.note='Choose the file this session used. Your decay and other settings stay as they are.';}else st.note='<b>Find</b> opens a file chooser in the plugin.';break;
   case 'loadir':st.browse=false;st.hint=null;if(JUCE){JUCE.emitEvent('loadIr',{});st.note='Choose a WAV, AIFF, FLAC or SOFA impulse response: mono, stereo, true stereo, surround up to 9.1.6, or B-format.';}else st.note='<b>Load your own IR</b> opens a file chooser in the plugin.';break;
@@ -997,7 +1005,7 @@ else{setLibrary(PREVIEW_LIBRARY);Object.assign(st,{bpm:120,sp:0,bands:SPACES[0].
 try{var hs=(location.hash||'').slice(1);if(SKINS.some(function(x){return x.id===hs;}))st.skin=hs;if(/[?&]tips\b/.test(location.search))openTour(true);}catch(_){}
 Object.assign(lastSent,paramValues(st));Object.assign(lastUi,uiState(st));
 renderLive();
-if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('spots',onSpots);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
+if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('library',onLibrary);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
  // after a reload the plugin has forgotten which displays were open, so it is told again
  dispOpen=false;syncDisplays();}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);

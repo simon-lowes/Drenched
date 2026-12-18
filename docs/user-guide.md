@@ -121,6 +121,7 @@ Modelled spaces are synthesised from a room's size and decay rather than recorde
 - **Similar**: the button at the end of a row lists the spaces that sound most like it, closest first, saying how each differs (longer, darker, bigger). **Similar to this space** does it for the current space; **Sounding like ...** returns to the whole list.
 - **Morph to**: the two-circle button beside a space makes it the morph space (see [Morphing to a second space](#morphing-to-a-second-space)); pressed again, it clears it. The current space, your own IR and a described room have none.
 - Keys: arrows move, Enter picks, Shift+Enter lists the spaces like the highlighted one.
+- **New spaces**: recorded spaces published after your copy of Drenched are listed under the list, free, with their size and a **Download** button; no update to install. Once one arrives it joins the list like any other, is credited under Recording credits and plays offline from then on. Opening Spaces looks for them once a day (it fetches only the list, and sends nothing about you). A session that uses one you haven't got fetches it by itself, and plays it when it arrives.
 
 Along the bottom of the browser are the tools: **Load your own IR...**, **Describe a room...**, **Capture a space...**, **Reverb speakers...**, **Wet EQ...**, **Waterfall...**, **Scenes...** and **Recording credits...**.
 

@@ -37,6 +37,7 @@ set_target_properties(DrenchedUI PROPERTIES POSITION_INDEPENDENT_CODE ON)
 file(GLOB DRENCHED_LIBRARY_FILES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/library/library.json"
     "${CMAKE_SOURCE_DIR}/library/spots.json"
+    "${CMAKE_SOURCE_DIR}/library/spaces.json"
     "${CMAKE_SOURCE_DIR}/library/ir/*.flac")
 
 juce_add_binary_data(DrenchedLibrary
@@ -116,6 +117,7 @@ target_sources(Drenched PRIVATE
     RecordingCache.cpp
     ReportSender.cpp
     RigState.cpp
+    NewerSpaces.cpp
     Spots.cpp
     WebView.cpp)
 

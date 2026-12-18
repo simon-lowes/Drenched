@@ -322,6 +322,16 @@ void DrenchedProcessor::cacheUiState()
 {
     auto ui = getUiState();
     const auto id = chosenSpaceId();
+
+    // A space published after this build (a session from a computer that has it): fetched,
+    // and it plays when it arrives. Until then the space plays as an unknown one does.
+    if (! knownSpaceId (id) && id.isNotEmpty() && juce::MessageManager::existsAndIsCurrentThread())
+    {
+        if (newerSpaces::find (id).has_value())
+            downloadSpace (id);
+        else
+            checkForNewerSpaces();
+    }
     auto index = 0;
 
     if (id == "user")
@@ -1342,6 +1352,109 @@ void DrenchedProcessor::checkForNewerSpots()
     });
 }
 
+void DrenchedProcessor::checkForNewerSpaces()
+{
+    if (! newerSpaces::dueForCheck())
+        return;
+
+    std::weak_ptr<int> alive = lifetime;
+
+    downloader.addJob ([this, alive]
+    {
+        int added = 0;
+        newerSpaces::check (added);
+
+        // A session may have been waiting for the space it names to be listed.
+        if (added > 0)
+            juce::MessageManager::callAsync ([this, alive]
+            {
+                if (! alive.expired() && ! knownSpaceId (chosenSpaceId()) && newerSpaces::find (chosenSpaceId()).has_value())
+                    downloadSpace (chosenSpaceId());
+            });
+    });
+}
+
+void DrenchedProcessor::downloadSpace (const juce::String& id)
+{
+    if (! newerSpaces::find (id).has_value() || library::find (id) != nullptr || spaceDownloads[id].going)
+        return;
+
+    spaceDownloads[id] = { 0, newerSpaces::find (id)->totalBytes(), true, {} };
+    spaceDownloadsChanged.fetch_add (1);
+    std::weak_ptr<int> alive = lifetime;
+
+    downloader.addJob ([this, id, alive]
+    {
+        const auto error = newerSpaces::download (id, [this, id, alive] (juce::int64 done, juce::int64 total)
+        {
+            if (spotsClosing.load())
+                return false;
+
+            juce::MessageManager::callAsync ([this, id, alive, done, total]
+            {
+                if (alive.expired())
+                    return;
+
+                auto& download = spaceDownloads[id];
+                download.done = done;
+                download.total = total;
+                spaceDownloadsChanged.fetch_add (1);
+            });
+            return true;
+        });
+
+        juce::MessageManager::callAsync ([this, id, alive, error]
+        {
+            if (alive.expired())
+                return;
+
+            auto& download = spaceDownloads[id];
+            download.going = false;
+            download.error = error;
+            spaceDownloadsChanged.fetch_add (1);
+
+            // The chosen space has arrived (a session's, say): it plays now.
+            if (error.isEmpty() && chosenSpaceId() == id)
+                cacheUiState();
+        });
+    });
+}
+
+juce::var DrenchedProcessor::newerSpacesInfo()
+{
+    checkForNewerSpaces();
+    auto info = std::make_unique<juce::DynamicObject>();
+    info->setProperty ("canDownload", newerSpaces::base().isNotEmpty());
+    juce::Array<juce::var> list;
+
+    for (const auto& space : newerSpaces::listed())
+    {
+        if (library::find (space.id) != nullptr)
+            continue;
+
+        auto entry = juce::JSON::parse (juce::JSON::toString (space.info));
+
+        if (auto* fields = entry.getDynamicObject())
+        {
+            fields->setProperty ("bytes", space.totalBytes());
+
+            if (const auto found = spaceDownloads.find (space.id); found != spaceDownloads.end())
+            {
+                fields->setProperty ("going", found->second.going);
+                fields->setProperty ("done", found->second.done);
+
+                if (found->second.error.isNotEmpty())
+                    fields->setProperty ("error", found->second.error);
+            }
+        }
+
+        list.add (entry);
+    }
+
+    info->setProperty ("spaces", list);
+    return juce::var (info.release());
+}
+
 juce::var DrenchedProcessor::spotsInfo (const juce::String& room)
 {
     checkForNewerSpots();
@@ -1608,16 +1721,24 @@ juce::var DrenchedProcessor::matchRecording (const juce::File& file)
         }
     };
 
+    std::vector<const LibrarySpace*> recordings;
+
     for (const auto& space : library::spaces())
+        recordings.push_back (&space);
+
+    for (const auto* space : library::downloaded())
+        recordings.push_back (space);
+
+    for (const auto* space : recordings)
     {
-        if (const auto* bands = space.info["bands"].getArray(); bands != nullptr && bands->size() == 8)
+        if (const auto* bands = space->info["bands"].getArray(); bands != nullptr && bands->size() == 8)
         {
             std::array<float, 8> decay {};
 
             for (size_t b = 0; b < 8; ++b)
                 decay[b] = static_cast<float> (static_cast<double> ((*bands)[static_cast<int> (b)]));
 
-            consider (space.id, space.info["name"].toString(), decay);
+            consider (space->id, space->info["name"].toString(), decay);
         }
     }
 
@@ -1973,7 +2094,7 @@ bool DrenchedProcessor::hasBackgroundWork() const
 {
     // Each job posts what it hands back before it finishes, so once the pools are empty
     // it is already in the message queue.
-    return loader.getNumJobs() > 0 || analyser.getNumJobs() > 0 || ! builder->waitUntilIdle (std::chrono::milliseconds (0));
+    return loader.getNumJobs() > 0 || analyser.getNumJobs() > 0 || downloader.getNumJobs() > 0 || ! builder->waitUntilIdle (std::chrono::milliseconds (0));
 }
 
 void DrenchedProcessor::analyseResponseAsync (std::function<void (const juce::var&)> done)

@@ -75,6 +75,7 @@ var HELP={
  'act:describe':{n:'Describe a room',tip:'Builds a space from a few words you type, or from a photograph of a room.'},
  'act:photo':{n:'Photograph',tip:'Chooses a picture of a room; Drenched works out the place and builds it.',more:'The picture is read on this computer.'},
  'act:describego':{n:'Hear it',tip:'Makes the described room the space, ready to shape like any other.'},
+ 'act:brwget':{n:'Download space',tip:'Downloads this space; once it arrives it joins the list and plays.'},
  'act:brwmorph':{n:'Morph to',tip:'Makes this space the one Morph moves to, or clears it if it is already.'},
  'act:shimint':{n:'Shimmer interval',tip:'Steps to the next interval shimmer climbs or falls by, up to two octaves.'},
  'act:adv':{n:'All parameters',tip:'Opens the deeper controls in place, from wet cuts to direct sound.',on:'Closes the deeper controls and brings the space back into view.'},

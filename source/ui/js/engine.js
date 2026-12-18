@@ -715,6 +715,20 @@ function browseResults(s){var q=(s.brwQ||'').trim(),kind=s.brwKind||'all',ref=s.
 /* decay by band at a glance: eight bars on a log scale from 0.25 s to 16 s, so a dark room
    slopes down to the right and a bright one stays level */
 function sparkSVG(b){var out='<svg class="brw-spk" width="47" height="22" viewBox="0 0 47 22" aria-hidden="true">';for(var i=0;i<8;i++){var h=Math.max(1.5,clamp(Math.log(b[i]/0.25)/Math.log(64),0,1)*22);out+='<rect x="'+(i*6)+'" y="'+(22-h).toFixed(1)+'" width="5" height="'+h.toFixed(1)+'"/>';}return out+'</svg>';}
+/* The recorded spaces published since this build: searched as the list is, each with its size
+   and a Download button (or how its download is going). Once one arrives it joins the list. */
+function newerRec(o){var k=KINDS[o.kind]?o.kind:'hall';return {id:String(o.id),name:String(o.name),place:String(o.place||''),mat:String(o.mat||''),rec:String(o.rec||''),date:String(o.date||''),no:String(o.no||'Recorded'),kind:k,img:KINDS[o.img]?o.img:k,
+ W:+o.W||14,D:+o.D||20,H:+o.H||8,bands:(o.bands||[2,2,2,2,2,2,2,2]).map(function(b){return clamp(+b||1,0.1,20);}),licence:String(o.licence||''),recorded:true,spatial:!!o.spatial,words:'new download',
+ bytes:+o.bytes||0,going:!!o.going,done:+o.done||0,error:o.error?String(o.error):''};}
+function newerList(s){var x=s.newer,q=(s.brwQ||'').trim();if(!x||!Array.isArray(x.spaces))return [];
+ return x.spaces.filter(function(o){return o&&o.id&&o.name;}).map(newerRec).filter(function(r){return !q||brwMatch(r,q);});}
+function newerHTML(s){var list=newerList(s);if(!list.length)return '';
+ return '<div class="brw-new" role="group" aria-label="Published since this version"><div class="brw-newh">'+list.length+(list.length===1?' space':' spaces')+' published since this version, free to download</div>'+list.map(function(r){
+  var act=r.going?'<span class="brw-dlst" role="status">'+Math.floor(100*r.done/Math.max(1,r.bytes))+'%</span>'
+   :'<button class="brw-dlb" data-act="brwget" data-v="'+esc(r.id)+'"'+(r.error?' title="'+esc(r.error)+'"':'')+' aria-label="'+(r.error?'Try again to download ':'Download ')+esc(r.name)+'">'+(r.error?'Try again':'Download')+'</button>';
+  return '<div class="brw-row brw-dl"><span class="brw-ph"><i class="'+phc(r)+'"></i></span><span class="brw-nm"><b>'+esc(r.name)+'</b><small>'+esc(r.error?r.error:r.place)+(r.spatial?' \u00b7 Spot mics':'')+'</small></span>'+
+   '<span class="brw-rt">'+f1(decayOf(r.bands))+' s</span><span class="brw-vol">'+spaceMB(r.bytes)+'</span>'+act+'</div>';}).join('')+'</div>';}
+function spaceMB(b){return (Math.max(0.1,(+b||0)/1e6)).toFixed(1)+' MB';}
 function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur=clamp(s.brwCur||0,0,Math.max(0,n-1)),q=s.brwQ||'',user=SPACES.length>USER;
  var chips=BRW_KINDS.map(function(k){var c=R.counts[k[0]]||0;if(k[0]==='user'&&!user)return '';return '<button data-act="brwkind" data-v="'+k[0]+'" aria-pressed="'+((s.brwKind||'all')===k[0])+'">'+k[1]+'<em>'+c+'</em></button>';}).join('');
  var rows=R.rows.map(function(r,j){var x=r.sp,on=r.i===s.sp,key=j===cur;
@@ -731,11 +745,12 @@ function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur
  var tools=(lost?tool('findir','mload','Find '+esc(lost.name)+'\u2026','Keeps your settings'):'')+tool('loadir','mload','Load your own IR\u2026','WAV, AIFF, FLAC, SOFA')+tool('describe','mdesc','Describe a room\u2026',DESCRIBED>=0?esc(SPACES[DESCRIBED].name):'Words, or a photograph')+tool('capture','mcap','Capture a space\u2026','Sweep or clap, and record')+tool('speakers','mspk','Reverb speakers\u2026','Level and delay each')+
   tool('eq','meq','Wet EQ\u2026',eqFlat(s)?'Up to twelve bands, flat':eqUsed(s)+(eqUsed(s)===1?' band':' bands')+' in use')+tool('wf','mwf','Waterfall\u2026','Decay and live spectrum')+tool('scenes','mscn','Scenes\u2026',s.scenes&&s.scenes.length?s.scenes.length+' stored':'For each shot')+
   (LIBRARY.length?tool('credits','mcred','Recording credits\u2026',LIBRARY.length+' recorded'):'')+tool('report','mrep','Report a bug\u2026','Send what went wrong')+tool('tips','mtips','Tips\u2026','A short tour of the screen')+'<button data-act="helptags" class="mhelp" aria-pressed="'+(s.helpTags!==false)+'"><b>Help tags</b><small>'+(s.helpTags!==false?((s.tipsHidden||[]).length?'On, '+(s.tipsHidden||[]).length+' hidden by you':'On: a sentence beside each control'):'Off: the strip still explains')+'</small></button>'+((s.tipsHidden||[]).length?tool('tipsshow','mhelp mshow','Show hidden tips',(s.tipsHidden||[]).length===1?'Bring back the one you hid':'Bring back the '+(s.tipsHidden||[]).length+' you hid'):'')+(s.licence&&s.licence.state==='beta'?'':tool('licence','mlic','Licence\u2026',s.licence&&s.licence.state==='licensed'?'Activated':s.licence&&s.licence.state==='ended'?'Trial ended':'Trial'));
- return '<div class="cap brw'+(R.ref?' sim':'')+'" role="dialog" aria-modal="true" aria-labelledby="brw-h" tabindex="-1" data-fid="dlg-brw"><div class="cbox"><div class="chd"><h2 id="brw-h">Spaces</h2><span class="brw-n">'+SPACES.length+' to choose from. Type to search, the arrow keys move, Enter picks, and Shift with Enter lists the ones that sound like the highlighted space.</span><button class="cx" data-act="browse" aria-label="Close">Close</button></div>'+
+ return '<div class="cap brw'+(R.ref?' sim':'')+(newerList(s).length?' has-new':'')+'" role="dialog" aria-modal="true" aria-labelledby="brw-h" tabindex="-1" data-fid="dlg-brw"><div class="cbox"><div class="chd"><h2 id="brw-h">Spaces</h2><span class="brw-n">'+SPACES.length+' to choose from. Type to search, the arrow keys move, Enter picks, and Shift with Enter lists the ones that sound like the highlighted space.</span><button class="cx" data-act="browse" aria-label="Close">Close</button></div>'+
   '<div class="brw-top"><input id="brw-q" data-fid="brw-q" type="text" value="'+esc(q)+'" placeholder="Search by name, place, kind or microphone" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search the spaces" aria-autocomplete="list" aria-expanded="true" aria-controls="brw-list"'+(n?' aria-activedescendant="brw-r'+cur+'"':'')+'>'+simb+'</div>'+
   '<div class="brw-kinds" role="group" aria-label="Kind">'+chips+'</div>'+
   '<div class="brw-hd" aria-hidden="true"><span>'+(R.ref?'Closest first':'Space')+'</span>'+(R.ref?'<span>Next to '+esc(R.ref.name)+'</span>':'')+'<span>RT60</span><span>Volume</span><span>By band</span></div>'+
   '<div class="brw-list" id="brw-list" role="listbox" aria-label="Spaces">'+rows+'</div>'+
+  newerHTML(s)+
   '<div class="brw-tools">'+tools+'</div></div></div>';}
 function advRows(s){
  var deepRow=function(k){if(TOGGLES.indexOf(k)>=0)return '<div class="row"><span>'+P[k].l+'</span><button class="tg" data-act="toggle" data-k="'+k+'" aria-pressed="'+(s[k]>=0.5)+'">'+fmt(s,k)+'</button></div>';return '<div class="row"><span>'+P[k].l+'</span>'+roEl(s,k)+'</div>';};
