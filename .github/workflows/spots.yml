@@ -7,6 +7,11 @@ name: Publish extra spots
 
 on:
   workflow_dispatch:
+    inputs:
+      rooms:
+        description: "Only these rooms (space ids, separated by spaces); empty builds them all"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -29,8 +34,15 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg python3-numpy
       - name: Build the spots
-        run: python3 tools/library/build_spots.py "$RUNNER_TEMP/spots"
+        env:
+          ROOMS: ${{ inputs.rooms }}
+        run: |
+          only=()
+          for room in $ROOMS; do only+=(--only "$room"); done
+          python3 tools/library/build_spots.py "$RUNNER_TEMP/spots" "${only[@]}"
       - name: Point spots.json at the release
+        env:
+          ROOMS: ${{ inputs.rooms }}
         run: |
           python3 - <<'PY'
           import json, os, pathlib
@@ -39,7 +51,8 @@ jobs:
           listed["base"] = f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/releases/download/{os.environ['TAG']}/"
           path.write_text (json.dumps (listed, indent=1, ensure_ascii=True) + "\n", encoding="utf-8")
           files = sorted (pathlib.Path (os.environ["RUNNER_TEMP"], "spots").glob ("*.foa.flac"))
-          assert len (files) == sum (len (r["spots"]) for r in listed["rooms"].values()), "spot count differs"
+          rooms = os.environ.get ("ROOMS", "").split() or list (listed["rooms"])
+          assert len (files) == sum (len (listed["rooms"][r]["spots"]) for r in rooms), "spot count differs"
           PY
       - uses: actions/upload-artifact@v7
         with:
@@ -48,9 +61,11 @@ jobs:
           retention-days: 30
       - name: Upload to the release
         run: |
+          notes="Extra B-format captured spots that Drenched downloads by itself when one is chosen in the Mics window (Spot menu). Nothing here to install: each file is checked against library/spots.json before it plays. Recordings from the OpenAIR library and from datasets on Zenodo (CC BY), credited in library/README.md and NOTICE.md."
           if ! gh release view "$TAG" >/dev/null 2>&1; then
             gh release create "$TAG" --target "$GITHUB_SHA" --prerelease --latest=false \
-              --title "Extra captured spots (set 1)" \
-              --notes "Extra B-format captured spots that Drenched downloads by itself when one is chosen in the Mics window (Spot menu). Nothing here to install: each file is checked against library/spots.json before it plays. Recordings from the OpenAIR library (CC BY 4.0), credited in library/README.md and NOTICE.md."
+              --title "Extra captured spots (set 1)" --notes "$notes"
+          else
+            gh release edit "$TAG" --notes "$notes"
           fi
           gh release upload "$TAG" --clobber "$RUNNER_TEMP"/spots/*.foa.flac library/spots.json
