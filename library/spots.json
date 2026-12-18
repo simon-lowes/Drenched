@@ -1,6 +1,2813 @@
 {
  "format": 1,
  "rooms": {
+  "aachen-stnicholas": {
+   "bundled": "Spot 3, source 1",
+   "spots": [
+    {
+     "id": "s1-r1",
+     "name": "Spot 1, source 1",
+     "file": "aachen-stnicholas.s1-r1.foa.flac",
+     "bytes": 1974828,
+     "sha256": "7365a30c969776bd4ea5bbc127a6185b32d2abf47cf771a538da7243d9d7fb65",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 8.91,
+     "sources": [
+      {
+       "file": "S1-Do_R1.wav",
+       "md5": "fbd8764b3ee704bc4d14a75f6dadf7d6"
+      }
+     ]
+    },
+    {
+     "id": "s1-r2",
+     "name": "Spot 2, source 1",
+     "file": "aachen-stnicholas.s1-r2.foa.flac",
+     "bytes": 931168,
+     "sha256": "fe3a4cecacd6d12682859ca1cdac72eb5a08ec109411b9c0d0e1f91c5824a47b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.74,
+     "sources": [
+      {
+       "file": "S1-Do_R2.wav",
+       "md5": "47644696b49a10542c2b02082f64ebdb"
+      }
+     ]
+    },
+    {
+     "id": "s1-r4",
+     "name": "Spot 4, source 1",
+     "file": "aachen-stnicholas.s1-r4.foa.flac",
+     "bytes": 1183450,
+     "sha256": "78d4b38ef3d7d401360334b67babd8afe1be2fcba64f9758db57888e5acd9c76",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.2,
+     "sources": [
+      {
+       "file": "S1-Do_R4.wav",
+       "md5": "5e4d985dfc509ca640ff32b5c5ef4d7b"
+      }
+     ]
+    },
+    {
+     "id": "s1-r6",
+     "name": "Spot 6, source 1",
+     "file": "aachen-stnicholas.s1-r6.foa.flac",
+     "bytes": 981013,
+     "sha256": "1cc1424ea1e0c16fd2043863084b83dcfbe34db3af256f19d15eb5f06bb3607a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.94,
+     "sources": [
+      {
+       "file": "S1-Do_R6.wav",
+       "md5": "cd78064837e2d7ac09b8fb12d8b33b90"
+      }
+     ]
+    },
+    {
+     "id": "s1-r7",
+     "name": "Spot 7, source 1",
+     "file": "aachen-stnicholas.s1-r7.foa.flac",
+     "bytes": 1071765,
+     "sha256": "4eb5d24b65d1dff9d7d19d946483b9e822bbeb3c79a8fc2f8e741e1c50485f1d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.03,
+     "sources": [
+      {
+       "file": "S1-Do_R7.wav",
+       "md5": "d45683f82407039ecc0ad0afb5add543"
+      }
+     ]
+    },
+    {
+     "id": "s1-r8",
+     "name": "Spot 8, source 1",
+     "file": "aachen-stnicholas.s1-r8.foa.flac",
+     "bytes": 1074416,
+     "sha256": "8551a07388d96ebdee5730c21a4e3e3cdaaca2ea29c7135e8316d01ed9d471d7",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.05,
+     "sources": [
+      {
+       "file": "S1-Do_R8.wav",
+       "md5": "9b8f7903c8d967b87799959605f59141"
+      }
+     ]
+    },
+    {
+     "id": "s1-r9",
+     "name": "Spot 9, source 1",
+     "file": "aachen-stnicholas.s1-r9.foa.flac",
+     "bytes": 1009987,
+     "sha256": "27c8482bb46302e670396e2b9a640e6269efedc97e3d241ade31f7b298d08c12",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.17,
+     "sources": [
+      {
+       "file": "S1-Do_R9.wav",
+       "md5": "e17407a4c532db8c300a2256da77867f"
+      }
+     ]
+    },
+    {
+     "id": "s1-r10",
+     "name": "Spot 10, source 1",
+     "file": "aachen-stnicholas.s1-r10.foa.flac",
+     "bytes": 923863,
+     "sha256": "6881224a5e7237e00ac253a26b68bfd4101350d9963c493550f14f2fe337c85c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.98,
+     "sources": [
+      {
+       "file": "S1-Do_R10.wav",
+       "md5": "d8535d86a1ba8446fac9ec8a32c9871d"
+      }
+     ]
+    },
+    {
+     "id": "s1-r11",
+     "name": "Spot 11, source 1",
+     "file": "aachen-stnicholas.s1-r11.foa.flac",
+     "bytes": 993686,
+     "sha256": "5bda7cab0016bdbf49b6f0c30124fc08eeebd25af63bac82bbebe550f2606a15",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.11,
+     "sources": [
+      {
+       "file": "S1-Do_R11.wav",
+       "md5": "afb64c611e4b1e0b08314bb3468c8189"
+      }
+     ]
+    },
+    {
+     "id": "s1-r12",
+     "name": "Spot 12, source 1",
+     "file": "aachen-stnicholas.s1-r12.foa.flac",
+     "bytes": 1109936,
+     "sha256": "c2b3323a89c8200e296e7b6edba7c9f74e239516e2e21764b1001badf42d74b6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.47,
+     "sources": [
+      {
+       "file": "S1-Do_R12.wav",
+       "md5": "be810b904ae634727873bcb34e408cb3"
+      }
+     ]
+    },
+    {
+     "id": "s1-r13",
+     "name": "Spot 13, source 1",
+     "file": "aachen-stnicholas.s1-r13.foa.flac",
+     "bytes": 1671031,
+     "sha256": "50ec180dd73680572fdc199f79a92575a2e47f9ee82de01bce9a6154858900b1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 7.29,
+     "sources": [
+      {
+       "file": "S1-Do_R13.wav",
+       "md5": "702cb815fe9dd7d6474e995f69e48220"
+      }
+     ]
+    },
+    {
+     "id": "s1-r14",
+     "name": "Spot 14, source 1",
+     "file": "aachen-stnicholas.s1-r14.foa.flac",
+     "bytes": 1072205,
+     "sha256": "d1b67c9ab0d4bd8f8d9d4605614fd8cac51ddfc8e1a09ca33674b948cbd93413",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.58,
+     "sources": [
+      {
+       "file": "S1-Do_R14.wav",
+       "md5": "6330382fdaff07a05a425b2bd9e23af6"
+      }
+     ]
+    },
+    {
+     "id": "s1-r15",
+     "name": "Spot 15, source 1",
+     "file": "aachen-stnicholas.s1-r15.foa.flac",
+     "bytes": 1204617,
+     "sha256": "7935cfb606637b92ab41df01bc5172f4d76fff605fb65ad086483682506dba85",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.86,
+     "sources": [
+      {
+       "file": "S1-Do_R15.wav",
+       "md5": "c500664231f263664573e588b2d78eb0"
+      }
+     ]
+    },
+    {
+     "id": "s1-r16",
+     "name": "Spot 16, source 1",
+     "file": "aachen-stnicholas.s1-r16.foa.flac",
+     "bytes": 1857200,
+     "sha256": "ba639a2ef3d36886d0d4f40da754edbece858226529b68bb2afdf4ce8d89c75a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 7.57,
+     "sources": [
+      {
+       "file": "S1-Do_R16.wav",
+       "md5": "3047c41642dde332edf82709db7cbb8d"
+      }
+     ]
+    },
+    {
+     "id": "s1-r17",
+     "name": "Spot 17, source 1",
+     "file": "aachen-stnicholas.s1-r17.foa.flac",
+     "bytes": 2072303,
+     "sha256": "91de81b71b49b5dab9f0a878feb047e287653d37d24fdd11f12e8210772e0dac",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 7.75,
+     "sources": [
+      {
+       "file": "S1-Do_R17.wav",
+       "md5": "e85e76ca186e13f8dc8ed767954456fc"
+      }
+     ]
+    },
+    {
+     "id": "s1-r18",
+     "name": "Spot 18, source 1",
+     "file": "aachen-stnicholas.s1-r18.foa.flac",
+     "bytes": 1095929,
+     "sha256": "c892060558f8dc1975908db8c61249b7e039783dbb29f3c9f2bca225c1387193",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.13,
+     "sources": [
+      {
+       "file": "S1-Do_R18.wav",
+       "md5": "d1dcddaee0a27aa47735e6c39124931d"
+      }
+     ]
+    },
+    {
+     "id": "s1-r19",
+     "name": "Spot 19, source 1",
+     "file": "aachen-stnicholas.s1-r19.foa.flac",
+     "bytes": 1695892,
+     "sha256": "6d6687dd6de95514fa0230230e2cffecc4799deaf139f0ecc15b1f8761070cb8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 6.83,
+     "sources": [
+      {
+       "file": "S1-Do_R19.wav",
+       "md5": "c5f310997d37312d25e9a335b65e4a42"
+      }
+     ]
+    },
+    {
+     "id": "s1-r20",
+     "name": "Spot 20, source 1",
+     "file": "aachen-stnicholas.s1-r20.foa.flac",
+     "bytes": 1729875,
+     "sha256": "469268b0bc5691e4a58c515888c139e49cd61ba9c1c0ee2b6dca34e07e8abd04",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 7.3,
+     "sources": [
+      {
+       "file": "S1-Do_R20.wav",
+       "md5": "2d47bfdc1d9142c269ddfb681101f0ff"
+      }
+     ]
+    },
+    {
+     "id": "s1-r21",
+     "name": "Spot 21, source 1",
+     "file": "aachen-stnicholas.s1-r21.foa.flac",
+     "bytes": 1982380,
+     "sha256": "a3e7a3bec13ef22a7c07ef7a8011dfacd29fb611cee827d436d212f4b3dc30a0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 7.77,
+     "sources": [
+      {
+       "file": "S1-Do_R21.wav",
+       "md5": "371534e8426170111eff3c493a1e2b69"
+      }
+     ]
+    },
+    {
+     "id": "s1-r22",
+     "name": "Spot 22, source 1",
+     "file": "aachen-stnicholas.s1-r22.foa.flac",
+     "bytes": 925720,
+     "sha256": "a00b663053d67d954b9a0fbbc84e6814731a375662b1e6c1f5a835a2ae91599a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.79,
+     "sources": [
+      {
+       "file": "S1-Do_R22.wav",
+       "md5": "b942c4e6d30f958685124e16de1e8882"
+      }
+     ]
+    },
+    {
+     "id": "s1-r23",
+     "name": "Spot 23, source 1",
+     "file": "aachen-stnicholas.s1-r23.foa.flac",
+     "bytes": 1023530,
+     "sha256": "b0d2564f781897a1393ee136f4fc6de3237ddd067707c3a837e9667c034aa348",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.28,
+     "sources": [
+      {
+       "file": "S1-Do_R23.wav",
+       "md5": "8041dc16eb14a20960089efc192776e7"
+      }
+     ]
+    },
+    {
+     "id": "s2-r1",
+     "name": "Spot 1, source 2",
+     "file": "aachen-stnicholas.s2-r1.foa.flac",
+     "bytes": 1140923,
+     "sha256": "c5787c55c418da14b95e643d6e04ed1eba0534385b4cfcf57780f4385a3eed2f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.82,
+     "sources": [
+      {
+       "file": "S2-Do_R1.wav",
+       "md5": "ab6823c562eeb3b675fcb18f4ff6cff8"
+      }
+     ]
+    },
+    {
+     "id": "s2-r2",
+     "name": "Spot 2, source 2",
+     "file": "aachen-stnicholas.s2-r2.foa.flac",
+     "bytes": 1164935,
+     "sha256": "51c76cdc6f21409198e6d2e7494d320020946b34d167505e8b201ae5b412b11d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.98,
+     "sources": [
+      {
+       "file": "S2-Do_R2.wav",
+       "md5": "43854f6b9f4ead9cc9be4881605d7791"
+      }
+     ]
+    },
+    {
+     "id": "s2-r3",
+     "name": "Spot 3, source 2",
+     "file": "aachen-stnicholas.s2-r3.foa.flac",
+     "bytes": 1242526,
+     "sha256": "3005c7e1cbf2800d33b2a1b3be1d9bb44804267e63302255945d414378ff5bb0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.5,
+     "sources": [
+      {
+       "file": "S2-Do_R3.wav",
+       "md5": "ec7f3c2d70614074697257961e4edd24"
+      }
+     ]
+    },
+    {
+     "id": "s2-r4",
+     "name": "Spot 4, source 2",
+     "file": "aachen-stnicholas.s2-r4.foa.flac",
+     "bytes": 1589633,
+     "sha256": "f736ea80d3e386f1050462a2019d218b65fb71594188710627dbfdd532db8343",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 6.36,
+     "sources": [
+      {
+       "file": "S2-Do_R4.wav",
+       "md5": "d3d44977de1e4b2cee708044504d4535"
+      }
+     ]
+    },
+    {
+     "id": "s2-r5",
+     "name": "Spot 5, source 2",
+     "file": "aachen-stnicholas.s2-r5.foa.flac",
+     "bytes": 1196961,
+     "sha256": "4b2f226e562e129c7d5ed19544a0479682535279693cdb36582caa4ca4f10854",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.87,
+     "sources": [
+      {
+       "file": "S2-Do_R5.wav",
+       "md5": "76ddea8484c1f42bd02a9f398bb32a19"
+      }
+     ]
+    },
+    {
+     "id": "s2-r6",
+     "name": "Spot 6, source 2",
+     "file": "aachen-stnicholas.s2-r6.foa.flac",
+     "bytes": 1102905,
+     "sha256": "1242b0389dafbd58f3d33ad9869822f94ffb3c19e843c2b7464233ea05d0dc75",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.47,
+     "sources": [
+      {
+       "file": "S2-Do_R6.wav",
+       "md5": "52b66061a498f5d09cea255d90327295"
+      }
+     ]
+    },
+    {
+     "id": "s2-r7",
+     "name": "Spot 7, source 2",
+     "file": "aachen-stnicholas.s2-r7.foa.flac",
+     "bytes": 1283275,
+     "sha256": "57a4f9e548e6cdfc92a752fd77ccad40aa0701a03d27b13f5f0f051b23199b2b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.91,
+     "sources": [
+      {
+       "file": "S2-Do_R7.wav",
+       "md5": "e9a0d36b20be92a516c84edb8a4f7ff6"
+      }
+     ]
+    },
+    {
+     "id": "s2-r8",
+     "name": "Spot 8, source 2",
+     "file": "aachen-stnicholas.s2-r8.foa.flac",
+     "bytes": 1257004,
+     "sha256": "6d2ea098d1f193af241435a9e9fec853bacda4764a3f359490d7e4f96eec22c7",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.83,
+     "sources": [
+      {
+       "file": "S2-Do_R8.wav",
+       "md5": "4abff946400fc96bc113c91f78d25254"
+      }
+     ]
+    },
+    {
+     "id": "s2-r9",
+     "name": "Spot 9, source 2",
+     "file": "aachen-stnicholas.s2-r9.foa.flac",
+     "bytes": 1215785,
+     "sha256": "4a41d1b44518400696e7395691592f1f6fda0ff87b6e470ce8189bd8c3ccde71",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.84,
+     "sources": [
+      {
+       "file": "S2-Do_R9.wav",
+       "md5": "dda4d0f8a1a263b5cc4cbc514aec6e9d"
+      }
+     ]
+    },
+    {
+     "id": "s2-r10",
+     "name": "Spot 10, source 2",
+     "file": "aachen-stnicholas.s2-r10.foa.flac",
+     "bytes": 1204206,
+     "sha256": "99d263dc908fc979ecb0fa4b0d55cdbc8b0412e0c6b2c322edf6fa3ceee77f13",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.85,
+     "sources": [
+      {
+       "file": "S2-Do_R10.wav",
+       "md5": "caf594c25341bd67833799a74dd667a2"
+      }
+     ]
+    },
+    {
+     "id": "s2-r11",
+     "name": "Spot 11, source 2",
+     "file": "aachen-stnicholas.s2-r11.foa.flac",
+     "bytes": 1163473,
+     "sha256": "d95dbe063811df531036abc66406fab7d1cefe95a7e418326486f8b8578481e6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.51,
+     "sources": [
+      {
+       "file": "S2-Do_R11.wav",
+       "md5": "1db0978be2bd6aa111b96686700c2286"
+      }
+     ]
+    },
+    {
+     "id": "s2-r12",
+     "name": "Spot 12, source 2",
+     "file": "aachen-stnicholas.s2-r12.foa.flac",
+     "bytes": 1311306,
+     "sha256": "160a54e93597fa0d3397412dc9819fe16f62383c58806f57fe266134818ea46b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.76,
+     "sources": [
+      {
+       "file": "S2-Do_R12.wav",
+       "md5": "edae474e4e90f614a1a184eaccb87659"
+      }
+     ]
+    },
+    {
+     "id": "s3-r1",
+     "name": "Spot 1, source 3",
+     "file": "aachen-stnicholas.s3-r1.foa.flac",
+     "bytes": 1300802,
+     "sha256": "e3031c9eae6eb1b40c1d9bca0d8b3ea227621982407dbe1b816d5ad63c37b06c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.59,
+     "sources": [
+      {
+       "file": "S3-Do_R1.wav",
+       "md5": "cea12081aa8ded2625b01234b7f46f94"
+      }
+     ]
+    },
+    {
+     "id": "s3-r2",
+     "name": "Spot 2, source 3",
+     "file": "aachen-stnicholas.s3-r2.foa.flac",
+     "bytes": 1405500,
+     "sha256": "0e220199276f396b6502cb3a6d59f97987a905594f124539c367bc15ae98a772",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.84,
+     "sources": [
+      {
+       "file": "S3-Do_R2.wav",
+       "md5": "72e5dcd414c15a2a09905267f906846c"
+      }
+     ]
+    },
+    {
+     "id": "s3-r3",
+     "name": "Spot 3, source 3",
+     "file": "aachen-stnicholas.s3-r3.foa.flac",
+     "bytes": 1382823,
+     "sha256": "4dfc406a5c2e079f519db039328f15190f88cbc14972ea1b32885a3c54fa667f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.84,
+     "sources": [
+      {
+       "file": "S3-Do_R3.wav",
+       "md5": "451c07eaa0d9351ff8683e04434e0691"
+      }
+     ]
+    },
+    {
+     "id": "s3-r4",
+     "name": "Spot 4, source 3",
+     "file": "aachen-stnicholas.s3-r4.foa.flac",
+     "bytes": 1406893,
+     "sha256": "c93cf4c15ea3da9164cc448175bf89b7cda52d5d091cd309ffeb8e134cd23ad5",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.89,
+     "sources": [
+      {
+       "file": "S3-Do_R4.wav",
+       "md5": "60050c1dc18b98e276f3cc05a9aad574"
+      }
+     ]
+    },
+    {
+     "id": "s3-r5",
+     "name": "Spot 5, source 3",
+     "file": "aachen-stnicholas.s3-r5.foa.flac",
+     "bytes": 1364499,
+     "sha256": "539bc114cc19fe9f85fdc5c26a33caf1f6b99138a20af262a96cedb0819849d4",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.94,
+     "sources": [
+      {
+       "file": "S3-Do_R5.wav",
+       "md5": "f4a621a8de0917933438f09566fe48cd"
+      }
+     ]
+    },
+    {
+     "id": "s3-r6",
+     "name": "Spot 6, source 3",
+     "file": "aachen-stnicholas.s3-r6.foa.flac",
+     "bytes": 1217655,
+     "sha256": "8600e344ec90add308ccc238da02116c89e523939c173e81290c5f13cb02e548",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.26,
+     "sources": [
+      {
+       "file": "S3-Do_R6.wav",
+       "md5": "183a6b32fcca3c8afddb917c15fe86e1"
+      }
+     ]
+    },
+    {
+     "id": "s3-r7",
+     "name": "Spot 7, source 3",
+     "file": "aachen-stnicholas.s3-r7.foa.flac",
+     "bytes": 1481544,
+     "sha256": "152ee5c7806f55828eb56f8b4acd297a8ab60d63e3e666829d61f3616424a35c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 5.07,
+     "sources": [
+      {
+       "file": "S3-Do_R7.wav",
+       "md5": "dcb348d9572cce50e9d48d35b3794049"
+      }
+     ]
+    },
+    {
+     "id": "s3-r8",
+     "name": "Spot 8, source 3",
+     "file": "aachen-stnicholas.s3-r8.foa.flac",
+     "bytes": 1374131,
+     "sha256": "8d46de286063d96dffccdffb86302d8888e3ca93a539970ded5ee79f7addb502",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.83,
+     "sources": [
+      {
+       "file": "S3-Do_R8.wav",
+       "md5": "f33e3a067c89c47c31ea1d7c7ed2f99e"
+      }
+     ]
+    },
+    {
+     "id": "s3-r9",
+     "name": "Spot 9, source 3",
+     "file": "aachen-stnicholas.s3-r9.foa.flac",
+     "bytes": 1225547,
+     "sha256": "106b7b28d6057ee7919429393862eb64fe4b93b1eadf9c3240c2b59dcbd2a9fc",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.2,
+     "sources": [
+      {
+       "file": "S3-Do_R9.wav",
+       "md5": "90779ac49d641a7ec2f2c83ab8f79fef"
+      }
+     ]
+    },
+    {
+     "id": "s3-r10",
+     "name": "Spot 10, source 3",
+     "file": "aachen-stnicholas.s3-r10.foa.flac",
+     "bytes": 1261528,
+     "sha256": "1b50d568b4579fe015fc5bba551c504df6b960f6bce9cf48b9a952608bf83e60",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.35,
+     "sources": [
+      {
+       "file": "S3-Do_R10.wav",
+       "md5": "91667f1d874659c2286b5fe5ac2955b9"
+      }
+     ]
+    },
+    {
+     "id": "s3-r11",
+     "name": "Spot 11, source 3",
+     "file": "aachen-stnicholas.s3-r11.foa.flac",
+     "bytes": 1413843,
+     "sha256": "554a5096366837fb35a9552e1bafe93454173d7a4b423129ba7c77930b3ece04",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.76,
+     "sources": [
+      {
+       "file": "S3-Do_R11.wav",
+       "md5": "22ee3eefc76ccbc6c865f44a5d950b54"
+      }
+     ]
+    },
+    {
+     "id": "s3-r12",
+     "name": "Spot 12, source 3",
+     "file": "aachen-stnicholas.s3-r12.foa.flac",
+     "bytes": 1423592,
+     "sha256": "a258ba3b80d12d6a241b172b7b9d033ecf133989f86f9138aa6586519600257a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.85,
+     "sources": [
+      {
+       "file": "S3-Do_R12.wav",
+       "md5": "456cc0ed293af5f285deaddec3b4c40b"
+      }
+     ]
+    }
+   ]
+  },
+  "arvedi-auditorium": {
+   "bundled": "Row 4, seat 10",
+   "spots": [
+    {
+     "id": "a101",
+     "name": "Row 1, seat 1",
+     "file": "arvedi-auditorium.a101.foa.flac",
+     "bytes": 826159,
+     "sha256": "e471891c1c46edd2159ae640c5b02ca4fd2209a31c3cc33332e436d66864cf56",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A101.wav",
+       "md5": "c86c0299ddaaccc3bde1cc00581e41f1"
+      },
+      {
+       "file": "rir-S4-A101.wav",
+       "md5": "9d09bc0e0ea1506075d2ce613c906162"
+      }
+     ]
+    },
+    {
+     "id": "a102",
+     "name": "Row 1, seat 2",
+     "file": "arvedi-auditorium.a102.foa.flac",
+     "bytes": 820079,
+     "sha256": "ecde08937ff01f8dd3c6244645bb9bbf0e7e290bcf237002b8b2b4fb25481fb2",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A102.wav",
+       "md5": "6e8fbe58210c7631c3a7eff7f90d74b9"
+      },
+      {
+       "file": "rir-S4-A102.wav",
+       "md5": "f9b8a01d6c8996f8fbc0c2a7d1609f8a"
+      }
+     ]
+    },
+    {
+     "id": "a103",
+     "name": "Row 1, seat 3",
+     "file": "arvedi-auditorium.a103.foa.flac",
+     "bytes": 846178,
+     "sha256": "66bd847b2f79da6115454ede39aa3e9064bad115943f7b61f92781a6d6c38593",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A103.wav",
+       "md5": "d3e78bd77f1d084402e8765304c01778"
+      },
+      {
+       "file": "rir-S4-A103.wav",
+       "md5": "d35d687bc9f301f8a1d9a530781c735c"
+      }
+     ]
+    },
+    {
+     "id": "a104",
+     "name": "Row 1, seat 4",
+     "file": "arvedi-auditorium.a104.foa.flac",
+     "bytes": 849392,
+     "sha256": "bb1fed4394179397b41f60d805716f6aa61eb14bf0c661192cb6b064db119bca",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A104.wav",
+       "md5": "ff105fbcf8a5a904d81baf3efb57ce78"
+      },
+      {
+       "file": "rir-S4-A104.wav",
+       "md5": "1a526354c0bb8ac92671f24f7454ee7d"
+      }
+     ]
+    },
+    {
+     "id": "a105",
+     "name": "Row 1, seat 5",
+     "file": "arvedi-auditorium.a105.foa.flac",
+     "bytes": 850877,
+     "sha256": "1726b4cb9e333165b5333947cf0ea237dbe2a46ec81ba63c766e24733ebd959a",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A105.wav",
+       "md5": "ebbc306444fdae9597097dfe83ab7742"
+      },
+      {
+       "file": "rir-S4-A105.wav",
+       "md5": "590450ab7d6dc4e1ba043243eee4480e"
+      }
+     ]
+    },
+    {
+     "id": "a106",
+     "name": "Row 1, seat 6",
+     "file": "arvedi-auditorium.a106.foa.flac",
+     "bytes": 851940,
+     "sha256": "a2c54e06a999f8f40c798617700c30726bffdd4573334d3ce9723d2fff126d4b",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A106.wav",
+       "md5": "2bbb7538b94d7e15f0f91b58e2a4b93f"
+      },
+      {
+       "file": "rir-S4-A106.wav",
+       "md5": "fc3178309396a4a4a13026b079980210"
+      }
+     ]
+    },
+    {
+     "id": "a107",
+     "name": "Row 1, seat 7",
+     "file": "arvedi-auditorium.a107.foa.flac",
+     "bytes": 823033,
+     "sha256": "7f23f5ae0f6b6497c2a0615f3d4f9f4b83500ae737a75cf5c44636577194ea9d",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A107.wav",
+       "md5": "8d12b04eb56fa2090386a7c280ed9736"
+      },
+      {
+       "file": "rir-S4-A107.wav",
+       "md5": "941122d0cbd85a5d8fce20c4d8c8417a"
+      }
+     ]
+    },
+    {
+     "id": "a108",
+     "name": "Row 1, seat 8",
+     "file": "arvedi-auditorium.a108.foa.flac",
+     "bytes": 810532,
+     "sha256": "17f90ec1536ff5a67d60cfc5ba8bc187e41c214c7e55d0ce49395c80040bb5a6",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A108.wav",
+       "md5": "22b4aaf9879bc9ccf6fe674724084ef8"
+      },
+      {
+       "file": "rir-S4-A108.wav",
+       "md5": "934df8ff9e847265e8325b55092d1bc0"
+      }
+     ]
+    },
+    {
+     "id": "a109",
+     "name": "Row 1, seat 9",
+     "file": "arvedi-auditorium.a109.foa.flac",
+     "bytes": 811894,
+     "sha256": "5982a9e05184b43432e6072c59c69b7cd8dca0446750327caa7592744d0fd1fe",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A109.wav",
+       "md5": "7a07fe91692b7338bcda9dd77b640763"
+      },
+      {
+       "file": "rir-S4-A109.wav",
+       "md5": "af18450a4df92a30b49984b567834b85"
+      }
+     ]
+    },
+    {
+     "id": "a110",
+     "name": "Row 1, seat 10",
+     "file": "arvedi-auditorium.a110.foa.flac",
+     "bytes": 799326,
+     "sha256": "7171a84025d9d8dd23b8c1fc8d109cd6a19de5cb207d31f6d25fcecb3504b14d",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A110.wav",
+       "md5": "33ead227a4a48d820f5d0858215c7599"
+      },
+      {
+       "file": "rir-S4-A110.wav",
+       "md5": "9e1c5c83812dc13b2adb745bdfab1357"
+      }
+     ]
+    },
+    {
+     "id": "a201",
+     "name": "Row 2, seat 1",
+     "file": "arvedi-auditorium.a201.foa.flac",
+     "bytes": 839597,
+     "sha256": "f09607facaa26dedf9361c1d89073c0cf4aaba1714f8c232fc8ea9d3f78b770c",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A201.wav",
+       "md5": "75fdabedbe4aa09cdea23f1020920aaa"
+      },
+      {
+       "file": "rir-S4-A201.wav",
+       "md5": "1510132910f2cce0f1d01ff73406e893"
+      }
+     ]
+    },
+    {
+     "id": "a202",
+     "name": "Row 2, seat 2",
+     "file": "arvedi-auditorium.a202.foa.flac",
+     "bytes": 827834,
+     "sha256": "215fa3905591cc4e6c115442558c5acf63fa91270f41c5987113ddd1c703e6bf",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A202.wav",
+       "md5": "abc82d817d0cf51f84b4ecc991e17228"
+      },
+      {
+       "file": "rir-S4-A202.wav",
+       "md5": "549b479b082e3c312e89443a33d687ac"
+      }
+     ]
+    },
+    {
+     "id": "a203",
+     "name": "Row 2, seat 3",
+     "file": "arvedi-auditorium.a203.foa.flac",
+     "bytes": 818214,
+     "sha256": "9b1f8121fddb5d91c3a611e539029bf78e1b894765908d8eac365279bae73f57",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A203.wav",
+       "md5": "50bc2909ffcc3f7047a16e3192b7121c"
+      },
+      {
+       "file": "rir-S4-A203.wav",
+       "md5": "53b04b6d94e4fdd90825fc5624bd127e"
+      }
+     ]
+    },
+    {
+     "id": "a204",
+     "name": "Row 2, seat 4",
+     "file": "arvedi-auditorium.a204.foa.flac",
+     "bytes": 831648,
+     "sha256": "b631d959e43078bf5dd1f0bf18d8664f4277beb80969ec74000511787fa16df4",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A204.wav",
+       "md5": "c230fe6174ef97e737a15dd8753df26f"
+      },
+      {
+       "file": "rir-S4-A204.wav",
+       "md5": "6dfba3a9752dcb1b72c9eb5e9033d87f"
+      }
+     ]
+    },
+    {
+     "id": "a205",
+     "name": "Row 2, seat 5",
+     "file": "arvedi-auditorium.a205.foa.flac",
+     "bytes": 837452,
+     "sha256": "e413e56cc381b4b901ddb4dbbcc512ff7fe0cba8f71a469820f11a7676129ece",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A205.wav",
+       "md5": "3fb564021e41010769899a3b4fe0c747"
+      },
+      {
+       "file": "rir-S4-A205.wav",
+       "md5": "dc46da13df35ba9669a2d33c5ce3ff39"
+      }
+     ]
+    },
+    {
+     "id": "a206",
+     "name": "Row 2, seat 6",
+     "file": "arvedi-auditorium.a206.foa.flac",
+     "bytes": 840652,
+     "sha256": "ced0fc0ecce86bd0b6d720c7d268a4ad37eb5b89c26ddf3f33a44851a842be57",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A206.wav",
+       "md5": "cf9804c64e04db4d2e17ab48b4d57fd0"
+      },
+      {
+       "file": "rir-S4-A206.wav",
+       "md5": "c618b27db7bbc3866b67fcdca56ceb81"
+      }
+     ]
+    },
+    {
+     "id": "a207",
+     "name": "Row 2, seat 7",
+     "file": "arvedi-auditorium.a207.foa.flac",
+     "bytes": 813643,
+     "sha256": "e6bef6dff540affafa1a2eebb505111c815f2aed2c973c86d5d17ba5b24c84cd",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A207.wav",
+       "md5": "ec61167e25aec15e8f5240e6bed95bd4"
+      },
+      {
+       "file": "rir-S4-A207.wav",
+       "md5": "89a79fb8482af902b8a707ed8ea7393a"
+      }
+     ]
+    },
+    {
+     "id": "a208",
+     "name": "Row 2, seat 8",
+     "file": "arvedi-auditorium.a208.foa.flac",
+     "bytes": 854340,
+     "sha256": "70e1af22715a363580b49dc8ea87c218d041a9cdd7eead8ae21b7cf00d6d38d1",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A208.wav",
+       "md5": "77f5314215fcd3311e69ee622be31c04"
+      },
+      {
+       "file": "rir-S4-A208.wav",
+       "md5": "c185f6ae3e0d44becbc53a529069f1b5"
+      }
+     ]
+    },
+    {
+     "id": "a209",
+     "name": "Row 2, seat 9",
+     "file": "arvedi-auditorium.a209.foa.flac",
+     "bytes": 823889,
+     "sha256": "abb40c2db89adcb7292ed608ec7956bc0c93abe4b3806d531bf046b2f8016280",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A209.wav",
+       "md5": "a88edf25cafa24c2662f29cf42921321"
+      },
+      {
+       "file": "rir-S4-A209.wav",
+       "md5": "dfab4ea06a5a393893cc54f8fbdef8f4"
+      }
+     ]
+    },
+    {
+     "id": "a210",
+     "name": "Row 2, seat 10",
+     "file": "arvedi-auditorium.a210.foa.flac",
+     "bytes": 818362,
+     "sha256": "8a8d5acb57e28c9844840471c31f1fed87a6ea4728b89936517736f46f3f1764",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A210.wav",
+       "md5": "03c8e28a88adfc6c5b09c99d16080dd8"
+      },
+      {
+       "file": "rir-S4-A210.wav",
+       "md5": "1a8bd3481b52e041ff7e3ed30c6c2f8b"
+      }
+     ]
+    },
+    {
+     "id": "a211",
+     "name": "Row 2, seat 11",
+     "file": "arvedi-auditorium.a211.foa.flac",
+     "bytes": 815103,
+     "sha256": "99fbf0cbd5ae2f635186c5bfcbee323624e775b59e69b1828df77607124e3e12",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A211.wav",
+       "md5": "cb1e2e7fffe3d0f9bd68f9ced50649b8"
+      },
+      {
+       "file": "rir-S4-A211.wav",
+       "md5": "c4cb208273ae4d7091bbda10cf4b0a68"
+      }
+     ]
+    },
+    {
+     "id": "a212",
+     "name": "Row 2, seat 12",
+     "file": "arvedi-auditorium.a212.foa.flac",
+     "bytes": 819279,
+     "sha256": "27c806d587d02f98e099fe2599518295db78b2da072c61e09eed7585bda9e53e",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A212.wav",
+       "md5": "acc6769ec16b0b22d6659af00dfb961a"
+      },
+      {
+       "file": "rir-S4-A212.wav",
+       "md5": "f91fc9b0aeb5f079e55307006a9f5fb2"
+      }
+     ]
+    },
+    {
+     "id": "a301",
+     "name": "Row 3, seat 1",
+     "file": "arvedi-auditorium.a301.foa.flac",
+     "bytes": 869484,
+     "sha256": "2d2e905637e7637a39a328efeb950952ecb53e2c1bd3498d64180098d19996ea",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A301.wav",
+       "md5": "0a14328da0954c16380ec7c0cfc19912"
+      },
+      {
+       "file": "rir-S4-A301.wav",
+       "md5": "fdc8148636a5b320918ea76629f64a49"
+      }
+     ]
+    },
+    {
+     "id": "a302",
+     "name": "Row 3, seat 2",
+     "file": "arvedi-auditorium.a302.foa.flac",
+     "bytes": 865852,
+     "sha256": "ee7d75ccd94a05ca4e6fccddc96a17478e510fe30225ee1a533412ef08966e9e",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A302.wav",
+       "md5": "3bc5595ae1969c857016e35bc70566ab"
+      },
+      {
+       "file": "rir-S4-A302.wav",
+       "md5": "0f61110d6a8066ffa561ebb0825e8a85"
+      }
+     ]
+    },
+    {
+     "id": "a303",
+     "name": "Row 3, seat 3",
+     "file": "arvedi-auditorium.a303.foa.flac",
+     "bytes": 853589,
+     "sha256": "709ca896617bd574162546f3653fb563eef8d42265880066a6aba8c4c2111088",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A303.wav",
+       "md5": "284e630f5186f4387158c56514a7e092"
+      },
+      {
+       "file": "rir-S4-A303.wav",
+       "md5": "6f6778bbb6f22d22332871bc89b67105"
+      }
+     ]
+    },
+    {
+     "id": "a304",
+     "name": "Row 3, seat 4",
+     "file": "arvedi-auditorium.a304.foa.flac",
+     "bytes": 861252,
+     "sha256": "aaa3a0d29e4a40805ae55cd25cea7014d46ef5eff505cf96793c5036966de705",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A304.wav",
+       "md5": "f509aaeae2537cf71d796c99bcd36dc3"
+      },
+      {
+       "file": "rir-S4-A304.wav",
+       "md5": "d295b60fb8114797ee28a0ca24c026c8"
+      }
+     ]
+    },
+    {
+     "id": "a305",
+     "name": "Row 3, seat 5",
+     "file": "arvedi-auditorium.a305.foa.flac",
+     "bytes": 870675,
+     "sha256": "1ee306ee9efd3a37a31cab579fdc6c06e119c4e34ff00c9cd36985e4552811cf",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A305.wav",
+       "md5": "065000040c53bdba663429e960f9bbfe"
+      },
+      {
+       "file": "rir-S4-A305.wav",
+       "md5": "e92e0c85643390413a532eb69f13f304"
+      }
+     ]
+    },
+    {
+     "id": "a306",
+     "name": "Row 3, seat 6",
+     "file": "arvedi-auditorium.a306.foa.flac",
+     "bytes": 865721,
+     "sha256": "ed4dd101401d63497cc85ea732bf244b04f24970ece1b494fa7b9bd9042abb31",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A306.wav",
+       "md5": "5f5bd2fd32880f1324d587445f0d3dab"
+      },
+      {
+       "file": "rir-S4-A306.wav",
+       "md5": "1dc7ed0d72cc06d7e92b39a493f5da8d"
+      }
+     ]
+    },
+    {
+     "id": "a307",
+     "name": "Row 3, seat 7",
+     "file": "arvedi-auditorium.a307.foa.flac",
+     "bytes": 847206,
+     "sha256": "210c2e231285280fffc9c6a0e5e5d6a90dce4f9573ba64d3e40835d7c813ff4b",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A307.wav",
+       "md5": "7da5f55011c572ef081087d6e29e7ab4"
+      },
+      {
+       "file": "rir-S4-A307.wav",
+       "md5": "47fa6e6b759fb9d0a5eca6d724cc13f6"
+      }
+     ]
+    },
+    {
+     "id": "a308",
+     "name": "Row 3, seat 8",
+     "file": "arvedi-auditorium.a308.foa.flac",
+     "bytes": 852346,
+     "sha256": "dcfb201cd22459d32ac864e6e288e1806a9731f3f3fd640590cad6c3c72a613c",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A308.wav",
+       "md5": "a6eda85ed6b046b91f385b042d476ba6"
+      },
+      {
+       "file": "rir-S4-A308.wav",
+       "md5": "2d87380240d795ab84dee0845a5f1247"
+      }
+     ]
+    },
+    {
+     "id": "a309",
+     "name": "Row 3, seat 9",
+     "file": "arvedi-auditorium.a309.foa.flac",
+     "bytes": 839061,
+     "sha256": "7a7ccaa6479753885639dc2a2da440749d14a6abbd3c7178745661beb0fd7667",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A309.wav",
+       "md5": "deaa662f986ad9a1ebbef47559c18181"
+      },
+      {
+       "file": "rir-S4-A309.wav",
+       "md5": "741a95d6a3cf38c2166db28ee4be6614"
+      }
+     ]
+    },
+    {
+     "id": "a310",
+     "name": "Row 3, seat 10",
+     "file": "arvedi-auditorium.a310.foa.flac",
+     "bytes": 833628,
+     "sha256": "575678b5f03b012a36fd9ce0c28d397a0362564c7b9a623dbcf87d61695914da",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A310.wav",
+       "md5": "202147e9dd2db3b90ac19e7432cf460f"
+      },
+      {
+       "file": "rir-S4-A310.wav",
+       "md5": "a60feeaa025510e58b6e4ff7dde95b6e"
+      }
+     ]
+    },
+    {
+     "id": "a311",
+     "name": "Row 3, seat 11",
+     "file": "arvedi-auditorium.a311.foa.flac",
+     "bytes": 827096,
+     "sha256": "e242bc51745a05ab9b13b605171c40a91a71329140e6f7e890aaf987c3c607ed",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A311.wav",
+       "md5": "e17fa2a7cd30abb795db561be1132aec"
+      },
+      {
+       "file": "rir-S4-A311.wav",
+       "md5": "36412198009cce518eb30b6c19108894"
+      }
+     ]
+    },
+    {
+     "id": "a312",
+     "name": "Row 3, seat 12",
+     "file": "arvedi-auditorium.a312.foa.flac",
+     "bytes": 822464,
+     "sha256": "e2349d94da1a39b8535d3028745f879f90de72d46ab88eb594095de65e919538",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A312.wav",
+       "md5": "69dcf929656fd5181963d24874e706d3"
+      },
+      {
+       "file": "rir-S4-A312.wav",
+       "md5": "ae53ab1ab41f1fcf2f1f8ec358eacc20"
+      }
+     ]
+    },
+    {
+     "id": "a313",
+     "name": "Row 3, seat 13",
+     "file": "arvedi-auditorium.a313.foa.flac",
+     "bytes": 818184,
+     "sha256": "6978dcbf4f777a90e08ee755697aab5bdfd99f350ffb5c12997aab8733a6c7a1",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A313.wav",
+       "md5": "829e3bcb4109cba4cc8a80be55e448e9"
+      },
+      {
+       "file": "rir-S4-A313.wav",
+       "md5": "bf72ef3318bf1bb34643693ac1d4a6f4"
+      }
+     ]
+    },
+    {
+     "id": "a314",
+     "name": "Row 3, seat 14",
+     "file": "arvedi-auditorium.a314.foa.flac",
+     "bytes": 825593,
+     "sha256": "a6fc70104985bc5b98d437c5c555dffdac4c343240a188abe81496c916315538",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A314.wav",
+       "md5": "baf9e1b21600244684b21ec9f1d07237"
+      },
+      {
+       "file": "rir-S4-A314.wav",
+       "md5": "56a8be4fae5feb7053d46018f22c9312"
+      }
+     ]
+    },
+    {
+     "id": "a401",
+     "name": "Row 4, seat 1",
+     "file": "arvedi-auditorium.a401.foa.flac",
+     "bytes": 874589,
+     "sha256": "44ecc2e401d733ba20beaa005f3a8d046780d788e523501689e1b23c8f56436e",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A401.wav",
+       "md5": "647d45c4eddc9147abe07372e292d9b7"
+      },
+      {
+       "file": "rir-S4-A401.wav",
+       "md5": "bab9bcc5da90a66a1aee8d34bd536e06"
+      }
+     ]
+    },
+    {
+     "id": "a402",
+     "name": "Row 4, seat 2",
+     "file": "arvedi-auditorium.a402.foa.flac",
+     "bytes": 870319,
+     "sha256": "4834566ebb7625e9b7c3863f18e8a2ba134c9324672fb55b87bfcbae43865465",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A402.wav",
+       "md5": "2d7144bcf4a7594227cf8c3b8136bc03"
+      },
+      {
+       "file": "rir-S4-A402.wav",
+       "md5": "07df9a22d80454c218bbc24cfb4d6b46"
+      }
+     ]
+    },
+    {
+     "id": "a403",
+     "name": "Row 4, seat 3",
+     "file": "arvedi-auditorium.a403.foa.flac",
+     "bytes": 836468,
+     "sha256": "38b656f660769ad3e25471df724b29609b961c89e760e0cf91e3f57f0277ae1c",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A403.wav",
+       "md5": "8bcf800c652377c3130d9ff77928b008"
+      },
+      {
+       "file": "rir-S4-A403.wav",
+       "md5": "d54cce5e0cef5687fd801cc6936e57e0"
+      }
+     ]
+    },
+    {
+     "id": "a404",
+     "name": "Row 4, seat 4",
+     "file": "arvedi-auditorium.a404.foa.flac",
+     "bytes": 850679,
+     "sha256": "3af0848fc9b07650099aa8979419273f86109bb667e7e689d5fc42a3384cdab9",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A404.wav",
+       "md5": "643faed496b0e7cd73e9638de1871660"
+      },
+      {
+       "file": "rir-S4-A404.wav",
+       "md5": "d732f51e85674076f26d5bad5a8eac21"
+      }
+     ]
+    },
+    {
+     "id": "a405",
+     "name": "Row 4, seat 5",
+     "file": "arvedi-auditorium.a405.foa.flac",
+     "bytes": 829085,
+     "sha256": "8f6205f1505cc44adcc9380b171310c6324ba49a865ba90bebc6ea56989344a5",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A405.wav",
+       "md5": "ec28979ca669a74dc7bff661e9cb4cf2"
+      },
+      {
+       "file": "rir-S4-A405.wav",
+       "md5": "6b73c7b6c8a5035ddc5075e96dfc9098"
+      }
+     ]
+    },
+    {
+     "id": "a406",
+     "name": "Row 4, seat 6",
+     "file": "arvedi-auditorium.a406.foa.flac",
+     "bytes": 843901,
+     "sha256": "ecb4370a97119bf02c1a69759093cebe0bedd536131f1a6f97a8add1696bbebb",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A406.wav",
+       "md5": "19638e24b041fb89a39c87ec222df28b"
+      },
+      {
+       "file": "rir-S4-A406.wav",
+       "md5": "7ca3c5a8d36e9c9f35b0c879d343e2d4"
+      }
+     ]
+    },
+    {
+     "id": "a407",
+     "name": "Row 4, seat 7",
+     "file": "arvedi-auditorium.a407.foa.flac",
+     "bytes": 841613,
+     "sha256": "ca24ff9ec927bdafc59675dd20a9457479324045bca806a14d0a85556f86499d",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A407.wav",
+       "md5": "c3b2d2194816b393ac64551c8fd4a785"
+      },
+      {
+       "file": "rir-S4-A407.wav",
+       "md5": "42c9a94e50972f87dce9ef25a852e61e"
+      }
+     ]
+    },
+    {
+     "id": "a408",
+     "name": "Row 4, seat 8",
+     "file": "arvedi-auditorium.a408.foa.flac",
+     "bytes": 867425,
+     "sha256": "686ef98097d886eca622e2d5a4fd9ef7aa8898fbb8a9e065a6e9915d60f993d6",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A408.wav",
+       "md5": "b6ff3f1042ff30a085f58f538f67370d"
+      },
+      {
+       "file": "rir-S4-A408.wav",
+       "md5": "d838d940c83852e8fd5e9050e51a2028"
+      }
+     ]
+    },
+    {
+     "id": "a409",
+     "name": "Row 4, seat 9",
+     "file": "arvedi-auditorium.a409.foa.flac",
+     "bytes": 848685,
+     "sha256": "caed67194be7f85942977ab742146a51c6670a487edb71fafbafede72b631adb",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A409.wav",
+       "md5": "6ba419e53186c76812f3a6c32962a341"
+      },
+      {
+       "file": "rir-S4-A409.wav",
+       "md5": "191220c936702898611f6876ab8dd6fa"
+      }
+     ]
+    },
+    {
+     "id": "a411",
+     "name": "Row 4, seat 11",
+     "file": "arvedi-auditorium.a411.foa.flac",
+     "bytes": 848854,
+     "sha256": "ee9c13ba5ec5042dbaecb0528c1b2605c53ed69104b0480aea2cebbcfcd81027",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A411.wav",
+       "md5": "46fe9c30c3536e03ce8a3dffc606c798"
+      },
+      {
+       "file": "rir-S4-A411.wav",
+       "md5": "7f3feadb0c204808e49eea2a31056f96"
+      }
+     ]
+    },
+    {
+     "id": "a412",
+     "name": "Row 4, seat 12",
+     "file": "arvedi-auditorium.a412.foa.flac",
+     "bytes": 849763,
+     "sha256": "aa0022908a8617006e7577398b2a77c8af710f0dae0e830e9e4b41f8b2280fc7",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A412.wav",
+       "md5": "5bb03dae2d1f6e8747e8cdc3f60da098"
+      },
+      {
+       "file": "rir-S4-A412.wav",
+       "md5": "4f1cfb6901eddfe8f9d43557a42bbceb"
+      }
+     ]
+    },
+    {
+     "id": "a413",
+     "name": "Row 4, seat 13",
+     "file": "arvedi-auditorium.a413.foa.flac",
+     "bytes": 840424,
+     "sha256": "1467f1fec81f8bde56ee1c1303a764ed718236ee496481e741d338a96fbed9b7",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A413.wav",
+       "md5": "3da55603b188a5008aad60d05b5a3d1b"
+      },
+      {
+       "file": "rir-S4-A413.wav",
+       "md5": "6a499cef2e18e3c13afbf55dd9c91fa8"
+      }
+     ]
+    },
+    {
+     "id": "a414",
+     "name": "Row 4, seat 14",
+     "file": "arvedi-auditorium.a414.foa.flac",
+     "bytes": 858322,
+     "sha256": "cc5ff929fbedb0eb17351a54636683bdc89493fea21d23b2928d6a9d589d8642",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A414.wav",
+       "md5": "5c5fe3cff01689c45cfe967491e8b32f"
+      },
+      {
+       "file": "rir-S4-A414.wav",
+       "md5": "333f8eff1284a01aa5ae04040f726fd4"
+      }
+     ]
+    },
+    {
+     "id": "a415",
+     "name": "Row 4, seat 15",
+     "file": "arvedi-auditorium.a415.foa.flac",
+     "bytes": 840548,
+     "sha256": "0a2f4a288b73dd996c844f52343f232e746a8a72628852488f5142b903651198",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A415.wav",
+       "md5": "588abde10049b7b302737bb5affbd7ef"
+      },
+      {
+       "file": "rir-S4-A415.wav",
+       "md5": "cdea7ec4e68526fdadf65851d1fb2614"
+      }
+     ]
+    },
+    {
+     "id": "a416",
+     "name": "Row 4, seat 16",
+     "file": "arvedi-auditorium.a416.foa.flac",
+     "bytes": 849504,
+     "sha256": "274d1d3b5b105c509b94a31cdff3041ff7ed5f45ffdeaa213033340cbc445104",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A416.wav",
+       "md5": "b3135cf60084e422132f715b81a45bd0"
+      },
+      {
+       "file": "rir-S4-A416.wav",
+       "md5": "b6b9126301ecaefd0c2f76f270be89de"
+      }
+     ]
+    },
+    {
+     "id": "a501",
+     "name": "Row 5, seat 1",
+     "file": "arvedi-auditorium.a501.foa.flac",
+     "bytes": 885180,
+     "sha256": "48e9078ad61daea1d0e53645f0076fcd7aa8ce85bcd8ca7d5afa6e6d65db71a9",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A501.wav",
+       "md5": "ec4b787b3eb654070a2fcf75890ed04d"
+      },
+      {
+       "file": "rir-S4-A501.wav",
+       "md5": "41283c5546cbce727225d52a9e2de6a1"
+      }
+     ]
+    },
+    {
+     "id": "a502",
+     "name": "Row 5, seat 2",
+     "file": "arvedi-auditorium.a502.foa.flac",
+     "bytes": 882245,
+     "sha256": "70ed184dba03c49ffae5c9d64b27231d1b0a44c023aa3f314ee4a1a3743682c9",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A502.wav",
+       "md5": "0eb34539492f908f245e6fb7ff13b901"
+      },
+      {
+       "file": "rir-S4-A502.wav",
+       "md5": "c2415cb90f0cfec0327e929fdf1ac1cb"
+      }
+     ]
+    },
+    {
+     "id": "a503",
+     "name": "Row 5, seat 3",
+     "file": "arvedi-auditorium.a503.foa.flac",
+     "bytes": 882652,
+     "sha256": "63d61932d2ec4a461d7b2c0d2727fc87312213530b31b55a4033c8258dc7bc80",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A503.wav",
+       "md5": "0bc88649c1f9e2f3798dffb743749779"
+      },
+      {
+       "file": "rir-S4-A503.wav",
+       "md5": "94d1925d50ba04527c88ae6bf9ceeb47"
+      }
+     ]
+    },
+    {
+     "id": "a504",
+     "name": "Row 5, seat 4",
+     "file": "arvedi-auditorium.a504.foa.flac",
+     "bytes": 893340,
+     "sha256": "836f6f92d6406a9f9653f70ca4f645c5d396acaed32bf074712e7cf1d02fc93b",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A504.wav",
+       "md5": "36003d052d49a5bde8fd0c3671cb44a6"
+      },
+      {
+       "file": "rir-S4-A504.wav",
+       "md5": "a616aa71eaf14d5522c02f4afcb6ef51"
+      }
+     ]
+    },
+    {
+     "id": "a505",
+     "name": "Row 5, seat 5",
+     "file": "arvedi-auditorium.a505.foa.flac",
+     "bytes": 891263,
+     "sha256": "8158bf16b1f303e7084268114a719f5457964496eef48bb5299afccccbae3137",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A505.wav",
+       "md5": "00fcf32a6bc55c5a82d70b000642c5b4"
+      },
+      {
+       "file": "rir-S4-A505.wav",
+       "md5": "e215217377b25ffe00b33eab72b4067a"
+      }
+     ]
+    },
+    {
+     "id": "a506",
+     "name": "Row 5, seat 6",
+     "file": "arvedi-auditorium.a506.foa.flac",
+     "bytes": 880673,
+     "sha256": "eaa67416f3685a124c06e0524de5ccb66d74725394b0d3b95bf48313235715df",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A506.wav",
+       "md5": "9ab86394e2299e38c6fc9f9d61f33f42"
+      },
+      {
+       "file": "rir-S4-A506.wav",
+       "md5": "a16ed1eadccb5c7d7ca0d22b5b2d9e08"
+      }
+     ]
+    },
+    {
+     "id": "a507",
+     "name": "Row 5, seat 7",
+     "file": "arvedi-auditorium.a507.foa.flac",
+     "bytes": 873070,
+     "sha256": "0fbc2d18dc9952e5f69db2880803fe9723807126f4a0d4a5932ec4000da9ebd0",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A507.wav",
+       "md5": "b577ee11f3b575925e1b31483e840f86"
+      },
+      {
+       "file": "rir-S4-A507.wav",
+       "md5": "1a2794e70768127d25e4bd1ee8a4a3ea"
+      }
+     ]
+    },
+    {
+     "id": "a508",
+     "name": "Row 5, seat 8",
+     "file": "arvedi-auditorium.a508.foa.flac",
+     "bytes": 875841,
+     "sha256": "219e104e62559225015bc8fd4be2ec93d88ee70b0cb14c599106535287a8d2ae",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A508.wav",
+       "md5": "8cea76f6e83cbf20cacda77700c660af"
+      },
+      {
+       "file": "rir-S4-A508.wav",
+       "md5": "bbfb1d70a0612ea2d97d18625c9ced0c"
+      }
+     ]
+    },
+    {
+     "id": "a509",
+     "name": "Row 5, seat 9",
+     "file": "arvedi-auditorium.a509.foa.flac",
+     "bytes": 901330,
+     "sha256": "7cfac362be36a7df07533b79f37549126338f16478069e360c6b71a1a7a38ed2",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A509.wav",
+       "md5": "046001133ad9f8a2777a90cd09d93316"
+      },
+      {
+       "file": "rir-S4-A509.wav",
+       "md5": "fa907053549561e8388e227cecc60e30"
+      }
+     ]
+    },
+    {
+     "id": "a510",
+     "name": "Row 5, seat 10",
+     "file": "arvedi-auditorium.a510.foa.flac",
+     "bytes": 886418,
+     "sha256": "c1cc65c18255193d553680d42227c0dde1d5644490585d7ac1083037550768c7",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A510.wav",
+       "md5": "5dfb848dad9ad00e6df29011c62accf9"
+      },
+      {
+       "file": "rir-S4-A510.wav",
+       "md5": "257602da4c6af7b3fa85f988132ccf8e"
+      }
+     ]
+    },
+    {
+     "id": "a511",
+     "name": "Row 5, seat 11",
+     "file": "arvedi-auditorium.a511.foa.flac",
+     "bytes": 884656,
+     "sha256": "8feefe6e2fd69348cb63c89cf2dc88e54af29b2a780a994ea5aadd5a090fd6c6",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A511.wav",
+       "md5": "245000f41b75b59bd49062710641e6dc"
+      },
+      {
+       "file": "rir-S4-A511.wav",
+       "md5": "5e33b028f3c03c33fafce28d6f36465c"
+      }
+     ]
+    },
+    {
+     "id": "a512",
+     "name": "Row 5, seat 12",
+     "file": "arvedi-auditorium.a512.foa.flac",
+     "bytes": 888890,
+     "sha256": "d7744b3bbc1871a951ae9f92bdec0f3ffe9a4c2c0b3d65673c8170012327a012",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 2.0,
+     "sources": [
+      {
+       "file": "rir-S1-A512.wav",
+       "md5": "9db31c424c07fb780fd70c60e3bf822d"
+      },
+      {
+       "file": "rir-S4-A512.wav",
+       "md5": "6fd47ff2daff7271999ab93281d1f876"
+      }
+     ]
+    }
+   ]
+  },
+  "cremona-church": {
+   "bundled": "Row 5, centre",
+   "spots": [
+    {
+     "id": "c1",
+     "name": "Row 1, centre",
+     "file": "cremona-church.c1.foa.flac",
+     "bytes": 2299937,
+     "sha256": "34e1f249c64655be2fe0c5b08662b75b2b3e9ddfdfded31e32dab80c0ac9cdac",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.59,
+     "sources": [
+      {
+       "file": "SL_MC_*_1.wav",
+       "md5": "9efaced444cd8d4ebd67799ef6189508"
+      },
+      {
+       "file": "SL_MC_OMNI_1.wav",
+       "md5": "8c1bafe362ad7ae54383e054e662c8ba"
+      },
+      {
+       "file": "SR_MC_*_1.wav",
+       "md5": "b65e26f99ca801baca40e662e36e88be"
+      },
+      {
+       "file": "SR_MC_OMNI_1.wav",
+       "md5": "b5d27f168593bc5a5701e19c303e10b8"
+      }
+     ]
+    },
+    {
+     "id": "c2",
+     "name": "Row 2, centre",
+     "file": "cremona-church.c2.foa.flac",
+     "bytes": 2240367,
+     "sha256": "1fc6813f3f68a2b458f1548ee41995ef3ec58ee6b6cb7fbd87ec1f6a24507079",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.46,
+     "sources": [
+      {
+       "file": "SL_MC_*_2.wav",
+       "md5": "e1902270efb6708fb9157512b2e2ca50"
+      },
+      {
+       "file": "SL_MC_OMNI_2.wav",
+       "md5": "1b59841da3ac36bfe3e886e93f722536"
+      },
+      {
+       "file": "SR_MC_*_2.wav",
+       "md5": "19b4d64fb3f9fe350fc4f7d0445642ad"
+      },
+      {
+       "file": "SR_MC_OMNI_2.wav",
+       "md5": "3e69523c73082906cbaa73218060b0bb"
+      }
+     ]
+    },
+    {
+     "id": "c3",
+     "name": "Row 3, centre",
+     "file": "cremona-church.c3.foa.flac",
+     "bytes": 2411575,
+     "sha256": "9db6b6a0df4c23590674e6fb8b458361845841586a6b708e8bcbbba5b5e550ef",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.59,
+     "sources": [
+      {
+       "file": "SL_MC_*_3.wav",
+       "md5": "312379550fdfa354a35f1d2988522ed3"
+      },
+      {
+       "file": "SL_MC_OMNI_3.wav",
+       "md5": "e130afc1dedb9f8970662c94e64b9070"
+      },
+      {
+       "file": "SR_MC_*_3.wav",
+       "md5": "577adc734af926f1d84e0dc857e35f22"
+      },
+      {
+       "file": "SR_MC_OMNI_3.wav",
+       "md5": "13fa120f0c88e2548ffe3271b20e7415"
+      }
+     ]
+    },
+    {
+     "id": "c4",
+     "name": "Row 4, centre",
+     "file": "cremona-church.c4.foa.flac",
+     "bytes": 2506990,
+     "sha256": "58e10073ce81fde85935121fb0f64a9dfdd6c969481e10f4110a40b6aa9138e2",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.68,
+     "sources": [
+      {
+       "file": "SL_MC_*_4.wav",
+       "md5": "fe50ad3d9f0b9a964b1b1117e5ca8576"
+      },
+      {
+       "file": "SL_MC_OMNI_4.wav",
+       "md5": "ca3fa87f5a5f3eb18ddb455fc6cdd570"
+      },
+      {
+       "file": "SR_MC_*_4.wav",
+       "md5": "6616eaab33a241af48510fb90845bad2"
+      },
+      {
+       "file": "SR_MC_OMNI_4.wav",
+       "md5": "f6865ef6d92997cf9950ffa7ee2763c0"
+      }
+     ]
+    },
+    {
+     "id": "c6",
+     "name": "Row 6, centre",
+     "file": "cremona-church.c6.foa.flac",
+     "bytes": 2509780,
+     "sha256": "a1b55758c1b93d142ed68b7232b58a0ff90a50e4965bcaeb5b25b0df9f9d8790",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.62,
+     "sources": [
+      {
+       "file": "SL_MC_*_6.wav",
+       "md5": "be1a2f132baec11f72765eb4c742725a"
+      },
+      {
+       "file": "SL_MC_OMNI_6.wav",
+       "md5": "815c223931e2db3a901f0110e750fd98"
+      },
+      {
+       "file": "SR_MC_*_6.wav",
+       "md5": "2bed4687ac0f4e41570bab75130cef86"
+      },
+      {
+       "file": "SR_MC_OMNI_6.wav",
+       "md5": "087cd7c48e9ff43c5ea1dfef17109d1c"
+      }
+     ]
+    },
+    {
+     "id": "c7",
+     "name": "Row 7, centre",
+     "file": "cremona-church.c7.foa.flac",
+     "bytes": 2429078,
+     "sha256": "f19072dfe0488d32bff41b5b040c9ecae355cdb40cb1057325d6a3cd5deb5c51",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.6,
+     "sources": [
+      {
+       "file": "SL_MC_*_7.wav",
+       "md5": "2652e07785ebbecb1cd144d3369ea772"
+      },
+      {
+       "file": "SL_MC_OMNI_7.wav",
+       "md5": "f52e0ed9a1449f2705b2d048639fee44"
+      },
+      {
+       "file": "SR_MC_*_7.wav",
+       "md5": "84f600740855c42bc61b201bb52d1510"
+      },
+      {
+       "file": "SR_MC_OMNI_7.wav",
+       "md5": "1a6ba2e0ce958b386b975206bf058d0a"
+      }
+     ]
+    },
+    {
+     "id": "c8",
+     "name": "Row 8, centre",
+     "file": "cremona-church.c8.foa.flac",
+     "bytes": 2522303,
+     "sha256": "47b90953f6a135b8f568d5e0eb43b1b6dd6f34e92bbcc14e93be1e8f64bc27c6",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.68,
+     "sources": [
+      {
+       "file": "SL_MC_*_8.wav",
+       "md5": "327405c124aa8132ed05b9fde7fa0a61"
+      },
+      {
+       "file": "SL_MC_OMNI_8.wav",
+       "md5": "f1087537f68230f6cf2e9806ee6a8eca"
+      },
+      {
+       "file": "SR_MC_*_8.wav",
+       "md5": "0061c428005cf7e87bd9af4661ebf505"
+      },
+      {
+       "file": "SR_MC_OMNI_8.wav",
+       "md5": "71865fbec27959507f490325278a68e8"
+      }
+     ]
+    },
+    {
+     "id": "c9",
+     "name": "Row 9, centre",
+     "file": "cremona-church.c9.foa.flac",
+     "bytes": 2533129,
+     "sha256": "a631a7e28974f6f001be308fb7f6a4b9c6863c31ffbd878ca41ee4e42aee04de",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.69,
+     "sources": [
+      {
+       "file": "SL_MC_*_9.wav",
+       "md5": "3cf221401c4dcef7d0dca54549747b34"
+      },
+      {
+       "file": "SL_MC_OMNI_9.wav",
+       "md5": "a60d2d9800e34815aac55065fa22df11"
+      },
+      {
+       "file": "SR_MC_*_9.wav",
+       "md5": "31b84d9fa3e302d088820e71f223d61a"
+      },
+      {
+       "file": "SR_MC_OMNI_9.wav",
+       "md5": "52dcb8b7a89b62fe0d90a713aa71e7b1"
+      }
+     ]
+    },
+    {
+     "id": "c10",
+     "name": "Row 10, centre",
+     "file": "cremona-church.c10.foa.flac",
+     "bytes": 2613227,
+     "sha256": "7cc4d8132c407feafbba219a6b0ec94ca9495aebda3ea4281f773a7ecb8b8715",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.71,
+     "sources": [
+      {
+       "file": "SL_MC_*_10.wav",
+       "md5": "5321bbbcc89c5318ff049416d8aedb99"
+      },
+      {
+       "file": "SL_MC_OMNI_10.wav",
+       "md5": "a3af187fc5f25c58ba63343e06e1e6a5"
+      },
+      {
+       "file": "SR_MC_*_10.wav",
+       "md5": "ef13e145feba7686760ef755eff2699b"
+      },
+      {
+       "file": "SR_MC_OMNI_10.wav",
+       "md5": "2cd58e3a0adf95b86256719195e3f58a"
+      }
+     ]
+    },
+    {
+     "id": "l1",
+     "name": "Row 1, left",
+     "file": "cremona-church.l1.foa.flac",
+     "bytes": 2243226,
+     "sha256": "3bd3ff1cd0ca951e0cac7f2b1ffefcc8b7f5d8640472772caca4e8d35e0ad139",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.58,
+     "sources": [
+      {
+       "file": "SL_ML_*_1.wav",
+       "md5": "938775affdc21d29ff0be9ba035a4262"
+      },
+      {
+       "file": "SL_ML_OMNI_1.wav",
+       "md5": "d19b1cfe9a642f58d1ac09f2c912237d"
+      },
+      {
+       "file": "SR_ML_*_1.wav",
+       "md5": "b3f356ae52bdd90f312cd1e2b272e7a8"
+      },
+      {
+       "file": "SR_ML_OMNI_1.wav",
+       "md5": "d4d60e1f0e93f1c6252d0e005f6ca7c0"
+      }
+     ]
+    },
+    {
+     "id": "l2",
+     "name": "Row 2, left",
+     "file": "cremona-church.l2.foa.flac",
+     "bytes": 2362163,
+     "sha256": "90f7fb2a396d678765b679649d2d0d00aca829c7fc8c207d7eff8b654cfb8e3c",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.62,
+     "sources": [
+      {
+       "file": "SL_ML_*_2.wav",
+       "md5": "e1f775376cfb3a46c96774af07b401ff"
+      },
+      {
+       "file": "SL_ML_OMNI_2.wav",
+       "md5": "8c5d90b3f730e2e39bca38373de3bc65"
+      },
+      {
+       "file": "SR_ML_*_2.wav",
+       "md5": "65ba9dd91f139bcc16716e9d1c09c9e8"
+      },
+      {
+       "file": "SR_ML_OMNI_2.wav",
+       "md5": "189acfe0919c8319eae4bcba9f49ef56"
+      }
+     ]
+    },
+    {
+     "id": "l3",
+     "name": "Row 3, left",
+     "file": "cremona-church.l3.foa.flac",
+     "bytes": 2402819,
+     "sha256": "60a235a9b6bf97e9f1eec0f388015d7ea3a775c257ea21944d80566b9b96697b",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.54,
+     "sources": [
+      {
+       "file": "SL_ML_*_3.wav",
+       "md5": "d0d38b72bb3c9f16d041243580502eaf"
+      },
+      {
+       "file": "SL_ML_OMNI_3.wav",
+       "md5": "45ead4b6c177513fcb5d3c809c8ae628"
+      },
+      {
+       "file": "SR_ML_*_3.wav",
+       "md5": "13b3f4c34b2dc39e7cfc9f1eb320de8e"
+      },
+      {
+       "file": "SR_ML_OMNI_3.wav",
+       "md5": "1c4f17cf88d86428c1bd195d06024e00"
+      }
+     ]
+    },
+    {
+     "id": "l4",
+     "name": "Row 4, left",
+     "file": "cremona-church.l4.foa.flac",
+     "bytes": 2465789,
+     "sha256": "7cb23bc7d9dcf06add5f6c4fac95a93f05ae97a7536bd10a68d8992da3d04511",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.6,
+     "sources": [
+      {
+       "file": "SL_ML_*_4.wav",
+       "md5": "7f97353ee8e17ce398f53c874a8c00d2"
+      },
+      {
+       "file": "SL_ML_OMNI_4.wav",
+       "md5": "f66acde50e027de054afb758b4864f2b"
+      },
+      {
+       "file": "SR_ML_*_4.wav",
+       "md5": "b7c73f3986005071930d7a9d2b679eed"
+      },
+      {
+       "file": "SR_ML_OMNI_4.wav",
+       "md5": "fa80b553665ff0d61e2521f79510bc83"
+      }
+     ]
+    },
+    {
+     "id": "l5",
+     "name": "Row 5, left",
+     "file": "cremona-church.l5.foa.flac",
+     "bytes": 2525750,
+     "sha256": "22b2ca8099a98191ce67e3a709a97993728d757c19faed42ce0be407a0341c12",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.64,
+     "sources": [
+      {
+       "file": "SL_ML_*_5.wav",
+       "md5": "f75a7588feaa3c656cfa2f8e9d5d2998"
+      },
+      {
+       "file": "SL_ML_OMNI_5.wav",
+       "md5": "0e22d406ec2d0415453a650dc0760282"
+      },
+      {
+       "file": "SR_ML_*_5.wav",
+       "md5": "adcd0b8d9bb838134dcd9ddb23588365"
+      },
+      {
+       "file": "SR_ML_OMNI_5.wav",
+       "md5": "1af1a1b428c0d0cfae916675532a13e3"
+      }
+     ]
+    },
+    {
+     "id": "l6",
+     "name": "Row 6, left",
+     "file": "cremona-church.l6.foa.flac",
+     "bytes": 2511750,
+     "sha256": "1ae119108c03b5b919b3df3bf15c6060ce1274cb79db03a80c5f7500ce65691e",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.66,
+     "sources": [
+      {
+       "file": "SL_ML_*_6.wav",
+       "md5": "18b95534f86a86343efd785041ae7aa1"
+      },
+      {
+       "file": "SL_ML_OMNI_6.wav",
+       "md5": "a800c923ee578002356e28a9504e3da0"
+      },
+      {
+       "file": "SR_ML_*_6.wav",
+       "md5": "656511f4b03eec0e6ff03ba0eef39aad"
+      },
+      {
+       "file": "SR_ML_OMNI_6.wav",
+       "md5": "2dd308a458aea856ee64c19b1ba3cc3a"
+      }
+     ]
+    },
+    {
+     "id": "l7",
+     "name": "Row 7, left",
+     "file": "cremona-church.l7.foa.flac",
+     "bytes": 2491120,
+     "sha256": "64289241be6003f0f217350a0b1b5e5baf3fdfea97ee2e72f41b2bf5bd847609",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.7,
+     "sources": [
+      {
+       "file": "SL_ML_*_7.wav",
+       "md5": "26c69ca61b3b1c61c2b0ff595a8c361e"
+      },
+      {
+       "file": "SL_ML_OMNI_7.wav",
+       "md5": "9497fb54f4622dedc08090afb508e9f4"
+      },
+      {
+       "file": "SR_ML_*_7.wav",
+       "md5": "893e4b3bcdf2e0cd943d957b446b52ab"
+      },
+      {
+       "file": "SR_ML_OMNI_7.wav",
+       "md5": "d4aa10a35c904cb528375b5a4b9e5a13"
+      }
+     ]
+    },
+    {
+     "id": "l8",
+     "name": "Row 8, left",
+     "file": "cremona-church.l8.foa.flac",
+     "bytes": 2550967,
+     "sha256": "f60b7f7547dd7f3d3758dfcc16e5b08a52d683917dbfc664d3d4cdc5e8882d7b",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.72,
+     "sources": [
+      {
+       "file": "SL_ML_*_8.wav",
+       "md5": "f9bfe5afbe07401ff8a01f096e4e57b5"
+      },
+      {
+       "file": "SL_ML_OMNI_8.wav",
+       "md5": "47c658e1a7e76564bcd47f1b85824b83"
+      },
+      {
+       "file": "SR_ML_*_8.wav",
+       "md5": "aa653a15b7c0c40790005d15933b0f00"
+      },
+      {
+       "file": "SR_ML_OMNI_8.wav",
+       "md5": "426038811c575a1428132081a5630490"
+      }
+     ]
+    },
+    {
+     "id": "l9",
+     "name": "Row 9, left",
+     "file": "cremona-church.l9.foa.flac",
+     "bytes": 2582555,
+     "sha256": "115cda0e5af83c096f5e165d39c2bb0e836bed9c29e56773f9c55dce6d142aa4",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.69,
+     "sources": [
+      {
+       "file": "SL_ML_*_9.wav",
+       "md5": "64cbef59f1a8ca648832f37319366202"
+      },
+      {
+       "file": "SL_ML_OMNI_9.wav",
+       "md5": "6dc527969eeeb432cfd2e2437b6d31ee"
+      },
+      {
+       "file": "SR_ML_*_9.wav",
+       "md5": "06515afbb44e180401e8a1aa18801bd9"
+      },
+      {
+       "file": "SR_ML_OMNI_9.wav",
+       "md5": "8b95c6085c20e0ced905b2e96d9067dd"
+      }
+     ]
+    },
+    {
+     "id": "l10",
+     "name": "Row 10, left",
+     "file": "cremona-church.l10.foa.flac",
+     "bytes": 2637219,
+     "sha256": "a5def71a6a44fcfabe9ea6d2be1c4e4a6f9326d615f69ee2828e5b17810b9e17",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.72,
+     "sources": [
+      {
+       "file": "SL_ML_*_10.wav",
+       "md5": "a563637d92fc58e06e986d91c99623b7"
+      },
+      {
+       "file": "SL_ML_OMNI_10.wav",
+       "md5": "ac8df9383921e938a47fd2d43ee16549"
+      },
+      {
+       "file": "SR_ML_*_10.wav",
+       "md5": "627cc4f705349f2d09d172a16a5b3845"
+      },
+      {
+       "file": "SR_ML_OMNI_10.wav",
+       "md5": "7cdd201995ffc6d4deb3ce0e34c480bc"
+      }
+     ]
+    },
+    {
+     "id": "r1",
+     "name": "Row 1, right",
+     "file": "cremona-church.r1.foa.flac",
+     "bytes": 2232644,
+     "sha256": "ec326c3471131cd6227012495211e93a66b1b1215ac62e02ad523bdaf5114133",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.59,
+     "sources": [
+      {
+       "file": "SL_MR_*_1.wav",
+       "md5": "b6d556d9ce8a27dc536190b369063db6"
+      },
+      {
+       "file": "SL_MR_OMNI_1.wav",
+       "md5": "5b78094d1359db7f9b23b9a6ece8ed20"
+      },
+      {
+       "file": "SR_MR_*_1.wav",
+       "md5": "7788b4588c6b91c37bdce2fd97c33ee1"
+      },
+      {
+       "file": "SR_MR_OMNI_1.wav",
+       "md5": "03412f0f77e8e82676194027a00636d2"
+      }
+     ]
+    },
+    {
+     "id": "r2",
+     "name": "Row 2, right",
+     "file": "cremona-church.r2.foa.flac",
+     "bytes": 2343300,
+     "sha256": "ee86ac9a3d156d4bb1d0f7a5dd291981b415515278e09f295a92cf1e382dc53e",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.59,
+     "sources": [
+      {
+       "file": "SL_MR_*_2.wav",
+       "md5": "1f71e2bb124b8043975a4e6043545fd3"
+      },
+      {
+       "file": "SL_MR_OMNI_2.wav",
+       "md5": "98e325e00ba8c11bad049d096848cce7"
+      },
+      {
+       "file": "SR_MR_*_2.wav",
+       "md5": "fd3b0e2da567fb85026d1bcf3211aabf"
+      },
+      {
+       "file": "SR_MR_OMNI_2.wav",
+       "md5": "a68b88144b075320208e664862e2c255"
+      }
+     ]
+    },
+    {
+     "id": "r3",
+     "name": "Row 3, right",
+     "file": "cremona-church.r3.foa.flac",
+     "bytes": 2378447,
+     "sha256": "8cf74bb0aeed88b8024dece85d2e1d6bdd028317cfd9f0c4ce82b99e239564a2",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.54,
+     "sources": [
+      {
+       "file": "SL_MR_*_3.wav",
+       "md5": "87c3877ca6432da1802653bbc3d1e503"
+      },
+      {
+       "file": "SL_MR_OMNI_3.wav",
+       "md5": "0788713d1cf620790819eb50d38609c0"
+      },
+      {
+       "file": "SR_MR_*_3.wav",
+       "md5": "d920d5df7be77b8c6125adc813c73d6f"
+      },
+      {
+       "file": "SR_MR_OMNI_3.wav",
+       "md5": "20816ac7167c46e5497171878545f062"
+      }
+     ]
+    },
+    {
+     "id": "r4",
+     "name": "Row 4, right",
+     "file": "cremona-church.r4.foa.flac",
+     "bytes": 2485436,
+     "sha256": "694a973de4f485146ae216511da66c52b7295675989931825cb969c2aa5f2773",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.64,
+     "sources": [
+      {
+       "file": "SL_MR_*_4.wav",
+       "md5": "bef73854ed0cbf5d25ec84918393447d"
+      },
+      {
+       "file": "SL_MR_OMNI_4.wav",
+       "md5": "1a4e54d08a7e15e751a198dbb0bcd08f"
+      },
+      {
+       "file": "SR_MR_*_4.wav",
+       "md5": "1da81ef645f601280025a264fc0e797c"
+      },
+      {
+       "file": "SR_MR_OMNI_4.wav",
+       "md5": "9f79e859c27ae7b38314b64fc18d3872"
+      }
+     ]
+    },
+    {
+     "id": "r5",
+     "name": "Row 5, right",
+     "file": "cremona-church.r5.foa.flac",
+     "bytes": 2479035,
+     "sha256": "34dac2419625463f570a2295a2b5026ece3bad0655b45f4f5ffe111ccc41aad9",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.59,
+     "sources": [
+      {
+       "file": "SL_MR_*_5.wav",
+       "md5": "0a42b0023ea39058a7e9d88b8ade2f27"
+      },
+      {
+       "file": "SL_MR_OMNI_5.wav",
+       "md5": "cb0469cb94339ddb40540318756baa8f"
+      },
+      {
+       "file": "SR_MR_*_5.wav",
+       "md5": "91e01b75be0c21b28f452913b2403f48"
+      },
+      {
+       "file": "SR_MR_OMNI_5.wav",
+       "md5": "3780a31540bb6ccd68432592aeade93c"
+      }
+     ]
+    },
+    {
+     "id": "r6",
+     "name": "Row 6, right",
+     "file": "cremona-church.r6.foa.flac",
+     "bytes": 2493165,
+     "sha256": "08c99b9f80837f87beba99602793ae84ef2d8c1e7a544d9fc4fed0ed8857e267",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.59,
+     "sources": [
+      {
+       "file": "SL_MR_*_6.wav",
+       "md5": "67ef9821a0e96a8e3544647e58e0fafb"
+      },
+      {
+       "file": "SL_MR_OMNI_6.wav",
+       "md5": "41997477c4b690737c467e2462ba4b13"
+      },
+      {
+       "file": "SR_MR_*_6.wav",
+       "md5": "28f5e22617558b354774fa5d0a4a2f1a"
+      },
+      {
+       "file": "SR_MR_OMNI_6.wav",
+       "md5": "c0bc40bbc735eab9a9f9cd60f15eed16"
+      }
+     ]
+    },
+    {
+     "id": "r7",
+     "name": "Row 7, right",
+     "file": "cremona-church.r7.foa.flac",
+     "bytes": 2468536,
+     "sha256": "5fa9626e0a5f2ce24dea2cf638b05a7f5bd09e3cca37e93dfc4d657542ce4e52",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.6,
+     "sources": [
+      {
+       "file": "SL_MR_*_7.wav",
+       "md5": "3bbf4cb4e8a32a5c5729510530110458"
+      },
+      {
+       "file": "SL_MR_OMNI_7.wav",
+       "md5": "9f8f6b05c617a5133ee4837d8c7a1302"
+      },
+      {
+       "file": "SR_MR_*_7.wav",
+       "md5": "ccdbbffe835ba40bfb364062e8be25cc"
+      },
+      {
+       "file": "SR_MR_OMNI_7.wav",
+       "md5": "9e2f25d3c37ebc347d46d64837fd5f1a"
+      }
+     ]
+    },
+    {
+     "id": "r8",
+     "name": "Row 8, right",
+     "file": "cremona-church.r8.foa.flac",
+     "bytes": 2587633,
+     "sha256": "0bea84c2adb14f60ba88330e620cdbdb78300e88c5d8f7d69b4a4ece38adc080",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.73,
+     "sources": [
+      {
+       "file": "SL_MR_*_8.wav",
+       "md5": "96678d8f0ae0a386e1d403bbbb3a7c01"
+      },
+      {
+       "file": "SL_MR_OMNI_8.wav",
+       "md5": "8ebccd3f20c16d39a2aeb034843823b6"
+      },
+      {
+       "file": "SR_MR_*_8.wav",
+       "md5": "eabce989b71d37992b871543dd1209a0"
+      },
+      {
+       "file": "SR_MR_OMNI_8.wav",
+       "md5": "2ea995648d3616d649cd61100bb2e383"
+      }
+     ]
+    },
+    {
+     "id": "r9",
+     "name": "Row 9, right",
+     "file": "cremona-church.r9.foa.flac",
+     "bytes": 2522245,
+     "sha256": "8d127c378edbf3e0bf32d88be4943c93423bb5669e923b9e0f19c134d49cd21c",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.63,
+     "sources": [
+      {
+       "file": "SL_MR_*_9.wav",
+       "md5": "ab2a57cc737d317eaa3609fafa4a2f28"
+      },
+      {
+       "file": "SL_MR_OMNI_9.wav",
+       "md5": "1d8457c5bdb279b82e21e697abedfa9d"
+      },
+      {
+       "file": "SR_MR_*_9.wav",
+       "md5": "e49d8a7b75cf2df631acef835b77cbc0"
+      },
+      {
+       "file": "SR_MR_OMNI_9.wav",
+       "md5": "f26d7f2d1ebca65515b676532a6fe128"
+      }
+     ]
+    },
+    {
+     "id": "r10",
+     "name": "Row 10, right",
+     "file": "cremona-church.r10.foa.flac",
+     "bytes": 2314376,
+     "sha256": "832b21b1e206e9621cc50f85e6850331ec6bf3e27e56d48656b7a20d9fc8ed35",
+     "channels": 8,
+     "rate": 48000,
+     "seconds": 3.28,
+     "sources": [
+      {
+       "file": "SL_MR_*_10.wav",
+       "md5": "41d9fa204bf74e045c8749df43cc1e90"
+      },
+      {
+       "file": "SL_MR_OMNI_10.wav",
+       "md5": "3671f62edca782f9ba8b415e93ea07a1"
+      },
+      {
+       "file": "SR_MR_*_10.wav",
+       "md5": "2dee6bce184169951fcfe1c483bff48b"
+      },
+      {
+       "file": "SR_MR_OMNI_10.wav",
+       "md5": "b17ac7c3678e9942879d68cc4656a411"
+      }
+     ]
+    }
+   ]
+  },
   "edinburgh-tunnel": {
    "bundled": "Mid tunnel, 4-way source",
    "spots": [
@@ -453,6 +3260,906 @@
     }
    ]
   },
+  "maida-vale-4": {
+   "bundled": "Spot OA-03",
+   "spots": [
+    {
+     "id": "oa-01",
+     "name": "Spot OA-01",
+     "file": "maida-vale-4.oa-01.foa.flac",
+     "bytes": 162029,
+     "sha256": "aec61b80ff30ffcd2d7b4a8a62ae82967fdef2b3fda24865337b9dcbeb596db8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-01_S_PA-19_N_3OA.wav",
+       "md5": "3dfca832969fed2dfdba960703d34f38"
+      }
+     ]
+    },
+    {
+     "id": "oa-02",
+     "name": "Spot OA-02",
+     "file": "maida-vale-4.oa-02.foa.flac",
+     "bytes": 159181,
+     "sha256": "6e59374afcbeb9d3e5f29feaad53504c70f32fc2dcb34f0db7ae3dc7f9c59f99",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-02_S_PA-19_N_3OA.wav",
+       "md5": "79d64579a79cded00d2ed3da912cfade"
+      }
+     ]
+    },
+    {
+     "id": "oa-04",
+     "name": "Spot OA-04",
+     "file": "maida-vale-4.oa-04.foa.flac",
+     "bytes": 152622,
+     "sha256": "f89448bf17071c50b2da649a8e77cdb9bf13babcd716123a7be0297b0affc40e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-04_S_PA-19_N_3OA.wav",
+       "md5": "e5da9b27d2f8e3f8ec59c295179314f1"
+      }
+     ]
+    },
+    {
+     "id": "oa-05",
+     "name": "Spot OA-05",
+     "file": "maida-vale-4.oa-05.foa.flac",
+     "bytes": 153699,
+     "sha256": "d97337c308ba9568ca776e76ead7f620a40b29a2381b39b5ea45aab92ab37ed2",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-05_S_PA-19_N_3OA.wav",
+       "md5": "1b75b218bd0ae85925e09c7624a096db"
+      }
+     ]
+    },
+    {
+     "id": "oa-06",
+     "name": "Spot OA-06",
+     "file": "maida-vale-4.oa-06.foa.flac",
+     "bytes": 167857,
+     "sha256": "b3134235101e5322f3b01036f73cd418c218222e14b4caf87d11a2b0e6b87cfb",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-06_S_PA-19_N_3OA.wav",
+       "md5": "038578278c3201eb7de5936f18f46608"
+      }
+     ]
+    },
+    {
+     "id": "oa-07",
+     "name": "Spot OA-07",
+     "file": "maida-vale-4.oa-07.foa.flac",
+     "bytes": 174075,
+     "sha256": "ab24129d57cba73bed36bbf55cf202de63e03960b0deab47e21b624aaa59d117",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-07_S_PA-19_N_3OA.wav",
+       "md5": "64e0ca1828dec6abcf3067c7fe978a35"
+      }
+     ]
+    },
+    {
+     "id": "oa-08",
+     "name": "Spot OA-08",
+     "file": "maida-vale-4.oa-08.foa.flac",
+     "bytes": 178768,
+     "sha256": "1d435d9795cd2e2146d794fca78669685de05467a8e7765400bc36eac5d143d2",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-08_S_PA-19_N_3OA.wav",
+       "md5": "e1ebfc3683ca13a0d54cf747a1b6ce2d"
+      }
+     ]
+    },
+    {
+     "id": "oa-09",
+     "name": "Spot OA-09",
+     "file": "maida-vale-4.oa-09.foa.flac",
+     "bytes": 189621,
+     "sha256": "f44ba38fd4431e52fffb03841dc4ffdcea653773379a44f56a0b87c618d0e24d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-09_S_PA-19_N_3OA.wav",
+       "md5": "85432ad1e91de0c8faa56c66a5f55abd"
+      }
+     ]
+    },
+    {
+     "id": "oa-10",
+     "name": "Spot OA-10",
+     "file": "maida-vale-4.oa-10.foa.flac",
+     "bytes": 168115,
+     "sha256": "7400261ae391f62aa29b673397e81a9becfb5dfaab0e12135a2584f6adf22381",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-10_S_PA-19_N_3OA.wav",
+       "md5": "c3b660f165322336bdbb48b599df5f43"
+      }
+     ]
+    },
+    {
+     "id": "oa-11",
+     "name": "Spot OA-11",
+     "file": "maida-vale-4.oa-11.foa.flac",
+     "bytes": 181948,
+     "sha256": "6e81d9897c8c1ec2d71c249feb6cf4b8d8f7ec0368ff9da3b0e5bdaaefd67b4b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-11_S_PA-19_N_3OA.wav",
+       "md5": "f17b2ea6a8e63136d8680d71d8e02db6"
+      }
+     ]
+    },
+    {
+     "id": "oa-12",
+     "name": "Spot OA-12",
+     "file": "maida-vale-4.oa-12.foa.flac",
+     "bytes": 185175,
+     "sha256": "406464ba0981d07b86a6cb94207c5553bc06465e58f3a583ca7defa83b9f0008",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-12_S_PA-19_N_3OA.wav",
+       "md5": "40fc7dfa9fcd561908388cc1b7a0d557"
+      }
+     ]
+    },
+    {
+     "id": "oa-13",
+     "name": "Spot OA-13",
+     "file": "maida-vale-4.oa-13.foa.flac",
+     "bytes": 182311,
+     "sha256": "05ef74192dc0ad40d7eddd7be5d51827744031bcf272a5dab1eef2e17b632078",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-13_S_PA-19_N_3OA.wav",
+       "md5": "d321a18fdc7d7ecb185657dc2b0328d3"
+      }
+     ]
+    },
+    {
+     "id": "oa-14",
+     "name": "Spot OA-14",
+     "file": "maida-vale-4.oa-14.foa.flac",
+     "bytes": 176478,
+     "sha256": "9600705e266e23ec6b390c5ff26ee0598134dfbbfd1fadf3407ffc3b676f4a5b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-14_S_PA-19_N_3OA.wav",
+       "md5": "71b74d9a4d3789fba108db1d2fdba6e9"
+      }
+     ]
+    },
+    {
+     "id": "oa-15",
+     "name": "Spot OA-15",
+     "file": "maida-vale-4.oa-15.foa.flac",
+     "bytes": 173877,
+     "sha256": "bfd02828b2dac3ff5c8c9350e2a549392fcb4a0bc6d1733daecd128add1d01eb",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-15_S_PA-19_N_3OA.wav",
+       "md5": "91557202fa8d8608b159c3ccbc044531"
+      }
+     ]
+    },
+    {
+     "id": "oa-16",
+     "name": "Spot OA-16",
+     "file": "maida-vale-4.oa-16.foa.flac",
+     "bytes": 181497,
+     "sha256": "aee535c074d559ce583375be1ddc0bf590590c346029ad42f6348cede514257f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-16_S_PA-19_N_3OA.wav",
+       "md5": "314ae41eb493205e4ba8a78338c498ff"
+      }
+     ]
+    },
+    {
+     "id": "oa-17",
+     "name": "Spot OA-17",
+     "file": "maida-vale-4.oa-17.foa.flac",
+     "bytes": 169139,
+     "sha256": "9c8df39b6680ca50a6ca61a0d6e0cf06ec582b105e1545fe54358ceb4c2ff336",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-17_S_PA-19_N_3OA.wav",
+       "md5": "d5d0549326499842e00ef837ec75ac87"
+      }
+     ]
+    },
+    {
+     "id": "oa-18",
+     "name": "Spot OA-18",
+     "file": "maida-vale-4.oa-18.foa.flac",
+     "bytes": 179593,
+     "sha256": "7675edb0d0043d8686211bc754c588d09e100f1bdfb7c76680a68cd2c8a443f0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-18_S_PA-19_N_3OA.wav",
+       "md5": "e120824bffb8ee4e1f66db3c551008cc"
+      }
+     ]
+    },
+    {
+     "id": "oa-19",
+     "name": "Spot OA-19",
+     "file": "maida-vale-4.oa-19.foa.flac",
+     "bytes": 183672,
+     "sha256": "8e4e489560e6f9fde3f38906a7fc6884a94746ca17c411c7cbce0300c97fe8ca",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-19_S_PA-19_N_3OA.wav",
+       "md5": "e36c54bfe88a8012a6e8aaea25a08790"
+      }
+     ]
+    },
+    {
+     "id": "oa-20",
+     "name": "Spot OA-20",
+     "file": "maida-vale-4.oa-20.foa.flac",
+     "bytes": 180999,
+     "sha256": "4f1d95695cbf0d75ddf05cdd6b6f99fb1cf02b8ed3bbcf925896181327ad0a41",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_OA-20_S_PA-19_N_3OA.wav",
+       "md5": "411d341c35bf42e5c5174dd36fa0d9c5"
+      }
+     ]
+    },
+    {
+     "id": "pa-01",
+     "name": "Spot PA-01",
+     "file": "maida-vale-4.pa-01.foa.flac",
+     "bytes": 154603,
+     "sha256": "a7627fa7b965c5e597715ff0ef55ee3bb392bd33726f2531ec9232f60c3c7c90",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-01_S_PA-19_N_3OA.wav",
+       "md5": "475957368b65b2822e857617bab334f5"
+      }
+     ]
+    },
+    {
+     "id": "pa-02",
+     "name": "Spot PA-02",
+     "file": "maida-vale-4.pa-02.foa.flac",
+     "bytes": 153643,
+     "sha256": "0a8a8272db971ceb7ac2fceb8b66426ff4992d87e722d4c76a93799405dfdf50",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-02_S_PA-19_N_3OA.wav",
+       "md5": "312668e7b04dac3e41911332592b015e"
+      }
+     ]
+    },
+    {
+     "id": "pa-03",
+     "name": "Spot PA-03",
+     "file": "maida-vale-4.pa-03.foa.flac",
+     "bytes": 164558,
+     "sha256": "536f404bd87b3ac850128833fddcb46f001b130eb5d16d6ee3cdb37b1d1d6771",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-03_S_PA-19_N_3OA.wav",
+       "md5": "0e23264c7b9f76986822e344e7a45b18"
+      }
+     ]
+    },
+    {
+     "id": "pa-04",
+     "name": "Spot PA-04",
+     "file": "maida-vale-4.pa-04.foa.flac",
+     "bytes": 161761,
+     "sha256": "ffd1008808ca542933dfd276d3d447ea0a2c184600cd7def00591bcf17076698",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-04_S_PA-19_N_3OA.wav",
+       "md5": "c812fe1bef502a736dbc90ff493fcdfa"
+      }
+     ]
+    },
+    {
+     "id": "pa-05",
+     "name": "Spot PA-05",
+     "file": "maida-vale-4.pa-05.foa.flac",
+     "bytes": 177180,
+     "sha256": "b131bc29100bac2ca0c28e5ad145b8950f338f74f4240ba91193c2fd2b940339",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-05_S_PA-19_N_3OA.wav",
+       "md5": "6cabba82ecd9c6e15302bae62bf3415e"
+      }
+     ]
+    },
+    {
+     "id": "pa-06",
+     "name": "Spot PA-06",
+     "file": "maida-vale-4.pa-06.foa.flac",
+     "bytes": 176766,
+     "sha256": "44992c121df7b00ad5282666ba4dfeeefacfc40e0fc1f7a2e861428c7bfcb083",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-06_S_PA-19_N_3OA.wav",
+       "md5": "1c17c97cda5d76e7e523841fcca2c5d9"
+      }
+     ]
+    },
+    {
+     "id": "pa-07",
+     "name": "Spot PA-07",
+     "file": "maida-vale-4.pa-07.foa.flac",
+     "bytes": 168010,
+     "sha256": "9e22e39f29c38ad5843b419fa04399fd5d6c8d8a0849e2476d82f94c2627b034",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-07_S_PA-19_N_3OA.wav",
+       "md5": "470267d979952616d680a3cff2b0b3b1"
+      }
+     ]
+    },
+    {
+     "id": "pa-08",
+     "name": "Spot PA-08",
+     "file": "maida-vale-4.pa-08.foa.flac",
+     "bytes": 153234,
+     "sha256": "84921782a3e0edbe9b2699730c71dce46db3e2a6b38f88372e4a1cf96dc12b11",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-08_S_PA-19_N_3OA.wav",
+       "md5": "139d503d1f828ca89ed41888f8f02cb5"
+      }
+     ]
+    },
+    {
+     "id": "pa-09",
+     "name": "Spot PA-09",
+     "file": "maida-vale-4.pa-09.foa.flac",
+     "bytes": 150271,
+     "sha256": "6515e2da36bffd4791a9af7f056c41e00f38be599154b9daa6c5f3f6aa2237f5",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-09_S_PA-19_N_3OA.wav",
+       "md5": "99122e86a7aee9de2f67386faf22fb44"
+      }
+     ]
+    },
+    {
+     "id": "pa-10",
+     "name": "Spot PA-10",
+     "file": "maida-vale-4.pa-10.foa.flac",
+     "bytes": 142743,
+     "sha256": "b4406c2be64bcdf2521d5740e074c70bc61c0c8bcc0f4cd9648591cf19192272",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-10_S_PA-19_N_3OA.wav",
+       "md5": "d1659ef0e337f8696655bba52190bfcc"
+      }
+     ]
+    },
+    {
+     "id": "pa-11",
+     "name": "Spot PA-11",
+     "file": "maida-vale-4.pa-11.foa.flac",
+     "bytes": 154716,
+     "sha256": "4ddc0fae23b7fe652408c89d0a719ea7a9fb20ca0d2be768f3cd674927b94e17",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-11_S_PA-19_N_3OA.wav",
+       "md5": "e88adf4e4288d9a79deaea5b915562cb"
+      }
+     ]
+    },
+    {
+     "id": "pa-12",
+     "name": "Spot PA-12",
+     "file": "maida-vale-4.pa-12.foa.flac",
+     "bytes": 134804,
+     "sha256": "809a0419d3a5b8fe93a6ac6884fa0b934c90b14368b412e5a552a3e3c7f9a443",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-12_S_PA-19_N_3OA.wav",
+       "md5": "de660224669038d77c2c7f6e3269907f"
+      }
+     ]
+    },
+    {
+     "id": "pa-13",
+     "name": "Spot PA-13",
+     "file": "maida-vale-4.pa-13.foa.flac",
+     "bytes": 158335,
+     "sha256": "649cf1ce67ecbaacf030f38d986c141da178291585a624b7eb16db01aeaa49c7",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-13_S_PA-19_N_3OA.wav",
+       "md5": "5c54f6ef9fba3cf857fa65aec703d9b4"
+      }
+     ]
+    },
+    {
+     "id": "pa-14",
+     "name": "Spot PA-14",
+     "file": "maida-vale-4.pa-14.foa.flac",
+     "bytes": 168344,
+     "sha256": "b899d5b9f121d869776fd3c208a5534fc91e79d6b7dab1b6ae06ab0b7bb2fe4a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-14_S_PA-19_N_3OA.wav",
+       "md5": "6c9d3b3f9d6cd7091e33ac362f767f01"
+      }
+     ]
+    },
+    {
+     "id": "pa-15",
+     "name": "Spot PA-15",
+     "file": "maida-vale-4.pa-15.foa.flac",
+     "bytes": 185868,
+     "sha256": "53b57c139a0553c5ca983c719b54974d712ac171f67a144bb0d6f03e6bd0feaa",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-15_S_PA-19_N_3OA.wav",
+       "md5": "2c329ed4e2fb40bcb2cec7db7b8cad2d"
+      }
+     ]
+    },
+    {
+     "id": "pa-16",
+     "name": "Spot PA-16",
+     "file": "maida-vale-4.pa-16.foa.flac",
+     "bytes": 191542,
+     "sha256": "5823ce5dc2fd96b79a0561abe2b87c7c841886e7cb2e274422f3b1dedbfce497",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-16_S_PA-19_N_3OA.wav",
+       "md5": "d0bd3bee55d2415bcd46f1183d57bf48"
+      }
+     ]
+    },
+    {
+     "id": "pa-17",
+     "name": "Spot PA-17",
+     "file": "maida-vale-4.pa-17.foa.flac",
+     "bytes": 178154,
+     "sha256": "045003236f7da9cb6085e89bc73bc3557ecdea088e31d4f83c6a341cc38d57a6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-17_S_PA-19_N_3OA.wav",
+       "md5": "375f92444c65a5ea431b04d2f02a21db"
+      }
+     ]
+    },
+    {
+     "id": "pa-18",
+     "name": "Spot PA-18",
+     "file": "maida-vale-4.pa-18.foa.flac",
+     "bytes": 164914,
+     "sha256": "970e471b4a85bdf90d8e4a7621fc48f710557298fadad355b37cf0245833a019",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-18_S_PA-19_N_3OA.wav",
+       "md5": "6012961aff52cfd8d352e8019f5499b1"
+      }
+     ]
+    },
+    {
+     "id": "pa-20",
+     "name": "Spot PA-20",
+     "file": "maida-vale-4.pa-20.foa.flac",
+     "bytes": 177684,
+     "sha256": "c1d18b885a6a00ed4f1382b745b2e5c14255d582c7c0f17f3072cd8060353a13",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-20_S_PA-19_N_3OA.wav",
+       "md5": "38113adfc72db8ca8a8e1facf5c43558"
+      }
+     ]
+    },
+    {
+     "id": "pa-21",
+     "name": "Spot PA-21",
+     "file": "maida-vale-4.pa-21.foa.flac",
+     "bytes": 186294,
+     "sha256": "1139f1846fecbdcc66631474546692ce8389cc5082d4472e2671bdff6be976ca",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-21_S_PA-19_N_3OA.wav",
+       "md5": "c26bcc65088c3027f72ecbed267f8398"
+      }
+     ]
+    },
+    {
+     "id": "pa-22",
+     "name": "Spot PA-22",
+     "file": "maida-vale-4.pa-22.foa.flac",
+     "bytes": 185814,
+     "sha256": "bfe355408b2abaaab1ddbca0fd62f98f6051e1688bca7132a258a07466c48677",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-22_S_PA-19_N_3OA.wav",
+       "md5": "e821534ae6503ec168afcd4ce589cd06"
+      }
+     ]
+    },
+    {
+     "id": "pa-23",
+     "name": "Spot PA-23",
+     "file": "maida-vale-4.pa-23.foa.flac",
+     "bytes": 180969,
+     "sha256": "6c28b41f81c6e494254a87aa35197ab327fc24e30cd857ce8db27be93e59dee0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-23_S_PA-19_N_3OA.wav",
+       "md5": "5f99f401b9602373b2710395a9b4c362"
+      }
+     ]
+    },
+    {
+     "id": "pa-24",
+     "name": "Spot PA-24",
+     "file": "maida-vale-4.pa-24.foa.flac",
+     "bytes": 191731,
+     "sha256": "c052ccb0e7c0d892fa6d6d7d320edc4970421ff5964923d92538c169207ec81c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-24_S_PA-19_N_3OA.wav",
+       "md5": "8874f45f265e8ef4b428a98c7ae9f773"
+      }
+     ]
+    },
+    {
+     "id": "pa-25",
+     "name": "Spot PA-25",
+     "file": "maida-vale-4.pa-25.foa.flac",
+     "bytes": 200972,
+     "sha256": "b0a306b10536c9fd9fabccaa2f1c290b151a388f42fe93d9fb5feeca4a4b2145",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.6,
+     "sources": [
+      {
+       "file": "MV4_AS2_*_R_PA-25_S_PA-19_N_3OA.wav",
+       "md5": "1b8d9e10f4a45315ee42951ae8c4b59c"
+      }
+     ]
+    }
+   ]
+  },
+  "maida-vale-5": {
+   "bundled": "Spot PA-01",
+   "spots": [
+    {
+     "id": "pa-02",
+     "name": "Spot PA-02",
+     "file": "maida-vale-5.pa-02.foa.flac",
+     "bytes": 186910,
+     "sha256": "e083630dd1b32e1b67c47162f41ab99cb5c447ad76b97ebffee43c3ccc7e0f87",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "MV5_AS1_*_R_PA-02_S_PA-7B_N_3OA.wav",
+       "md5": "49b230e45474f882926588e161230735"
+      }
+     ]
+    },
+    {
+     "id": "pa-3a",
+     "name": "Spot PA-3A",
+     "file": "maida-vale-5.pa-3a.foa.flac",
+     "bytes": 186966,
+     "sha256": "5339395144a5e5bd6cfadda5e2446cd94a9d3319d24de3440a4af290eba1b62c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "MV5_AS1_*_R_PA-3A_S_PA-7B_N_3OA.wav",
+       "md5": "ba4ff564016d2382a70045d220c9f0e7"
+      }
+     ]
+    },
+    {
+     "id": "pa-04",
+     "name": "Spot PA-04",
+     "file": "maida-vale-5.pa-04.foa.flac",
+     "bytes": 160003,
+     "sha256": "c63df43ba26d35c7d8bedb61e1a92830a244dbdeebaae26d7ddac63f3935eb00",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "MV5_AS1_*_R_PA-04_S_PA-7B_N_3OA.wav",
+       "md5": "c64f0d8077cbd04b121b55438c0fb280"
+      }
+     ]
+    },
+    {
+     "id": "pa-05",
+     "name": "Spot PA-05",
+     "file": "maida-vale-5.pa-05.foa.flac",
+     "bytes": 174113,
+     "sha256": "7abb9ffa8fb50130703c0ebbe87fd644ec9f41015019879c5cc4dcb9f4bedce0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "MV5_AS1_*_R_PA-05_S_PA-7B_N_3OA.wav",
+       "md5": "0fc60da2620a928b1c44651c3bb07929"
+      }
+     ]
+    },
+    {
+     "id": "pa-06",
+     "name": "Spot PA-06",
+     "file": "maida-vale-5.pa-06.foa.flac",
+     "bytes": 203088,
+     "sha256": "da16df36bc4d87fcb1b0b777b2ac52db87f6631deeb593f163d3debed2b231ec",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "MV5_AS1_*_R_PA-06_S_PA-7B_N_3OA.wav",
+       "md5": "bd1db02c1668ef4fe9106cf7bbf28de2"
+      }
+     ]
+    },
+    {
+     "id": "pa-7e",
+     "name": "Spot PA-7E",
+     "file": "maida-vale-5.pa-7e.foa.flac",
+     "bytes": 215872,
+     "sha256": "34d33fc315f962d2273e0b1f1070a719e69ee263d802f961d223e7aee2ea92d4",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "MV5_AS1_*_R_PA-7E_S_PA-7B_N_3OA.wav",
+       "md5": "fc6a92c4b703a5057460bb0de7638e89"
+      }
+     ]
+    }
+   ]
+  },
+  "motus-bare": {
+   "bundled": "Source 1",
+   "spots": [
+    {
+     "id": "source-2",
+     "name": "Source 2",
+     "file": "motus-bare.source-2.foa.flac",
+     "bytes": 581304,
+     "sha256": "4ad191015d33e639f20400779fab882fc9b035d27507bf16b459fd86981e6740",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.11,
+     "sources": [
+      {
+       "file": "0001_2_sh_rirs.wav",
+       "md5": "8a3db8ad0f2e0dc1261eb2968795119c"
+      }
+     ]
+    },
+    {
+     "id": "source-3",
+     "name": "Source 3",
+     "file": "motus-bare.source-3.foa.flac",
+     "bytes": 642875,
+     "sha256": "b53e4ba401c2b7a4ff1fb6c5fb2900ea325a101710b7c73c3a0b14e9642b892a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.36,
+     "sources": [
+      {
+       "file": "0001_3_sh_rirs.wav",
+       "md5": "cdbee8dfa2ad07c5fe785c9608505843"
+      }
+     ]
+    },
+    {
+     "id": "source-4",
+     "name": "Source 4",
+     "file": "motus-bare.source-4.foa.flac",
+     "bytes": 735051,
+     "sha256": "cd1535e2bad547093774c68966a32668ede38804dc89e1bc0bb631e8187e049c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.25,
+     "sources": [
+      {
+       "file": "0001_4_sh_rirs.wav",
+       "md5": "cbe15e2af7910c2687144d1b8b334e66"
+      }
+     ]
+    }
+   ]
+  },
+  "motus-furnished": {
+   "bundled": "Source 1",
+   "spots": [
+    {
+     "id": "source-2",
+     "name": "Source 2",
+     "file": "motus-furnished.source-2.foa.flac",
+     "bytes": 585707,
+     "sha256": "de51241805b1a93f2a89783469d37229a8094bfce1e20326eff625913704fe2c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.35,
+     "sources": [
+      {
+       "file": "0020_2_sh_rirs.wav",
+       "md5": "3a8e8b0b8f570ee18a60245499b9fa4d"
+      }
+     ]
+    },
+    {
+     "id": "source-3",
+     "name": "Source 3",
+     "file": "motus-furnished.source-3.foa.flac",
+     "bytes": 313981,
+     "sha256": "5b8f27605cc115e263adb1c0e5d229e274a588a4ef8d4d30f9000747355e072a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.24,
+     "sources": [
+      {
+       "file": "0020_3_sh_rirs.wav",
+       "md5": "d6ac47fa6fab23319bae3b63ec3dcf04"
+      }
+     ]
+    },
+    {
+     "id": "source-4",
+     "name": "Source 4",
+     "file": "motus-furnished.source-4.foa.flac",
+     "bytes": 698893,
+     "sha256": "7b944dfdbdd28ea7e48b2f57985d43d8e2479b4e1ddb24a22825b336ae57501b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.37,
+     "sources": [
+      {
+       "file": "0020_4_sh_rirs.wav",
+       "md5": "7538582925a29150b6f0e1ea067abd38"
+      }
+     ]
+    }
+   ]
+  },
   "newgrange": {
    "bundled": "Spot 1, source 1",
    "spots": [
@@ -661,6 +4368,187 @@
       {
        "file": "newgrange__b-format__newgrange_s6r1.wav",
        "md5": "ac704667ddc0fb248e2b5a9ec711acfc"
+      }
+     ]
+    }
+   ]
+  },
+  "taull-climent": {
+   "bundled": "Spot 4, source 1",
+   "spots": [
+    {
+     "id": "s1-r1",
+     "name": "Spot 1, source 1",
+     "file": "taull-climent.s1-r1.foa.flac",
+     "bytes": 495709,
+     "sha256": "fb2ed44bd230ec3d7cfd4fb72feb63094e736b8a5ff89a7efc7da7f9d4ac93d0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.97,
+     "sources": [
+      {
+       "file": "Source1_Receiver1.wav",
+       "md5": "eb491f28eaf1363cddeeca06db7af2af"
+      }
+     ]
+    },
+    {
+     "id": "s1-r2",
+     "name": "Spot 2, source 1",
+     "file": "taull-climent.s1-r2.foa.flac",
+     "bytes": 538770,
+     "sha256": "e6c51d3f8168d958ecff4d075f312f21b87b06a77ce8ef1d323fcd5b11baee3e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.89,
+     "sources": [
+      {
+       "file": "Source1_Receiver2.wav",
+       "md5": "2df660c626e30166bd817d2f41a31954"
+      }
+     ]
+    },
+    {
+     "id": "s1-r3",
+     "name": "Spot 3, source 1",
+     "file": "taull-climent.s1-r3.foa.flac",
+     "bytes": 557579,
+     "sha256": "8f2e7ed17c39a5a516cd6f939bd8241445f57f59f93b212ee5ec0e69963e1f50",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.94,
+     "sources": [
+      {
+       "file": "Source1_Receiver3.wav",
+       "md5": "7add7a32f00851779bc1b10609e7e02f"
+      }
+     ]
+    },
+    {
+     "id": "s2-r1",
+     "name": "Spot 1, source 2",
+     "file": "taull-climent.s2-r1.foa.flac",
+     "bytes": 445950,
+     "sha256": "bfa9e75fccbcb95b54029432ccb2c041b301ed8737dcfdc25d97784732352673",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.75,
+     "sources": [
+      {
+       "file": "Source2_Receiver1.wav",
+       "md5": "f308b5abfdb6d54b63adf8ecb0e7244b"
+      }
+     ]
+    },
+    {
+     "id": "s2-r2",
+     "name": "Spot 2, source 2",
+     "file": "taull-climent.s2-r2.foa.flac",
+     "bytes": 550802,
+     "sha256": "1ccdf3b426845545ff36a05528fa4e2375e2c310df449564e8f1cf9c80488a95",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.93,
+     "sources": [
+      {
+       "file": "Source2_Receiver2.wav",
+       "md5": "2cec1e3d7c53a86a60ce09c031f06c55"
+      }
+     ]
+    },
+    {
+     "id": "s2-r3",
+     "name": "Spot 3, source 2",
+     "file": "taull-climent.s2-r3.foa.flac",
+     "bytes": 546288,
+     "sha256": "80c8da8d44687d516576a3dcc78c45a9f01bd41d629643856d46b05901b6de3a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.93,
+     "sources": [
+      {
+       "file": "Source2_Receiver3.wav",
+       "md5": "1b418ea2b5dd10922cef117d0e3c93a9"
+      }
+     ]
+    },
+    {
+     "id": "s2-r4",
+     "name": "Spot 4, source 2",
+     "file": "taull-climent.s2-r4.foa.flac",
+     "bytes": 550416,
+     "sha256": "c390a18b80c0bb20bedd6e40e78010c32f13f2668d36d7a6ebc6d82e8ca2eb95",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.88,
+     "sources": [
+      {
+       "file": "Source2_Receiver4.wav",
+       "md5": "834e137341792aac4319b4a796904170"
+      }
+     ]
+    },
+    {
+     "id": "s3-r1",
+     "name": "Spot 1, source 3",
+     "file": "taull-climent.s3-r1.foa.flac",
+     "bytes": 463263,
+     "sha256": "a63cd6a0da9f99b63c700cc4f5813668c30c7917468ca41618afc43b4d7912f8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.86,
+     "sources": [
+      {
+       "file": "Source3_Receiver1.wav",
+       "md5": "3d6626b71c2ab072010cf256ad01d973"
+      }
+     ]
+    },
+    {
+     "id": "s3-r2",
+     "name": "Spot 2, source 3",
+     "file": "taull-climent.s3-r2.foa.flac",
+     "bytes": 503618,
+     "sha256": "351e241d436e0e0076ee989abb36302297b14e02ef3d2efd56655b1b55952939",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.78,
+     "sources": [
+      {
+       "file": "Source3_Receiver2.wav",
+       "md5": "bef15719b7695f316fddc8a24475127a"
+      }
+     ]
+    },
+    {
+     "id": "s3-r3",
+     "name": "Spot 3, source 3",
+     "file": "taull-climent.s3-r3.foa.flac",
+     "bytes": 507137,
+     "sha256": "509e15cbe3110d18ebede4db5bc5ba9e99f0a6327050bfd835bb21fe23510bf0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.78,
+     "sources": [
+      {
+       "file": "Source3_Receiver3.wav",
+       "md5": "c34e636618634f45ad7426541cb1c483"
+      }
+     ]
+    },
+    {
+     "id": "s3-r4",
+     "name": "Spot 4, source 3",
+     "file": "taull-climent.s3-r4.foa.flac",
+     "bytes": 524321,
+     "sha256": "1956b83f5253f2bd496fb96d8961c5b5b5b4a2118d1cf753ae55cbb930e25c13",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.85,
+     "sources": [
+      {
+       "file": "Source3_Receiver4.wav",
+       "md5": "27ff42bbbe5388c6dfa7fe206500ddde"
       }
      ]
     }
