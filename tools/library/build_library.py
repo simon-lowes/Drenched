@@ -398,12 +398,17 @@ def save (url, target):
 
 
 class RemoteFile (io.RawIOBase):
-    """A file on a web server, read with HTTP range requests."""
+    """A file on a web server, read with HTTP range requests. Each request asks for at
+    least a few megabytes and keeps them, so reading many small members of a zip in
+    turn takes a few requests rather than thousands (Zenodo limits how many it answers)."""
+
+    block_size = 4 << 20
 
     def __init__ (self, url):
         self.url, self.pos = url, 0
         headers = fetch (urllib.request.Request (url, headers={"Range": "bytes=0-0"}))[1]
         self.size = int (headers["Content-Range"].split ("/")[1])
+        self.block_start, self.block = 0, b""
 
     def readable (self):
         return True
@@ -422,8 +427,12 @@ class RemoteFile (io.RawIOBase):
         end = min (self.size, self.pos + len (buffer))
         if end <= self.pos:
             return 0
-        request = urllib.request.Request (self.url, headers={"Range": f"bytes={self.pos}-{end - 1}"})
-        data = fetch (request)[0]
+        if not (self.block_start <= self.pos and end <= self.block_start + len (self.block)):
+            last = min (self.size, self.pos + max (len (buffer), self.block_size)) - 1
+            request = urllib.request.Request (self.url, headers={"Range": f"bytes={self.pos}-{last}"})
+            self.block_start, self.block = self.pos, fetch (request)[0]
+        offset = self.pos - self.block_start
+        data = self.block[offset:offset + end - self.pos]
         buffer[:len (data)] = data
         self.pos += len (data)
         return len (data)
