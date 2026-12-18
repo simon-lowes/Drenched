@@ -131,7 +131,24 @@ const std::vector<LibrarySpace>& spaces()
 namespace
 {
     std::mutex downloadedLock;
-    std::deque<LibrarySpace> downloadedSpaces; // appended to only, so pointers to them last
+
+    // Appended to only, so pointers to them last. They hold juce::vars and MemoryBlocks:
+    // one of each made first has JUCE's leak detector make its counters before them, so
+    // the counters outlive them and never report them as leaked when the program ends.
+    std::deque<LibrarySpace>& downloadedHeld()
+    {
+        struct Held
+        {
+            juce::var anchor { new juce::DynamicObject() };
+            juce::MemoryBlock blockAnchor;
+            std::deque<LibrarySpace> spaces;
+        };
+
+        static Held held;
+        return held.spaces;
+    }
+
+    std::deque<LibrarySpace>& downloadedSpaces = downloadedHeld();
     std::atomic<int> addedCount { 0 };
 
     bool isFlac (const juce::MemoryBlock& data)

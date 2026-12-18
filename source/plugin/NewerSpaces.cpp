@@ -40,7 +40,23 @@ namespace
     }
 
     juce::StringArray reserved = reservedIds();
-    std::vector<NewerSpace> spaces;
+
+    // The listed spaces hold juce::vars. A DynamicObject made first has JUCE's leak
+    // detector make its counter before them, so the counter outlives them and never
+    // reports them as leaked when the program ends.
+    std::vector<NewerSpace>& listedSpaces()
+    {
+        struct Held
+        {
+            juce::var anchor { new juce::DynamicObject() };
+            std::vector<NewerSpace> spaces;
+        };
+
+        static Held held;
+        return held.spaces;
+    }
+
+    std::vector<NewerSpace>& spaces = listedSpaces();
     juce::String testingBase;
     juce::File testingFolder;
     std::atomic<int> changes { 0 };

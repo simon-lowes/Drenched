@@ -27,7 +27,7 @@ namespace
 
 TEST_CASE ("Spots listed since the build are added, kept and never change an id", "[spots]")
 {
-    const auto root = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("drenched-spot-updates");
+    const auto root = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("drenched-spot-updates-" + juce::Uuid().toString());
     root.deleteRecursively();
     const auto server = root.getChildFile ("server"), store = root.getChildFile ("store");
     REQUIRE (server.createDirectory());

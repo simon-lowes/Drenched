@@ -72,9 +72,11 @@ int main (int argc, char* argv[])
    #endif
 
     // Newer spaces are never looked for online, nor read from this computer's own folder:
-    // a session naming a space the tests haven't got looks in an empty folder, quickly.
+    // a session naming a space the tests haven't got looks in a folder that isn't there
+    // (one per run, as test cases run as processes side by side), quickly.
     drenched::newerSpaces::useForTesting ("file:///drenched-tests-no-newer-spaces/",
-                                juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("drenched-tests-newer-spaces"));
+                                juce::File::getSpecialLocation (juce::File::tempDirectory)
+                                    .getChildFile ("drenched-tests-newer-spaces-" + juce::Uuid().toString()));
 
     // Never deleted: the leak detector reports once main has returned.
     static auto* const log = new AssertionLog();

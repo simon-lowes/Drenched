@@ -104,11 +104,13 @@ namespace
 
         ~Folders()
         {
-            newerSpaces::useForTesting ("file:///drenched-tests-no-newer-spaces/", root.getSiblingFile ("drenched-tests-newer-spaces"));
+            newerSpaces::useForTesting ("file:///drenched-tests-no-newer-spaces/", root.getChildFile ("none"));
             root.deleteRecursively();
         }
 
-        const juce::File root = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("drenched-newer-spaces");
+        // One folder per run: test cases run as processes side by side.
+        const juce::File root = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                                    .getChildFile ("drenched-newer-spaces-" + juce::Uuid().toString());
         const juce::File server = root.getChildFile ("server"), store = root.getChildFile ("store");
     };
 }
