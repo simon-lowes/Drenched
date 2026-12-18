@@ -26,7 +26,7 @@ out, and so is anything made for or taken from another reverb product.
   with W scaled to the pressure the others are measured against; eight channels,
   the left source's four then the right's, for a space recorded with a source on
   each side. The plugin stands the Mics window's mics there, turned and patterned
-  as asked, and tells the interface (`spatial`). About 11 MB for the eighteen such
+  as asked, and tells the interface (`spatial`). About 12 MB for the nineteen such
   spaces.
 
 ## Rebuilding
@@ -82,7 +82,9 @@ What the script does to each kind of source:
   least-squares fit over its cardioid capsules, at the positions in
   `pos_receivers.csv`, then decoded as for OpenAIR, facing the centre of the
   stage. Seat 10 of row 4, with the first violin's source (S1) on the left and
-  the cello's (S4) on the right, makes one true-stereo file.
+  the cello's (S4) on the right, makes one true-stereo file. The B-format of both
+  (eight channels, X facing the centre of the stage, Z up) is kept as its captured
+  spot, so the hall has spot mics.
 - ChurchIR: four omni responses in row 5, at the left and right microphone
   positions (about 5 m apart, from the arrival times) with the left and right
   sources, make one true-stereo file.
@@ -157,4 +159,4 @@ What the script does to each kind of source:
 
 ## Extra captured spots (spots.json)
 
-Most of the rooms with a captured spot were recorded at more spots than the one bundled. `tools/library/build_spots.py OUT_DIR` builds each of the others from the same OpenAIR copy (CC BY 4.0, credited as the room is) or, for St Nicholas, Maida Vale, Sant Climent de Taüll and Motus, from the same Zenodo zip as the bundled spot (each in the room's own frame: the recipe's channel order and turn), made as `ir/<id>.foa.flac` is, into `OUT_DIR/<room>.<spot>.foa.flac`, and writes `spots.json`: each spot's name, file, size and SHA-256, and the source files it came from. The plugin offers them in the Mics window and downloads a spot when it is chosen, from the address in `spots.json`'s `base`, checking its size and SHA-256 before it plays. They are hosted as the assets of the GitHub prerelease `spots-1`: the Publish extra spots workflow (`.github/workflows/spots.yml`, run by hand from the Actions tab) builds them on GitHub and uploads them with their `spots.json`; commit that `spots.json` here (its `base` points at the release), so the sizes and SHA-256 match what is served. 166 OpenAIR spots, about 181 MB, and about 110 from Zenodo; `--only` builds just the rooms it names and leaves the others' entries alone (the workflow's `rooms` input passes it, so files already served keep their SHA-256), `--relabel` renames them without building, `--list` shows what would be built.
+Most of the rooms with a captured spot were recorded at more spots than the one bundled. `tools/library/build_spots.py OUT_DIR` builds each of the others from the same OpenAIR copy (CC BY 4.0, credited as the room is) or, for St Nicholas, Maida Vale, Sant Climent de Taüll, Motus and the Arvedi Auditorium, from the same Zenodo zip as the bundled spot (each in the room's own frame: the recipe's channel order and turn; each Arvedi seat facing the stage, with the same two sources as the bundled seat), made as `ir/<id>.foa.flac` is, into `OUT_DIR/<room>.<spot>.foa.flac`, and writes `spots.json`: each spot's name, file, size and SHA-256, and the source files it came from. The plugin offers them in the Mics window and downloads a spot when it is chosen, from the address in `spots.json`'s `base`, checking its size and SHA-256 before it plays. They are hosted as the assets of the GitHub prerelease `spots-1`: the Publish extra spots workflow (`.github/workflows/spots.yml`, run by hand from the Actions tab) builds them on GitHub and uploads them with their `spots.json`; commit that `spots.json` here (its `base` points at the release), so the sizes and SHA-256 match what is served. 166 OpenAIR spots, about 181 MB, and 174 from Zenodo (63 of them Arvedi seats, about 53 MB); `--only` builds just the rooms it names and leaves the others' entries alone (the workflow's `rooms` input passes it, so files already served keep their SHA-256), `--relabel` renames them without building, `--list` shows what would be built.
