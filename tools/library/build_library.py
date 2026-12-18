@@ -38,7 +38,7 @@ before it is stored as 24-bit FLAC. Files recorded above 48 kHz are resampled to
 to keep the plugin small. Noise removal and loudness matching happen in the plugin,
 as for any loaded file.
 
-Usage: build_library.py [--download] [--analyse TOOL] [--only ID]... SOURCE_DIR
+Usage: build_library.py [--download] [--analyse TOOL] [--newer OUT_DIR] [--only ID]... SOURCE_DIR
 
 SOURCE_DIR holds the downloaded WAV files (with --download they are fetched there
 first). Each --only names a space to build; without it every space is built. With
@@ -47,6 +47,13 @@ first). Each --only names a space to build; without it every space is built. Wit
 and its decay per band and room size are written into library/library.json. A
 space whose entry has "fixedSize": true keeps the size the manifest gives it.
 Needs numpy and ffmpeg (with soxr), and h5py for the SOFA spaces.
+
+With --newer, the spaces built are those of library/newer.json instead: spaces
+published after a release, which builds download by themselves rather than carry.
+Their files go to OUT_DIR, and OUT_DIR/spaces.json is library/spaces.json with
+these spaces added (or replaced), giving each file's size and SHA-256 for the
+plugin to check. The workflow "Publish newer spaces" uploads both to the release
+library/spaces.json names; commit its spaces.json and newer.json afterwards.
 """
 
 import argparse
@@ -70,6 +77,11 @@ import numpy as np
 ROOT = pathlib.Path (__file__).resolve().parents[2]
 MANIFEST = ROOT / "library" / "library.json"
 OUT = ROOT / "library" / "ir"
+NEWER = ROOT / "library" / "newer.json"
+LISTING = ROOT / "library" / "spaces.json"
+
+# The licences a space published after a release may carry: the plugin refuses others.
+NEWER_LICENCES = re.compile (r"^(CC0 1\.0|MIT|BSD-[23]-Clause|CC BY [0-9]\.[0-9])$")
 
 MAX_RATE = 48000
 
@@ -881,9 +893,20 @@ def main():
     parser.add_argument ("--download", action="store_true", help="fetch the source recordings first")
     parser.add_argument ("--analyse", type=pathlib.Path, help="the drenched_analyse_library tool")
     parser.add_argument ("--only", action="append", metavar="ID", help="build only this space (repeat for more)")
+    parser.add_argument ("--newer", type=pathlib.Path, metavar="OUT_DIR",
+                         help="build the spaces of library/newer.json into OUT_DIR, with their spaces.json")
     args = parser.parse_args()
 
+    global MANIFEST, OUT
+    if args.newer:
+        check_newer()
+        MANIFEST, OUT = NEWER, args.newer / "ir"
+
     listed = {space["id"] for space in json.loads (MANIFEST.read_text (encoding="utf-8"))}
+    if args.newer:
+        args.only = args.only or sorted (listed)
+        if not args.only:
+            sys.exit (f"{NEWER.relative_to (ROOT)} lists no spaces")
     chosen = {space_id: recipe for space_id, recipe in SOURCES.items() if not args.only or space_id in args.only}
 
     for space_id in args.only or []:
@@ -904,13 +927,67 @@ def main():
         build (space_id, recipe, args.source_dir)
 
     if args.analyse:
-        analyse (args.analyse)
+        analyse (args.analyse, args.newer, set (chosen))
+
+    if args.newer:
+        write_listing (args.newer, set (chosen))
 
 
-def analyse (tool):
-    measured = json.loads (subprocess.run ([str (tool), str (MANIFEST.parent)], check=True, capture_output=True, text=True).stdout)
+def check_newer():
+    """Spaces of library/newer.json must not clash with the bundled ones, and must
+    carry what the plugin asks of a downloaded space."""
+    bundled = {space["id"] for space in json.loads ((ROOT / "library" / "library.json").read_text (encoding="utf-8"))}
+    for space in json.loads (NEWER.read_text (encoding="utf-8")):
+        problem = None
+        if not re.fullmatch (r"[a-z0-9-]{1,64}", space["id"]):
+            problem = "its id may use only a-z, 0-9 and -, up to 64 characters"
+        elif space["id"] in bundled:
+            problem = "it is already bundled (library/library.json)"
+        elif not NEWER_LICENCES.match (space.get ("licence", "")):
+            problem = "its licence is not CC0 1.0, CC BY, MIT or BSD"
+        elif not space.get ("licenceUrl", "").startswith ("https://"):
+            problem = "its licenceUrl is not https"
+        elif not space.get ("name") or not space.get ("credit"):
+            problem = "it has no name or credit"
+        if problem:
+            sys.exit (f"{space['id']}: {problem}")
+
+
+def write_listing (out, built):
+    """OUT_DIR/spaces.json: library/spaces.json with the spaces just built in it."""
+    listing = json.loads (LISTING.read_text (encoding="utf-8"))
+    entries = {space["id"]: space for space in listing["spaces"]}
+    for space in json.loads (NEWER.read_text (encoding="utf-8")):
+        if space["id"] not in built:
+            continue
+        entry = {k: v for k, v in space.items() if k != "fixedSize"}
+        for kind, name in (("", f"{space['id']}.flac"), ("spatial", f"{space['id']}.foa.flac")):
+            path = out / "ir" / name
+            if not path.exists():
+                continue
+            data = path.read_bytes()
+            key = (lambda k: kind + k[0].upper() + k[1:]) if kind else (lambda k: k)
+            entry[key ("file")] = name
+            entry[key ("sha256")] = hashlib.sha256 (data).hexdigest()
+            entry[key ("bytes")] = len (data)
+        entries[space["id"]] = entry
+    listing["spaces"] = [entries[k] for k in sorted (entries)]
+    (out / "spaces.json").write_text (json.dumps (listing, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print (f"{out / 'spaces.json'}: {len (entries)} spaces")
+
+
+def analyse (tool, newer=None, built=()):
+    folder = MANIFEST.parent
+    if newer:
+        # The tool reads library.json and ir/ from one folder.
+        folder = newer
+        spaces = [s for s in json.loads (MANIFEST.read_text (encoding="utf-8")) if s["id"] in built]
+        (folder / "library.json").write_text (json.dumps (spaces), encoding="utf-8")
+    measured = json.loads (subprocess.run ([str (tool), str (folder)], check=True, capture_output=True, text=True).stdout)
     spaces = json.loads (MANIFEST.read_text (encoding="utf-8"))
     for space in spaces:
+        if space["id"] not in measured:
+            continue
         result = measured[space["id"]]
         space["bands"] = [round (b, 2) for b in result["bands"]]
         if not space.get ("fixedSize"):
