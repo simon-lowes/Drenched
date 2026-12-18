@@ -22,7 +22,7 @@ namespace
                + "\":{\"bundled\":\"The bundled spot\",\"spots\":[" + entries.joinIntoString (",") + "]}}}";
     }
 
-    const juce::String sha (64, 'a');
+    const juce::String sha = juce::String::repeatedString ("a", 64);
 }
 
 TEST_CASE ("Spots listed since the build are added, kept and never change an id", "[spots]")
