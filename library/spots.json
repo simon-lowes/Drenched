@@ -726,6 +726,6224 @@
     }
    ]
   },
+  "anu-studio-felt": {
+   "bundled": "Source 2, 6.75 m by 4.25 m",
+   "spots": [
+    {
+     "id": "s1-00x01y",
+     "name": "Source 1, 0.75 m by 2.25 m",
+     "file": "anu-studio-felt.s1-00x01y.foa.flac",
+     "bytes": 243746,
+     "sha256": "888ecea552236186c9e681e6502fa3be6b7d346bb7cb8a927271e8b1d82dd4ad",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S1_R00x01y.wav",
+       "md5": "54d02a0b73314a51825b63562f787b27"
+      }
+     ]
+    },
+    {
+     "id": "s1-00x02y",
+     "name": "Source 1, 0.75 m by 3.25 m",
+     "file": "anu-studio-felt.s1-00x02y.foa.flac",
+     "bytes": 249485,
+     "sha256": "4a975dc2e6e60860e49ca388589cf0df2154eedb663488a15645d246884426d5",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R00x02y.wav",
+       "md5": "6d16623862fad9ec971ca6740107c3e6"
+      }
+     ]
+    },
+    {
+     "id": "s1-00x03y",
+     "name": "Source 1, 0.75 m by 4.25 m",
+     "file": "anu-studio-felt.s1-00x03y.foa.flac",
+     "bytes": 256731,
+     "sha256": "2ff6bb01a7d5bc0a904f7cce5a416b8064e46d042445f9760eb2b977228986b1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R00x03y.wav",
+       "md5": "a1833d8a5df30b4e4b2607d4d994c6b7"
+      }
+     ]
+    },
+    {
+     "id": "s1-00x05y",
+     "name": "Source 1, 0.75 m by 6.25 m",
+     "file": "anu-studio-felt.s1-00x05y.foa.flac",
+     "bytes": 255242,
+     "sha256": "e2f01f6bd1ac0ea62783fddf3ccb78bdcf5107a66f3f1e6199b6565166a66479",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R00x05y.wav",
+       "md5": "e1354a9e221bebacbb2da75199ba1c37"
+      }
+     ]
+    },
+    {
+     "id": "s1-00x06y",
+     "name": "Source 1, 0.75 m by 7.25 m",
+     "file": "anu-studio-felt.s1-00x06y.foa.flac",
+     "bytes": 253289,
+     "sha256": "c9c7615fd555b35e30f8930e5f28e796515be97a78b738743bd538ed689be9c9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R00x06y.wav",
+       "md5": "bfff6985a557eeb688b03919ccbc6ec5"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x00y",
+     "name": "Source 1, 1.75 m by 1.25 m",
+     "file": "anu-studio-felt.s1-01x00y.foa.flac",
+     "bytes": 239697,
+     "sha256": "343e2454d809eead648ed12a57464f5ceb1304269f80b34ab8428b9b0393eac2",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x00y.wav",
+       "md5": "a287148b36d7cc9f8269323bf2151bda"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x01y",
+     "name": "Source 1, 1.75 m by 2.25 m",
+     "file": "anu-studio-felt.s1-01x01y.foa.flac",
+     "bytes": 244532,
+     "sha256": "da88ae17998c82fa193eedd50611996adcaf035308050a075670e5772d9837eb",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x01y.wav",
+       "md5": "fa5545e775adb27842cc6dafe69e9c61"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x02y",
+     "name": "Source 1, 1.75 m by 3.25 m",
+     "file": "anu-studio-felt.s1-01x02y.foa.flac",
+     "bytes": 250886,
+     "sha256": "b838baacb2f822fa9e6b88e1c94535b9259c3984bd6d8deffe37bb9728e96985",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x02y.wav",
+       "md5": "de4fc1d832f1d763df18a8e1c11d8a1c"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x03y",
+     "name": "Source 1, 1.75 m by 4.25 m",
+     "file": "anu-studio-felt.s1-01x03y.foa.flac",
+     "bytes": 241778,
+     "sha256": "c9b504baba1311d2605c955f416c53f0f25f2922f24ef6fc67953f74f1fe3ac8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x03y.wav",
+       "md5": "2497b972a29cab01e5cddaa29586f949"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x04y",
+     "name": "Source 1, 1.75 m by 5.25 m",
+     "file": "anu-studio-felt.s1-01x04y.foa.flac",
+     "bytes": 248460,
+     "sha256": "04716430d5465be21b38d8313240b69b4799ea283082667fbdcdece273532022",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x04y.wav",
+       "md5": "59f14121f61cdcd2258e15a2db391e81"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x05y",
+     "name": "Source 1, 1.75 m by 6.25 m",
+     "file": "anu-studio-felt.s1-01x05y.foa.flac",
+     "bytes": 269004,
+     "sha256": "180f0f43b98b8aab69c062ae0d69ca7569fe6f29ccd17540872255e0a7c7fbae",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x05y.wav",
+       "md5": "85e54100fa74f8f233a8d4fa68f58cfa"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x06y",
+     "name": "Source 1, 1.75 m by 7.25 m",
+     "file": "anu-studio-felt.s1-01x06y.foa.flac",
+     "bytes": 430288,
+     "sha256": "4968a17f27d09e926523d300eac6a3889b885efea0fdab68e892b517163d7476",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x06y.wav",
+       "md5": "7a4605b05ec2d3f80b511163d9408228"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x07y",
+     "name": "Source 1, 1.75 m by 8.25 m",
+     "file": "anu-studio-felt.s1-01x07y.foa.flac",
+     "bytes": 272348,
+     "sha256": "78887a3298cfed2b013df5a596ad2638e6549c0e1a17b4062efdf8712af6b6b3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x07y.wav",
+       "md5": "d81431e2987dfd3c10960a3c6decf4cc"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x00y",
+     "name": "Source 1, 2.75 m by 1.25 m",
+     "file": "anu-studio-felt.s1-02x00y.foa.flac",
+     "bytes": 236315,
+     "sha256": "813fa1b8f39ba784a6e818bd8960b614f43f4c0aef7cdef7a658fa6fba8ebddb",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x00y.wav",
+       "md5": "e9bc7be414dfab666735aaaa4a20bc64"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x01y",
+     "name": "Source 1, 2.75 m by 2.25 m",
+     "file": "anu-studio-felt.s1-02x01y.foa.flac",
+     "bytes": 234650,
+     "sha256": "da0e8d3c46746be6b04e2853c7b8602cb398c0fec181b3fb172f236e9c211a0e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x01y.wav",
+       "md5": "2ce5b6c8f64f752fe6754ea4c09cf5e8"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x02y",
+     "name": "Source 1, 2.75 m by 3.25 m",
+     "file": "anu-studio-felt.s1-02x02y.foa.flac",
+     "bytes": 387315,
+     "sha256": "b3b3ed52da5a3ecb20cbdfc9f98800ac3275f28ac6e82ee688471ca29d62b4e9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x02y.wav",
+       "md5": "fd937145a5f1c3def97608e736a77ec4"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x03y",
+     "name": "Source 1, 2.75 m by 4.25 m",
+     "file": "anu-studio-felt.s1-02x03y.foa.flac",
+     "bytes": 239694,
+     "sha256": "bb1a74562e9997bcbc137b0ee36894869d37d10dd06cbe62f3be438892e7361a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x03y.wav",
+       "md5": "e40f3541fa5fccc9daa8d6960578d203"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x04y",
+     "name": "Source 1, 2.75 m by 5.25 m",
+     "file": "anu-studio-felt.s1-02x04y.foa.flac",
+     "bytes": 246074,
+     "sha256": "9789842d243cb95903aa9a27543919197dac553809b954b7832b94cb0c968155",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x04y.wav",
+       "md5": "8dfb005f52b8171b9551cab1887e4b48"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x05y",
+     "name": "Source 1, 2.75 m by 6.25 m",
+     "file": "anu-studio-felt.s1-02x05y.foa.flac",
+     "bytes": 252909,
+     "sha256": "31e8ddeb39d4a3374822d593d92dd73ce3ab85818648d117a9c756a679a2cb47",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x05y.wav",
+       "md5": "4a0ad05320917d39a2c2d82fdc6ea72c"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x06y",
+     "name": "Source 1, 2.75 m by 7.25 m",
+     "file": "anu-studio-felt.s1-02x06y.foa.flac",
+     "bytes": 269992,
+     "sha256": "8a3933aee1433e664046c70e68d7d41508ccd640172618fe91c359bf18b27d78",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x06y.wav",
+       "md5": "003435e23c75e2def06b01b6991b58c0"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x07y",
+     "name": "Source 1, 2.75 m by 8.25 m",
+     "file": "anu-studio-felt.s1-02x07y.foa.flac",
+     "bytes": 266701,
+     "sha256": "f7620c88943694c4c3c743c77e902cb3414eab2fc2b143e6704c36cec52366b5",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x07y.wav",
+       "md5": "acd077665f314a2e3c57a4cdc39a7c2d"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x00y",
+     "name": "Source 1, 3.75 m by 1.25 m",
+     "file": "anu-studio-felt.s1-03x00y.foa.flac",
+     "bytes": 232560,
+     "sha256": "3b90451586516826a9a0c35efbfd86521a7f6ba612d769b8807efb06b9b4ddb7",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x00y.wav",
+       "md5": "15b02fc5a831db610406207cdfb0eaf1"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x01y",
+     "name": "Source 1, 3.75 m by 2.25 m",
+     "file": "anu-studio-felt.s1-03x01y.foa.flac",
+     "bytes": 351466,
+     "sha256": "75f8952babb2429fe77bfac364933708497fe411120e76dce4bfab4029eaaeb8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x01y.wav",
+       "md5": "a5f439e96b5b6850780b2f601baffd63"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x02y",
+     "name": "Source 1, 3.75 m by 3.25 m",
+     "file": "anu-studio-felt.s1-03x02y.foa.flac",
+     "bytes": 212965,
+     "sha256": "a26963f1faad55c6c9476464055fd2813887eb108dd93af584f3a849e5af3a41",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x02y.wav",
+       "md5": "2eb4f601a615e926aed44f799fcc75f6"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x03y",
+     "name": "Source 1, 3.75 m by 4.25 m",
+     "file": "anu-studio-felt.s1-03x03y.foa.flac",
+     "bytes": 220445,
+     "sha256": "1224861615bb26b32fd56799787dc7c402d134396215387f0a6229b93bf35b88",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x03y.wav",
+       "md5": "522274451ef4fee6cdc7c249d2cccea5"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x04y",
+     "name": "Source 1, 3.75 m by 5.25 m",
+     "file": "anu-studio-felt.s1-03x04y.foa.flac",
+     "bytes": 226238,
+     "sha256": "6e46035e9fe50cd2839a9290d3f3feea9f6083dde7f572e311920d78d4251b78",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x04y.wav",
+       "md5": "87163eb6293f9db1853809e0986861f3"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x05y",
+     "name": "Source 1, 3.75 m by 6.25 m",
+     "file": "anu-studio-felt.s1-03x05y.foa.flac",
+     "bytes": 236794,
+     "sha256": "fc4993e44faf5ea053b9317f1cb75a68866c260e3184238f42b72db5ee93dc58",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x05y.wav",
+       "md5": "5bf36d590c3b148017c9903668e46ab7"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x06y",
+     "name": "Source 1, 3.75 m by 7.25 m",
+     "file": "anu-studio-felt.s1-03x06y.foa.flac",
+     "bytes": 256893,
+     "sha256": "156b2a8dfb53d80e82d403ff362f4ff8d81414f71952cbc51000643f1f4f0ef4",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x06y.wav",
+       "md5": "33ee2b0f83d490b27a31146ce30a4213"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x07y",
+     "name": "Source 1, 3.75 m by 8.25 m",
+     "file": "anu-studio-felt.s1-03x07y.foa.flac",
+     "bytes": 378036,
+     "sha256": "53aab1077aa1d942bf3b33b3fa714344550666d3f6ef093ccb837adaaa7c2e25",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.21,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x07y.wav",
+       "md5": "81d2b3dc9472207f81c8f97b0ed4fd91"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x00y",
+     "name": "Source 1, 4.75 m by 1.25 m",
+     "file": "anu-studio-felt.s1-04x00y.foa.flac",
+     "bytes": 332346,
+     "sha256": "04dfa6615176981f513df0cb550423303017ef8bf9ecb9e15dac7f36368a00cf",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x00y.wav",
+       "md5": "8cd32b70cce7270487d77daa920d95ae"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x01y",
+     "name": "Source 1, 4.75 m by 2.25 m",
+     "file": "anu-studio-felt.s1-04x01y.foa.flac",
+     "bytes": 228988,
+     "sha256": "1f3bb332921d7d359760d19a3ac097a22cdfdcfe1e198ad88baaf528e8287766",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x01y.wav",
+       "md5": "8f9e1a73bc29d8e983915b8fafccac1c"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x02y",
+     "name": "Source 1, 4.75 m by 3.25 m",
+     "file": "anu-studio-felt.s1-04x02y.foa.flac",
+     "bytes": 222527,
+     "sha256": "3c704c0f583ea0e6f1b2ea38f0b750a9b6bae03c9a51e0d235cd0ab1b2f6facb",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x02y.wav",
+       "md5": "bf4957e8fa0581e446140f16fdeced7d"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x03y",
+     "name": "Source 1, 4.75 m by 4.25 m",
+     "file": "anu-studio-felt.s1-04x03y.foa.flac",
+     "bytes": 206411,
+     "sha256": "d6847db736fe2bd915c4e08874e85a061578c15765d1e24180bf14a2af8cf6f5",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x03y.wav",
+       "md5": "6c0786dd87063ff04751fd369072b84e"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x04y",
+     "name": "Source 1, 4.75 m by 5.25 m",
+     "file": "anu-studio-felt.s1-04x04y.foa.flac",
+     "bytes": 198499,
+     "sha256": "b160756b6893a1d7a8d132cf28831ee76e54e343d24f50e1f62742cca206d15b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x04y.wav",
+       "md5": "e558f2f7eedde769c36b4749999f5c5e"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x05y",
+     "name": "Source 1, 4.75 m by 6.25 m",
+     "file": "anu-studio-felt.s1-04x05y.foa.flac",
+     "bytes": 194734,
+     "sha256": "9212d85a09b29ee7af59f938216017ea241d84f583580c5a0a077320f7acd382",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x05y.wav",
+       "md5": "4a1277651ff864a626141d50844d75ea"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x06y",
+     "name": "Source 1, 4.75 m by 7.25 m",
+     "file": "anu-studio-felt.s1-04x06y.foa.flac",
+     "bytes": 251890,
+     "sha256": "73b72bcf4527b865f0db8a6be639e87e2d740f0c8a0cf6b7e2bd0cb0fbe6bd4b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x06y.wav",
+       "md5": "b3e4b6b2947d2cdcb37e98c9dd030cac"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x07y",
+     "name": "Source 1, 4.75 m by 8.25 m",
+     "file": "anu-studio-felt.s1-04x07y.foa.flac",
+     "bytes": 450421,
+     "sha256": "93ee0bafb65d15b5b1e384bf97e218e2466a7af12f217414b6e25adc2e199cd1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x07y.wav",
+       "md5": "099e279cdfa8635c7a732e0ebd53f93c"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x00y",
+     "name": "Source 1, 5.75 m by 1.25 m",
+     "file": "anu-studio-felt.s1-05x00y.foa.flac",
+     "bytes": 222883,
+     "sha256": "643a2a423ec84a8190febe6099b520b702f78e9343b546c7cc8c2d998e184dda",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x00y.wav",
+       "md5": "4289ae2ebfd96a312e4bd2235e2f883b"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x01y",
+     "name": "Source 1, 5.75 m by 2.25 m",
+     "file": "anu-studio-felt.s1-05x01y.foa.flac",
+     "bytes": 222532,
+     "sha256": "764e49e02d2469c67e5790c1c6843cd65384cde292cd5de92a225a06b16d6b7e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x01y.wav",
+       "md5": "22f644ccf4cbbf6ee387243a061c642f"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x02y",
+     "name": "Source 1, 5.75 m by 3.25 m",
+     "file": "anu-studio-felt.s1-05x02y.foa.flac",
+     "bytes": 216279,
+     "sha256": "36846c41e05ba9c01daa6a68a961e0e4f134097ee69c28765dbd20a35e03759c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x02y.wav",
+       "md5": "dbfde5713d472c2c258e2d57b22271b4"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x03y",
+     "name": "Source 1, 5.75 m by 4.25 m",
+     "file": "anu-studio-felt.s1-05x03y.foa.flac",
+     "bytes": 331794,
+     "sha256": "5d425eea77c2fbf3b0d3cc9cad025038bb5d229eb29d7e84d29365becc3d90ff",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.3,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x03y.wav",
+       "md5": "944b7bf2196152ac1e816e0cebe020f5"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x04y",
+     "name": "Source 1, 5.75 m by 5.25 m",
+     "file": "anu-studio-felt.s1-05x04y.foa.flac",
+     "bytes": 223681,
+     "sha256": "748cfb8c57d009d38cbf6960e6dde1d232bd551fc9e47db774d3430391fe7f6b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x04y.wav",
+       "md5": "4b88947f18c297ad58c52fd0ff0384ab"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x05y",
+     "name": "Source 1, 5.75 m by 6.25 m",
+     "file": "anu-studio-felt.s1-05x05y.foa.flac",
+     "bytes": 228458,
+     "sha256": "833083a9c1c35fc761892cb959a8ccaa8fd64e0a03ee0562577d06d29b35284d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x05y.wav",
+       "md5": "90cf16486f4fb781b71e761399ac27b8"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x06y",
+     "name": "Source 1, 5.75 m by 7.25 m",
+     "file": "anu-studio-felt.s1-05x06y.foa.flac",
+     "bytes": 256582,
+     "sha256": "b9c7b5d13a50d00e83fdf05b210438403eefe118d4946fa1f3fa62fc866930cd",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x06y.wav",
+       "md5": "5c9a84705f1c3c6a8f766a9aedf7bac0"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x07y",
+     "name": "Source 1, 5.75 m by 8.25 m",
+     "file": "anu-studio-felt.s1-05x07y.foa.flac",
+     "bytes": 254899,
+     "sha256": "5f588260c768f57f20c4f55f7bedffd8443e62727d05e719d0b091993c432629",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x07y.wav",
+       "md5": "134c8b02647ccdd01bf85cd288839e1f"
+      }
+     ]
+    },
+    {
+     "id": "s1-06x03y",
+     "name": "Source 1, 6.75 m by 4.25 m",
+     "file": "anu-studio-felt.s1-06x03y.foa.flac",
+     "bytes": 234215,
+     "sha256": "b739c16213faf6ff0e30dd6e421fa5317134d75d5203b0254fc3e39a4afc6f79",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R06x03y.wav",
+       "md5": "a886f86dc6a2952e00726f704b294381"
+      }
+     ]
+    },
+    {
+     "id": "s1-06x04y",
+     "name": "Source 1, 6.75 m by 5.25 m",
+     "file": "anu-studio-felt.s1-06x04y.foa.flac",
+     "bytes": 241954,
+     "sha256": "8e906e99a5dc1b16c79c6ae606da6e78e2c6ec784a26fc99bed342c12826be9b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R06x04y.wav",
+       "md5": "73677a14c2d0f32ed097b8d1352ef30c"
+      }
+     ]
+    },
+    {
+     "id": "s1-06x05y",
+     "name": "Source 1, 6.75 m by 6.25 m",
+     "file": "anu-studio-felt.s1-06x05y.foa.flac",
+     "bytes": 243135,
+     "sha256": "2e34aa48c24230014b25354077dc45a46f1e08f3fcee29aa95ae65535936f4bd",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S1_R06x05y.wav",
+       "md5": "74b75bc244c25aa95e3d522c85156cd9"
+      }
+     ]
+    },
+    {
+     "id": "s1-06x06y",
+     "name": "Source 1, 6.75 m by 7.25 m",
+     "file": "anu-studio-felt.s1-06x06y.foa.flac",
+     "bytes": 252104,
+     "sha256": "fa01b2e767ae6dcb0e41b6c85f57907102f0853bd34f0b56a95d9330ef672ff1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_R06x06y.wav",
+       "md5": "a38f682d89f2083ae6910b8a1c8f5f50"
+      }
+     ]
+    },
+    {
+     "id": "s1-06x07y",
+     "name": "Source 1, 6.75 m by 8.25 m",
+     "file": "anu-studio-felt.s1-06x07y.foa.flac",
+     "bytes": 262066,
+     "sha256": "3810699820a40d1ab20276930da6035b8d770df21f593471f4c6bf6734c009f2",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S1_R06x07y.wav",
+       "md5": "389cdade6c349669580652bc47ace050"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x00y",
+     "name": "Source 1, 7.75 m by 1.25 m",
+     "file": "anu-studio-felt.s1-07x00y.foa.flac",
+     "bytes": 387393,
+     "sha256": "62580d8c1b0556f0f7dc86e2732d429f9a20c87a28d3d6e0cd50ea036d4a18b0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x00y.wav",
+       "md5": "004d7c648d3604c1c0cfa4adebcc9e48"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x01y",
+     "name": "Source 1, 7.75 m by 2.25 m",
+     "file": "anu-studio-felt.s1-07x01y.foa.flac",
+     "bytes": 237091,
+     "sha256": "c376d92bbbb21124b7127c8a439c75d11060ed0721687b02616d4de4bf4d7590",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x01y.wav",
+       "md5": "566c71d6c1e839a9463709e50814be99"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x02y",
+     "name": "Source 1, 7.75 m by 3.25 m",
+     "file": "anu-studio-felt.s1-07x02y.foa.flac",
+     "bytes": 234916,
+     "sha256": "033e02741e2a8ed01cea5da7ac2275ae1f24234ae47667c451fe60d478b7998b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.64,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x02y.wav",
+       "md5": "b3ff2e80b6888d05d019463a64fbc5f2"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x03y",
+     "name": "Source 1, 7.75 m by 4.25 m",
+     "file": "anu-studio-felt.s1-07x03y.foa.flac",
+     "bytes": 236640,
+     "sha256": "aa0800b37005a8f3caf72d26fdc89b7c4d3bc7dddad938541f2a8bf2ce93055c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.66,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x03y.wav",
+       "md5": "ac8834cd4db72773f581e9ea1ed22580"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x04y",
+     "name": "Source 1, 7.75 m by 5.25 m",
+     "file": "anu-studio-felt.s1-07x04y.foa.flac",
+     "bytes": 245937,
+     "sha256": "aea6675df6f07748835dc4df29b4021dbb9cdc626dff81c6e2026f49ae9cf209",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x04y.wav",
+       "md5": "654e198effa881cead7a9d7d69c377d8"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x05y",
+     "name": "Source 1, 7.75 m by 6.25 m",
+     "file": "anu-studio-felt.s1-07x05y.foa.flac",
+     "bytes": 250656,
+     "sha256": "ceb6edb2d33cd053f18544418f4d7d5cc145305238975159f2bac2b76c7f353c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.66,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x05y.wav",
+       "md5": "93d38b9307715cf2770ce51af1b2286c"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x06y",
+     "name": "Source 1, 7.75 m by 7.25 m",
+     "file": "anu-studio-felt.s1-07x06y.foa.flac",
+     "bytes": 258139,
+     "sha256": "379490f98dda85b0b44a97377f808e31bc0a49959b21a5e187e3e5c4f8e3e57f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x06y.wav",
+       "md5": "7611bba9463561bc2f6278eb3092b053"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x07y",
+     "name": "Source 1, 7.75 m by 8.25 m",
+     "file": "anu-studio-felt.s1-07x07y.foa.flac",
+     "bytes": 261466,
+     "sha256": "fc1f3633e0c3ea502af158280dabce3a2ba58a944f0f087ce791c27ad51f6292",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x07y.wav",
+       "md5": "e08aa66a8791bc4754dcb3d6d03d9376"
+      }
+     ]
+    },
+    {
+     "id": "s1-e30x45y",
+     "name": "Source 1, 3.75 m by 5.75 m",
+     "file": "anu-studio-felt.s1-e30x45y.foa.flac",
+     "bytes": 231587,
+     "sha256": "dffcb22a5a308a084028ae003e94a895c631bb614859ea3456582b7752640ec8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_Re30x45y.wav",
+       "md5": "cdd5e6843fbff351c227410a30c5d1b4"
+      }
+     ]
+    },
+    {
+     "id": "s1-e35x45y",
+     "name": "Source 1, 4.25 m by 5.75 m",
+     "file": "anu-studio-felt.s1-e35x45y.foa.flac",
+     "bytes": 209050,
+     "sha256": "3085a3ef94137d910c5e5c0d33ef3bd4fe8fef05ec986b6dda5c45008d5cacae",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_Re35x45y.wav",
+       "md5": "25293ed63a53d496509dc501f2838717"
+      }
+     ]
+    },
+    {
+     "id": "s1-e35x50y",
+     "name": "Source 1, 4.25 m by 6.25 m",
+     "file": "anu-studio-felt.s1-e35x50y.foa.flac",
+     "bytes": 222473,
+     "sha256": "2ebdd5c56b5a4c8d974ec3076e1c9fd2a22757781d0ded818cddbc767b2ea7f8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S1_Re35x50y.wav",
+       "md5": "a44408115ef635d4b20654cb7cf686c0"
+      }
+     ]
+    },
+    {
+     "id": "s1-e40x45y",
+     "name": "Source 1, 4.75 m by 5.75 m",
+     "file": "anu-studio-felt.s1-e40x45y.foa.flac",
+     "bytes": 191663,
+     "sha256": "ad3cebf8547b6ec38a8147d0d64d6f319a4e2fe497c8695cc55fc77c80d00f40",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S1_Re40x45y.wav",
+       "md5": "9025ab8645254f59a77df1254bff7c9b"
+      }
+     ]
+    },
+    {
+     "id": "s1-e45x45y",
+     "name": "Source 1, 5.25 m by 5.75 m",
+     "file": "anu-studio-felt.s1-e45x45y.foa.flac",
+     "bytes": 202767,
+     "sha256": "3e6270cae0ee2f1c6bcb8ee9a97ed6588dedd1213f9eee19c5fee1771504a667",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S1_Re45x45y.wav",
+       "md5": "dd0b9e11648d6cfd530610d87c036538"
+      }
+     ]
+    },
+    {
+     "id": "s1-e45x50y",
+     "name": "Source 1, 5.25 m by 6.25 m",
+     "file": "anu-studio-felt.s1-e45x50y.foa.flac",
+     "bytes": 210437,
+     "sha256": "2ea1dc0d89536ff1ae40eecaa9dc7f475ae1adeb8301369fe25b569fde3bc3c5",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S1_Re45x50y.wav",
+       "md5": "0274f7812c8d5cc629e35e86d8fed186"
+      }
+     ]
+    },
+    {
+     "id": "s2-00x01y",
+     "name": "Source 2, 0.75 m by 2.25 m",
+     "file": "anu-studio-felt.s2-00x01y.foa.flac",
+     "bytes": 244883,
+     "sha256": "4a477a012baa464aafdc5cb47a4b29984efd6a86e8638ffe9b1a18ab4086262e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R00x01y.wav",
+       "md5": "e513cc9131981bcf1f599704a7526927"
+      }
+     ]
+    },
+    {
+     "id": "s2-00x02y",
+     "name": "Source 2, 0.75 m by 3.25 m",
+     "file": "anu-studio-felt.s2-00x02y.foa.flac",
+     "bytes": 235820,
+     "sha256": "6482ab3c497d55524b6c1438530e67f817a3dcc963e2e0692c4d2aad58dd51c3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.66,
+     "sources": [
+      {
+       "file": "RIR_S2_R00x02y.wav",
+       "md5": "5d61f11896d483b70eb20be5fb398318"
+      }
+     ]
+    },
+    {
+     "id": "s2-00x03y",
+     "name": "Source 2, 0.75 m by 4.25 m",
+     "file": "anu-studio-felt.s2-00x03y.foa.flac",
+     "bytes": 254438,
+     "sha256": "e8fe232587b21b91ebf2bf26a651bdac4238b32d1a4d1a8e5f935a8c8e5eb998",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R00x03y.wav",
+       "md5": "0de434ebc56c2d02f85d245a14066b43"
+      }
+     ]
+    },
+    {
+     "id": "s2-00x05y",
+     "name": "Source 2, 0.75 m by 6.25 m",
+     "file": "anu-studio-felt.s2-00x05y.foa.flac",
+     "bytes": 238078,
+     "sha256": "598ff853e68420f962f858a97328249a4661190975bc75954a807c92844bcde3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.66,
+     "sources": [
+      {
+       "file": "RIR_S2_R00x05y.wav",
+       "md5": "c8a0c5dde3f2fae0be3cb22ab8b32557"
+      }
+     ]
+    },
+    {
+     "id": "s2-00x06y",
+     "name": "Source 2, 0.75 m by 7.25 m",
+     "file": "anu-studio-felt.s2-00x06y.foa.flac",
+     "bytes": 425402,
+     "sha256": "7d9341e35485d1b1e3288cf3ed4715926d11b2343802240154d3db238f3ceeca",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S2_R00x06y.wav",
+       "md5": "faeb043dc7d8cca6407558ef53b8b9e1"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x00y",
+     "name": "Source 2, 1.75 m by 1.25 m",
+     "file": "anu-studio-felt.s2-01x00y.foa.flac",
+     "bytes": 238699,
+     "sha256": "f0929f006a90e5cfd07be4ee81283ff8eaf5fe31de0dc2a273e1dc8d9f72bc1b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x00y.wav",
+       "md5": "3708e01f749b860341a27db4e42279c8"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x01y",
+     "name": "Source 2, 1.75 m by 2.25 m",
+     "file": "anu-studio-felt.s2-01x01y.foa.flac",
+     "bytes": 236998,
+     "sha256": "dc30d561e636b1c3d6f9777eaba53289b2810495959e8d1d23b11d6be188e526",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x01y.wav",
+       "md5": "764d829e48791caba52e7fd0fca70197"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x02y",
+     "name": "Source 2, 1.75 m by 3.25 m",
+     "file": "anu-studio-felt.s2-01x02y.foa.flac",
+     "bytes": 238523,
+     "sha256": "3f568737faff29e2c2a678512214632f0a5430b0f7bd0cdfd2ac428eadc3facb",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x02y.wav",
+       "md5": "fa24d56d2cfd71c76bd463e818fa1ca8"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x03y",
+     "name": "Source 2, 1.75 m by 4.25 m",
+     "file": "anu-studio-felt.s2-01x03y.foa.flac",
+     "bytes": 233444,
+     "sha256": "541ea1b15b0f57c948f88691892f052a5c6e82cd79a70e52d712aa608e0d8ba2",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x03y.wav",
+       "md5": "093ddf1c747ddc49579ed84514bd634b"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x04y",
+     "name": "Source 2, 1.75 m by 5.25 m",
+     "file": "anu-studio-felt.s2-01x04y.foa.flac",
+     "bytes": 236287,
+     "sha256": "45aa93e12831b4e729e451f6a22c5fff6b1c2d2cd3212fc5291bed9797cedb7a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x04y.wav",
+       "md5": "6b4ac64a6965b80c315eb23bfef8e0ee"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x05y",
+     "name": "Source 2, 1.75 m by 6.25 m",
+     "file": "anu-studio-felt.s2-01x05y.foa.flac",
+     "bytes": 244127,
+     "sha256": "65f3a2f4d65700c8d95d9659addcdd515380caf658c37d488d50b457d03eb3c6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x05y.wav",
+       "md5": "10645b7a18a8bb420d20590ec9334d3c"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x06y",
+     "name": "Source 2, 1.75 m by 7.25 m",
+     "file": "anu-studio-felt.s2-01x06y.foa.flac",
+     "bytes": 242414,
+     "sha256": "44f39aa5e98f12b27561d03a83f89a2dfd40753c1a8af669b8515023b8b5967f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.66,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x06y.wav",
+       "md5": "a55590e893cc4f9ebbeebe604daa222d"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x07y",
+     "name": "Source 2, 1.75 m by 8.25 m",
+     "file": "anu-studio-felt.s2-01x07y.foa.flac",
+     "bytes": 265045,
+     "sha256": "20b3a1ba7b487aca5d30a91e60a9ec6f7e85d2a2b3de0ec6692c508de8f457fc",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x07y.wav",
+       "md5": "e64d2cd5cc24fd005d5ee517caa10158"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x00y",
+     "name": "Source 2, 2.75 m by 1.25 m",
+     "file": "anu-studio-felt.s2-02x00y.foa.flac",
+     "bytes": 226813,
+     "sha256": "c6fe4d8249d4ae62dce2c7a7f0815123ac9704d58b4c93631d5e1ef0a7f60a71",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x00y.wav",
+       "md5": "baacad33b5cada293f74e4b3bc31c411"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x01y",
+     "name": "Source 2, 2.75 m by 2.25 m",
+     "file": "anu-studio-felt.s2-02x01y.foa.flac",
+     "bytes": 223609,
+     "sha256": "8365a2b5e1dbde5d84875d71b1fdc0ac83a33164e00aaa3282b982b09f481dbb",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x01y.wav",
+       "md5": "422fe4b0c7892754e6ae8024e0f66a75"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x02y",
+     "name": "Source 2, 2.75 m by 3.25 m",
+     "file": "anu-studio-felt.s2-02x02y.foa.flac",
+     "bytes": 231799,
+     "sha256": "7c63bb18240a2360dfd70e1fc187e4fb76198cab4f29a8b6fe7e115737d357e9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x02y.wav",
+       "md5": "cbc17269490db23d3b2013511b23f588"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x03y",
+     "name": "Source 2, 2.75 m by 4.25 m",
+     "file": "anu-studio-felt.s2-02x03y.foa.flac",
+     "bytes": 232950,
+     "sha256": "cc4d4dbaaa5a0220ecee9a9c67531f0d01cc721290e12da6be44e41958c2993c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x03y.wav",
+       "md5": "726013a7581169832df2a17605412f0c"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x04y",
+     "name": "Source 2, 2.75 m by 5.25 m",
+     "file": "anu-studio-felt.s2-02x04y.foa.flac",
+     "bytes": 259876,
+     "sha256": "3b4e2dbffb79b7f184d8a507b05a3cc06d7e62a68f7c8ea00c6285b9cb5cd211",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x04y.wav",
+       "md5": "dcb7e54410c90185a6ab7aac81372e2d"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x05y",
+     "name": "Source 2, 2.75 m by 6.25 m",
+     "file": "anu-studio-felt.s2-02x05y.foa.flac",
+     "bytes": 257273,
+     "sha256": "5c06f24b479bd59c8db9253083e2afab82325cc665ddcfffb3ff422252b9b29e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x05y.wav",
+       "md5": "ef0cab6c293159af7493059c6d90f95f"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x06y",
+     "name": "Source 2, 2.75 m by 7.25 m",
+     "file": "anu-studio-felt.s2-02x06y.foa.flac",
+     "bytes": 256134,
+     "sha256": "8dcf505b4239ef8c49fe71473d3924e37288ae44f61303cbf66db72c86465f7a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x06y.wav",
+       "md5": "f42fbf2b792584fd1d690f8bf38ad475"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x07y",
+     "name": "Source 2, 2.75 m by 8.25 m",
+     "file": "anu-studio-felt.s2-02x07y.foa.flac",
+     "bytes": 256248,
+     "sha256": "867608f5c7ce64c597380ec11b7039a18ef75563870d5501ccadd47511734ac2",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x07y.wav",
+       "md5": "0ff3f49b3859ce79dc6c96ea6e503e81"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x00y",
+     "name": "Source 2, 3.75 m by 1.25 m",
+     "file": "anu-studio-felt.s2-03x00y.foa.flac",
+     "bytes": 216421,
+     "sha256": "1ac2d7712cf30469a291a759de287e1bb6aa5363631a0816d1cbe964e3e8e84a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x00y.wav",
+       "md5": "0a8350a9e155f26d75043cbbec550987"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x01y",
+     "name": "Source 2, 3.75 m by 2.25 m",
+     "file": "anu-studio-felt.s2-03x01y.foa.flac",
+     "bytes": 209648,
+     "sha256": "846ada26212384135d499f38f7950c5bbc32ceeb1bf4b8821bc660808966650e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x01y.wav",
+       "md5": "98c107b9c95d10c976c4e9610dd26649"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x02y",
+     "name": "Source 2, 3.75 m by 3.25 m",
+     "file": "anu-studio-felt.s2-03x02y.foa.flac",
+     "bytes": 198479,
+     "sha256": "465cecf431d7613027bfc8549846797561655051c221663f033f3b479bd58ee1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x02y.wav",
+       "md5": "d225e62f3009a1bab1b77e039b3acc15"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x03y",
+     "name": "Source 2, 3.75 m by 4.25 m",
+     "file": "anu-studio-felt.s2-03x03y.foa.flac",
+     "bytes": 213959,
+     "sha256": "f758c8f82d6a79e6b09b5052277e015959822f0c03391a0a8ca78ef0f7955e79",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x03y.wav",
+       "md5": "3b7b96dc4100b0b7a1f8259ec8386920"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x04y",
+     "name": "Source 2, 3.75 m by 5.25 m",
+     "file": "anu-studio-felt.s2-03x04y.foa.flac",
+     "bytes": 257008,
+     "sha256": "01dda97226efdd3c4492ed8b4cc081ae6bd61258ca3edae4a119d8a96955ab43",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x04y.wav",
+       "md5": "a6ee8ada07f43e7a62e330fae27ab78b"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x05y",
+     "name": "Source 2, 3.75 m by 6.25 m",
+     "file": "anu-studio-felt.s2-03x05y.foa.flac",
+     "bytes": 259879,
+     "sha256": "46eb81c9fcc438ec83815e917ee2a33f9c80e0069b8683209f86cb7bbdc50a83",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x05y.wav",
+       "md5": "68690dd61a3ae4a9c2dc0c72ad2073ca"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x06y",
+     "name": "Source 2, 3.75 m by 7.25 m",
+     "file": "anu-studio-felt.s2-03x06y.foa.flac",
+     "bytes": 257877,
+     "sha256": "b725470a1181c04c7f6e27077f26a9ff64bfd07f2e583384300e86ae7696ed18",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.66,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x06y.wav",
+       "md5": "ba56cc3d0718eecbdfd15281b004ad00"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x07y",
+     "name": "Source 2, 3.75 m by 8.25 m",
+     "file": "anu-studio-felt.s2-03x07y.foa.flac",
+     "bytes": 257454,
+     "sha256": "6e6bd955e8c86cc95d0e88cc853181812a66e4140f5aa19b3e58e0f41d0eb96f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.66,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x07y.wav",
+       "md5": "b56fc6a7c4a7b837d42a748ce8e547a2"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x00y",
+     "name": "Source 2, 4.75 m by 1.25 m",
+     "file": "anu-studio-felt.s2-04x00y.foa.flac",
+     "bytes": 208915,
+     "sha256": "f479f433c5e7bc35a4eac93a7ac684664f59181a52f063486c3b0f6efa557ff9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x00y.wav",
+       "md5": "73892070c2697f462c877c7387403fba"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x01y",
+     "name": "Source 2, 4.75 m by 2.25 m",
+     "file": "anu-studio-felt.s2-04x01y.foa.flac",
+     "bytes": 201179,
+     "sha256": "76cabbab61bbcdf652f00461c5c21d7b86447f8bc155344d004a10236d65abc3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x01y.wav",
+       "md5": "efb1c22d259cca2a71dd73c0005562ad"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x02y",
+     "name": "Source 2, 4.75 m by 3.25 m",
+     "file": "anu-studio-felt.s2-04x02y.foa.flac",
+     "bytes": 191534,
+     "sha256": "7b78b841ba035efe5365b0963296cc8f103115832285dff5760fc54aba52cea7",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x02y.wav",
+       "md5": "6704693831e6903d0166d83e1d0b71ce"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x03y",
+     "name": "Source 2, 4.75 m by 4.25 m",
+     "file": "anu-studio-felt.s2-04x03y.foa.flac",
+     "bytes": 203682,
+     "sha256": "1360a0a4a29c31946f34cdb7a36af42494074b25343f06f99656c2a2add87c92",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x03y.wav",
+       "md5": "34f74beb18aa010654e416a9971894c6"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x04y",
+     "name": "Source 2, 4.75 m by 5.25 m",
+     "file": "anu-studio-felt.s2-04x04y.foa.flac",
+     "bytes": 253655,
+     "sha256": "d4f3857948c6a37dbea84b62ae016d63e4e7916b503160ba8655fee8bb580b67",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x04y.wav",
+       "md5": "07a953286fe82c6dd0c9b2f8762877b2"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x05y",
+     "name": "Source 2, 4.75 m by 6.25 m",
+     "file": "anu-studio-felt.s2-04x05y.foa.flac",
+     "bytes": 249871,
+     "sha256": "c77da47948b948265e830ca8065b0fafb093262c5553f66ca48be471997707e9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x05y.wav",
+       "md5": "4dc96b5240952f034a932c1638942e07"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x06y",
+     "name": "Source 2, 4.75 m by 7.25 m",
+     "file": "anu-studio-felt.s2-04x06y.foa.flac",
+     "bytes": 250067,
+     "sha256": "e9c353466ac8c0d601f39958b18788971ff6ed6f0d81938da1cedc76ffd71300",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.66,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x06y.wav",
+       "md5": "8af540150ab7357f3c40abac1c4c37c7"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x07y",
+     "name": "Source 2, 4.75 m by 8.25 m",
+     "file": "anu-studio-felt.s2-04x07y.foa.flac",
+     "bytes": 252052,
+     "sha256": "17d402455cf0439152ad56be5b8f571a2aa8ec8453c4d11b9125e68a8312036e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.66,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x07y.wav",
+       "md5": "be2457fec364909208583e5abf06f91d"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x00y",
+     "name": "Source 2, 5.75 m by 1.25 m",
+     "file": "anu-studio-felt.s2-05x00y.foa.flac",
+     "bytes": 221886,
+     "sha256": "c4c41b675f3643b15138729ea47afaa46aa229b6c35028dce0e57a5bc53d871c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x00y.wav",
+       "md5": "e39ade90b6a7978f1719282d003e9a2f"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x01y",
+     "name": "Source 2, 5.75 m by 2.25 m",
+     "file": "anu-studio-felt.s2-05x01y.foa.flac",
+     "bytes": 225450,
+     "sha256": "9362f3093fda7cf5adcf1f3fd15b0910e8c4b8eca034185c7cc9f2e6793a389d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x01y.wav",
+       "md5": "e0ea1eac0c4d99ff8f86d57f6c9d8599"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x02y",
+     "name": "Source 2, 5.75 m by 3.25 m",
+     "file": "anu-studio-felt.s2-05x02y.foa.flac",
+     "bytes": 230836,
+     "sha256": "a00ba8223eadc0951d3db24737fa896360aa376eaf4ea877ed3d3c69893bcd11",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x02y.wav",
+       "md5": "0ad88f6e4b08c01e94be8e04a1dca543"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x03y",
+     "name": "Source 2, 5.75 m by 4.25 m",
+     "file": "anu-studio-felt.s2-05x03y.foa.flac",
+     "bytes": 236207,
+     "sha256": "8f16ddb99db1d70fbe6fb935ebae4fdeca621a35f7ff58426faa660d4d61d5d6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x03y.wav",
+       "md5": "fb05f79a09d75ee3f21ff10ec6dc3552"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x04y",
+     "name": "Source 2, 5.75 m by 5.25 m",
+     "file": "anu-studio-felt.s2-05x04y.foa.flac",
+     "bytes": 252955,
+     "sha256": "631800ca198a08aaa1fa8406b62972aa610ac88cd3494e17e42114aeb015682a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x04y.wav",
+       "md5": "96ca5f46c09c0a7152d5224af6190047"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x05y",
+     "name": "Source 2, 5.75 m by 6.25 m",
+     "file": "anu-studio-felt.s2-05x05y.foa.flac",
+     "bytes": 258044,
+     "sha256": "1b0ddb247ca4e8e043bb26ee0062920fce0f48cb41cdd7a8ef7d798f5181d9b0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x05y.wav",
+       "md5": "180ce649d2cff5672fd786c1ed200fc6"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x06y",
+     "name": "Source 2, 5.75 m by 7.25 m",
+     "file": "anu-studio-felt.s2-05x06y.foa.flac",
+     "bytes": 259593,
+     "sha256": "d8eba0fa86aa819dc6761da00437c03fa7a96f0087a10e70bb84fa03a1e58330",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x06y.wav",
+       "md5": "af584941799774e9827c98668a52256c"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x07y",
+     "name": "Source 2, 5.75 m by 8.25 m",
+     "file": "anu-studio-felt.s2-05x07y.foa.flac",
+     "bytes": 265537,
+     "sha256": "7f209f95c4149f12d7e2e4402c40f6a5cc66f60a72834c2dfbcbdba524a956c1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x07y.wav",
+       "md5": "8b330801a61312f9aff263ddb2c10103"
+      }
+     ]
+    },
+    {
+     "id": "s2-06x04y",
+     "name": "Source 2, 6.75 m by 5.25 m",
+     "file": "anu-studio-felt.s2-06x04y.foa.flac",
+     "bytes": 254824,
+     "sha256": "d9044d47913a40f84556d2fb5c518cafde4c1e2a8de5dd9b1042d9e4fc6fb77b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R06x04y.wav",
+       "md5": "1d5ea945d48256294afa9030c72a93c2"
+      }
+     ]
+    },
+    {
+     "id": "s2-06x05y",
+     "name": "Source 2, 6.75 m by 6.25 m",
+     "file": "anu-studio-felt.s2-06x05y.foa.flac",
+     "bytes": 257637,
+     "sha256": "310c193dfb63deb1e83bc3344e012d2510f3f378eefa3d92acf59730ceb0a3f4",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R06x05y.wav",
+       "md5": "bbe85cfe524e22b06c7d015728452938"
+      }
+     ]
+    },
+    {
+     "id": "s2-06x06y",
+     "name": "Source 2, 6.75 m by 7.25 m",
+     "file": "anu-studio-felt.s2-06x06y.foa.flac",
+     "bytes": 264248,
+     "sha256": "628de1b8f3cd2e3aa055bf7b64105241b8385c52d83c48c57089ae20da31b525",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R06x06y.wav",
+       "md5": "fa84eb017396f6769dc04b9942f463db"
+      }
+     ]
+    },
+    {
+     "id": "s2-06x07y",
+     "name": "Source 2, 6.75 m by 8.25 m",
+     "file": "anu-studio-felt.s2-06x07y.foa.flac",
+     "bytes": 252002,
+     "sha256": "5e3e2b1659c2103362320415e9b6c47a3afc2114ba06856d10c2e101af3e281d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.65,
+     "sources": [
+      {
+       "file": "RIR_S2_R06x07y.wav",
+       "md5": "29c6b7858f0abfdacc5362970602fc9f"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x00y",
+     "name": "Source 2, 7.75 m by 1.25 m",
+     "file": "anu-studio-felt.s2-07x00y.foa.flac",
+     "bytes": 246354,
+     "sha256": "ede5d8e24333dbf56e3c6072a99f8c8372da6854b43b5ce6120be7b4a6285746",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x00y.wav",
+       "md5": "c043dca33ff326cfa2dc0b737f8029e1"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x01y",
+     "name": "Source 2, 7.75 m by 2.25 m",
+     "file": "anu-studio-felt.s2-07x01y.foa.flac",
+     "bytes": 235990,
+     "sha256": "4f8c4de2722a65e7bf9b5de9460c6feeaab87eabb3c944339e8e6fc07979bfa2",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.63,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x01y.wav",
+       "md5": "ac3936ca1fdbf6197d7ce0c11296eb56"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x02y",
+     "name": "Source 2, 7.75 m by 3.25 m",
+     "file": "anu-studio-felt.s2-07x02y.foa.flac",
+     "bytes": 245467,
+     "sha256": "975b68279516bdfef170e3647c446d79eb4411a9f193241d31705ed3ba38f036",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.66,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x02y.wav",
+       "md5": "7ddd520dec446d5a1eedcac9480221e3"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x03y",
+     "name": "Source 2, 7.75 m by 4.25 m",
+     "file": "anu-studio-felt.s2-07x03y.foa.flac",
+     "bytes": 410269,
+     "sha256": "29b4a8cb2f1d722d11efe6e05ee4bced0094a2d241ad4a7a928d0d7f6b820624",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x03y.wav",
+       "md5": "4a288fd4bd2e33f37f3990dffe71209e"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x04y",
+     "name": "Source 2, 7.75 m by 5.25 m",
+     "file": "anu-studio-felt.s2-07x04y.foa.flac",
+     "bytes": 251802,
+     "sha256": "a01b19993e7226802c1614f3c2f5650892265b325d9a2323428078e8a8e6c35c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.66,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x04y.wav",
+       "md5": "760232ace543b9b65b99a510aa72dc4b"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x05y",
+     "name": "Source 2, 7.75 m by 6.25 m",
+     "file": "anu-studio-felt.s2-07x05y.foa.flac",
+     "bytes": 263135,
+     "sha256": "68342dc3532c75921d27aaea16c2be3c8dd415cb4438b51f1ae498f2fa6b4011",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.66,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x05y.wav",
+       "md5": "216d317cdeccccf48968e8b058f06a9e"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x06y",
+     "name": "Source 2, 7.75 m by 7.25 m",
+     "file": "anu-studio-felt.s2-07x06y.foa.flac",
+     "bytes": 255842,
+     "sha256": "b657d43817c48806e903d7dc6fcb66d70097d516d1c26c1ef85a6ad49b443d14",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.65,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x06y.wav",
+       "md5": "01a0c1d06a1c91b4819ff36300f7f276"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x07y",
+     "name": "Source 2, 7.75 m by 8.25 m",
+     "file": "anu-studio-felt.s2-07x07y.foa.flac",
+     "bytes": 260063,
+     "sha256": "2a198694c6965d85ce9dfd88a15df011068288461818c0165de719fcde63221e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.66,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x07y.wav",
+       "md5": "5e9e47e7261d8518bd271ff45121c66e"
+      }
+     ]
+    },
+    {
+     "id": "s2-e25x25y",
+     "name": "Source 2, 3.25 m by 3.75 m",
+     "file": "anu-studio-felt.s2-e25x25y.foa.flac",
+     "bytes": 223641,
+     "sha256": "5aa3016a8e42179d633b151c88987cd87ffda44e1a3ad4158bfbec1fc3856979",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_Re25x25y.wav",
+       "md5": "c70a30f69b804f78c6717fea5c298260"
+      }
+     ]
+    },
+    {
+     "id": "s2-e25x30y",
+     "name": "Source 2, 3.25 m by 4.25 m",
+     "file": "anu-studio-felt.s2-e25x30y.foa.flac",
+     "bytes": 225242,
+     "sha256": "ab1281a6f67fb42c9fe58f0854da50fd92d25e20ee1af244f81a566bf95b975f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.66,
+     "sources": [
+      {
+       "file": "RIR_S2_Re25x30y.wav",
+       "md5": "d381d8c3e71f69f44f1d6a8f31ca1e4f"
+      }
+     ]
+    },
+    {
+     "id": "s2-e30x25y",
+     "name": "Source 2, 3.75 m by 3.75 m",
+     "file": "anu-studio-felt.s2-e30x25y.foa.flac",
+     "bytes": 199785,
+     "sha256": "7f1156763adaee1d40a59beb75f5575a0bc2061ba7a6f9d9f7397720a60858b5",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S2_Re30x25y.wav",
+       "md5": "112f49ae177787fde9f60cd231b6f469"
+      }
+     ]
+    },
+    {
+     "id": "s2-e35x25y",
+     "name": "Source 2, 4.25 m by 3.75 m",
+     "file": "anu-studio-felt.s2-e35x25y.foa.flac",
+     "bytes": 182796,
+     "sha256": "f575425ee10dfe1cc2b1339e9ae9cdc1902ad8d0a7a1afa30966f6bb866744b8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S2_Re35x25y.wav",
+       "md5": "ed32c80b369453a8d11a63b805315890"
+      }
+     ]
+    },
+    {
+     "id": "s2-e35x30y",
+     "name": "Source 2, 4.25 m by 4.25 m",
+     "file": "anu-studio-felt.s2-e35x30y.foa.flac",
+     "bytes": 273519,
+     "sha256": "5a32e321ab5e5a8b13c1b1e4766d909159ca1bcec1e64b7b8b331c8a0ac1e246",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.15,
+     "sources": [
+      {
+       "file": "RIR_S2_Re35x30y.wav",
+       "md5": "3326d92ab21dd1d466d12fa681596c71"
+      }
+     ]
+    },
+    {
+     "id": "s2-e40x25y",
+     "name": "Source 2, 4.75 m by 3.75 m",
+     "file": "anu-studio-felt.s2-e40x25y.foa.flac",
+     "bytes": 310140,
+     "sha256": "56f4c0b2fa34a903fa40f2ef92beca9e283931c024fc472af334427d59775c2f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.47,
+     "sources": [
+      {
+       "file": "RIR_S2_Re40x25y.wav",
+       "md5": "a18028cfa9fd7c2373451eb1c32bcbbc"
+      }
+     ]
+    },
+    {
+     "id": "s2-e45x25y",
+     "name": "Source 2, 5.25 m by 3.75 m",
+     "file": "anu-studio-felt.s2-e45x25y.foa.flac",
+     "bytes": 217933,
+     "sha256": "e1a0c48015d6997790ef9ca6f773a6be697a65580552b75b24f49d5d65b43e8f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_Re45x25y.wav",
+       "md5": "6fdf0c1afe24d43fe60a74be961868b9"
+      }
+     ]
+    },
+    {
+     "id": "s2-e45x30y",
+     "name": "Source 2, 5.25 m by 4.25 m",
+     "file": "anu-studio-felt.s2-e45x30y.foa.flac",
+     "bytes": 224507,
+     "sha256": "0762587c22306d3d71463421acebb860b765e5b5234b9357b8b7674acdcd19aa",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S2_Re45x30y.wav",
+       "md5": "b19f38ee09996069738d20b37031eef7"
+      }
+     ]
+    },
+    {
+     "id": "s3-00x01y",
+     "name": "Source 3, 0.75 m by 2.25 m",
+     "file": "anu-studio-felt.s3-00x01y.foa.flac",
+     "bytes": 225048,
+     "sha256": "a0def564813ab1abf168caae87e675cf4300a8ef93845f9238b6e5633957da1c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R00x01y.wav",
+       "md5": "3483060ae66e833d02310bda08b81b05"
+      }
+     ]
+    },
+    {
+     "id": "s3-00x02y",
+     "name": "Source 3, 0.75 m by 3.25 m",
+     "file": "anu-studio-felt.s3-00x02y.foa.flac",
+     "bytes": 229126,
+     "sha256": "02ff0ed476c29a5a10af8b39e438e10c05445d6263432c89ec12384938f75008",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R00x02y.wav",
+       "md5": "ce397321d1d1460dea02960de4bfa76e"
+      }
+     ]
+    },
+    {
+     "id": "s3-00x03y",
+     "name": "Source 3, 0.75 m by 4.25 m",
+     "file": "anu-studio-felt.s3-00x03y.foa.flac",
+     "bytes": 241193,
+     "sha256": "3a31b7f4becd591d05d9fd5f2df39d91c2f89406e8331db700944057a5be21a1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R00x03y.wav",
+       "md5": "cba34a84a3aee862b92638e53561cbc4"
+      }
+     ]
+    },
+    {
+     "id": "s3-00x05y",
+     "name": "Source 3, 0.75 m by 6.25 m",
+     "file": "anu-studio-felt.s3-00x05y.foa.flac",
+     "bytes": 425024,
+     "sha256": "1a71195ba981380a7609e6c934584c36bb612d829943efb9afe10cb27c9c4b96",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S3_R00x05y.wav",
+       "md5": "9b65919f47809c12b316f4de3e8317ec"
+      }
+     ]
+    },
+    {
+     "id": "s3-00x06y",
+     "name": "Source 3, 0.75 m by 7.25 m",
+     "file": "anu-studio-felt.s3-00x06y.foa.flac",
+     "bytes": 263197,
+     "sha256": "77152c8b3b3bd0e0a3d6e8502de2bc67322f1ac52ee897dd113bdc0bfca1dc7b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R00x06y.wav",
+       "md5": "cdfbaa64cd8614a093142809b8a19236"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x00y",
+     "name": "Source 3, 1.75 m by 1.25 m",
+     "file": "anu-studio-felt.s3-01x00y.foa.flac",
+     "bytes": 218398,
+     "sha256": "8ef9ce8633adf29ec867ea8a45a6212283a759d4b32952350622068f1fadfce0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x00y.wav",
+       "md5": "73df2fb560a5b182a355d879deeef8c0"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x01y",
+     "name": "Source 3, 1.75 m by 2.25 m",
+     "file": "anu-studio-felt.s3-01x01y.foa.flac",
+     "bytes": 217514,
+     "sha256": "6171e402f1a4cd0efd40caf9a882aa4d22fdf5f8b5f6cb7a6c20946d2e4429d6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x01y.wav",
+       "md5": "48b22e6a73610d54cf51c75361013383"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x02y",
+     "name": "Source 3, 1.75 m by 3.25 m",
+     "file": "anu-studio-felt.s3-01x02y.foa.flac",
+     "bytes": 224853,
+     "sha256": "a362ab8a82d5271e4277baced5d5d0f67c0f71184a5b0f862088aa7f201d983f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x02y.wav",
+       "md5": "1634e5b5c6eb2f424e07e5844aca7cd7"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x03y",
+     "name": "Source 3, 1.75 m by 4.25 m",
+     "file": "anu-studio-felt.s3-01x03y.foa.flac",
+     "bytes": 242064,
+     "sha256": "04d8b524dd2d1bc49b3ca97573012a9372f3bfe74a15b2fff8c5a42eb457736a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x03y.wav",
+       "md5": "90483dcf61cf4a21c44da73c0c985240"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x04y",
+     "name": "Source 3, 1.75 m by 5.25 m",
+     "file": "anu-studio-felt.s3-01x04y.foa.flac",
+     "bytes": 243296,
+     "sha256": "cc84ae3630d74ca38a480f7324d748dbb6924c8b9ebf1a1a232ab8c53c1625e3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x04y.wav",
+       "md5": "162eb841fa131f1cfed2039d9b089218"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x05y",
+     "name": "Source 3, 1.75 m by 6.25 m",
+     "file": "anu-studio-felt.s3-01x05y.foa.flac",
+     "bytes": 256235,
+     "sha256": "aee195389ca4d12abb048472cedff6fa36ea88c2f5bcfb637f895e2470724d07",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x05y.wav",
+       "md5": "4b442c26376484c85a4730b0ef7e0720"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x06y",
+     "name": "Source 3, 1.75 m by 7.25 m",
+     "file": "anu-studio-felt.s3-01x06y.foa.flac",
+     "bytes": 263905,
+     "sha256": "088ef97868c0d7ec4c74800f7c5896b607fc8bcf9e9c63ba03cdfa2ac897bb1f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x06y.wav",
+       "md5": "8cd39429c3641cf364dafa551bf484d5"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x07y",
+     "name": "Source 3, 1.75 m by 8.25 m",
+     "file": "anu-studio-felt.s3-01x07y.foa.flac",
+     "bytes": 272564,
+     "sha256": "518948bdf72d883052779ea71f67e4dc794f6188ac6f579931bfa8129f0e774f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x07y.wav",
+       "md5": "8b28acc3f8e43bd5e5eeea04a748daaa"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x00y",
+     "name": "Source 3, 2.75 m by 1.25 m",
+     "file": "anu-studio-felt.s3-02x00y.foa.flac",
+     "bytes": 358886,
+     "sha256": "e204acc6d80d3cc959755c5ba605095883a0f679ad93a00a7386dda34828ec02",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x00y.wav",
+       "md5": "5c9699a92b92da61ca806608a44410df"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x01y",
+     "name": "Source 3, 2.75 m by 2.25 m",
+     "file": "anu-studio-felt.s3-02x01y.foa.flac",
+     "bytes": 310024,
+     "sha256": "6e983fb1f2f2e53b2a2a54089aaf7c525085b3439cd7edf5333d3d5bd2d3ad6b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.36,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x01y.wav",
+       "md5": "84949db8197e03f83ec4b9386e146e08"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x02y",
+     "name": "Source 3, 2.75 m by 3.25 m",
+     "file": "anu-studio-felt.s3-02x02y.foa.flac",
+     "bytes": 225318,
+     "sha256": "6f203ee6eef2505a1524046e43a35aef6b8cade770cef928e17c9d31f197d2be",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x02y.wav",
+       "md5": "40f0b5e4422672d7e06612e35954a87c"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x03y",
+     "name": "Source 3, 2.75 m by 4.25 m",
+     "file": "anu-studio-felt.s3-02x03y.foa.flac",
+     "bytes": 240541,
+     "sha256": "f8766a3183c2d79c7898864813dae76e268e44d37531a0779c946f0fe7f44583",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x03y.wav",
+       "md5": "792bf656c6ae92336e8591c088a73ce4"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x04y",
+     "name": "Source 3, 2.75 m by 5.25 m",
+     "file": "anu-studio-felt.s3-02x04y.foa.flac",
+     "bytes": 247220,
+     "sha256": "b97ea8bde6b037d9349bdee6396731cda4071673a901007d6b679f6e9a0c6361",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x04y.wav",
+       "md5": "269a15e308282ba2550a4f344a9c441a"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x05y",
+     "name": "Source 3, 2.75 m by 6.25 m",
+     "file": "anu-studio-felt.s3-02x05y.foa.flac",
+     "bytes": 254429,
+     "sha256": "35456d322e7271e679d04b1110c288e64a023e17108055e4f809a7c6742219d2",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x05y.wav",
+       "md5": "78f17b2a598cb80540cffafb3fe938bd"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x06y",
+     "name": "Source 3, 2.75 m by 7.25 m",
+     "file": "anu-studio-felt.s3-02x06y.foa.flac",
+     "bytes": 268854,
+     "sha256": "c3138cc79c821a25dd492b92c10c435ce19817df7a89962970d6798f34a340ad",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.71,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x06y.wav",
+       "md5": "e95b01e264fc9a4271d3faf2eda447a6"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x07y",
+     "name": "Source 3, 2.75 m by 8.25 m",
+     "file": "anu-studio-felt.s3-02x07y.foa.flac",
+     "bytes": 265988,
+     "sha256": "d1839d5670b8abcb86ec71a08d380ea1e7e9fe5d9c719a93efed194e6c563568",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x07y.wav",
+       "md5": "7f9a4ad0fa0dd3e3503b53346a332d0b"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x00y",
+     "name": "Source 3, 3.75 m by 1.25 m",
+     "file": "anu-studio-felt.s3-03x00y.foa.flac",
+     "bytes": 225396,
+     "sha256": "b07f40e06cb238f676a8f339406d11c97f148a6a2daad41cc8ac498aba38483d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x00y.wav",
+       "md5": "f80916ebdbc713b18a76eb3b8bc1a3b9"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x01y",
+     "name": "Source 3, 3.75 m by 2.25 m",
+     "file": "anu-studio-felt.s3-03x01y.foa.flac",
+     "bytes": 215006,
+     "sha256": "d9c9e2dd5cc5d59263b5a88676b28e8ef8b434bba1abc673c55286ba326dbf51",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.72,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x01y.wav",
+       "md5": "deb9ad60f118d452aea5af7cfbc80238"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x02y",
+     "name": "Source 3, 3.75 m by 3.25 m",
+     "file": "anu-studio-felt.s3-03x02y.foa.flac",
+     "bytes": 226017,
+     "sha256": "b5d6a1957af1c2e720587dcffad38a919d917d394d6eb78e967a01b57f997d9c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x02y.wav",
+       "md5": "177a1e9820081c70556e44c7c1b58e8f"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x03y",
+     "name": "Source 3, 3.75 m by 4.25 m",
+     "file": "anu-studio-felt.s3-03x03y.foa.flac",
+     "bytes": 244619,
+     "sha256": "ec1cd975aa86178ac4d6c6f18b7fdd2b2458f5bd9bace2311bd6c7ed21503aee",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.71,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x03y.wav",
+       "md5": "b1c80cb9b2dc1ea4a76dd47f532dc0ab"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x04y",
+     "name": "Source 3, 3.75 m by 5.25 m",
+     "file": "anu-studio-felt.s3-03x04y.foa.flac",
+     "bytes": 254230,
+     "sha256": "f8aaa0e7ddee07775622d9de38e03feb202bdd8cf30b56bebb6f7c238e211284",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x04y.wav",
+       "md5": "3c0276cf652a90455b5ba88cde6d992b"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x05y",
+     "name": "Source 3, 3.75 m by 6.25 m",
+     "file": "anu-studio-felt.s3-03x05y.foa.flac",
+     "bytes": 261127,
+     "sha256": "da7aec6e0d05bd171af41fffc45596de1fdb54a816c92f276218e0df607f422e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x05y.wav",
+       "md5": "b0eafe142872d2e273099ff9e7ec1114"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x06y",
+     "name": "Source 3, 3.75 m by 7.25 m",
+     "file": "anu-studio-felt.s3-03x06y.foa.flac",
+     "bytes": 264828,
+     "sha256": "7e2c5df8edccb52c435ea27e1045141a6cba745c5ad96517d2e157af76c3454f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x06y.wav",
+       "md5": "a13a469408e01d7ab0a195ad8955bfa2"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x07y",
+     "name": "Source 3, 3.75 m by 8.25 m",
+     "file": "anu-studio-felt.s3-03x07y.foa.flac",
+     "bytes": 265288,
+     "sha256": "6372b3192cca5606efd72e87921b15399b43839e37d3a2054613356813a93c21",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x07y.wav",
+       "md5": "224dcebdd12b91169ee605f78b2e0e59"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x00y",
+     "name": "Source 3, 4.75 m by 1.25 m",
+     "file": "anu-studio-felt.s3-04x00y.foa.flac",
+     "bytes": 231464,
+     "sha256": "038d06ca6708251045bcebdc637b53262941b8b46c96722f00e0de010841aff0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x00y.wav",
+       "md5": "ca2bdc2c645baf323a28a84a6f2ea26b"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x01y",
+     "name": "Source 3, 4.75 m by 2.25 m",
+     "file": "anu-studio-felt.s3-04x01y.foa.flac",
+     "bytes": 211358,
+     "sha256": "d6cd1f70b77ff3f40d16774a027750032951d2903a847902fc7b75dc5a9b1ef1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x01y.wav",
+       "md5": "932e5e284bd1a84fa091402807de7c11"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x02y",
+     "name": "Source 3, 4.75 m by 3.25 m",
+     "file": "anu-studio-felt.s3-04x02y.foa.flac",
+     "bytes": 215142,
+     "sha256": "882152b5f07649991f0a562bd03763fa7df50b4bd41141c72c4546e88806863a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x02y.wav",
+       "md5": "631f45d1f855b6df3a2c6df988c5cf27"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x03y",
+     "name": "Source 3, 4.75 m by 4.25 m",
+     "file": "anu-studio-felt.s3-04x03y.foa.flac",
+     "bytes": 241014,
+     "sha256": "663e91d67b5e78fd78458ff3552fec29d4e46d5e298b696d2f54ce26a00a83a2",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x03y.wav",
+       "md5": "65b4aaca5c7a309ef29fb20d74a62c03"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x04y",
+     "name": "Source 3, 4.75 m by 5.25 m",
+     "file": "anu-studio-felt.s3-04x04y.foa.flac",
+     "bytes": 257830,
+     "sha256": "4c90e78b1303f4a2991f05149d40aea4f278ad05e4df9190d11e5a4ad3257e26",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.71,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x04y.wav",
+       "md5": "62d8dde20498de3531bc7c3476d36220"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x05y",
+     "name": "Source 3, 4.75 m by 6.25 m",
+     "file": "anu-studio-felt.s3-04x05y.foa.flac",
+     "bytes": 266293,
+     "sha256": "ef9d1389a290a7824d248755871b0833c5515aabaf3009fc3afd380f12cba0ed",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x05y.wav",
+       "md5": "47cb23f166c38df3e3ac9f0c88e33fb0"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x06y",
+     "name": "Source 3, 4.75 m by 7.25 m",
+     "file": "anu-studio-felt.s3-04x06y.foa.flac",
+     "bytes": 265726,
+     "sha256": "08f0bfcbe4b6cd48bf16965c2ee0ff0953f808a9f59530837d6b498cac830562",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x06y.wav",
+       "md5": "78e15dac0ce38d6348b7abfa9b9926da"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x07y",
+     "name": "Source 3, 4.75 m by 8.25 m",
+     "file": "anu-studio-felt.s3-04x07y.foa.flac",
+     "bytes": 267429,
+     "sha256": "7a1cf68400c578830f34e75b26f0aac0c64cc833cfab830b1c996f0df42e4494",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x07y.wav",
+       "md5": "03c76157d4cc923173d2d2d0dfe725f4"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x00y",
+     "name": "Source 3, 5.75 m by 1.25 m",
+     "file": "anu-studio-felt.s3-05x00y.foa.flac",
+     "bytes": 246879,
+     "sha256": "5b80d23d12c3b73e4d424e1a9001c503a82dde16a79d711aea16ade927f9178f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x00y.wav",
+       "md5": "1ff15c2bdda0194b68806315062f2313"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x01y",
+     "name": "Source 3, 5.75 m by 2.25 m",
+     "file": "anu-studio-felt.s3-05x01y.foa.flac",
+     "bytes": 220501,
+     "sha256": "5e20597cfea0f1d5fe66e90eba8bc8af3a41aa01036ad800ca8b177dea92c0e2",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x01y.wav",
+       "md5": "4b726962f03395d3e75462aefac888b3"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x02y",
+     "name": "Source 3, 5.75 m by 3.25 m",
+     "file": "anu-studio-felt.s3-05x02y.foa.flac",
+     "bytes": 252881,
+     "sha256": "16e963afbb620b1b53f18a9c4e2d220c59cd2e758d7bccdf9983d19a87ad2b39",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x02y.wav",
+       "md5": "614368ff579a98f347e69cedf7a0d1ed"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x03y",
+     "name": "Source 3, 5.75 m by 4.25 m",
+     "file": "anu-studio-felt.s3-05x03y.foa.flac",
+     "bytes": 259081,
+     "sha256": "72a9425146d735e921a62f331df6715cfe8ec4a4e419445f418e59b365dd1b09",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x03y.wav",
+       "md5": "cf93271f87b79c6bfee31c30509d076e"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x04y",
+     "name": "Source 3, 5.75 m by 5.25 m",
+     "file": "anu-studio-felt.s3-05x04y.foa.flac",
+     "bytes": 267822,
+     "sha256": "9ae506fa2bb056e33ee5d3c570dfcc83c466eb667813cd16789306038fdfde4f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x04y.wav",
+       "md5": "661b5c2834e162b307bb67e6c764198c"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x05y",
+     "name": "Source 3, 5.75 m by 6.25 m",
+     "file": "anu-studio-felt.s3-05x05y.foa.flac",
+     "bytes": 271594,
+     "sha256": "ab7c891425b61a0c1d84585cd017595ae9439e9a4d40eacda52fdbc084b0cc67",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x05y.wav",
+       "md5": "c93f91222ec0a14aa17e4304d6378630"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x06y",
+     "name": "Source 3, 5.75 m by 7.25 m",
+     "file": "anu-studio-felt.s3-05x06y.foa.flac",
+     "bytes": 273147,
+     "sha256": "2556c10e9f29e65af849252c4ea8186620aaaea5db79f8030ab22a9aa85b07d8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x06y.wav",
+       "md5": "7bf0eb2fd1262e2bd918b94a10571a7b"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x07y",
+     "name": "Source 3, 5.75 m by 8.25 m",
+     "file": "anu-studio-felt.s3-05x07y.foa.flac",
+     "bytes": 273712,
+     "sha256": "4f64bd4ecbd1ec314d1e86be454eaea2d0a2fd10fea90e349bf2a572bb9e680a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x07y.wav",
+       "md5": "b3213e35c150d797e2440973911a2064"
+      }
+     ]
+    },
+    {
+     "id": "s3-06x03y",
+     "name": "Source 3, 6.75 m by 4.25 m",
+     "file": "anu-studio-felt.s3-06x03y.foa.flac",
+     "bytes": 264707,
+     "sha256": "ca1ba67f62d4574e59cf632d043fc800d05d3388dcd7608a9d43890d978ea538",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R06x03y.wav",
+       "md5": "ec931835a3bc22c76573268ecf204428"
+      }
+     ]
+    },
+    {
+     "id": "s3-06x04y",
+     "name": "Source 3, 6.75 m by 5.25 m",
+     "file": "anu-studio-felt.s3-06x04y.foa.flac",
+     "bytes": 270458,
+     "sha256": "8c7e336da07f0f7710ad810a2e3cb2ae7a0e2c042caa96451db42e12919973c3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R06x04y.wav",
+       "md5": "2ee09bb3851f951b893058f9941cf310"
+      }
+     ]
+    },
+    {
+     "id": "s3-06x05y",
+     "name": "Source 3, 6.75 m by 6.25 m",
+     "file": "anu-studio-felt.s3-06x05y.foa.flac",
+     "bytes": 266579,
+     "sha256": "d7b8c9ca319b70dfba4c1908e0c9f3249ce79d29ffd9814a944f2023b9d74f4b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R06x05y.wav",
+       "md5": "986d8fcedaa474d8755ccae9fddce277"
+      }
+     ]
+    },
+    {
+     "id": "s3-06x06y",
+     "name": "Source 3, 6.75 m by 7.25 m",
+     "file": "anu-studio-felt.s3-06x06y.foa.flac",
+     "bytes": 266888,
+     "sha256": "e73dab41153896b5deea981cc16021b5c0595dda2052d4425ae5f46018a9cf8a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S3_R06x06y.wav",
+       "md5": "e846e188451020e9b09a07a10e7c058a"
+      }
+     ]
+    },
+    {
+     "id": "s3-06x07y",
+     "name": "Source 3, 6.75 m by 8.25 m",
+     "file": "anu-studio-felt.s3-06x07y.foa.flac",
+     "bytes": 277591,
+     "sha256": "a2fc5fe476f1bd001d0f678a91ca2a15921ca318877c5768f47d49cbbe50a378",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S3_R06x07y.wav",
+       "md5": "494ea45fcf4ef5df93d02510dac85432"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x00y",
+     "name": "Source 3, 7.75 m by 1.25 m",
+     "file": "anu-studio-felt.s3-07x00y.foa.flac",
+     "bytes": 264160,
+     "sha256": "0f4f4a55597e38e15b0355b1764aa58795edde7382e1e13d7910ededc3611082",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x00y.wav",
+       "md5": "21daa8d54e19b64ad1a756062c88fcac"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x01y",
+     "name": "Source 3, 7.75 m by 2.25 m",
+     "file": "anu-studio-felt.s3-07x01y.foa.flac",
+     "bytes": 256397,
+     "sha256": "324aaba0d6e30e72b464be2b61468cb2a909afce5cd3a53bc1a44c632266709c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.66,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x01y.wav",
+       "md5": "0c935a7366a2c1882cde6d63d2fa0e43"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x02y",
+     "name": "Source 3, 7.75 m by 3.25 m",
+     "file": "anu-studio-felt.s3-07x02y.foa.flac",
+     "bytes": 427345,
+     "sha256": "3e96de79850b5b503a909616ddcd570d1a1362bb7fb418aa9ef130ac63b84904",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x02y.wav",
+       "md5": "36de77c93d50372134a3f67959518353"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x03y",
+     "name": "Source 3, 7.75 m by 4.25 m",
+     "file": "anu-studio-felt.s3-07x03y.foa.flac",
+     "bytes": 256350,
+     "sha256": "ec3b2359ab8b664e2e2463b113dce70c4bad2118ee046eeb4238ae9a4708cf5b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x03y.wav",
+       "md5": "65be022d4ede67041813989655a1c79e"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x04y",
+     "name": "Source 3, 7.75 m by 5.25 m",
+     "file": "anu-studio-felt.s3-07x04y.foa.flac",
+     "bytes": 257220,
+     "sha256": "07cf8ade88ecb0f3a25057b34e30c855305f01499d2a6442429e34d7e8fc83e3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.67,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x04y.wav",
+       "md5": "1c46c61d91cc94563fc37d4fae217049"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x05y",
+     "name": "Source 3, 7.75 m by 6.25 m",
+     "file": "anu-studio-felt.s3-07x05y.foa.flac",
+     "bytes": 266102,
+     "sha256": "6b5d8b7f1b0f6a4e7e81bc6d69e596f06c086bb45569f206f8067c6db42c35b0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x05y.wav",
+       "md5": "6edc6024d67989148e7e2ac0efc7480a"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x06y",
+     "name": "Source 3, 7.75 m by 7.25 m",
+     "file": "anu-studio-felt.s3-07x06y.foa.flac",
+     "bytes": 263248,
+     "sha256": "191d428dc830d41dcd60fee54fed7ff44f33a15d5ab1344e32ca60f0cc2548cc",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x06y.wav",
+       "md5": "77412104afad278152bdc71af72b9119"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x07y",
+     "name": "Source 3, 7.75 m by 8.25 m",
+     "file": "anu-studio-felt.s3-07x07y.foa.flac",
+     "bytes": 271575,
+     "sha256": "e54c4e3a01fb07b09fde0c853e7ab902fba356ae1424702feff6c799aa88abae",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.68,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x07y.wav",
+       "md5": "6d47d1f309102992899260f6211c9f9f"
+      }
+     ]
+    },
+    {
+     "id": "s3-e45x00y",
+     "name": "Source 3, 5.25 m by 1.25 m",
+     "file": "anu-studio-felt.s3-e45x00y.foa.flac",
+     "bytes": 239021,
+     "sha256": "956472ed9a7655696a9951bb1535970c0fa699e5f206c196f58b73d148097fda",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_Re45x00y.wav",
+       "md5": "05cc081506f9313017a9a169c140ec4b"
+      }
+     ]
+    },
+    {
+     "id": "s3-e45x05y",
+     "name": "Source 3, 5.25 m by 1.75 m",
+     "file": "anu-studio-felt.s3-e45x05y.foa.flac",
+     "bytes": 225687,
+     "sha256": "ee8c11ceed98b3679c18b567658f2ad08888192b6ce25b1f16e0c299fb7f2c10",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_Re45x05y.wav",
+       "md5": "9b654a9229a2ea647c0479b8c02120fc"
+      }
+     ]
+    },
+    {
+     "id": "s3-e45x10y",
+     "name": "Source 3, 5.25 m by 2.25 m",
+     "file": "anu-studio-felt.s3-e45x10y.foa.flac",
+     "bytes": 283428,
+     "sha256": "9760a8e7b2d9ebbaab1ad04717f60b81877d6939e2fd7634784510a2ca848244",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.17,
+     "sources": [
+      {
+       "file": "RIR_S3_Re45x10y.wav",
+       "md5": "c1d644c93addc9a594f8e71e5a55fb1a"
+      }
+     ]
+    },
+    {
+     "id": "s3-e45x15y",
+     "name": "Source 3, 5.25 m by 2.75 m",
+     "file": "anu-studio-felt.s3-e45x15y.foa.flac",
+     "bytes": 208905,
+     "sha256": "60aa7f5e3547ba7fd9d78d45c9280efdf5d7376c3fc0e4629c3655d6b25907bf",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_Re45x15y.wav",
+       "md5": "d6a3b470e4d1e29906d4db889e11e5ea"
+      }
+     ]
+    },
+    {
+     "id": "s3-e45x20y",
+     "name": "Source 3, 5.25 m by 3.25 m",
+     "file": "anu-studio-felt.s3-e45x20y.foa.flac",
+     "bytes": 231311,
+     "sha256": "7435b149bcfe2a664cf00e0e2a7147da8c75419f05012d78c4141e2a9e5e5562",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_Re45x20y.wav",
+       "md5": "aacf728dde07936e62f4f5c8fab80c02"
+      }
+     ]
+    },
+    {
+     "id": "s3-e50x05y",
+     "name": "Source 3, 5.75 m by 1.75 m",
+     "file": "anu-studio-felt.s3-e50x05y.foa.flac",
+     "bytes": 236941,
+     "sha256": "ca202ba806c02b8ed8af63622f89d397dd7be914f7c6cf50c100bedb6cb7d7b6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.69,
+     "sources": [
+      {
+       "file": "RIR_S3_Re50x05y.wav",
+       "md5": "49b5b927bf7a83b08591d80b2a34a323"
+      }
+     ]
+    },
+    {
+     "id": "s3-e50x15y",
+     "name": "Source 3, 5.75 m by 2.75 m",
+     "file": "anu-studio-felt.s3-e50x15y.foa.flac",
+     "bytes": 239063,
+     "sha256": "5ce39ec8721251c4204703b97d1c79ae01b406fc2a648b74fb6e61d57f66ec2b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_Re50x15y.wav",
+       "md5": "8d1c4c0285965ed76e7e725292e88660"
+      }
+     ]
+    }
+   ]
+  },
+  "anu-studio-wood": {
+   "bundled": "Source 2, 6.75 m by 4.25 m",
+   "spots": [
+    {
+     "id": "s1-00x01y",
+     "name": "Source 1, 0.75 m by 2.25 m",
+     "file": "anu-studio-wood.s1-00x01y.foa.flac",
+     "bytes": 280271,
+     "sha256": "8638431571efb7d340d0ac8cc200c675ae1c3aabfe6db9262c5e971846a4322e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R00x01y.wav",
+       "md5": "583e56070995fa659963baeb6910d356"
+      }
+     ]
+    },
+    {
+     "id": "s1-00x02y",
+     "name": "Source 1, 0.75 m by 3.25 m",
+     "file": "anu-studio-wood.s1-00x02y.foa.flac",
+     "bytes": 275117,
+     "sha256": "489dad44eb727ec446348d11d57450dd6cf7c7c6e3bc0c76439be5400cdc7ddf",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R00x02y.wav",
+       "md5": "66e53d7a30560004b0c59b170f0ec70b"
+      }
+     ]
+    },
+    {
+     "id": "s1-00x03y",
+     "name": "Source 1, 0.75 m by 4.25 m",
+     "file": "anu-studio-wood.s1-00x03y.foa.flac",
+     "bytes": 273387,
+     "sha256": "7f2ec41ebb1c24a2b59bd416af9b2974816fa377004e99bfc30276e8f52ca224",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S1_R00x03y.wav",
+       "md5": "8a1b6ebc2f796d865262c3889611441f"
+      }
+     ]
+    },
+    {
+     "id": "s1-00x05y",
+     "name": "Source 1, 0.75 m by 6.25 m",
+     "file": "anu-studio-wood.s1-00x05y.foa.flac",
+     "bytes": 274892,
+     "sha256": "3a12191332e93838eb00c028f32b0db4b6a3cc5d1911765d52514c81ab16a57a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S1_R00x05y.wav",
+       "md5": "01102b04704c1ca25fcb3801697bde66"
+      }
+     ]
+    },
+    {
+     "id": "s1-00x06y",
+     "name": "Source 1, 0.75 m by 7.25 m",
+     "file": "anu-studio-wood.s1-00x06y.foa.flac",
+     "bytes": 274680,
+     "sha256": "046416cba0170e52b2999ab90729a064537ec46ed21e0913024abfc1d6ab230c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R00x06y.wav",
+       "md5": "d19f656e87aa14c1a29de88101780095"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x00y",
+     "name": "Source 1, 1.75 m by 1.25 m",
+     "file": "anu-studio-wood.s1-01x00y.foa.flac",
+     "bytes": 266833,
+     "sha256": "d3101df7ad3d9cfaec3467f920aaf47d77631553dfd8b878597b1e76e63acd4e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x00y.wav",
+       "md5": "77316b13180e88930101397ab52d25ab"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x01y",
+     "name": "Source 1, 1.75 m by 2.25 m",
+     "file": "anu-studio-wood.s1-01x01y.foa.flac",
+     "bytes": 267654,
+     "sha256": "17f7bcfef5629864f8a939cf0b9c0d14da216772facb20877a02e02ace4eb4ac",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x01y.wav",
+       "md5": "c42e570d4b80cbec35a414c1ec3b9a5b"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x02y",
+     "name": "Source 1, 1.75 m by 3.25 m",
+     "file": "anu-studio-wood.s1-01x02y.foa.flac",
+     "bytes": 264533,
+     "sha256": "1f3f69c945c0f7feb2143e236d137936298dd3f380d8ccfa73bccbd93e9e004b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x02y.wav",
+       "md5": "b74e9b22731a8450543f197dc8bcf71d"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x03y",
+     "name": "Source 1, 1.75 m by 4.25 m",
+     "file": "anu-studio-wood.s1-01x03y.foa.flac",
+     "bytes": 265782,
+     "sha256": "2b6cee1027d3949ed247a5d262486749ffa894607e646475ae70f85b453493dc",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x03y.wav",
+       "md5": "3c130274b09a50e0b01bfd0c436cd410"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x04y",
+     "name": "Source 1, 1.75 m by 5.25 m",
+     "file": "anu-studio-wood.s1-01x04y.foa.flac",
+     "bytes": 273792,
+     "sha256": "42204488c3be8ad97a3bd63de3a698da693c1c26726d685a71b7591e0f84b21f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x04y.wav",
+       "md5": "c761eab0dd242efc5bed9ea380acab33"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x05y",
+     "name": "Source 1, 1.75 m by 6.25 m",
+     "file": "anu-studio-wood.s1-01x05y.foa.flac",
+     "bytes": 425433,
+     "sha256": "68c6ad294108d87be99786dc969fc2209b58152a23a7763d1f5bacd1d382e61e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.43,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x05y.wav",
+       "md5": "d13519e3de9b98cd3257b12a4886163f"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x06y",
+     "name": "Source 1, 1.75 m by 7.25 m",
+     "file": "anu-studio-wood.s1-01x06y.foa.flac",
+     "bytes": 290590,
+     "sha256": "fedd0ddce14af2baeb67e874bb1b0b5ef9656b2da5308776aa2507c11c2b2418",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x06y.wav",
+       "md5": "7cbdcc7e27865038c3cc3f12f32fe7a3"
+      }
+     ]
+    },
+    {
+     "id": "s1-01x07y",
+     "name": "Source 1, 1.75 m by 8.25 m",
+     "file": "anu-studio-wood.s1-01x07y.foa.flac",
+     "bytes": 297607,
+     "sha256": "57a618ff34145c2f4b1c7104096d984ee7ee804749aeb9732f92dbd52b9db965",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S1_R01x07y.wav",
+       "md5": "1b8d8406e76782c4f3474a5b2377c8a1"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x00y",
+     "name": "Source 1, 2.75 m by 1.25 m",
+     "file": "anu-studio-wood.s1-02x00y.foa.flac",
+     "bytes": 261037,
+     "sha256": "9e88e1e6e5ca8a23a60ea37b5ace5cbcb9bff23aa8adecc8c02c59e71225efe6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x00y.wav",
+       "md5": "007a8749cdd9886139c8a381dc056f5e"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x01y",
+     "name": "Source 1, 2.75 m by 2.25 m",
+     "file": "anu-studio-wood.s1-02x01y.foa.flac",
+     "bytes": 261965,
+     "sha256": "5a700edff6b5c18dbfb827a8263dfbe65374d84ded823d12129876818201c18a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x01y.wav",
+       "md5": "400404be09b91aaea1d54a2f67e58cce"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x02y",
+     "name": "Source 1, 2.75 m by 3.25 m",
+     "file": "anu-studio-wood.s1-02x02y.foa.flac",
+     "bytes": 260861,
+     "sha256": "8013ce692b418f193a2cfaf936693bd318682e4ccf237a775672d1d54868e981",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x02y.wav",
+       "md5": "28514b8e740aab1049b75c94ba3e234b"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x03y",
+     "name": "Source 1, 2.75 m by 4.25 m",
+     "file": "anu-studio-wood.s1-02x03y.foa.flac",
+     "bytes": 265489,
+     "sha256": "3f21f8afeac33b808de2780c7ebf071002cfa4d7b77b59b0da6574d105e742ad",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x03y.wav",
+       "md5": "491a0bda18428f30a78d3f35cec7a715"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x04y",
+     "name": "Source 1, 2.75 m by 5.25 m",
+     "file": "anu-studio-wood.s1-02x04y.foa.flac",
+     "bytes": 273210,
+     "sha256": "7594b39098c1cca0d05d61a0127d114006fa0530e3414564ed5f223e00608ee3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x04y.wav",
+       "md5": "eed171f1179f13e49146016ee1d55d94"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x05y",
+     "name": "Source 1, 2.75 m by 6.25 m",
+     "file": "anu-studio-wood.s1-02x05y.foa.flac",
+     "bytes": 275861,
+     "sha256": "5abe85dc7f4e35a49024dcd50ff7abf2c304f68ac274473b76935233dba2e265",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x05y.wav",
+       "md5": "25dca26cfdc888a81024d1a835fd10fd"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x06y",
+     "name": "Source 1, 2.75 m by 7.25 m",
+     "file": "anu-studio-wood.s1-02x06y.foa.flac",
+     "bytes": 293077,
+     "sha256": "d4a1837250af19fc3b1c803523d0811063293af1062f0e5cac16930fd492336a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x06y.wav",
+       "md5": "72f3c80e4fd0f39d220f6ee41a4d07b8"
+      }
+     ]
+    },
+    {
+     "id": "s1-02x07y",
+     "name": "Source 1, 2.75 m by 8.25 m",
+     "file": "anu-studio-wood.s1-02x07y.foa.flac",
+     "bytes": 288555,
+     "sha256": "84b7f9121b2a4c11c9c70cf80ceeba9db04fa48c08b95dbb9731b28d035681e3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R02x07y.wav",
+       "md5": "11f27f26230865d36ad36bfb973e3e45"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x00y",
+     "name": "Source 1, 3.75 m by 1.25 m",
+     "file": "anu-studio-wood.s1-03x00y.foa.flac",
+     "bytes": 253265,
+     "sha256": "4680c32b9615043962b84ce89594ebe250aff1bd397c30435ecd3fc829a0b3fb",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x00y.wav",
+       "md5": "321f1ba78105979626ae7d4c7fc66afd"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x01y",
+     "name": "Source 1, 3.75 m by 2.25 m",
+     "file": "anu-studio-wood.s1-03x01y.foa.flac",
+     "bytes": 258074,
+     "sha256": "284cd38ac4fa1c15650bfefcf44ec3cfbf15a87919cc1e10c033a8f4366b40d9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.77,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x01y.wav",
+       "md5": "8f0c43e517dd60bdfa60b64ac40e4d2a"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x02y",
+     "name": "Source 1, 3.75 m by 3.25 m",
+     "file": "anu-studio-wood.s1-03x02y.foa.flac",
+     "bytes": 244461,
+     "sha256": "02a7f37f1c8fc85c86e52e04fdac4e587cf028e167b9be8b3ca138aa4e2a54c1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x02y.wav",
+       "md5": "097ed1abc6b77bd4d5b92f5d586e5474"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x03y",
+     "name": "Source 1, 3.75 m by 4.25 m",
+     "file": "anu-studio-wood.s1-03x03y.foa.flac",
+     "bytes": 213770,
+     "sha256": "9230e9e0eb2d5e29e55b88cdba0ed36f3efa4e349184140618598b55a63b6b6e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.65,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x03y.wav",
+       "md5": "b0f8b9a4fa72c81b234d96f57ad3a089"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x04y",
+     "name": "Source 1, 3.75 m by 5.25 m",
+     "file": "anu-studio-wood.s1-03x04y.foa.flac",
+     "bytes": 351830,
+     "sha256": "23918a85cbf85b5a02a5a6645a4bf667cc6f9ce1a0b9d3af1bdff87a32d07697",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.27,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x04y.wav",
+       "md5": "d3cd1f42bf4c3c183e99f9b5f77a6fa9"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x05y",
+     "name": "Source 1, 3.75 m by 6.25 m",
+     "file": "anu-studio-wood.s1-03x05y.foa.flac",
+     "bytes": 263257,
+     "sha256": "f7b71710218b55b0ba30b031033fd8e0fd406c1ee54360a4e8a6ad6b94037888",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x05y.wav",
+       "md5": "3ff800044647b8e68fd6f57026fc53c9"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x06y",
+     "name": "Source 1, 3.75 m by 7.25 m",
+     "file": "anu-studio-wood.s1-03x06y.foa.flac",
+     "bytes": 280356,
+     "sha256": "c7001880dc508b12f6ca1cd33e79a581a47b4319c2a7c64fd0c055f89cd31bb7",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x06y.wav",
+       "md5": "da964672e662b099062347b088ca42b2"
+      }
+     ]
+    },
+    {
+     "id": "s1-03x07y",
+     "name": "Source 1, 3.75 m by 8.25 m",
+     "file": "anu-studio-wood.s1-03x07y.foa.flac",
+     "bytes": 281774,
+     "sha256": "dbd2d61ff82cec2c0d63b0c9d348951757430d2c783e3a18f0a7a77bf440bce8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S1_R03x07y.wav",
+       "md5": "b0e4ee4c36d0610d68deaacd707304fa"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x00y",
+     "name": "Source 1, 4.75 m by 1.25 m",
+     "file": "anu-studio-wood.s1-04x00y.foa.flac",
+     "bytes": 246074,
+     "sha256": "966e4da92024b1c9aeeac1fbaed2959602378a67cb89464d11a2e6f07a9f3232",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x00y.wav",
+       "md5": "c9ce973eda327501019a6cf77aff69f4"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x01y",
+     "name": "Source 1, 4.75 m by 2.25 m",
+     "file": "anu-studio-wood.s1-04x01y.foa.flac",
+     "bytes": 240200,
+     "sha256": "f3e329d48d0822ec895dca811959533711c12d4d34a71a97514a9b64bf8a22b9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x01y.wav",
+       "md5": "36f8bf604098cf382757d782f0c47672"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x02y",
+     "name": "Source 1, 4.75 m by 3.25 m",
+     "file": "anu-studio-wood.s1-04x02y.foa.flac",
+     "bytes": 222052,
+     "sha256": "0f2a294139ba6fad4b87b2d3d81fc974117bd82d4284cf89c61eb5cd5c6dea8b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.72,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x02y.wav",
+       "md5": "406511aabb0e1b9341c642d0fd4781b9"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x03y",
+     "name": "Source 1, 4.75 m by 4.25 m",
+     "file": "anu-studio-wood.s1-04x03y.foa.flac",
+     "bytes": 250053,
+     "sha256": "487a2bac2d75cd19f881348082b8f42e3a026facec08ba10b9a481aaabf44059",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.85,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x03y.wav",
+       "md5": "db8ea7869235681b0c38b06f1d0d7c23"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x04y",
+     "name": "Source 1, 4.75 m by 5.25 m",
+     "file": "anu-studio-wood.s1-04x04y.foa.flac",
+     "bytes": 221247,
+     "sha256": "7722c133e1d62c083e7645db13b9d11a733e003d53eb99498d5483edf310673f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x04y.wav",
+       "md5": "54d3793c5a9b19a184236849bd3b99d3"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x05y",
+     "name": "Source 1, 4.75 m by 6.25 m",
+     "file": "anu-studio-wood.s1-04x05y.foa.flac",
+     "bytes": 236129,
+     "sha256": "d8158232b0c0a9c2a26f59012224dcd4a1d10c0768bdd7ed5d20a3a610b4fd6e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x05y.wav",
+       "md5": "3e0cc56f1456ba71e2755156af26f448"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x06y",
+     "name": "Source 1, 4.75 m by 7.25 m",
+     "file": "anu-studio-wood.s1-04x06y.foa.flac",
+     "bytes": 278035,
+     "sha256": "35baa3b0faba9b7fd080f93dba2d769e254aaee25e146a90e8e5f3a224e5c79c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x06y.wav",
+       "md5": "3909047add4260d763e3436d60822414"
+      }
+     ]
+    },
+    {
+     "id": "s1-04x07y",
+     "name": "Source 1, 4.75 m by 8.25 m",
+     "file": "anu-studio-wood.s1-04x07y.foa.flac",
+     "bytes": 284570,
+     "sha256": "3b0708ad16de53f46ae3c77e3d86fc25bb822475b99dd4d73a8013eb5b27c6c7",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R04x07y.wav",
+       "md5": "298c8cc74195898ab216b3cbca67603b"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x00y",
+     "name": "Source 1, 5.75 m by 1.25 m",
+     "file": "anu-studio-wood.s1-05x00y.foa.flac",
+     "bytes": 249237,
+     "sha256": "16d1170c119183085f9c26b616fe029ba4485bb4332df978a2a4c80b8603783d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x00y.wav",
+       "md5": "425b8826639210b81c06ec7583cbfeb9"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x01y",
+     "name": "Source 1, 5.75 m by 2.25 m",
+     "file": "anu-studio-wood.s1-05x01y.foa.flac",
+     "bytes": 237982,
+     "sha256": "59b1aad13d2867116f612b8a62936e58777387620197f3a6793f6505b178c612",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x01y.wav",
+       "md5": "0b3ba99a5cd57bcb71e6e8a8e55b29bc"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x02y",
+     "name": "Source 1, 5.75 m by 3.25 m",
+     "file": "anu-studio-wood.s1-05x02y.foa.flac",
+     "bytes": 237831,
+     "sha256": "0df2f399a6bbbd3cc0fb771f684093940fdd2a30d70fd432eaecae2499ca5026",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x02y.wav",
+       "md5": "27c8f3e6d53f784b47c074b2fb218d04"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x03y",
+     "name": "Source 1, 5.75 m by 4.25 m",
+     "file": "anu-studio-wood.s1-05x03y.foa.flac",
+     "bytes": 232990,
+     "sha256": "496209ead4bdc25b9596a4aabc74e7f2f35e2943ced144c1254bc6876a3c21b3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x03y.wav",
+       "md5": "4b5931405577e726ec9548fcc1b0bc9e"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x04y",
+     "name": "Source 1, 5.75 m by 5.25 m",
+     "file": "anu-studio-wood.s1-05x04y.foa.flac",
+     "bytes": 248033,
+     "sha256": "a45f28ee26d26a030bb1e401fbed592b730d4f2c8e9ede5ed79c124ad9fa2847",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x04y.wav",
+       "md5": "33544b7c507b6c342630a7df6e88c788"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x05y",
+     "name": "Source 1, 5.75 m by 6.25 m",
+     "file": "anu-studio-wood.s1-05x05y.foa.flac",
+     "bytes": 251992,
+     "sha256": "6afad5ab57461590d13373a28113ac66c04bf47a7a0917c3080571ac42512f7e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x05y.wav",
+       "md5": "e9125ff915db15f0e5b31c58cce713d6"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x06y",
+     "name": "Source 1, 5.75 m by 7.25 m",
+     "file": "anu-studio-wood.s1-05x06y.foa.flac",
+     "bytes": 294278,
+     "sha256": "b17747972c376fe925d726fe3214587d3ab0a10bb33fc58f38b19e348dd04864",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.77,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x06y.wav",
+       "md5": "bf3a5037438d273fbe1d0cd635cad68d"
+      }
+     ]
+    },
+    {
+     "id": "s1-05x07y",
+     "name": "Source 1, 5.75 m by 8.25 m",
+     "file": "anu-studio-wood.s1-05x07y.foa.flac",
+     "bytes": 287474,
+     "sha256": "e94f3ca7dafd212e4f219e9295ee2bbefc73c481a1710152a4b3bfed89c97a43",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R05x07y.wav",
+       "md5": "506deda8ab682140cb0aa3b7d42a2ef0"
+      }
+     ]
+    },
+    {
+     "id": "s1-06x03y",
+     "name": "Source 1, 6.75 m by 4.25 m",
+     "file": "anu-studio-wood.s1-06x03y.foa.flac",
+     "bytes": 259911,
+     "sha256": "5bee2d920e35b5bb3bfe235859bd58b9ccf19174298ed986e4d88d3967d11254",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R06x03y.wav",
+       "md5": "100b6285b817458d401d4a19ce8deb7e"
+      }
+     ]
+    },
+    {
+     "id": "s1-06x04y",
+     "name": "Source 1, 6.75 m by 5.25 m",
+     "file": "anu-studio-wood.s1-06x04y.foa.flac",
+     "bytes": 268605,
+     "sha256": "8e50e7e02e4a9fabddabbc969821c4a0880adae85e511dd53fe6299621ab9d33",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R06x04y.wav",
+       "md5": "a66983884cd8ec987cc119e78f6bfc38"
+      }
+     ]
+    },
+    {
+     "id": "s1-06x05y",
+     "name": "Source 1, 6.75 m by 6.25 m",
+     "file": "anu-studio-wood.s1-06x05y.foa.flac",
+     "bytes": 423438,
+     "sha256": "109b5de25cc80622252b6ff1ca9302b501e7d14a1ddc96064569d7d0b23959fa",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S1_R06x05y.wav",
+       "md5": "57065e2322f227b0ecc10a6ac343ede5"
+      }
+     ]
+    },
+    {
+     "id": "s1-06x06y",
+     "name": "Source 1, 6.75 m by 7.25 m",
+     "file": "anu-studio-wood.s1-06x06y.foa.flac",
+     "bytes": 286523,
+     "sha256": "c07817a96f8406a69d608cb135dfc82908350a5f934a19408aa50adfbdb08841",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R06x06y.wav",
+       "md5": "6742a2d1728c67dcb206fed01b0b2b62"
+      }
+     ]
+    },
+    {
+     "id": "s1-06x07y",
+     "name": "Source 1, 6.75 m by 8.25 m",
+     "file": "anu-studio-wood.s1-06x07y.foa.flac",
+     "bytes": 296893,
+     "sha256": "3832a70b62ee3f86f20002fe109b798c3c16f83119d848541715d12d37fbca5f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R06x07y.wav",
+       "md5": "0113da9e726227a705e750b2467672f9"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x00y",
+     "name": "Source 1, 7.75 m by 1.25 m",
+     "file": "anu-studio-wood.s1-07x00y.foa.flac",
+     "bytes": 258651,
+     "sha256": "d9f088aefc11f783e6bac0750e10f1b44fe8bb508994ff106566365e19597943",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x00y.wav",
+       "md5": "afc639a3d606581111f9cbb317785dbb"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x01y",
+     "name": "Source 1, 7.75 m by 2.25 m",
+     "file": "anu-studio-wood.s1-07x01y.foa.flac",
+     "bytes": 257565,
+     "sha256": "609a740e66dc2d7d9b94ac02721004f67ed87d61075075821eebedba3ea0830b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x01y.wav",
+       "md5": "ccbf134b4d27278feba2d5751d4d87e8"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x02y",
+     "name": "Source 1, 7.75 m by 3.25 m",
+     "file": "anu-studio-wood.s1-07x02y.foa.flac",
+     "bytes": 264549,
+     "sha256": "a5685f21158b97ebaac724e50c2444d0534115fef3c4382921d33191f1f26f8c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x02y.wav",
+       "md5": "25ce9bd708d46e4f6270693c05714af9"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x03y",
+     "name": "Source 1, 7.75 m by 4.25 m",
+     "file": "anu-studio-wood.s1-07x03y.foa.flac",
+     "bytes": 270704,
+     "sha256": "ce4c5c1258565af9f15a041d77d03c37f0db86a1dfae11c6bb7a82d68dc6ceb8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x03y.wav",
+       "md5": "e6422b20cb09efe1af236042e358a88a"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x04y",
+     "name": "Source 1, 7.75 m by 5.25 m",
+     "file": "anu-studio-wood.s1-07x04y.foa.flac",
+     "bytes": 281245,
+     "sha256": "c700dc7f32370e04d5c2364b89e9e4ede5e3d5a16a5858b8da3612aea3dff2c4",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x04y.wav",
+       "md5": "4841f726b11a6b9120d6f6effc69cceb"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x05y",
+     "name": "Source 1, 7.75 m by 6.25 m",
+     "file": "anu-studio-wood.s1-07x05y.foa.flac",
+     "bytes": 282529,
+     "sha256": "d895af8980aa05598e2f2da7d8eddc6f6fb67b4e4016e4baf8306060329e5a4e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x05y.wav",
+       "md5": "4c522de18cbb06b85f1fb780a1f8e449"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x06y",
+     "name": "Source 1, 7.75 m by 7.25 m",
+     "file": "anu-studio-wood.s1-07x06y.foa.flac",
+     "bytes": 284315,
+     "sha256": "5bb4da7a8ce59690effb89799ad60ca29cef97c238ec3c455b2eacf19d7617ac",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x06y.wav",
+       "md5": "c56b74474620980ac998d7124cf21971"
+      }
+     ]
+    },
+    {
+     "id": "s1-07x07y",
+     "name": "Source 1, 7.75 m by 8.25 m",
+     "file": "anu-studio-wood.s1-07x07y.foa.flac",
+     "bytes": 297122,
+     "sha256": "c9bc89fcc570cf48954591be5c5cdeda49a283a7faddaec653d244ac3cf02e03",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_R07x07y.wav",
+       "md5": "b35a4739b2f650ba3d30e65eac743ede"
+      }
+     ]
+    },
+    {
+     "id": "s1-e30x45y",
+     "name": "Source 1, 3.75 m by 5.75 m",
+     "file": "anu-studio-wood.s1-e30x45y.foa.flac",
+     "bytes": 255056,
+     "sha256": "009f5ae3b19228cbb86c953fe59ce470ba43e039da98b6a74354c36c852a0b86",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_Re30x45y.wav",
+       "md5": "cb8020a45aa8b5aac8e1f9b8eee4010f"
+      }
+     ]
+    },
+    {
+     "id": "s1-e35x45y",
+     "name": "Source 1, 4.25 m by 5.75 m",
+     "file": "anu-studio-wood.s1-e35x45y.foa.flac",
+     "bytes": 235249,
+     "sha256": "0f465ef4dd8aaa8e547a792cbd9d35aa7196e226dba0ce4d8356493cac931c1b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_Re35x45y.wav",
+       "md5": "77dd02ab2687a34aec07673531400ab1"
+      }
+     ]
+    },
+    {
+     "id": "s1-e35x50y",
+     "name": "Source 1, 4.25 m by 6.25 m",
+     "file": "anu-studio-wood.s1-e35x50y.foa.flac",
+     "bytes": 242623,
+     "sha256": "d623b7a3fa696b02b5039e038072fb770ef5abf85f79fcea2cb43fa850cd059d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S1_Re35x50y.wav",
+       "md5": "df0f132de7a22a72a0ad6a04d2caff68"
+      }
+     ]
+    },
+    {
+     "id": "s1-e40x45y",
+     "name": "Source 1, 4.75 m by 5.75 m",
+     "file": "anu-studio-wood.s1-e40x45y.foa.flac",
+     "bytes": 211872,
+     "sha256": "20ef61eb0d37ff466a57b6c18f893ddd83acef457d53e0262f98158b1ce901d6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_Re40x45y.wav",
+       "md5": "754698ca3bcacfb18533bbb8efb0fb5b"
+      }
+     ]
+    },
+    {
+     "id": "s1-e45x45y",
+     "name": "Source 1, 5.25 m by 5.75 m",
+     "file": "anu-studio-wood.s1-e45x45y.foa.flac",
+     "bytes": 228935,
+     "sha256": "9e1edbe3e69b4fa43cb333d849c5b36c7e7bccb7f9b1967917cc665a31e8406f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.77,
+     "sources": [
+      {
+       "file": "RIR_S1_Re45x45y.wav",
+       "md5": "89dc43a24547f4b230d443c920790065"
+      }
+     ]
+    },
+    {
+     "id": "s1-e45x50y",
+     "name": "Source 1, 5.25 m by 6.25 m",
+     "file": "anu-studio-wood.s1-e45x50y.foa.flac",
+     "bytes": 227456,
+     "sha256": "2e8a0d958be3ae949bb9fae1dfcdbbc44c336933d954389410008c562cb6693b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S1_Re45x50y.wav",
+       "md5": "a6c952e6756d9bf409266e046e5d273c"
+      }
+     ]
+    },
+    {
+     "id": "s2-00x01y",
+     "name": "Source 2, 0.75 m by 2.25 m",
+     "file": "anu-studio-wood.s2-00x01y.foa.flac",
+     "bytes": 271278,
+     "sha256": "fe6cf9688862659266a919fe6aea09a35356f166dc212d5186068c238e929bb3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R00x01y.wav",
+       "md5": "5120cf390029ee471b6e48619a0eb1e1"
+      }
+     ]
+    },
+    {
+     "id": "s2-00x02y",
+     "name": "Source 2, 0.75 m by 3.25 m",
+     "file": "anu-studio-wood.s2-00x02y.foa.flac",
+     "bytes": 270306,
+     "sha256": "f069cf3912a0e87c4ac699383d4d5e3c211bb3a4682827944422c7051bb79d08",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R00x02y.wav",
+       "md5": "6405cd604c0f6be15ab43d70d629890b"
+      }
+     ]
+    },
+    {
+     "id": "s2-00x03y",
+     "name": "Source 2, 0.75 m by 4.25 m",
+     "file": "anu-studio-wood.s2-00x03y.foa.flac",
+     "bytes": 283157,
+     "sha256": "edc49ef122ea864af11049d13b49c77572efe68695dfae9a45989b6c559f83e3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S2_R00x03y.wav",
+       "md5": "562f73f6742bca10682dc7a67dcd3200"
+      }
+     ]
+    },
+    {
+     "id": "s2-00x05y",
+     "name": "Source 2, 0.75 m by 6.25 m",
+     "file": "anu-studio-wood.s2-00x05y.foa.flac",
+     "bytes": 265837,
+     "sha256": "5ef5416cfdf0c3c4d802e20b514639189e3f47ca88a1564aca8418d3475ea4f8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S2_R00x05y.wav",
+       "md5": "45b07d266d02fa54bbe23b61761951df"
+      }
+     ]
+    },
+    {
+     "id": "s2-00x06y",
+     "name": "Source 2, 0.75 m by 7.25 m",
+     "file": "anu-studio-wood.s2-00x06y.foa.flac",
+     "bytes": 267591,
+     "sha256": "6742febec346b7b6653f85a9ac3b730a6ebae240f666f27102541f0c70f0f0e3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S2_R00x06y.wav",
+       "md5": "d6bcc319892f212226b78806be2f0021"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x00y",
+     "name": "Source 2, 1.75 m by 1.25 m",
+     "file": "anu-studio-wood.s2-01x00y.foa.flac",
+     "bytes": 264344,
+     "sha256": "656da2514b0711a58a937cdd8e1c9ce935db88946ab466695b9ea7ecd8dd17c8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x00y.wav",
+       "md5": "abcfbf5f226799bdf04eb1499bff8712"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x01y",
+     "name": "Source 2, 1.75 m by 2.25 m",
+     "file": "anu-studio-wood.s2-01x01y.foa.flac",
+     "bytes": 271890,
+     "sha256": "976d457bb710bb397ddfc763f93df2bb9b9cdad2530133a279a59b7d3577d06e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x01y.wav",
+       "md5": "d90c2cd7cd9c3d2f3e2b0dcee9d77192"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x02y",
+     "name": "Source 2, 1.75 m by 3.25 m",
+     "file": "anu-studio-wood.s2-01x02y.foa.flac",
+     "bytes": 262639,
+     "sha256": "1264da85e6122408dcdd7a12474078bae4fed199c0aa28157df43c591f25138e",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x02y.wav",
+       "md5": "6fb0fc1b2217c986e1e377ff400cab90"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x03y",
+     "name": "Source 2, 1.75 m by 4.25 m",
+     "file": "anu-studio-wood.s2-01x03y.foa.flac",
+     "bytes": 261673,
+     "sha256": "8caddd614285f5eac626a6daa89b3e495c50af2b1829472ad89bf45e9d143171",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x03y.wav",
+       "md5": "37fe1af2d23410e887367b15b264a2f5"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x04y",
+     "name": "Source 2, 1.75 m by 5.25 m",
+     "file": "anu-studio-wood.s2-01x04y.foa.flac",
+     "bytes": 270295,
+     "sha256": "8cdc5e08cc9aa1265b194aecc7470602bddd5b7c7003c637a569289f9b520d5a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x04y.wav",
+       "md5": "182fcce0a6bfaa58c8feffc1e9166791"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x05y",
+     "name": "Source 2, 1.75 m by 6.25 m",
+     "file": "anu-studio-wood.s2-01x05y.foa.flac",
+     "bytes": 271537,
+     "sha256": "fe36c4b4059ce01330572a4fca09ab3ac9bafab28934972ebe97d066ccb094e1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x05y.wav",
+       "md5": "a22ab2f8f064d3f66ea214bbd88bb3de"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x06y",
+     "name": "Source 2, 1.75 m by 7.25 m",
+     "file": "anu-studio-wood.s2-01x06y.foa.flac",
+     "bytes": 283882,
+     "sha256": "2d461b91dd854b297b0822db48559d9c57da8b8c142260a8158018fed88a4f7d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x06y.wav",
+       "md5": "3b4c57e6659dc9aac71926310a144578"
+      }
+     ]
+    },
+    {
+     "id": "s2-01x07y",
+     "name": "Source 2, 1.75 m by 8.25 m",
+     "file": "anu-studio-wood.s2-01x07y.foa.flac",
+     "bytes": 302838,
+     "sha256": "59f78cdb647fbe5540221ed171394201feb1e4f9d30f4ea5b66421a15cfc3793",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R01x07y.wav",
+       "md5": "31bdcea3bc59866d3377b5078f0993da"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x00y",
+     "name": "Source 2, 2.75 m by 1.25 m",
+     "file": "anu-studio-wood.s2-02x00y.foa.flac",
+     "bytes": 249528,
+     "sha256": "d6a32e08b7b617fc576fe2fdfe16208815b5e11df5d3e2f5bbc20c6022d45db1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x00y.wav",
+       "md5": "9b8da3e5a614a0a957e52480789dbc5e"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x01y",
+     "name": "Source 2, 2.75 m by 2.25 m",
+     "file": "anu-studio-wood.s2-02x01y.foa.flac",
+     "bytes": 257567,
+     "sha256": "26a5e041ffb52828c2c1aad82dad2b7812154e4bfabbd04d159a86021ca31113",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.77,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x01y.wav",
+       "md5": "a0391207c6da6a9f9286896f64d6ac34"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x02y",
+     "name": "Source 2, 2.75 m by 3.25 m",
+     "file": "anu-studio-wood.s2-02x02y.foa.flac",
+     "bytes": 318408,
+     "sha256": "b605161bc58c13f544c9b705bb6af551cd9c0df6e1dbe91a99ea13aea9d1c5fe",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.06,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x02y.wav",
+       "md5": "bcedc8bac05960feecdd6429cab1da73"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x03y",
+     "name": "Source 2, 2.75 m by 4.25 m",
+     "file": "anu-studio-wood.s2-02x03y.foa.flac",
+     "bytes": 271100,
+     "sha256": "082cbd523455f5a108c52067431bb3f3cc8f084386a0d75d546aab5c21dbc618",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x03y.wav",
+       "md5": "f8677f01b3ff897d500972e317298032"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x04y",
+     "name": "Source 2, 2.75 m by 5.25 m",
+     "file": "anu-studio-wood.s2-02x04y.foa.flac",
+     "bytes": 289788,
+     "sha256": "f0d33029d7ddbabee76a9bd20425238a3a534cd1e52a03932996092eaeed0817",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x04y.wav",
+       "md5": "83f8f08aa60b02e4c882f71a4e356c8f"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x05y",
+     "name": "Source 2, 2.75 m by 6.25 m",
+     "file": "anu-studio-wood.s2-02x05y.foa.flac",
+     "bytes": 292797,
+     "sha256": "dbdbd1bbfbdab7c1fda3d748a6d8ce897b4e17971f4e735f98e0dc4ae8e73d91",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x05y.wav",
+       "md5": "ba3c0999291497eca3310d5cd2de807d"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x06y",
+     "name": "Source 2, 2.75 m by 7.25 m",
+     "file": "anu-studio-wood.s2-02x06y.foa.flac",
+     "bytes": 294777,
+     "sha256": "0ca20f74a947b5f2c22747f7d84b6ff59f6f34f5c196930aa07be1ccdc9da1d1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.77,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x06y.wav",
+       "md5": "3411f8d56dfda0e88ff24d550dd724fc"
+      }
+     ]
+    },
+    {
+     "id": "s2-02x07y",
+     "name": "Source 2, 2.75 m by 8.25 m",
+     "file": "anu-studio-wood.s2-02x07y.foa.flac",
+     "bytes": 432037,
+     "sha256": "e7de485c82ecec517241ddff247d8ca7aaac5f51d23a13e3cd08f53a6f6528d7",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S2_R02x07y.wav",
+       "md5": "43d70fd8c53e3edaf389f29a598a956a"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x00y",
+     "name": "Source 2, 3.75 m by 1.25 m",
+     "file": "anu-studio-wood.s2-03x00y.foa.flac",
+     "bytes": 245823,
+     "sha256": "fbcceadc30a0d09c5e498ac9683847eed08e66dffa533da0ee7920d7a09f2fc5",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x00y.wav",
+       "md5": "812ee150785db528bb5d56179210a323"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x01y",
+     "name": "Source 2, 3.75 m by 2.25 m",
+     "file": "anu-studio-wood.s2-03x01y.foa.flac",
+     "bytes": 372527,
+     "sha256": "7e917b8ab00e5d95f794da580b2b9d8f347fa9bbb238263e7ee72be9bf42f69d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x01y.wav",
+       "md5": "b6cdfa163c4f96819484a3bb84df2e83"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x02y",
+     "name": "Source 2, 3.75 m by 3.25 m",
+     "file": "anu-studio-wood.s2-03x02y.foa.flac",
+     "bytes": 226726,
+     "sha256": "7ae4bb79311c9ca19f1baf03d2e71f2b680eb33c9fa47d7f1eb8b5b1aced28fe",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x02y.wav",
+       "md5": "f3891416904db23576ee28a0b48a0288"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x03y",
+     "name": "Source 2, 3.75 m by 4.25 m",
+     "file": "anu-studio-wood.s2-03x03y.foa.flac",
+     "bytes": 239713,
+     "sha256": "ecf8fc218c72cb1a5a1346046062d740ac6b7253b72a4928754ae6a4a09c5a76",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x03y.wav",
+       "md5": "b09cfabe24ef5715e38e6424f66829fe"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x04y",
+     "name": "Source 2, 3.75 m by 5.25 m",
+     "file": "anu-studio-wood.s2-03x04y.foa.flac",
+     "bytes": 288719,
+     "sha256": "3bff9792c33cb976e7951428ba56e04a55b3ef387e6bc37da09e4585373cbc57",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x04y.wav",
+       "md5": "9fb45117d453b72579a1adf9dfeadce4"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x05y",
+     "name": "Source 2, 3.75 m by 6.25 m",
+     "file": "anu-studio-wood.s2-03x05y.foa.flac",
+     "bytes": 291653,
+     "sha256": "19104b6af87235a067e8274e90f6c7f887ea347ea5c8cf3d144167ed344cda57",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x05y.wav",
+       "md5": "aa5f2344e0fc1c1f5ce75ae02520b6b3"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x06y",
+     "name": "Source 2, 3.75 m by 7.25 m",
+     "file": "anu-studio-wood.s2-03x06y.foa.flac",
+     "bytes": 292104,
+     "sha256": "1c2090f1b0e77115a168db60cdd4c67fd92c224f1c460abef9d129120a4f5ba3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x06y.wav",
+       "md5": "98dc96d4f77eb04c523ba5ad38845f3f"
+      }
+     ]
+    },
+    {
+     "id": "s2-03x07y",
+     "name": "Source 2, 3.75 m by 8.25 m",
+     "file": "anu-studio-wood.s2-03x07y.foa.flac",
+     "bytes": 288457,
+     "sha256": "c06ffe93cd2e58e3336533f793b8ff523bc809b8a25f56a51b5328b73d47221a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S2_R03x07y.wav",
+       "md5": "99515c855a9350f3799a738846699fb8"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x00y",
+     "name": "Source 2, 4.75 m by 1.25 m",
+     "file": "anu-studio-wood.s2-04x00y.foa.flac",
+     "bytes": 233137,
+     "sha256": "d7efa5bea73ffd7cad81469976cc343f8aff3abede32266c51b707f7ea91577c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x00y.wav",
+       "md5": "3676907045d71017692d2658ecd2006d"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x01y",
+     "name": "Source 2, 4.75 m by 2.25 m",
+     "file": "anu-studio-wood.s2-04x01y.foa.flac",
+     "bytes": 237528,
+     "sha256": "38c0969681d65909b23ed576d98ac01603684f1728feb4407bf86a2930f0ed52",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.79,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x01y.wav",
+       "md5": "553d755c17ccf996b8ec9b65ad2b43da"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x02y",
+     "name": "Source 2, 4.75 m by 3.25 m",
+     "file": "anu-studio-wood.s2-04x02y.foa.flac",
+     "bytes": 219787,
+     "sha256": "f982164b8cda455167bfd86253497f7e13cf5a7d6543eca78416b6b7d70d3fbd",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x02y.wav",
+       "md5": "ff40f3e36feddb92b67aa63e73cdca16"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x03y",
+     "name": "Source 2, 4.75 m by 4.25 m",
+     "file": "anu-studio-wood.s2-04x03y.foa.flac",
+     "bytes": 229134,
+     "sha256": "0ee23e164c7b7320bee4c73aced322df73e414ef70d3b67d485e16400dc2fd11",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x03y.wav",
+       "md5": "466dcda209bfa4e5663123f8d43eb8f3"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x04y",
+     "name": "Source 2, 4.75 m by 5.25 m",
+     "file": "anu-studio-wood.s2-04x04y.foa.flac",
+     "bytes": 284263,
+     "sha256": "6b5617d636b7f94354b5be14366b86a161d4e0cdbc9053a616a58470e4aa13a1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x04y.wav",
+       "md5": "f3438d0156944724cdae0c40c66ce366"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x05y",
+     "name": "Source 2, 4.75 m by 6.25 m",
+     "file": "anu-studio-wood.s2-04x05y.foa.flac",
+     "bytes": 291373,
+     "sha256": "ef8e4e941a25786c38e39665901a1d58db8024b5e7c032480e430fb5fae43eb0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x05y.wav",
+       "md5": "bc76aa0d6cba26ab686fd0c65a91844a"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x06y",
+     "name": "Source 2, 4.75 m by 7.25 m",
+     "file": "anu-studio-wood.s2-04x06y.foa.flac",
+     "bytes": 293047,
+     "sha256": "dc4fe276d6e4d3364a18ad8f3d72dc8388c1491ea9971c7e744cd15302d486d3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x06y.wav",
+       "md5": "cf758c1b2c6045507283a3f0ad934953"
+      }
+     ]
+    },
+    {
+     "id": "s2-04x07y",
+     "name": "Source 2, 4.75 m by 8.25 m",
+     "file": "anu-studio-wood.s2-04x07y.foa.flac",
+     "bytes": 291447,
+     "sha256": "3276a6a46980085bc9d07e69745d02af319ca1c39da6c0d51fb8828cb15d97ce",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S2_R04x07y.wav",
+       "md5": "9eebc235359e9d1544b1e59bc3bb643d"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x00y",
+     "name": "Source 2, 5.75 m by 1.25 m",
+     "file": "anu-studio-wood.s2-05x00y.foa.flac",
+     "bytes": 248165,
+     "sha256": "fbe007b93f3999bad7d3698386f0232c377b53eea9242193f269d5ac16197275",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x00y.wav",
+       "md5": "16b82b75ff5cdebd4d5c1004f68e21b9"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x01y",
+     "name": "Source 2, 5.75 m by 2.25 m",
+     "file": "anu-studio-wood.s2-05x01y.foa.flac",
+     "bytes": 254449,
+     "sha256": "f48ef7dc880da460e2be10fb541e8a03aff861ac258729117c31ab81c28c0cbf",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x01y.wav",
+       "md5": "dfde9f51e3c1bd6e0e856bad8134d2db"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x02y",
+     "name": "Source 2, 5.75 m by 3.25 m",
+     "file": "anu-studio-wood.s2-05x02y.foa.flac",
+     "bytes": 253633,
+     "sha256": "1f8e51d1443a2cc61e8d29a3bfd889c171270de767cf94bae5fb6992de5c1a56",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x02y.wav",
+       "md5": "58871db8abf438a32a9c69e461d2fd7c"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x03y",
+     "name": "Source 2, 5.75 m by 4.25 m",
+     "file": "anu-studio-wood.s2-05x03y.foa.flac",
+     "bytes": 272047,
+     "sha256": "4837f5ed3bf3d7e2f034b424e0d4905687274c88a681a0ddd22e55c711d6c17a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x03y.wav",
+       "md5": "41c840492dc853018ed8f4ab9ae10f0e"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x04y",
+     "name": "Source 2, 5.75 m by 5.25 m",
+     "file": "anu-studio-wood.s2-05x04y.foa.flac",
+     "bytes": 285020,
+     "sha256": "44b9d94c0c7b06c2e14d95ce1ef25ccaa32de0d76b7bdb8e79beffb15f4109a2",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x04y.wav",
+       "md5": "2486c095f1e2f010259b7b554e4fd32e"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x05y",
+     "name": "Source 2, 5.75 m by 6.25 m",
+     "file": "anu-studio-wood.s2-05x05y.foa.flac",
+     "bytes": 303857,
+     "sha256": "6067beb811ade27c4a9d6c919b5353f4a451c7ec2a5b62327f8b3d5308cb5630",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.77,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x05y.wav",
+       "md5": "bb17efda585fbe812387ddc94f29453e"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x06y",
+     "name": "Source 2, 5.75 m by 7.25 m",
+     "file": "anu-studio-wood.s2-05x06y.foa.flac",
+     "bytes": 299317,
+     "sha256": "605e688325fa0bb8476041d7a2065b745a2174e165c233e9426b840b0a6eec26",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x06y.wav",
+       "md5": "84853b1904c7bb88f926156475d47488"
+      }
+     ]
+    },
+    {
+     "id": "s2-05x07y",
+     "name": "Source 2, 5.75 m by 8.25 m",
+     "file": "anu-studio-wood.s2-05x07y.foa.flac",
+     "bytes": 288270,
+     "sha256": "bf52c857045a56cb56c7ece5fbb830d23f767f883833beed15fed73c52f5288a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R05x07y.wav",
+       "md5": "dca51925374c4636255ef33e9020ee3a"
+      }
+     ]
+    },
+    {
+     "id": "s2-06x04y",
+     "name": "Source 2, 6.75 m by 5.25 m",
+     "file": "anu-studio-wood.s2-06x04y.foa.flac",
+     "bytes": 294580,
+     "sha256": "d5e48f566184d63f4830c9ea351c2f89350f32dcbb971e715028773f6c1bd786",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R06x04y.wav",
+       "md5": "70ba72b2349a7b4c9dc662c6a4108005"
+      }
+     ]
+    },
+    {
+     "id": "s2-06x05y",
+     "name": "Source 2, 6.75 m by 6.25 m",
+     "file": "anu-studio-wood.s2-06x05y.foa.flac",
+     "bytes": 294744,
+     "sha256": "85fc3a45ce8ecdd550594d4e90f050eb83f0fd354f367acfa3cea8b3cf4cec21",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S2_R06x05y.wav",
+       "md5": "13eb54e76eb43d40a6f95ed5f133ff99"
+      }
+     ]
+    },
+    {
+     "id": "s2-06x06y",
+     "name": "Source 2, 6.75 m by 7.25 m",
+     "file": "anu-studio-wood.s2-06x06y.foa.flac",
+     "bytes": 296271,
+     "sha256": "472ab0e5c50bce18172df61065c2e543fdd52d70bba0f83dc728932f1e022ad5",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S2_R06x06y.wav",
+       "md5": "7b0c97d55d134b978814197282ec3236"
+      }
+     ]
+    },
+    {
+     "id": "s2-06x07y",
+     "name": "Source 2, 6.75 m by 8.25 m",
+     "file": "anu-studio-wood.s2-06x07y.foa.flac",
+     "bytes": 301138,
+     "sha256": "a1d30ae192c2f8c469b2cb475fce9c07e56225881f74e251f37d0528c86e7c8d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R06x07y.wav",
+       "md5": "474700a368a299281b156dc27685ec07"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x00y",
+     "name": "Source 2, 7.75 m by 1.25 m",
+     "file": "anu-studio-wood.s2-07x00y.foa.flac",
+     "bytes": 273341,
+     "sha256": "4d840a7f8a2170c7622d84153c69a997c7b516e266ca4203d16422f3aa8a7813",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x00y.wav",
+       "md5": "1541c8baf4bb12ecd093c36497821b4f"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x01y",
+     "name": "Source 2, 7.75 m by 2.25 m",
+     "file": "anu-studio-wood.s2-07x01y.foa.flac",
+     "bytes": 271432,
+     "sha256": "88ee3ae7a2abed7da8d83da99e46422e5d015ed367b298bee6aa6e5ff89d5884",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.72,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x01y.wav",
+       "md5": "3db10b6e4e8f71ee080454e74fce89e9"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x02y",
+     "name": "Source 2, 7.75 m by 3.25 m",
+     "file": "anu-studio-wood.s2-07x02y.foa.flac",
+     "bytes": 220621,
+     "sha256": "570b232a90d66f30bcddad240ab48504b8270cd8ff2cb898fbf2b8d99901ea09",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.56,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x02y.wav",
+       "md5": "af8b25cd3380b7a90b0613c8f85c5e0b"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x03y",
+     "name": "Source 2, 7.75 m by 4.25 m",
+     "file": "anu-studio-wood.s2-07x03y.foa.flac",
+     "bytes": 290625,
+     "sha256": "3ada940d43ae412e390967602c6a57caf43a5c4013d32acc256966e3ce4fefad",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x03y.wav",
+       "md5": "7a1695664e84d2a462caaae549ded664"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x04y",
+     "name": "Source 2, 7.75 m by 5.25 m",
+     "file": "anu-studio-wood.s2-07x04y.foa.flac",
+     "bytes": 294338,
+     "sha256": "a26ca966f4f02a73e9221186ab212ca8cef5f90fb08aa375337936f22eb48a55",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x04y.wav",
+       "md5": "58b4c7585903d33c488e56b459ee5e2c"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x05y",
+     "name": "Source 2, 7.75 m by 6.25 m",
+     "file": "anu-studio-wood.s2-07x05y.foa.flac",
+     "bytes": 298809,
+     "sha256": "5c5605c243e7713d37147d8a67e27190e9df264dea5432d66e25b438386f844b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x05y.wav",
+       "md5": "cfe216061c318825ca08b963f6080ba8"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x06y",
+     "name": "Source 2, 7.75 m by 7.25 m",
+     "file": "anu-studio-wood.s2-07x06y.foa.flac",
+     "bytes": 300687,
+     "sha256": "64efc29b8368f04967e21b1eb79225f1b8fc01c36fd94c6ccd65505c89fbd98a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x06y.wav",
+       "md5": "235a9922ca6c94339e93304e8637b110"
+      }
+     ]
+    },
+    {
+     "id": "s2-07x07y",
+     "name": "Source 2, 7.75 m by 8.25 m",
+     "file": "anu-studio-wood.s2-07x07y.foa.flac",
+     "bytes": 296127,
+     "sha256": "ce2c8adddab937f29759a8eebd3e0f6be1811a3f258636120e0e0eab2977a57b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S2_R07x07y.wav",
+       "md5": "39cb3b1596f77a83df8edfe65edfab53"
+      }
+     ]
+    },
+    {
+     "id": "s2-e25x25y",
+     "name": "Source 2, 3.25 m by 3.75 m",
+     "file": "anu-studio-wood.s2-e25x25y.foa.flac",
+     "bytes": 253052,
+     "sha256": "167a654d69665d44ea19fee943c5ffa3f470b947613bd5939be4ce7584c3a541",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_Re25x25y.wav",
+       "md5": "7cbad08fa9fd06ed1e459f4837d68002"
+      }
+     ]
+    },
+    {
+     "id": "s2-e25x30y",
+     "name": "Source 2, 3.25 m by 4.25 m",
+     "file": "anu-studio-wood.s2-e25x30y.foa.flac",
+     "bytes": 260198,
+     "sha256": "3fd80e81de800ffd27b3b8f961384aa9928afda22cda53f5eff97885fb10fa59",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S2_Re25x30y.wav",
+       "md5": "a939dfb13bfd194b9a927ab43f5346fe"
+      }
+     ]
+    },
+    {
+     "id": "s2-e30x25y",
+     "name": "Source 2, 3.75 m by 3.75 m",
+     "file": "anu-studio-wood.s2-e30x25y.foa.flac",
+     "bytes": 229658,
+     "sha256": "66111fc8c074d529019894835c97397644e973dca0fd1b884a1b23f0f3850a02",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S2_Re30x25y.wav",
+       "md5": "dfe3855f2867328f0ff86f08ecd26f6c"
+      }
+     ]
+    },
+    {
+     "id": "s2-e35x25y",
+     "name": "Source 2, 4.25 m by 3.75 m",
+     "file": "anu-studio-wood.s2-e35x25y.foa.flac",
+     "bytes": 207771,
+     "sha256": "77fcb81e857f6d36dc7610c4970d0de7273525741cff441d07b8506f26ff44d9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_Re35x25y.wav",
+       "md5": "878063e55216898007267d473bc34422"
+      }
+     ]
+    },
+    {
+     "id": "s2-e35x30y",
+     "name": "Source 2, 4.25 m by 4.25 m",
+     "file": "anu-studio-wood.s2-e35x30y.foa.flac",
+     "bytes": 199194,
+     "sha256": "1ece9f0ec504453a82a46174f16562aab884e984124f0bd57b398aa7027d5cc8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.76,
+     "sources": [
+      {
+       "file": "RIR_S2_Re35x30y.wav",
+       "md5": "c617e240698ce549202192b298c69c56"
+      }
+     ]
+    },
+    {
+     "id": "s2-e40x25y",
+     "name": "Source 2, 4.75 m by 3.75 m",
+     "file": "anu-studio-wood.s2-e40x25y.foa.flac",
+     "bytes": 317955,
+     "sha256": "d2a174a3a34cd7bbc7523f35e75387a5fe18b2ff76091aa6f0c5b5ac0123acd6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S2_Re40x25y.wav",
+       "md5": "2d62685f9f2927c717333eb7cf612ae7"
+      }
+     ]
+    },
+    {
+     "id": "s2-e45x25y",
+     "name": "Source 2, 5.25 m by 3.75 m",
+     "file": "anu-studio-wood.s2-e45x25y.foa.flac",
+     "bytes": 242787,
+     "sha256": "547a60f8ff4ce519b2674b0e0be7f7e706fc9f7b23bd0849020ee14d374e7489",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S2_Re45x25y.wav",
+       "md5": "e6564a9ccf1d500fd7d9ea844525aae9"
+      }
+     ]
+    },
+    {
+     "id": "s2-e45x30y",
+     "name": "Source 2, 5.25 m by 4.25 m",
+     "file": "anu-studio-wood.s2-e45x30y.foa.flac",
+     "bytes": 271950,
+     "sha256": "b315d276a78d1942f28d2aea8658142096e574a44bf50f1e60ea5e6b144fcc72",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.82,
+     "sources": [
+      {
+       "file": "RIR_S2_Re45x30y.wav",
+       "md5": "9f805f0aac47fe18129c2bfcc9ddcb87"
+      }
+     ]
+    },
+    {
+     "id": "s3-00x01y",
+     "name": "Source 3, 0.75 m by 2.25 m",
+     "file": "anu-studio-wood.s3-00x01y.foa.flac",
+     "bytes": 235486,
+     "sha256": "0f25c631e7822af45c550ef4c670cacb07396c851e951653af18b579d2275ff8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R00x01y.wav",
+       "md5": "d4e4ce84e5338b5b6eea026370930f6d"
+      }
+     ]
+    },
+    {
+     "id": "s3-00x02y",
+     "name": "Source 3, 0.75 m by 3.25 m",
+     "file": "anu-studio-wood.s3-00x02y.foa.flac",
+     "bytes": 237893,
+     "sha256": "d15827fb5c1e20966a6b47c3f6651f44f3b876e5a63d778f21d97695b5c42ea6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R00x02y.wav",
+       "md5": "8409e74ed853b540f0f7b03fc3140083"
+      }
+     ]
+    },
+    {
+     "id": "s3-00x03y",
+     "name": "Source 3, 0.75 m by 4.25 m",
+     "file": "anu-studio-wood.s3-00x03y.foa.flac",
+     "bytes": 256760,
+     "sha256": "4b3c57026e8d97a48e04f42bb90f4efe9ea301a746e77a099f434fd6f8582921",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R00x03y.wav",
+       "md5": "2edfd36e7ed94eea9e06ea8d84fd21a2"
+      }
+     ]
+    },
+    {
+     "id": "s3-00x05y",
+     "name": "Source 3, 0.75 m by 6.25 m",
+     "file": "anu-studio-wood.s3-00x05y.foa.flac",
+     "bytes": 260635,
+     "sha256": "75f215f830946689679ccbcec44dd56d03ee51d7db870484f344e18dcbf9e1f3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.71,
+     "sources": [
+      {
+       "file": "RIR_S3_R00x05y.wav",
+       "md5": "d923655a563797f8d637b1b1c310d693"
+      }
+     ]
+    },
+    {
+     "id": "s3-00x06y",
+     "name": "Source 3, 0.75 m by 7.25 m",
+     "file": "anu-studio-wood.s3-00x06y.foa.flac",
+     "bytes": 271312,
+     "sha256": "e410f3971308e42149af833a0feedf74739eba60ee15998320cc5833941855b3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R00x06y.wav",
+       "md5": "61e3709625e683b9ff7e6407f369cc56"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x00y",
+     "name": "Source 3, 1.75 m by 1.25 m",
+     "file": "anu-studio-wood.s3-01x00y.foa.flac",
+     "bytes": 242451,
+     "sha256": "045602784aac9bb2733a1223ca5a500a74b370395437f057da2e52db9b2f0a9b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x00y.wav",
+       "md5": "eec93b1f46ac76e6263ddc2e6ea46528"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x01y",
+     "name": "Source 3, 1.75 m by 2.25 m",
+     "file": "anu-studio-wood.s3-01x01y.foa.flac",
+     "bytes": 234298,
+     "sha256": "52d1e89d0ad627f1961ec629a55777eccf4045e90cf2a0634660f726125da266",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x01y.wav",
+       "md5": "5dc5b1d679595eb7d89f5fbc7eea67ef"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x02y",
+     "name": "Source 3, 1.75 m by 3.25 m",
+     "file": "anu-studio-wood.s3-01x02y.foa.flac",
+     "bytes": 237742,
+     "sha256": "c89e4e958feb3469efed4b14458710abed2df2d99f49066ceb04b55d86d71961",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x02y.wav",
+       "md5": "207e0c157107752a48774b6f4344670d"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x03y",
+     "name": "Source 3, 1.75 m by 4.25 m",
+     "file": "anu-studio-wood.s3-01x03y.foa.flac",
+     "bytes": 255489,
+     "sha256": "f27a77fcf13e4430de9ff9d7effae18d851f4cd95e2414a7169de2db1db82f2b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x03y.wav",
+       "md5": "a5af2bd7b998a9a9dc333d8d65e76bf4"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x04y",
+     "name": "Source 3, 1.75 m by 5.25 m",
+     "file": "anu-studio-wood.s3-01x04y.foa.flac",
+     "bytes": 259733,
+     "sha256": "49212c6e09b3a5dcbcc4cabcdc4d3f24bbc4e538c42968d2263abd703051e032",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x04y.wav",
+       "md5": "9f55437af98ff1cf3bb04b7d2f936336"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x05y",
+     "name": "Source 3, 1.75 m by 6.25 m",
+     "file": "anu-studio-wood.s3-01x05y.foa.flac",
+     "bytes": 272127,
+     "sha256": "56515dcc042e7b8eb7765e7e77cd778728c7d83cbacc5aa5bd5ae7900cf6e4c3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x05y.wav",
+       "md5": "c595bcb47719a1abc18a736647b4dbf7"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x06y",
+     "name": "Source 3, 1.75 m by 7.25 m",
+     "file": "anu-studio-wood.s3-01x06y.foa.flac",
+     "bytes": 268729,
+     "sha256": "1907e43fe5a3c277020278eba2ddc66166f53a0fbcfae687946a94795cbb8491",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.71,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x06y.wav",
+       "md5": "437c93aa4ae8163f2d4c67597633c4c0"
+      }
+     ]
+    },
+    {
+     "id": "s3-01x07y",
+     "name": "Source 3, 1.75 m by 8.25 m",
+     "file": "anu-studio-wood.s3-01x07y.foa.flac",
+     "bytes": 283071,
+     "sha256": "f7fb6c96644bc782f58133f48aad85a9f6fea879ce97db4918558d83de6b16f6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R01x07y.wav",
+       "md5": "3d80fb90d5c507671864f0f649b4bc7d"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x00y",
+     "name": "Source 3, 2.75 m by 1.25 m",
+     "file": "anu-studio-wood.s3-02x00y.foa.flac",
+     "bytes": 243018,
+     "sha256": "48c4c7b020cd42a6dd0e2cfd4579002846e517bd5a8a4136ec49fc82ad7c22ef",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x00y.wav",
+       "md5": "b9a33fb5ded531904db53f80a5a27a1a"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x01y",
+     "name": "Source 3, 2.75 m by 2.25 m",
+     "file": "anu-studio-wood.s3-02x01y.foa.flac",
+     "bytes": 229904,
+     "sha256": "25e9f10977e4de601df34000b33c69020872fe1ee68642646ee820715d0c9214",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x01y.wav",
+       "md5": "d7e360dd056fe13cb557762e28b8a5d9"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x02y",
+     "name": "Source 3, 2.75 m by 3.25 m",
+     "file": "anu-studio-wood.s3-02x02y.foa.flac",
+     "bytes": 241160,
+     "sha256": "88a559092bfb9257e8c6ffcbc0b271365a018f9d7613d797d4970162631d9ee0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x02y.wav",
+       "md5": "7b2ef6f84bf3ba6a0cc71b1b1623b223"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x03y",
+     "name": "Source 3, 2.75 m by 4.25 m",
+     "file": "anu-studio-wood.s3-02x03y.foa.flac",
+     "bytes": 254122,
+     "sha256": "1da84f8fa29b3e92e63b4aa4cdaf570f4474d931cb88debf280ac8e594f3da01",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x03y.wav",
+       "md5": "aa2d8a5606e0ba1ec8a82bef4773d3b1"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x04y",
+     "name": "Source 3, 2.75 m by 5.25 m",
+     "file": "anu-studio-wood.s3-02x04y.foa.flac",
+     "bytes": 258709,
+     "sha256": "fc1627dd73354f3a755a367bc0be7eb3d8bb1b2c82a0e68d8a03cdeeb82d01c9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.72,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x04y.wav",
+       "md5": "96331894b7c33d1aa94a08d2054cb455"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x05y",
+     "name": "Source 3, 2.75 m by 6.25 m",
+     "file": "anu-studio-wood.s3-02x05y.foa.flac",
+     "bytes": 270090,
+     "sha256": "6d91244968ccd0ef9dfb4d3c6188a72e8fa047f5389e3ae343c50492db1d0900",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x05y.wav",
+       "md5": "2abbc4c2616a8eb0f059b9243ef4faf7"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x06y",
+     "name": "Source 3, 2.75 m by 7.25 m",
+     "file": "anu-studio-wood.s3-02x06y.foa.flac",
+     "bytes": 282500,
+     "sha256": "13adcdb280a97adfee533213dab7438dd0a43b935643a6a65c90b9672ea0d27a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x06y.wav",
+       "md5": "24d13ad48d8d016c8264f93b822fef08"
+      }
+     ]
+    },
+    {
+     "id": "s3-02x07y",
+     "name": "Source 3, 2.75 m by 8.25 m",
+     "file": "anu-studio-wood.s3-02x07y.foa.flac",
+     "bytes": 284767,
+     "sha256": "50fc10558cb15f1cb34d38080ef0041e2a1af7ab3d87b8fb7c295b0ab65c3b79",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R02x07y.wav",
+       "md5": "4a19eed9b5035e4ca8a645f19db38672"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x00y",
+     "name": "Source 3, 3.75 m by 1.25 m",
+     "file": "anu-studio-wood.s3-03x00y.foa.flac",
+     "bytes": 233906,
+     "sha256": "e61c0c515e9df28db3cd69fe5cb66303097d2a9a4cb9b0a500d4feb5afeaf0e4",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x00y.wav",
+       "md5": "c8e8cd8173aeea57c80a6423f66cdf1f"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x01y",
+     "name": "Source 3, 3.75 m by 2.25 m",
+     "file": "anu-studio-wood.s3-03x01y.foa.flac",
+     "bytes": 224787,
+     "sha256": "28962ab1063d5f06fc26183d75292878f76c59c69d30f8987491d59fccf832bb",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x01y.wav",
+       "md5": "af69716d34ae38ce40b38b0fc5eac015"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x02y",
+     "name": "Source 3, 3.75 m by 3.25 m",
+     "file": "anu-studio-wood.s3-03x02y.foa.flac",
+     "bytes": 241543,
+     "sha256": "6bbd19321a226635ff39996f956d315cb1e3153ef6f56ba76a8b25e4b42fceed",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x02y.wav",
+       "md5": "69325472dd6dc1a29fa1885d6012597c"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x03y",
+     "name": "Source 3, 3.75 m by 4.25 m",
+     "file": "anu-studio-wood.s3-03x03y.foa.flac",
+     "bytes": 253228,
+     "sha256": "a6a18664dcd16f5c5975a15357c043e1e8a80e87fdafe8d663c9d54b72049c47",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x03y.wav",
+       "md5": "e09cfe70e807f0bc1e02bcece3426bee"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x04y",
+     "name": "Source 3, 3.75 m by 5.25 m",
+     "file": "anu-studio-wood.s3-03x04y.foa.flac",
+     "bytes": 255657,
+     "sha256": "05250494af6f92bbeea57fd62a816c29c6bcdefe5da1405057503111a46367f8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.7,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x04y.wav",
+       "md5": "a3f6550de93a4828bc4cce290bd8988f"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x05y",
+     "name": "Source 3, 3.75 m by 6.25 m",
+     "file": "anu-studio-wood.s3-03x05y.foa.flac",
+     "bytes": 276364,
+     "sha256": "ef65d3c6ec40f62d3ca58e627afcae44828a656217a2b7a3448d7097c631fed6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x05y.wav",
+       "md5": "d54de772171a07c097bf3dd95671665f"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x06y",
+     "name": "Source 3, 3.75 m by 7.25 m",
+     "file": "anu-studio-wood.s3-03x06y.foa.flac",
+     "bytes": 279892,
+     "sha256": "3e451ce09cb1332bbcb7b13e89c0c5aac4c276c2e8989ba1840595c9d63f5ce2",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x06y.wav",
+       "md5": "029b0d5a5421360fa4188d25cc35d994"
+      }
+     ]
+    },
+    {
+     "id": "s3-03x07y",
+     "name": "Source 3, 3.75 m by 8.25 m",
+     "file": "anu-studio-wood.s3-03x07y.foa.flac",
+     "bytes": 462225,
+     "sha256": "b3283979d9ccd6a7889bcfd26a907467624580407382a3f74b329db6d60c1fd3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S3_R03x07y.wav",
+       "md5": "07f914485a8f776bc3964e6b736146fd"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x00y",
+     "name": "Source 3, 4.75 m by 1.25 m",
+     "file": "anu-studio-wood.s3-04x00y.foa.flac",
+     "bytes": 369039,
+     "sha256": "141c11b35d92b5c6c847eb6421fe8cdabe9cfda97e11f612df586443bf0fb20a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 1.5,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x00y.wav",
+       "md5": "3aa64f96d2e0fdc0b16e4704b71ca2e8"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x01y",
+     "name": "Source 3, 4.75 m by 2.25 m",
+     "file": "anu-studio-wood.s3-04x01y.foa.flac",
+     "bytes": 219931,
+     "sha256": "915a4fdf8e05d5978da5ae670331c23861f4534d11e98fb4df8e1faacbcd81da",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x01y.wav",
+       "md5": "e1b7863d0f5ad44db1446d08b3460140"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x02y",
+     "name": "Source 3, 4.75 m by 3.25 m",
+     "file": "anu-studio-wood.s3-04x02y.foa.flac",
+     "bytes": 232822,
+     "sha256": "3f076793eb99d825511685aa3c2b25d7acbd5d09a2ed36c77977af41b1b12f07",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x02y.wav",
+       "md5": "295c26b83f252c836d406440c1e432b1"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x03y",
+     "name": "Source 3, 4.75 m by 4.25 m",
+     "file": "anu-studio-wood.s3-04x03y.foa.flac",
+     "bytes": 258597,
+     "sha256": "8d52e688ad579908037eceb5b3b0d052b1ceedf3d10c8ff9e67342bd7e525ca9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x03y.wav",
+       "md5": "5dd7417e9c2189f7fe2525e15bdcf2ec"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x04y",
+     "name": "Source 3, 4.75 m by 5.25 m",
+     "file": "anu-studio-wood.s3-04x04y.foa.flac",
+     "bytes": 272444,
+     "sha256": "460ccee2a992f38a433685b7e5f5eb35c7b9e1edfdd687922b0c56f001827ba5",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x04y.wav",
+       "md5": "f8d95852f708d9a024bd58c11d157b51"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x05y",
+     "name": "Source 3, 4.75 m by 6.25 m",
+     "file": "anu-studio-wood.s3-04x05y.foa.flac",
+     "bytes": 276783,
+     "sha256": "dfe62fbbe45767e0a4a6d1965df32af5ebd69fe4a1ff59a996564e33d357c4d1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x05y.wav",
+       "md5": "92579ace074d39977b8827561d25ce1e"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x06y",
+     "name": "Source 3, 4.75 m by 7.25 m",
+     "file": "anu-studio-wood.s3-04x06y.foa.flac",
+     "bytes": 286999,
+     "sha256": "208cbfed5f796480a5eebc199c9ddbb8200880e6a91cb720568985348497b2f3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x06y.wav",
+       "md5": "7b40288e66624e8f327cc987a75fd907"
+      }
+     ]
+    },
+    {
+     "id": "s3-04x07y",
+     "name": "Source 3, 4.75 m by 8.25 m",
+     "file": "anu-studio-wood.s3-04x07y.foa.flac",
+     "bytes": 294432,
+     "sha256": "b056fd5c39520ef93df31b94f31ddd595363254fa41f5be2c8333800f5948fad",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R04x07y.wav",
+       "md5": "bfd92178976f50a47ca5af39d28bf56b"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x00y",
+     "name": "Source 3, 5.75 m by 1.25 m",
+     "file": "anu-studio-wood.s3-05x00y.foa.flac",
+     "bytes": 254240,
+     "sha256": "01e3dbc46e0f5fc443a191415bccd5e5698dd0d77dae9e1b64d4ba06a5d97aa0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.72,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x00y.wav",
+       "md5": "638204694b81b8be5358c591898b45f7"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x01y",
+     "name": "Source 3, 5.75 m by 2.25 m",
+     "file": "anu-studio-wood.s3-05x01y.foa.flac",
+     "bytes": 235251,
+     "sha256": "ea3dbf03c1ee73fdd5c7b03b590cba4355fcd54881c21297907536aef2693383",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x01y.wav",
+       "md5": "c53f223a625d92d1f14168a69adde277"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x02y",
+     "name": "Source 3, 5.75 m by 3.25 m",
+     "file": "anu-studio-wood.s3-05x02y.foa.flac",
+     "bytes": 264387,
+     "sha256": "e76adb0015636339b7459d39b03232852c22810e3151bd3131ca40347014eb69",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x02y.wav",
+       "md5": "7883d7aa473b33d74a48ef4c01aee3c9"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x03y",
+     "name": "Source 3, 5.75 m by 4.25 m",
+     "file": "anu-studio-wood.s3-05x03y.foa.flac",
+     "bytes": 274139,
+     "sha256": "815bd65bce35ce348fedb0743d6dc161a69e10c28024036eae7107a84c2ff0dd",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x03y.wav",
+       "md5": "386efe2eee11d56d2d7500ba922a9526"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x04y",
+     "name": "Source 3, 5.75 m by 5.25 m",
+     "file": "anu-studio-wood.s3-05x04y.foa.flac",
+     "bytes": 280195,
+     "sha256": "ac28efffbcff35e2612b969917e9f8a11274583a0569912f25dc64b51e1056f3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.72,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x04y.wav",
+       "md5": "329f979402912cda176eb2c205f49d62"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x05y",
+     "name": "Source 3, 5.75 m by 6.25 m",
+     "file": "anu-studio-wood.s3-05x05y.foa.flac",
+     "bytes": 285949,
+     "sha256": "f24f5b9e5d0deea73028cc1eadea6c66f51d4c81229a8b909be7b9d405de26d1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x05y.wav",
+       "md5": "2d3871965ea5dd2dbe99a18f85684716"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x06y",
+     "name": "Source 3, 5.75 m by 7.25 m",
+     "file": "anu-studio-wood.s3-05x06y.foa.flac",
+     "bytes": 291148,
+     "sha256": "6dc4a039b22ef2d58edafe5e0a64757980e3e774e6c882c892be0d31367105bc",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x06y.wav",
+       "md5": "41bd83727ca607794db37c66909118a9"
+      }
+     ]
+    },
+    {
+     "id": "s3-05x07y",
+     "name": "Source 3, 5.75 m by 8.25 m",
+     "file": "anu-studio-wood.s3-05x07y.foa.flac",
+     "bytes": 295133,
+     "sha256": "e1b4d5a96273f03e5c4b2a39ff586def9892062c622ae59ca336e67fb94019e2",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R05x07y.wav",
+       "md5": "76115c886325dd76e0ea88530dd3b746"
+      }
+     ]
+    },
+    {
+     "id": "s3-06x03y",
+     "name": "Source 3, 6.75 m by 4.25 m",
+     "file": "anu-studio-wood.s3-06x03y.foa.flac",
+     "bytes": 287024,
+     "sha256": "7f6b57fa8652e26b78d7dee0d9ee1cc242f84e168f666e61cb489029786bcef8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.75,
+     "sources": [
+      {
+       "file": "RIR_S3_R06x03y.wav",
+       "md5": "19888611a1eec4f89069e519ce983c3d"
+      }
+     ]
+    },
+    {
+     "id": "s3-06x04y",
+     "name": "Source 3, 6.75 m by 5.25 m",
+     "file": "anu-studio-wood.s3-06x04y.foa.flac",
+     "bytes": 288557,
+     "sha256": "317133882304ae1563082a9a5a9aa259a67a71fabed1c886a9ae704e71064515",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R06x04y.wav",
+       "md5": "a8674a3969337561b5945a2a4afa6fec"
+      }
+     ]
+    },
+    {
+     "id": "s3-06x05y",
+     "name": "Source 3, 6.75 m by 6.25 m",
+     "file": "anu-studio-wood.s3-06x05y.foa.flac",
+     "bytes": 287997,
+     "sha256": "24b3045891588d355107ac62d98bf2b5d68cbea9b9fb6e8b52d035bce19f251a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R06x05y.wav",
+       "md5": "98c246e1f8d241bedc6391f23749002a"
+      }
+     ]
+    },
+    {
+     "id": "s3-06x06y",
+     "name": "Source 3, 6.75 m by 7.25 m",
+     "file": "anu-studio-wood.s3-06x06y.foa.flac",
+     "bytes": 286798,
+     "sha256": "33d2c98f55ea95e685ae295703cb53f66f4df0aac3da3b9a6bf1c932d095fd76",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R06x06y.wav",
+       "md5": "cc262dad7a8e062c9641d5be35c618e1"
+      }
+     ]
+    },
+    {
+     "id": "s3-06x07y",
+     "name": "Source 3, 6.75 m by 8.25 m",
+     "file": "anu-studio-wood.s3-06x07y.foa.flac",
+     "bytes": 297119,
+     "sha256": "ce2d44704d28876d8eafc785165c679654f9834e2b176bbbf1b07dfea0b396b6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R06x07y.wav",
+       "md5": "2320779452f42609fdb9c998bbfe3b0f"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x00y",
+     "name": "Source 3, 7.75 m by 1.25 m",
+     "file": "anu-studio-wood.s3-07x00y.foa.flac",
+     "bytes": 278128,
+     "sha256": "c4c9aec3de50a4c47c4306c0c328a03703155f695b6d3e47826adcfa36ffe7e6",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.71,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x00y.wav",
+       "md5": "e8ddd15f4e6680a7e930aa0d25abc89b"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x01y",
+     "name": "Source 3, 7.75 m by 2.25 m",
+     "file": "anu-studio-wood.s3-07x01y.foa.flac",
+     "bytes": 279722,
+     "sha256": "f20bae5d22558c3b809865674694e82c371113eaba069a3a9b1543b2b06e8cf1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x01y.wav",
+       "md5": "6936bb1cf08af36e2e1a3ad737066692"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x02y",
+     "name": "Source 3, 7.75 m by 3.25 m",
+     "file": "anu-studio-wood.s3-07x02y.foa.flac",
+     "bytes": 169332,
+     "sha256": "188e3f32a2e3bdd86f9b72114c8071d94373a9a607c5aaff19c0f1a6e118a113",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.41,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x02y.wav",
+       "md5": "c01d86063628a001cf359226d1238a9d"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x03y",
+     "name": "Source 3, 7.75 m by 4.25 m",
+     "file": "anu-studio-wood.s3-07x03y.foa.flac",
+     "bytes": 283459,
+     "sha256": "fceb38f68a4a06b5d0885231904adb538ada1843f226a276d440570292c27141",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x03y.wav",
+       "md5": "42ee31fcc5019406743799d4a750b6a0"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x04y",
+     "name": "Source 3, 7.75 m by 5.25 m",
+     "file": "anu-studio-wood.s3-07x04y.foa.flac",
+     "bytes": 277075,
+     "sha256": "98f99e484f10378143b005d6e4e18403f367e24e41abc215e4d31f87fb18f7e1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x04y.wav",
+       "md5": "24d001df01c6c1a239af2e88ee357b8a"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x05y",
+     "name": "Source 3, 7.75 m by 6.25 m",
+     "file": "anu-studio-wood.s3-07x05y.foa.flac",
+     "bytes": 281576,
+     "sha256": "ea074e5f165369f72a694998887f65d32bc942d345121f3ba1c476e75bdb447f",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.72,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x05y.wav",
+       "md5": "244c0866649c9717a2ba95604be414e1"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x06y",
+     "name": "Source 3, 7.75 m by 7.25 m",
+     "file": "anu-studio-wood.s3-07x06y.foa.flac",
+     "bytes": 287802,
+     "sha256": "026f54a2f65fc9f12baccee1b068b3399dd0e6dcf0028f298624cd6c55311089",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x06y.wav",
+       "md5": "6a6d37c58b53236ce8b6d7d3def1ba6d"
+      }
+     ]
+    },
+    {
+     "id": "s3-07x07y",
+     "name": "Source 3, 7.75 m by 8.25 m",
+     "file": "anu-studio-wood.s3-07x07y.foa.flac",
+     "bytes": 293810,
+     "sha256": "8b4bc2e270addb0b4c8be7b1ae66e6378cec00ad24b316b7d1dfff7b59374a10",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_R07x07y.wav",
+       "md5": "d8b4ae4bc0f8220b3416dfbbded73ae4"
+      }
+     ]
+    },
+    {
+     "id": "s3-e45x00y",
+     "name": "Source 3, 5.25 m by 1.25 m",
+     "file": "anu-studio-wood.s3-e45x00y.foa.flac",
+     "bytes": 247246,
+     "sha256": "2c85ebe3e49d061523cff86c7fc4e3deca922934185d29af9e7a57de22a3f969",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.72,
+     "sources": [
+      {
+       "file": "RIR_S3_Re45x00y.wav",
+       "md5": "d2ee8b613e46e0fce9160dc61a171c45"
+      }
+     ]
+    },
+    {
+     "id": "s3-e45x05y",
+     "name": "Source 3, 5.25 m by 1.75 m",
+     "file": "anu-studio-wood.s3-e45x05y.foa.flac",
+     "bytes": 234828,
+     "sha256": "bf095ea808e62e67f288e57f9f5c0197bd60e81a3348c9853a4934b4acb7d4ff",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_Re45x05y.wav",
+       "md5": "8a0d8981de3731ebff50fa3ccf91077d"
+      }
+     ]
+    },
+    {
+     "id": "s3-e45x10y",
+     "name": "Source 3, 5.25 m by 2.25 m",
+     "file": "anu-studio-wood.s3-e45x10y.foa.flac",
+     "bytes": 215965,
+     "sha256": "a470a7537d1dcc48d4b73b71d1563f37093d89800c2b6581788324c20022e54d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_Re45x10y.wav",
+       "md5": "b26074a9e3526c7c557b7c77e6851a54"
+      }
+     ]
+    },
+    {
+     "id": "s3-e45x15y",
+     "name": "Source 3, 5.25 m by 2.75 m",
+     "file": "anu-studio-wood.s3-e45x15y.foa.flac",
+     "bytes": 225859,
+     "sha256": "d5687feb53fb0841f1f595e61a812a610707f72304be549e928fa2d9167f85da",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_Re45x15y.wav",
+       "md5": "d214937f25710c8ca7d91edd12c90b36"
+      }
+     ]
+    },
+    {
+     "id": "s3-e45x20y",
+     "name": "Source 3, 5.25 m by 3.25 m",
+     "file": "anu-studio-wood.s3-e45x20y.foa.flac",
+     "bytes": 245459,
+     "sha256": "374fef1d9e21afb79d20136e07608b96dd2b33d28b9171aa5626579641d8ebb8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_Re45x20y.wav",
+       "md5": "335e83a580cc7a534eced877040ab578"
+      }
+     ]
+    },
+    {
+     "id": "s3-e50x05y",
+     "name": "Source 3, 5.75 m by 1.75 m",
+     "file": "anu-studio-wood.s3-e50x05y.foa.flac",
+     "bytes": 253627,
+     "sha256": "94d626faf599af6a77be878dd629baee6b9181efaf525d9cf7d581bc6cfabab8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.74,
+     "sources": [
+      {
+       "file": "RIR_S3_Re50x05y.wav",
+       "md5": "b84962ec916124ff4e3dcaadfcd402dc"
+      }
+     ]
+    },
+    {
+     "id": "s3-e50x15y",
+     "name": "Source 3, 5.75 m by 2.75 m",
+     "file": "anu-studio-wood.s3-e50x15y.foa.flac",
+     "bytes": 254455,
+     "sha256": "0d8d863a7750e3e09009a4a50a3561c2653c9ab2387f51fd5d2c6e8ec8798275",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 0.73,
+     "sources": [
+      {
+       "file": "RIR_S3_Re50x15y.wav",
+       "md5": "22908b8fcdda5cc8b7e433c91172f2d1"
+      }
+     ]
+    }
+   ]
+  },
   "arvedi-auditorium": {
    "bundled": "Row 4, seat 10",
    "spots": [
