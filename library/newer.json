@@ -1,1 +1,22 @@
-[]
+[
+  {"id": "otakaari-stair-hall",
+   "name": "Stair Hall, Otakaari 5",
+   "no": "Hall 18",
+   "rec": "Six-omni probe decoded to a supercardioid pair facing the loudspeaker 3 m away",
+   "kind": "hall",
+   "img": "hall",
+   "pic": "stairwell",
+   "place": "Main stair hall of a university building, terrazzo floors and stairs over two storeys, Aalto University, Espoo",
+   "mat": "Size estimated from the recording",
+   "date": "OK5 dataset, 2026",
+   "credit": "Sergio de las Heras, Nils Meyer-Kahlen, Tapio Lokki and Johannes M. Arend, Aalto University: OK5, spatial room impulse responses from 25 spaces in our work environment (2026)",
+   "licence": "CC BY 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+   "changes": "Six omnis in opposed pairs made into first-order B-format (their mean and the pairs' integrated differences, the differences' noise in the late tail held to the reverberant field), decoded to a coincident pair of virtual supercardioids 110 degrees apart, cut where the tail meets the noise floor, level normalised.",
+   "source": "https://zenodo.org/records/18622201",
+   "bands": [1.98, 1.39, 1.02, 0.84, 0.82, 0.87, 0.81, 0.42],
+   "W": 14.6,
+   "D": 20.5,
+   "H": 8.0,
+   "pre": 0}
+]
