@@ -26,7 +26,7 @@ out, and so is anything made for or taken from another reverb product.
   with W scaled to the pressure the others are measured against; eight channels,
   the left source's four then the right's, for a space recorded with a source on
   each side. The plugin stands the Mics window's mics there, turned and patterned
-  as asked, and tells the interface (`spatial`). About 15 MB for the twenty such
+  as asked, and tells the interface (`spatial`). About 16 MB for the twenty-two such
   spaces.
 
 ## Rebuilding
@@ -46,11 +46,12 @@ and AIR files come from audEERING's public copies of those databases
 (`audb-public` on Amazon S3: `openair` 1.0.0 and `air` 1.4.x), because the
 original servers were not reachable from the build machine; each file is
 checked against the MD5 sum in the database's own file table. The Detmold,
-ARVERIR, ChurchIR, WDR, St Nicholas Chapel, Maida Vale, Sant Climent de Taüll and
-Motus files come from their
+ARVERIR, ChurchIR, WDR, St Nicholas Chapel, Maida Vale, Sant Climent de Taüll,
+Motus and TH Köln files come from their
 Zenodo records: the script
-reads only the files it needs out of each zip, using HTTP range requests, and
-checks each against the MD5 sum recorded when it was first fetched.
+reads only the files it needs out of each zip, using HTTP range requests (TH Köln's
+are single files, fetched whole), and checks each against the MD5 sum recorded
+when it was first fetched. The TH Köln spheres are SOFA files, read with h5py.
 
 What the script does to each kind of source:
 
@@ -112,6 +113,15 @@ What the script does to each kind of source:
   from source 1, 1.6 m in front of the array, decoded as for OpenAIR: configuration
   1 (the bare room) and configuration 20 (carpet, shelves, containers and
   absorbers).
+- TH Köln (Audimax and classroom): each loudspeaker measured at 2702 points on a
+  rigid sphere 8.75 cm in radius, one point at a time. A constant and a dipole
+  fitted over the points give the first order, equalised for the rigid sphere as
+  for ChurchIR's; the late tail drifts over the hours the points take, so its first
+  order comes out stronger than any sound field's and is scaled down, in third
+  octaves, to carry no more energy than W. Toned in third octaves to the omni at
+  the same spot, turned to face the front (the Audimax sphere 5 degrees), decoded
+  as for OpenAIR, the left and right loudspeakers made into true stereo, and kept
+  as the captured spot, so both rooms have spot mics.
 - Files above 48 kHz are resampled to 48 kHz (soxr). Every space except St
   Paul's Hall is cut a quarter of a second after its tail sinks into the noise
   floor (or 100 dB below its loudest). Elveden Hall's Smoking Room and Gill
@@ -159,6 +169,7 @@ What the script does to each kind of source:
 | WDR Großer Sendesaal (ORTF, spaced omnis) and Kleiner Sendesaal, Cologne | P. Stade, B. Bernschütz and M. Rühl, TH Köln: [WDR broadcast studios compilation](https://zenodo.org/records/3930833) (Stade, Bernschütz and Rühl, "A Spatial Audio Impulse Response Compilation Captured at the WDR Broadcast Studios", 27th Tonmeistertagung, 2012). Changes: silence after the tail removed, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | St Nicholas Chapel, Aachen Cathedral | Martin Zerwas and Selin Kayku: [room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral](https://zenodo.org/records/23312556) (Zerwas and Kayku, "Room acoustic characterisation of the St. Nicholas Chapel in Aachen Cathedral", Acta Acustica, 2026). Changes: B-format turned to face the source and decoded to a pair of virtual supercardioids, silence after the tail removed, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Sant Climent de Taüll, Vall de Boí | Adrià M. Cassorla, Gavin Kearney and Damian T. Murphy, University of York: [Model of Sant Climent de Taüll: impulse responses and auralisations](https://zenodo.org/records/3558319) (2019). Only the measurements taken in the church are used. Changes: B-format decoded to a pair of virtual supercardioids, resampled to 48 kHz, silence after the tail removed, level normalised. | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| Audimax and Classroom, TH Köln | Tim Lübeck, Johannes M. Arend and Christoph Pörschmann, TH Köln: [A High-Resolution Spatial Room Impulse Response Database](https://zenodo.org/records/5031335) (DAGA 2021). Changes: responses measured at 2702 points on a rigid sphere encoded to first-order B-format (the tail's first order scaled to what a sound field can carry), toned to match the omni at the same spot, decoded to a pair of virtual supercardioids, two sources (left and right) combined into a true-stereo file, silence after the tail removed, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Motus Room, Bare and Furnished (Aalto Acoustics Lab) | Georg Götz, Sebastian J. Schlecht and Ville Pulkki, Aalto University: [Motus: a dataset of higher-order Ambisonic room impulse responses and 3D models measured in a room with varying furniture](https://zenodo.org/records/4923187) (2021). Changes: first order of the fourth-order response decoded to a pair of virtual supercardioids, silence after the tail removed, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Maida Vale Studio 4 and Studio 5, London | Gavin Kearney, Helena Daffern, Patrick Cairns, Anthony Hunt, Ben Lee, Jacob Cooper, Panos Tsagkarakis, Tomasz Rudzki and Daniel Johnston, University of York, with BBC R&D: [BBC Maida Vale impulse response dataset](https://zenodo.org/records/10020866) (Kearney et al., "Measuring the Acoustical Properties of the BBC Maida Vale Recording Studios for Virtual Reality", Acoustics 4(3), 2022). Changes: first order taken from third-order Ambisonic responses, turned to face the source and decoded to a pair of virtual supercardioids, silence after the tail removed, level normalised. | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 

@@ -27,7 +27,7 @@ added to this repository.
 | [Microsoft WebView2 SDK](https://developer.microsoft.com/microsoft-edge/webview2/) 1.0.2903.40 | Interface web view on Windows (loader linked statically) | BSD-3-Clause-style (Microsoft Corporation; text in the NuGet package, copied to `packaging/licences/`) |
 | [pluginval](https://github.com/Tracktion/pluginval) 1.0.4 | Plug-in validation in CI only: built and run as a separate program, never linked or shipped | GPL-3.0 |
 | [clap-validator](https://github.com/free-audio/clap-validator) 0.3.2 | CLAP validation in CI only (not shipped) | MIT |
-| [FFmpeg](https://ffmpeg.org) with [soxr](https://sourceforge.net/projects/soxr/), [NumPy](https://numpy.org) | Preparing the recorded-space library in `tools/library/build_library.py` (separate programs run by hand; not linked or shipped) | FFmpeg LGPL/GPL builds, soxr LGPL-2.1, NumPy BSD-3-Clause |
+| [FFmpeg](https://ffmpeg.org) with [soxr](https://sourceforge.net/projects/soxr/), [NumPy](https://numpy.org), [h5py](https://www.h5py.org) | Preparing the recorded-space library in `tools/library/build_library.py` (separate programs run by hand; not linked or shipped) | FFmpeg LGPL/GPL builds, soxr LGPL-2.1, NumPy and h5py BSD-3-Clause |
 
 JUCE compiles these into the plug-in from its own source tree:
 
@@ -102,6 +102,7 @@ in the plugin (space menu, Recording credits) and in
 | [WDR broadcast studios compilation](https://zenodo.org/records/3930833): P. Stade, B. Bernschütz and M. Rühl, TH Köln (2012) | WDR Großer Sendesaal (ORTF, spaced omnis), WDR Kleiner Sendesaal | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [St Nicholas Chapel measurements](https://zenodo.org/records/23312556): Martin Zerwas and Selin Kayku (2026) | St Nicholas Chapel, Aachen Cathedral | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Sant Climent de Taüll impulse responses](https://zenodo.org/records/3558319): Adrià M. Cassorla, Gavin Kearney and Damian T. Murphy (2019) | Sant Climent de Taüll, Vall de Boí | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| [A High-Resolution Spatial Room Impulse Response Database](https://zenodo.org/records/5031335): Tim Lübeck, Johannes M. Arend and Christoph Pörschmann, TH Köln (2021) | Audimax and Classroom, TH Köln | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Motus](https://zenodo.org/records/4923187): Georg Götz, Sebastian J. Schlecht and Ville Pulkki (2021) | Motus Room, Bare and Furnished | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [BBC Maida Vale impulse response dataset](https://zenodo.org/records/10020866): Gavin Kearney, Helena Daffern, Patrick Cairns, Anthony Hunt, Ben Lee, Jacob Cooper, Panos Tsagkarakis, Tomasz Rudzki and Daniel Johnston, University of York, with BBC R&D (2023) | Maida Vale Studio 4, Maida Vale Studio 5 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
