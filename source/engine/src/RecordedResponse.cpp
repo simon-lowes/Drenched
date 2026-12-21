@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <new>
 #include <numbers>
 #include <numeric>
 #include <stdexcept>
@@ -272,6 +273,9 @@ std::vector<float> tiltDecay (const std::vector<float>& x, const std::array<doub
     std::unique_ptr<float, void (*) (void*)> buffer (static_cast<float*> (pffft_aligned_malloc (frame * sizeof (float))), pffft_aligned_free);
     std::unique_ptr<float, void (*) (void*)> spectrum (static_cast<float*> (pffft_aligned_malloc (frame * sizeof (float))), pffft_aligned_free);
     std::unique_ptr<float, void (*) (void*)> work (static_cast<float*> (pffft_aligned_malloc (frame * sizeof (float))), pffft_aligned_free);
+
+    if (setup == nullptr || buffer == nullptr || spectrum == nullptr || work == nullptr)
+        throw std::bad_alloc();
 
     std::vector<float> window (frame);
 

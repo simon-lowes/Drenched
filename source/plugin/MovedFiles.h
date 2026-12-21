@@ -4,30 +4,73 @@
 
 namespace drenched::movedFiles
 {
-    /** A path that names another computer: a network share (\\host\share\..., //host/share/...,
-        \\?\UNC\host\share\...) or a Windows device (\\.\...). On Windows, merely looking
-        at one connects to that computer and signs in to it as this user, so a session or
-        scene from someone else must not make Drenched do that. A local long path
-        (\\?\C:\...) isn't one. */
+    /** Whether a backslash-normalised path is a plain local Windows extended path
+        (\\?\X:\... with an ASCII drive letter and no ".." traversal segments). */
+    inline bool isLocalLongPath (const juce::String& p)
+    {
+        if (! p.startsWith ("\\\\?\\") || p.length() < 7)
+            return false;
+
+        const auto drive = p[4];
+        const bool isLetter = (drive >= 'A' && drive <= 'Z') || (drive >= 'a' && drive <= 'z');
+
+        if (! isLetter || p[5] != ':' || p[6] != '\\')
+            return false;
+
+        auto parts = juce::StringArray::fromTokens (p.substring (7), "\\", "");
+        return ! parts.contains ("..");
+    }
+
+    /** A path that names another computer or an unsafe Windows namespace: a network share
+        (\\host\share\..., //host/share/..., \\?\UNC\host\share\..., file://host/share/...),
+        or a Windows device / NT namespace path (\\.\..., \\?\GlobalRoot\..., \\?\Global\UNC\...,
+        \\?\Volume{...}). On Windows, merely looking at one can connect to another computer and
+        sign in to it as this user, so a session or scene from someone else must not make
+        Drenched do that. Only a plain local long path (\\?\C:\...) is exempt. */
     inline bool isNetworkPath (const juce::String& path)
     {
         const auto p = path.replaceCharacter ('/', '\\');
 
-        if (! p.startsWith ("\\\\"))
-            return false;
+        if (p.startsWithIgnoreCase ("file:\\\\"))
+        {
+            auto after = p.substring (7);
 
-        const auto rest = p.substring (2);
-        return ! (rest.startsWith ("?\\") && ! rest.startsWithIgnoreCase ("?\\UNC\\"));
+            if (after.startsWithIgnoreCase ("localhost\\"))
+                after = after.substring (9);
+
+            if (! after.startsWith ("\\"))
+                return true;
+
+            const auto inner = after.substring (1);
+
+            if (inner.startsWith ("\\\\"))
+                return isNetworkPath (inner);
+
+            if (inner.startsWith ("\\"))
+                return isNetworkPath ("\\" + inner);
+
+            if (inner.startsWith ("?\\") || inner.startsWith (".\\"))
+                return isNetworkPath ("\\\\" + inner);
+
+            return false;
+        }
+
+        return p.startsWith ("\\\\") && ! isLocalLongPath (p);
     }
 
     /** The share a network path is on, as \\host\share in lower case; {} for any other path,
-        and for a device path, which is never trusted. */
+        and for a device, NT namespace, or file:// path, which is never trusted. */
     inline juce::String shareOf (const juce::String& path)
     {
         if (! isNetworkPath (path))
             return {};
 
-        auto rest = path.replaceCharacter ('/', '\\').substring (2);
+        const auto p = path.replaceCharacter ('/', '\\');
+
+        if (! p.startsWith ("\\\\"))
+            return {};
+
+        auto rest = p.substring (2);
 
         if (rest.startsWithIgnoreCase ("?\\UNC\\"))
             rest = rest.substring (6);

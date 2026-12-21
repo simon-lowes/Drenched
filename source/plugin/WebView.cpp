@@ -1,4 +1,5 @@
 #include "WebView.h"
+#include "MovedFiles.h"
 
 #if defined (_WIN32)
  #include <windows.h>
@@ -38,7 +39,12 @@ Navigation navigationFor (const juce::String& url, const juce::String& pageRoot)
         return Navigation::load;
 
     if (url.startsWithIgnoreCase ("file:"))
+    {
+        if (movedFiles::isNetworkPath (url) || movedFiles::isNetworkPath (juce::URL::removeEscapeChars (url)))
+            return Navigation::refuse;
+
         return Navigation::openFile;
+    }
 
     if (url.startsWithIgnoreCase ("https://"))
         return Navigation::openInBrowser;

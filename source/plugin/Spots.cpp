@@ -17,6 +17,8 @@ namespace spots
 
 namespace
 {
+    constexpr juce::int64 largestFile = 256 * 1024 * 1024;
+
     struct Listing
     {
         std::vector<Spot> spots;
@@ -59,7 +61,7 @@ namespace
                         spot.bytes = static_cast<juce::int64> (entry["bytes"]);
 
                         // A path of its own under the folder: no "..", no absolute path.
-                        if (spot.id.isNotEmpty() && spot.name.isNotEmpty() && spot.bytes > 0
+                        if (spot.id.isNotEmpty() && spot.name.isNotEmpty() && spot.bytes > 0 && spot.bytes <= largestFile
                             && spot.sha256.length() == 64 && spot.sha256.containsOnly ("0123456789abcdef")
                             && spot.file.matchesWildcard ("*.foa.flac", true) && ! spot.file.contains ("..")
                             && ! spot.file.startsWith ("/") && ! spot.file.containsChar ('\\') && ! spot.file.containsChar (':'))
@@ -378,6 +380,9 @@ juce::String download (const Spot& spot, const std::function<bool (juce::int64, 
 
     if (from.isEmpty())
         return "Extra spots can't be downloaded yet.";
+
+    if (spot.bytes <= 0 || spot.bytes > largestFile)
+        return spot.name + " isn't the file Drenched expects, so it wasn't kept.";
 
     const auto target = fileOf (spot);
 

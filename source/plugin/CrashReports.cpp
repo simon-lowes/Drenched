@@ -20,6 +20,13 @@
  #include <execinfo.h>
  #include <fcntl.h>
  #include <unistd.h>
+ #if defined (__APPLE__)
+  #include <mach-o/dyld.h>
+  #include <mach-o/loader.h>
+  #include <mach/vm_prot.h>
+ #elif defined (__linux__)
+  #include <link.h>
+ #endif
 #endif
 
 namespace drenched::crashReports
@@ -59,12 +66,25 @@ namespace
         return address >= moduleStart && address < moduleEnd;
     }
    #else
-    const void* moduleBase = nullptr;                // this module, as dladdr names it
+    struct AddressRange
+    {
+        std::uintptr_t start = 0;
+        std::uintptr_t end = 0;
+    };
+
+    // Captured once in installHandlers() so onSignal() never calls dladdr(), which
+    // acquires the dynamic linker lock and is not async-signal-safe.
+    std::uintptr_t moduleBase = 0;
+    std::array<AddressRange, 8> moduleRanges {};
+    size_t moduleRangeCount = 0;
 
     bool isOurs (std::uintptr_t address) noexcept
     {
-        Dl_info info {};
-        return moduleBase != nullptr && dladdr (reinterpret_cast<void*> (address), &info) != 0 && info.dli_fbase == moduleBase;
+        for (size_t i = 0; i < moduleRangeCount; ++i)
+            if (address >= moduleRanges[i].start && address < moduleRanges[i].end)
+                return true;
+
+        return false;
     }
    #endif
 
@@ -148,6 +168,7 @@ namespace
         Writer& hex (std::uintptr_t value) noexcept { return number (value, 16); }
     };
 
+   #if JUCE_WINDOWS
     const char* baseName (const char* path) noexcept
     {
         const char* name = path;
@@ -156,6 +177,7 @@ namespace
                 name = p + 1;
         return name;
     }
+   #endif
 
     void writeSteps (Writer& out) noexcept
     {
@@ -388,14 +410,11 @@ namespace
     void writeFrame (Writer& out, void* frame) noexcept
     {
         const auto address = reinterpret_cast<std::uintptr_t> (frame);
-        Dl_info info {};
 
-        if (dladdr (frame, &info) != 0 && info.dli_fbase != nullptr)
+        if (isOurs (address) && address >= moduleBase)
         {
-            out << (info.dli_fbase == moduleBase ? "Drenched" : baseName (info.dli_fname)) << "+";
-            out.hex (address - reinterpret_cast<std::uintptr_t> (info.dli_fbase));
-            if (info.dli_sname != nullptr)
-                out << " " << info.dli_sname;
+            out << "Drenched+";
+            out.hex (address - moduleBase);
         }
         else
         {
@@ -484,13 +503,112 @@ namespace
             std::raise (sig);
     }
 
+    void recordModuleRanges (const void* base, std::uintptr_t self) noexcept
+    {
+        moduleRangeCount = 0;
+
+       #if defined (__linux__)
+        struct PhdrSearch
+        {
+            std::uintptr_t self;
+            std::array<AddressRange, 8>* ranges;
+            size_t* count;
+        };
+
+        PhdrSearch search { self, &moduleRanges, &moduleRangeCount };
+
+        dl_iterate_phdr ([] (struct dl_phdr_info* phdrInfo, size_t, void* data) -> int
+        {
+            auto* ctx = static_cast<PhdrSearch*> (data);
+            bool containsSelf = false;
+
+            for (ElfW(Half) i = 0; i < phdrInfo->dlpi_phnum; ++i)
+            {
+                const auto& ph = phdrInfo->dlpi_phdr[i];
+                if (ph.p_type != PT_LOAD || (ph.p_flags & PF_X) == 0 || ph.p_memsz == 0)
+                    continue;
+
+                const auto start = static_cast<std::uintptr_t> (phdrInfo->dlpi_addr + ph.p_vaddr);
+                const auto end = start + static_cast<std::uintptr_t> (ph.p_memsz);
+
+                if (ctx->self >= start && ctx->self < end)
+                {
+                    containsSelf = true;
+                    break;
+                }
+            }
+
+            if (! containsSelf)
+                return 0;
+
+            for (ElfW(Half) i = 0; i < phdrInfo->dlpi_phnum && *ctx->count < ctx->ranges->size(); ++i)
+            {
+                const auto& ph = phdrInfo->dlpi_phdr[i];
+                if (ph.p_type != PT_LOAD || (ph.p_flags & PF_X) == 0 || ph.p_memsz == 0)
+                    continue;
+
+                const auto start = static_cast<std::uintptr_t> (phdrInfo->dlpi_addr + ph.p_vaddr);
+                const auto end = start + static_cast<std::uintptr_t> (ph.p_memsz);
+                (*ctx->ranges)[(*ctx->count)++] = { start, end };
+            }
+
+            return 1;
+        }, &search);
+        (void) base;
+       #elif defined (__APPLE__)
+        const auto imageCount = _dyld_image_count();
+
+        for (uint32_t i = 0; i < imageCount; ++i)
+        {
+            const auto* header = _dyld_get_image_header (i);
+            if (header != base || header->magic != MH_MAGIC_64)
+                continue;
+
+            const auto slide = _dyld_get_image_vmaddr_slide (i);
+            const auto* header64 = reinterpret_cast<const struct mach_header_64*> (header);
+            const auto* cursor = reinterpret_cast<const std::uint8_t*> (header64 + 1);
+            const auto* end = cursor + header64->sizeofcmds;
+
+            for (uint32_t cmd = 0; cmd < header64->ncmds && cursor + sizeof (struct load_command) <= end; ++cmd)
+            {
+                const auto* lc = reinterpret_cast<const struct load_command*> (cursor);
+                if (lc->cmdsize < sizeof (struct load_command) || cursor + lc->cmdsize > end)
+                    break;
+
+                if (lc->cmd == LC_SEGMENT_64 && lc->cmdsize >= sizeof (struct segment_command_64))
+                {
+                    const auto* seg = reinterpret_cast<const struct segment_command_64*> (cursor);
+                    if ((seg->initprot & VM_PROT_EXECUTE) != 0 && seg->vmsize > 0 && moduleRangeCount < moduleRanges.size())
+                    {
+                        const auto start = static_cast<std::uintptr_t> (seg->vmaddr) + static_cast<std::uintptr_t> (slide);
+                        moduleRanges[moduleRangeCount++] = { start, start + static_cast<std::uintptr_t> (seg->vmsize) };
+                    }
+                }
+
+                cursor += lc->cmdsize;
+            }
+
+            break;
+        }
+        (void) self;
+       #else
+        (void) base;
+        (void) self;
+       #endif
+    }
+
     void installHandlers() noexcept
     {
         Dl_info info {};
         if (dladdr (reinterpret_cast<void*> (&installHandlers), &info) == 0 || info.dli_fbase == nullptr)
             return;
 
-        moduleBase = info.dli_fbase;
+        moduleBase = reinterpret_cast<std::uintptr_t> (info.dli_fbase);
+        recordModuleRanges (info.dli_fbase, reinterpret_cast<std::uintptr_t> (reinterpret_cast<void*> (&installHandlers)));
+
+        if (moduleRangeCount == 0)
+            return;
+
         processId = static_cast<std::uint64_t> (getpid());
 
         // Kept loaded from now on, so the handler is never left pointing at unloaded code:

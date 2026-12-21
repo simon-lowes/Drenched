@@ -208,6 +208,7 @@ void LicenceManager::finish (const juce::String& text, bool isError)
 
 LicenceManager::Reply LicenceManager::post (const juce::String& path, const juce::var& body)
 {
+    constexpr juce::int64 maxReplyBytes = 64 * 1024;
     Reply reply;
     const auto url = juce::URL (server() + path).withPOSTData (juce::JSON::toString (body, true));
     const auto options = juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inPostData)
@@ -216,9 +217,18 @@ LicenceManager::Reply LicenceManager::post (const juce::String& path, const juce
                              .withStatusCode (&reply.status);
 
     if (auto stream = url.createInputStream (options))
-        reply.body = juce::JSON::parse (stream->readEntireStreamAsString());
+    {
+        juce::MemoryOutputStream response;
+
+        if (response.writeFromInputStream (*stream, maxReplyBytes + 1) <= maxReplyBytes)
+            reply.body = juce::JSON::parse (response.toString());
+        else
+            reply.status = 0;
+    }
     else
+    {
         reply.status = 0;
+    }
 
     return reply;
 }

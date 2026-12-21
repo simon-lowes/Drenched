@@ -81,8 +81,11 @@ namespace
             : array (a), rows (rowCount), spherical (lower (attribute (a.attributes, "Type")) == "spherical")
         {
             const auto elements = static_cast<std::size_t> (a.elements);
-            perMeasurement = measurementCount > 1 && elements == rows * 3 * measurementCount ? measurementCount : 1;
-            valid = a.values != nullptr && elements == rows * 3 * perMeasurement;
+            const auto single = sofaLimits::checkedMul<std::size_t> (rows, 3);
+            const auto multi = single ? sofaLimits::checkedMul<std::size_t> (*single, measurementCount) : std::nullopt;
+            perMeasurement = measurementCount > 1 && multi && elements == *multi ? measurementCount : 1;
+            const auto expected = perMeasurement > 1 ? multi : single;
+            valid = a.values != nullptr && expected.has_value() && elements == *expected;
         }
 
         Vector at (std::size_t row, std::size_t measurement, const Vector& fallback) const noexcept
@@ -118,11 +121,16 @@ namespace
     Vector rowOf (const MYSOFA_ARRAY& a, std::size_t measurement, std::size_t measurementCount, const Vector& fallback)
     {
         const auto elements = static_cast<std::size_t> (a.elements);
+        const auto multi = sofaLimits::checkedMul<std::size_t> (3, measurementCount);
 
-        if (a.values == nullptr || (elements != 3 && elements != 3 * measurementCount))
+        if (a.values == nullptr || (elements != 3 && (! multi || elements != *multi)))
             return fallback;
 
         const auto m = elements == 3 ? 0 : measurement;
+
+        if (elements != 3 && m >= measurementCount)
+            return fallback;
+
         const auto spherical = lower (attribute (a.attributes, "Type")) == "spherical";
         Vector v { a.values[m * 3], a.values[m * 3 + 1], a.values[m * 3 + 2] };
 
@@ -171,6 +179,9 @@ std::vector<float> SofaSet::response (const Source& source, int receiver) const
 
 SofaSet readSofa (const void* data, std::size_t size)
 {
+    if (data == nullptr || size == 0 || size > static_cast<std::size_t> (std::numeric_limits<long>::max()))
+        unreadable (MYSOFA_INVALID_FORMAT);
+
     int error = 0;
     auto* loaded = mysofa_load_data (static_cast<const char*> (data), size, &error);
 
@@ -188,18 +199,27 @@ SofaSet readSofa (const void* data, std::size_t size)
                                      + attribute (h.attributes, "DataType") + ").");
 
     const auto M = static_cast<std::size_t> (h.M), R = static_cast<std::size_t> (h.R), N = static_cast<std::size_t> (h.N);
+    const auto rawE = static_cast<std::size_t> (h.E);
     const auto irElements = static_cast<std::size_t> (h.DataIR.elements);
-    const auto rateElements = h.DataSamplingRate.elements;
+    const auto rateElements = static_cast<std::size_t> (h.DataSamplingRate.elements);
 
     // [M R N], or [M R E N] for files with several emitters.
-    const auto E = M * R * N > 0 && irElements == M * R * static_cast<std::size_t> (h.E) * N ? static_cast<std::size_t> (h.E) : 1;
+    const auto multiEmitterElements = rawE > 1 ? sofaLimits::checkedMul<std::size_t> (M, R, rawE, N) : std::nullopt;
+    const auto E = M > 0 && R > 0 && N > 0 && multiEmitterElements && irElements == *multiEmitterElements ? rawE : std::size_t { 1 };
+    const auto expectedIrElements = sofaLimits::checkedMul<std::size_t> (M, R, E, N);
 
-    if (M == 0 || R == 0 || N == 0 || h.DataIR.values == nullptr || irElements != M * R * E * N || rateElements < 1)
+    if (M == 0 || R == 0 || N == 0
+        || h.DataIR.values == nullptr
+        || ! expectedIrElements || irElements != *expectedIrElements
+        || h.DataSamplingRate.values == nullptr
+        || rateElements < 1
+        || (rateElements != 1 && rateElements != M))
         throw std::invalid_argument ("This SOFA file has no impulse responses in it.");
 
-    constexpr std::size_t maxReceivers = 64, maxSources = 100000;
+    const auto sources = sofaLimits::checkedMul<std::size_t> (M, E);
+    const auto responses = sources ? sofaLimits::checkedMul<std::size_t> (*sources, R) : std::nullopt;
 
-    if (R > maxReceivers || M * E > maxSources)
+    if (R > sofaLimits::maxReceivers || ! sources || *sources > sofaLimits::maxSources || ! responses)
         throw std::invalid_argument ("This SOFA file has more responses in it than Drenched can choose from.");
 
     SofaSet set;
@@ -217,10 +237,15 @@ SofaSet readSofa (const void* data, std::size_t size)
 
     // Keep up to 31 seconds of each response, as for audio files.
     const auto keep = std::min (N, static_cast<std::size_t> (31.0 * set.sampleRate));
-    set.samples = static_cast<int> (keep);
-    set.ir.resize (M * R * E * keep);
+    const auto totalSamples = sofaLimits::checkedMul<std::size_t> (*responses, keep);
 
-    for (std::size_t k = 0; k < M * R * E; ++k)
+    if (! totalSamples || *totalSamples > sofaLimits::maxTotalSamples)
+        throw std::invalid_argument ("This SOFA file has more audio data than Drenched can load.");
+
+    set.samples = static_cast<int> (keep);
+    set.ir.resize (*totalSamples);
+
+    for (std::size_t k = 0; k < *responses; ++k)
         std::copy_n (h.DataIR.values + k * N, keep, set.ir.begin() + static_cast<std::ptrdiff_t> (k * keep));
 
     for (auto& s : set.ir)
@@ -232,7 +257,10 @@ SofaSet readSofa (const void* data, std::size_t size)
     {
         const auto count = static_cast<std::size_t> (h.DataDelay.elements);
         const auto maxDelay = set.sampleRate; // a second at most
-        std::vector<int> delays (M * R * E, 0);
+        const auto mr = M * R;
+        const auto re = R * E;
+        const auto mre = *responses;
+        std::vector<int> delays (mre, 0);
         bool any = false;
 
         for (std::size_t m = 0; m < M; ++m)
@@ -243,11 +271,11 @@ SofaSet readSofa (const void* data, std::size_t size)
 
                     if (count == R)
                         from = r;
-                    else if (count == M * R)
+                    else if (count == mr)
                         from = m * R + r;
-                    else if (count == R * E)
+                    else if (count == re)
                         from = r * E + e;
-                    else if (count == M * R * E)
+                    else if (count == mre)
                         from = (m * R + r) * E + e;
                     else
                         continue;

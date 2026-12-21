@@ -480,7 +480,7 @@ function planView(s,w,h){var sp=spOf(s),ss=s.size/100,W=sp.W*ss,D=sp.D*ss,H=sp.H
   out+=planMarks(s,cp,function(mm){return [ox+mm*sc,oy-1.2*sc];},function(p,k){return 'x="'+p[0].toFixed(1)+'" y="'+(oy+14+(k%2?13:0)).toFixed(1)+'" text-anchor="middle"';});
   out+='<circle class="pl-mko" cx="'+sx.toFixed(1)+'" cy="'+sy.toFixed(1)+'" r="6"/><text class="pl-tt" x="'+(sx+10).toFixed(1)+'" y="'+(sy-8).toFixed(1)+'">S1</text>';
   out+='<g class="lis" data-drag="lis" data-fid="lis" tabindex="0" role="slider" '+lisAria(s,lxm)+'"><circle class="pl-hit" cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="16"/><circle class="pl-mk" cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="6"/></g><text class="pl-tt" x="'+(lx+10).toFixed(1)+'" y="'+(ly-8).toFixed(1)+'">R1, '+f1(lxm)+' m</text>';
-  if(!cp)out+='<text class="pl-t" x="'+(w-8)+'" y="'+(h-8)+'" text-anchor="end">LONGITUDINAL SECTION, '+sp.name.toUpperCase()+'</text>';return out+'</svg>';}
+  if(!cp)out+='<text class="pl-t" x="'+(w-8)+'" y="'+(h-8)+'" text-anchor="end">LONGITUDINAL SECTION, '+esc(sp.name.toUpperCase())+'</text>';return out+'</svg>';}
  var sc2=Math.min((w-2*m-(cp?0:120))/W,(h-2*m-(cp?0:30))/D),ox2=(w-W*sc2)/2-(cp?0:20),oy2=(h-D*sc2)/2+(cp?0:16),X=function(x){return ox2+x*sc2;},Y=function(y){return oy2+y*sc2;};
  out+='data-mode="plan" data-ox="'+ox2.toFixed(1)+'" data-oy="'+oy2.toFixed(1)+'" data-sc="'+sc2.toFixed(3)+'" data-rw="'+W.toFixed(2)+'">';
  for(var mx2=0;mx2<=W+0.01;mx2+=stp)out+='<line class="pl-g2" x1="'+X(mx2).toFixed(1)+'" x2="'+X(mx2).toFixed(1)+'" y1="'+(oy2-6)+'" y2="'+(Y(D)+6).toFixed(1)+'" opacity=".6"/>';

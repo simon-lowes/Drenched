@@ -5,17 +5,24 @@
 
 #include "reader.h"
 
+#include <limits.h>
+#include <stddef.h>
 #include <miniz_tinfl.h>
+
+#define DRENCHED_MAX_SOFA_CHUNK (128 * 1024 * 1024)
 
 int gunzip(int inlen, char *in, int *outlen, char *out) {
   size_t written;
 
-  if (inlen < 0 || *outlen < 0)
+  if (in == NULL || out == NULL || outlen == NULL || inlen < 0 || *outlen < 0)
+    return MYSOFA_INVALID_FORMAT;
+
+  if (*outlen > DRENCHED_MAX_SOFA_CHUNK)
     return MYSOFA_INVALID_FORMAT;
 
   written = tinfl_decompress_mem_to_mem(out, (size_t)*outlen, in, (size_t)inlen, TINFL_FLAG_PARSE_ZLIB_HEADER);
 
-  if (written == TINFL_DECOMPRESS_MEM_TO_MEM_FAILED)
+  if (written == TINFL_DECOMPRESS_MEM_TO_MEM_FAILED || written > (size_t)INT_MAX || written > (size_t)*outlen)
     return MYSOFA_INVALID_FORMAT;
 
   *outlen = (int)written;

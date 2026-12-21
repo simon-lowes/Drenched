@@ -3279,6 +3279,7 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
 
     if (std::any_of (laneActive.begin(), laneActive.end(), [] (const auto& a) { return a.load (std::memory_order_relaxed); })
         || std::any_of (laneGainNow.begin(), laneGainNow.end(), [] (float g) { return g > 0.0f; })
+        || std::any_of (laneOwnGainNow.begin(), laneOwnGainNow.end(), [] (float g) { return g > 0.0f; })
         || morphTarget > 0.0f || morphGainNow > 0.0f || ambiChannels > 0)
         renderWithLanes (buffer, numSamples, mainChannels, controls, morphTarget);
     else

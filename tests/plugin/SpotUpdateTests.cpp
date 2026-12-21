@@ -10,7 +10,7 @@ using namespace drenched;
 
 namespace
 {
-    juce::String entry (const juce::String& id, const juce::String& file, const juce::String& sha, int bytes = 1000)
+    juce::String entry (const juce::String& id, const juce::String& file, const juce::String& sha, juce::int64 bytes = 1000)
     {
         return "{\"id\":\"" + id + "\",\"name\":\"Newer " + id + "\",\"file\":\"" + file + "\",\"bytes\":"
                + juce::String (bytes) + ",\"sha256\":\"" + sha + "\"}";
@@ -45,7 +45,8 @@ TEST_CASE ("Spots listed since the build are added, kept and never change an id"
                                     entry ("bad-path", "../york-dixon.bad.foa.flac", sha),
                                     entry ("bad-type", "york-dixon.bad.wav", sha),
                                     entry ("bad-sha", "york-dixon.bad-sha.foa.flac", "xyz"),
-                                    entry ("bad-size", "york-dixon.bad-size.foa.flac", sha, 0) };
+                                    entry ("bad-size", "york-dixon.bad-size.foa.flac", sha, 0),
+                                    entry ("too-big", "york-dixon.too-big.foa.flac", sha, juce::int64 (256) * 1024 * 1024 + 1) };
         int added = -1;
         CHECK (spots::readListing (listing ("york-dixon", entries), added) == "");
         CHECK (added == 1);
