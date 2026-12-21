@@ -167,14 +167,27 @@ TEST_CASE ("A session whose impulse response moved plays it with the session's s
 TEST_CASE ("Paths that name another computer are told apart from local ones", "[moved]")
 {
     for (const auto* path : { "\\\\nas\\IRs\\hall.wav", "//nas/IRs/hall.wav", "\\\\?\\UNC\\nas\\IRs\\hall.wav",
-                              "\\\\nas@SSL\\DavWWWRoot\\hall.wav", "\\\\.\\pipe\\x", "/\\nas\\IRs\\hall.wav" })
+                              "\\\\nas@SSL\\DavWWWRoot\\hall.wav", "\\\\.\\pipe\\x", "/\\nas\\IRs\\hall.wav",
+                              "\\\\?\\GlobalRoot\\Device\\Mup\\evil\\share\\hall.wav",
+                              "\\\\?\\GLOBALROOT\\Device\\LanmanRedirector\\evil\\share\\hall.wav",
+                              "\\\\?\\Global\\UNC\\evil\\share\\hall.wav",
+                              "\\\\?\\Volume{01234567-89ab-cdef-0123-456789abcdef}\\hall.wav",
+                              "\\\\?\\C:\\..\\GlobalRoot\\Device\\Mup\\evil\\share\\hall.wav",
+                              "\\\\.\\UNC\\evil\\share\\hall.wav",
+                              "file://evil/share/hall.wav",
+                              "file:////evil/share/hall.wav",
+                              "file:///?/UNC/evil/share/hall.wav",
+                              "file:///?/GlobalRoot/Device/Mup/evil/share/hall.wav" })
     {
         INFO (path);
         CHECK (movedFiles::isNetworkPath (path));
         CHECK_FALSE (movedFiles::mayOpen (path, {}));
     }
 
-    for (const auto* path : { "C:\\IRs\\hall.wav", "\\\\?\\C:\\IRs\\hall.wav", "/Volumes/NAS/hall.wav", "/home/a/hall.wav", "hall.wav", "" })
+    for (const auto* path : { "C:\\IRs\\hall.wav", "\\\\?\\C:\\IRs\\hall.wav", "/Volumes/NAS/hall.wav",
+                              "/home/a/hall.wav", "hall.wav", "",
+                              "file:///C:/IRs/hall.wav", "file:///Users/me/hall.wav",
+                              "file://localhost/C:/IRs/hall.wav" })
     {
         INFO (path);
         CHECK_FALSE (movedFiles::isNetworkPath (path));
@@ -184,10 +197,14 @@ TEST_CASE ("Paths that name another computer are told apart from local ones", "[
     CHECK (movedFiles::shareOf ("\\\\NAS\\IRs\\Halls\\hall.wav") == "\\\\nas\\irs");
     CHECK (movedFiles::shareOf ("\\\\?\\UNC\\NAS\\IRs\\hall.wav") == "\\\\nas\\irs");
     CHECK (movedFiles::shareOf ("\\\\.\\pipe\\x").isEmpty());
+    CHECK (movedFiles::shareOf ("\\\\?\\GlobalRoot\\Device\\Mup\\evil\\share\\hall.wav").isEmpty());
+    CHECK (movedFiles::shareOf ("\\\\?\\Global\\UNC\\evil\\share\\hall.wav").isEmpty());
+    CHECK (movedFiles::shareOf ("file://evil/share/hall.wav").isEmpty());
     CHECK (movedFiles::shareOf ("\\\\nas").isEmpty());
     CHECK (movedFiles::mayOpen ("//NAS/irs/hall.wav", { "\\\\nas\\irs" }));
     CHECK_FALSE (movedFiles::mayOpen ("//NAS/other/hall.wav", { "\\\\nas\\irs" }));
     CHECK_FALSE (movedFiles::mayOpen ("\\\\.\\pipe\\x", { "\\\\.\\pipe" }));
+    CHECK_FALSE (movedFiles::mayOpen ("\\\\?\\GlobalRoot\\Device\\Mup\\evil\\share\\hall.wav", { "\\\\evil\\share" }));
 }
 
 TEST_CASE ("A session can't make the plugin open a file on a share this person hasn't used", "[moved][plugin]")

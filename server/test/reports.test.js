@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { LIMITS, readReport, reportEmail, reportHandler, reportLimiter, resendReportMailer } from '../src/reports.js';
-import { addressOf, relayServer } from '../reports/relay.mjs';
+import { addressOf, relayServer, trustedProxyList } from '../reports/relay.mjs';
 import { createApp } from '../src/index.js';
 import { memoryStore } from '../src/stores.js';
 import { testKeys } from './keys.js';
@@ -149,11 +149,34 @@ test ('the relay counts a report against an address the sender can\'t choose', (
     assert.equal (ask ({ 'x-forwarded-for': '162.158.1.2', 'cf-connecting-ip': '203.0.113.9' }), '203.0.113.9');
     assert.equal (ask ({ 'x-forwarded-for': '1.2.3.4, 2400:cb00::1', 'cf-connecting-ip': '2001:db8:1:2:3:4:5:6' }), '2001:db8:1:2::/64');
 
-    // Straight to the VPS: a made-up cf-connecting-ip (or earlier X-Forwarded-For entries) is ignored.
+    // Straight to the VPS (via Traefik): a made-up cf-connecting-ip (or earlier X-Forwarded-For entries) is ignored.
     assert.equal (ask ({ 'x-forwarded-for': '198.51.100.7', 'cf-connecting-ip': '203.0.113.9' }), '198.51.100.7');
     assert.equal (ask ({ 'x-forwarded-for': '9.9.9.9, 198.51.100.7' }), '198.51.100.7');
     assert.equal (ask ({}, '::ffff:198.51.100.8'), '198.51.100.8');
     assert.equal (ask ({ 'x-forwarded-for': 'junk<>' }, ''), 'unknown');
+
+    // Untrusted public peer: spoofed X-Forwarded-For (even claiming a Cloudflare hop) and CF-Connecting-IP are ignored.
+    assert.equal (ask ({ 'x-forwarded-for': '162.158.1.2', 'cf-connecting-ip': '203.0.113.9' }, '198.51.100.42'), '198.51.100.42');
+    assert.equal (ask ({ 'x-forwarded-for': '2400:cb00::1', 'cf-connecting-ip': '2001:db8::99' }, '2001:db8:abcd:1::7'), '2001:db8:abcd:1::/64');
+    assert.equal (ask ({ 'x-forwarded-for': '162.158.1.2', 'cf-connecting-ip': '203.0.113.9' }, ''), 'unknown');
+
+    // Direct Cloudflare connection without a reverse proxy still trusts CF-Connecting-IP.
+    assert.equal (ask ({ 'cf-connecting-ip': '203.0.113.77' }, '162.158.1.2'), '203.0.113.77');
+
+    // Custom trusted proxy list restricts which peers may supply X-Forwarded-For.
+    const loopbackOnly = trustedProxyList (['127.0.0.1/32']);
+    assert.equal (addressOf ({ headers: { 'x-forwarded-for': '198.51.100.7' }, socket: { remoteAddress: '127.0.0.1' } }, loopbackOnly), '198.51.100.7');
+    assert.equal (addressOf ({ headers: { 'x-forwarded-for': '162.158.1.2', 'cf-connecting-ip': '203.0.113.9' }, socket: { remoteAddress: '172.18.0.2' } }, loopbackOnly), '172.18.0.2');
+
+    // Compressed IPv6 (::) addresses expand to full 8 groups before /64 bucketing.
+    assert.equal (ask ({ 'x-forwarded-for': '2001:db8::1' }), '2001:db8:0:0::/64');
+    assert.equal (ask ({ 'x-forwarded-for': '2001:db8::2' }), '2001:db8:0:0::/64');
+    assert.equal (ask ({ 'x-forwarded-for': '2001:0db8:0000:0000::abcd' }), '2001:db8:0:0::/64');
+    assert.equal (ask ({ 'x-forwarded-for': '2001::1:2:3:4' }), '2001:0:0:0::/64');
+    assert.equal (ask ({ 'x-forwarded-for': '2001::5:6:7:8' }), '2001:0:0:0::/64');
+    assert.equal (ask ({ 'x-forwarded-for': '2001:0:0:1::1' }), '2001:0:0:1::/64');
+    assert.equal (ask ({ 'x-forwarded-for': '::1' }), '0:0:0:0::/64');
+    assert.equal (ask ({ 'x-forwarded-for': '64:ff9b::192.0.2.33' }), '64:ff9b:0:0::/64');
 });
 
 test ('a sender hanging up mid-upload, or an odd method, never stops the relay', async () =>

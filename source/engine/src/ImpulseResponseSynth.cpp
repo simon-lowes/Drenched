@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstdint>
 #include <memory>
+#include <new>
 #include <numbers>
 
 namespace drenched
@@ -106,9 +107,12 @@ std::vector<float> shapeDecay (const std::vector<float>& noise, std::size_t star
     const auto bins = frame / 2;
 
     std::unique_ptr<PFFFT_Setup, void (*) (PFFFT_Setup*)> setup (pffft_new_setup (static_cast<int> (frame), PFFFT_REAL), pffft_destroy_setup);
-    auto* buffer = static_cast<float*> (pffft_aligned_malloc (frame * sizeof (float)));
-    auto* spectrum = static_cast<float*> (pffft_aligned_malloc (frame * sizeof (float)));
-    auto* work = static_cast<float*> (pffft_aligned_malloc (frame * sizeof (float)));
+    std::unique_ptr<float, void (*) (void*)> buffer (static_cast<float*> (pffft_aligned_malloc (frame * sizeof (float))), pffft_aligned_free);
+    std::unique_ptr<float, void (*) (void*)> spectrum (static_cast<float*> (pffft_aligned_malloc (frame * sizeof (float))), pffft_aligned_free);
+    std::unique_ptr<float, void (*) (void*)> work (static_cast<float*> (pffft_aligned_malloc (frame * sizeof (float))), pffft_aligned_free);
+
+    if (setup == nullptr || buffer == nullptr || spectrum == nullptr || work == nullptr)
+        throw std::bad_alloc();
 
     std::vector<float> window (frame);
 
@@ -134,13 +138,16 @@ std::vector<float> shapeDecay (const std::vector<float>& noise, std::size_t star
         fall[k] = std::pow (10.0, -dbPerSecond[k] * hopSeconds / 20.0);
 
     auto started = false;
+    auto* buf = buffer.get();
+    auto* spec = spectrum.get();
+    auto* wrk = work.get();
 
     for (std::size_t pos = 0; pos < noise.size(); pos += hop)
     {
         for (std::size_t n = 0; n < frame; ++n)
-            buffer[n] = pos + n < noise.size() ? noise[pos + n] * window[n] : 0.0f;
+            buf[n] = pos + n < noise.size() ? noise[pos + n] * window[n] : 0.0f;
 
-        pffft_transform_ordered (setup.get(), buffer, spectrum, work, PFFFT_FORWARD);
+        pffft_transform_ordered (setup.get(), buf, spec, wrk, PFFFT_FORWARD);
 
         const auto centre = static_cast<double> (pos + frame / 2) - static_cast<double> (start);
         const auto seconds = std::max (0.0, centre / sampleRate);
@@ -160,25 +167,21 @@ std::vector<float> shapeDecay (const std::vector<float>& noise, std::size_t star
 
         const auto gainAt = [&] (std::size_t k) { return static_cast<float> (gain[k]); };
 
-        spectrum[0] *= gainAt (0);
-        spectrum[1] *= gainAt (bins);
+        spec[0] *= gainAt (0);
+        spec[1] *= gainAt (bins);
 
         for (std::size_t k = 1; k < bins; ++k)
         {
             const auto g = gainAt (k);
-            spectrum[2 * k] *= g;
-            spectrum[2 * k + 1] *= g;
+            spec[2 * k] *= g;
+            spec[2 * k + 1] *= g;
         }
 
-        pffft_transform_ordered (setup.get(), spectrum, buffer, work, PFFFT_BACKWARD);
+        pffft_transform_ordered (setup.get(), spec, buf, wrk, PFFFT_BACKWARD);
 
         for (std::size_t n = 0; n < frame; ++n)
-            out[pos + n] += buffer[n] * window[n] * norm;
+            out[pos + n] += buf[n] * window[n] * norm;
     }
-
-    pffft_aligned_free (buffer);
-    pffft_aligned_free (spectrum);
-    pffft_aligned_free (work);
 
     out.resize (noise.size());
     return out;

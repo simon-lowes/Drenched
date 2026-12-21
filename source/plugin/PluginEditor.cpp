@@ -90,9 +90,10 @@ DrenchedEditor::DrenchedEditor (DrenchedProcessor& p)
         juce::MessageManager::callAsync ([safe, file]
         {
             // As the page does with a file it takes: a session whose file is missing keeps its settings.
-            if (safe != nullptr && file.hasFileExtension ("wav;wave;amb;aif;aiff;flac;sofa"))
+            // Never auto-trust or load network/device paths from WebView navigation; only FileChooser trusts shares.
+            if (safe != nullptr && ! movedFiles::isNetworkPath (file.getFullPathName())
+                && file.hasFileExtension ("wav;wave;amb;aif;aiff;flac;sofa"))
             {
-                settings::trustShareOf (file); // dropped by the person, so chosen by them
                 safe->processor.loadImpulseResponseAsync (file, static_cast<bool> (safe->processor.impulseResponseInfo()["missing"]));
             }
         });

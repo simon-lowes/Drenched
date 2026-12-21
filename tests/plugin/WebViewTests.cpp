@@ -45,7 +45,12 @@ TEST_CASE ("The plugin window shows only the interface's own page", "[webview]")
         {
             for (const juce::String url : { "http://example.com/", "javascript:alert(1)", "data:text/html,<p>x",
                                             "blob:https://juce.backend/1", "about:srcdoc", "ftp://example.com/",
-                                            "juce://other.backend/", "" })
+                                            "juce://other.backend/", "",
+                                            "file://evil/share/Hall.wav",
+                                            "file:////evil/share/Hall.wav",
+                                            "file:///%5C%5Cevil%5Cshare%5CHall.wav",
+                                            "file:///?/UNC/evil/share/Hall.wav",
+                                            "file:///?/GlobalRoot/Device/Mup/evil/share/Hall.wav" })
             {
                 INFO (url);
                 CHECK (navigationFor (url, root) == Navigation::refuse);

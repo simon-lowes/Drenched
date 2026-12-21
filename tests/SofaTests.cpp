@@ -8,8 +8,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <memory>
 #include <numbers>
 #include <string>
@@ -311,4 +313,26 @@ TEST_CASE ("An ambisonic SOFA file says whether it is AmbiX, FuMa or N3D, and ea
             compare (other.responses.paths[p], reference.responses.paths[p]);
         }
     }
+}
+
+TEST_CASE ("SOFA dimension multiplication catches 32-bit and 64-bit overflows", "[sofa]")
+{
+    using sofaLimits::checkedMul;
+
+    CHECK_THROWS_AS (readSofa (nullptr, 0), std::invalid_argument);
+
+    // Normal products succeed.
+    CHECK (checkedMul<std::uint32_t> (50u, 2u, 1u, 14400u) == 1'440'000u);
+    CHECK (checkedMul<std::uint32_t> (0u, std::numeric_limits<std::uint32_t>::max()) == 0u);
+
+    // 32-bit wraparound cases (as on Win32 / i686 size_t): M * E wrapping below maxSources,
+    // and M * R * E * keep wrapping to a tiny allocation.
+    CHECK_FALSE (checkedMul<std::uint32_t> (65536u, 65536u).has_value());
+    CHECK_FALSE (checkedMul<std::uint32_t> (65537u, 65536u).has_value());
+    CHECK_FALSE (checkedMul<std::uint32_t> (1000u, 64u, 1u, 100000u).has_value());
+
+    // Native size_t boundary overflow.
+    const auto halfMax = std::numeric_limits<std::size_t>::max() / 2 + 1;
+    CHECK_FALSE (checkedMul<std::size_t> (halfMax, 2).has_value());
+    CHECK_FALSE (checkedMul<std::size_t> (halfMax, 1, 2, 1).has_value());
 }

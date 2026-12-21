@@ -1,5 +1,6 @@
 #pragma once
 
+#include "MovedFiles.h"
 #include "PageMessages.h"
 #include "ParameterWatch.h"
 #include "PluginProcessor.h"
@@ -127,8 +128,13 @@ private:
                     return true;
 
                 case webView::Navigation::openFile:
-                    if (onFile != nullptr)
-                        onFile (juce::URL (url).getLocalFile());
+                    if (onFile != nullptr && ! movedFiles::isNetworkPath (url))
+                    {
+                        const auto file = juce::URL (url).getLocalFile();
+
+                        if (! movedFiles::isNetworkPath (file.getFullPathName()))
+                            onFile (file);
+                    }
                     return false;
 
                 case webView::Navigation::openInBrowser:

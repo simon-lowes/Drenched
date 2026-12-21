@@ -4,12 +4,41 @@
 #include "drenched/RecordedResponse.h"
 
 #include <cstddef>
+#include <limits>
 #include <memory>
+#include <optional>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace drenched
 {
+
+namespace sofaLimits
+{
+    inline constexpr std::size_t maxReceivers = 64;
+    inline constexpr std::size_t maxSources = 100000;
+    inline constexpr std::size_t maxTotalSamples = 64'000'000;
+
+    /** Overflow-safe unsigned multiplication (safe on both 32-bit and 64-bit size_t). */
+    template <typename UInt>
+    constexpr std::optional<UInt> checkedMul (UInt a, UInt b) noexcept
+    {
+        static_assert (std::is_unsigned_v<UInt>);
+
+        if (a != 0 && b > std::numeric_limits<UInt>::max() / a)
+            return std::nullopt;
+
+        return static_cast<UInt> (a * b);
+    }
+
+    template <typename UInt, typename... Rest>
+    constexpr std::optional<UInt> checkedMul (UInt a, UInt b, Rest... rest) noexcept
+    {
+        const auto ab = checkedMul<UInt> (a, b);
+        return ab ? checkedMul<UInt> (*ab, rest...) : std::nullopt;
+    }
+} // namespace sofaLimits
 
 /** The impulse responses in a SOFA (AES69) file, and where each was heard
     from: what Drenched needs from room responses stored as SOFA

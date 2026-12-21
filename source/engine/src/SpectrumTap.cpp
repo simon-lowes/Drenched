@@ -4,6 +4,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <memory>
+#include <new>
 #include <numbers>
 
 namespace drenched
@@ -12,12 +14,15 @@ namespace drenched
 struct SpectrumTap::Fft
 {
     Fft()
-        : setup (pffft_new_setup (static_cast<int> (fftSize), PFFFT_REAL)),
-          input (static_cast<float*> (pffft_aligned_malloc (fftSize * sizeof (float)))),
-          output (static_cast<float*> (pffft_aligned_malloc (fftSize * sizeof (float)))),
-          work (static_cast<float*> (pffft_aligned_malloc (fftSize * sizeof (float)))),
+        : setup (pffft_new_setup (static_cast<int> (fftSize), PFFFT_REAL), pffft_destroy_setup),
+          input (static_cast<float*> (pffft_aligned_malloc (fftSize * sizeof (float))), pffft_aligned_free),
+          output (static_cast<float*> (pffft_aligned_malloc (fftSize * sizeof (float))), pffft_aligned_free),
+          work (static_cast<float*> (pffft_aligned_malloc (fftSize * sizeof (float))), pffft_aligned_free),
           window (fftSize)
     {
+        if (setup == nullptr || input == nullptr || output == nullptr || work == nullptr)
+            throw std::bad_alloc();
+
         double sumOfSquares = 0.0;
 
         for (std::size_t n = 0; n < fftSize; ++n)
@@ -31,18 +36,10 @@ struct SpectrumTap::Fft
         scale = 4.0 / (static_cast<double> (fftSize) * sumOfSquares);
     }
 
-    ~Fft()
-    {
-        pffft_aligned_free (input);
-        pffft_aligned_free (output);
-        pffft_aligned_free (work);
-        pffft_destroy_setup (setup);
-    }
-
-    PFFFT_Setup* setup;
-    float* input;
-    float* output;
-    float* work;
+    std::unique_ptr<PFFFT_Setup, void (*) (PFFFT_Setup*)> setup;
+    std::unique_ptr<float, void (*) (void*)> input;
+    std::unique_ptr<float, void (*) (void*)> output;
+    std::unique_ptr<float, void (*) (void*)> work;
     std::vector<float> window;
     double scale = 1.0;
 };
@@ -76,15 +73,15 @@ SpectrumTap::Levels SpectrumTap::read (double sampleRate)
     const auto end = written.load (std::memory_order_acquire);
 
     for (std::size_t n = 0; n < fftSize; ++n)
-        fft->input[n] = ring[(end + n) % fftSize].load (std::memory_order_relaxed) * fft->window[n];
+        fft->input.get()[n] = ring[(end + n) % fftSize].load (std::memory_order_relaxed) * fft->window[n];
 
-    pffft_transform_ordered (fft->setup, fft->input, fft->output, fft->work, PFFFT_FORWARD);
+    pffft_transform_ordered (fft->setup.get(), fft->input.get(), fft->output.get(), fft->work.get(), PFFFT_FORWARD);
 
     // Power per bin; pffft's ordered real output is DC, Nyquist, then (re, im) pairs.
     const auto binHz = sampleRate / static_cast<double> (fftSize);
     const auto powerOf = [this] (std::size_t k)
     {
-        const auto re = static_cast<double> (fft->output[2 * k]), im = static_cast<double> (fft->output[2 * k + 1]);
+        const auto re = static_cast<double> (fft->output.get()[2 * k]), im = static_cast<double> (fft->output.get()[2 * k + 1]);
         return re * re + im * im;
     };
 
