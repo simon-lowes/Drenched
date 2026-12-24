@@ -143,3 +143,4 @@ micGroup4Turn 0 -180 180 -90 0 90
 duckSidechain 0 0 1 0 1 1
 duckReturn 250 50 2000 126 316 795
 levelMatch 0 0 1 0 1 1
+duckFocus 0 0 100 25 50 75

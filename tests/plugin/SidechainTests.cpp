@@ -42,7 +42,7 @@ namespace
 
     /** A second of noise through a modelled hall, all wet, with the sidechain silent for the
         first half and at the level given for the second: every channel put out. */
-    Channels play (const Setup& setup, float ducking, bool fromSidechain, float sideLevel)
+    Channels play (const Setup& setup, float ducking, bool fromSidechain, float sideLevel, float focus = 0.0f)
     {
         testing::Plugin p;
         REQUIRE (testing::onMessageThread ([&] { return p->setBusesLayout (layoutWith (*p, setup.in, setup.side, setup.out, setup.ambisonic)); }));
@@ -52,6 +52,7 @@ namespace
             p->getUiState().setProperty (UiIDs::spaceId, "modelled-hall", nullptr);
             set (*p, ParamIDs::mix, 100.0f);
             set (*p, ParamIDs::ducking, ducking);
+            set (*p, ParamIDs::duckFocus, focus);
             set (*p, ParamIDs::duckSidechain, fromSidechain ? 1.0f : 0.0f);
             p->prepareToPlay (48000.0, setup.block);
         });
@@ -170,4 +171,29 @@ TEST_CASE ("Ducking from a sidechain that isn't connected ducks nothing, and wit
 
     // A sidechain the host turned on but the setting doesn't ask for changes nothing.
     CHECK (play (on, 100.0f, false, 0.7f) == byInput);
+}
+
+TEST_CASE ("Ducking focus keeps to where the sidechain's sound is", "[sidechain]")
+{
+    // The steady level on the sidechain is all at the very bottom, so only the lows are turned down.
+    for (const auto& setup : { Setup { Set::stereo(), Set::stereo(), Set::stereo() }, Setup { Set::mono(), Set::mono(), Set::stereo(), Set::ambisonic (1), 5000 } })
+    {
+        const auto open = play (setup, 0.0f, false, 0.0f);
+        const auto whole = play (setup, 100.0f, true, 0.7f), focused = play (setup, 100.0f, true, 0.7f, 100.0f);
+
+        CHECK (play (setup, 100.0f, true, 0.0f, 100.0f) == open);
+        CHECK (play (setup, 0.0f, true, 0.7f, 100.0f) == open);
+
+        for (std::size_t c = 0; c < open.size(); ++c)
+        {
+            const auto before = energy (open[c], length * 3 / 4, length);
+
+            if (before <= 1.0e-6)
+                continue;
+
+            INFO ("output " << c);
+            CHECK (energy (focused[c], length * 3 / 4, length) > 2.0 * energy (whole[c], length * 3 / 4, length));
+            CHECK (energy (focused[c], length * 3 / 4, length) < before);
+        }
+    }
 }

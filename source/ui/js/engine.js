@@ -120,6 +120,7 @@ var P={
  shim:{l:'Shimmer',min:0,max:100,st:1},
  shimInt:{l:'Shimmer interval',min:0,max:5,st:1},
  duckRet:{l:'Ducking return',min:50,max:2000,st:1,log:1},
+ duckFoc:{l:'Ducking focus',min:0,max:100,st:1},
  duckSc:{l:'Ducking from sidechain',min:0,max:1,st:1},
  lvl:{l:'Level match',min:0,max:1,st:1},
  morph:{l:'Morph',min:0,max:100,st:1},
@@ -156,7 +157,7 @@ function eqUsed(s){var n=0;for(var i=0;i<EQ_N;i++)if(eqActive(s,i))n++;return n;
 /* the bands on the graph, in order of frequency; and the first band waiting to be added */
 function eqShown(s){var out=[];for(var i=0;i<EQ_N;i++)if(eqOn(s,i))out.push(i);return out.sort(function(a,b){return s['eq'+(a+1)+'f']-s['eq'+(b+1)+'f'];});}
 function eqFree(s){for(var i=0;i<EQ_N;i++)if(!eqOn(s,i))return i;return -1;}
-var DEEP=['lx','sx','output','preSync','rev','gate','attack','dLvl','dDel','dCol','xover','living','move','moveRate','shim','morph','locut','hicut','width','cloud','xfeed','duck','duckRet','mono','cpu'];
+var DEEP=['lx','sx','output','preSync','rev','gate','attack','dLvl','dDel','dCol','xover','living','move','moveRate','shim','morph','locut','hicut','width','cloud','xfeed','duck','duckRet','duckFoc','mono','cpu'];
 var TOGGLES=['preSync','rev','cpu'];
 var MAIN=['decay','pre','size','bright','el','dist'];
 /* Pre-delay synced to the host tempo plays a note value: the same table as tempoSync::notes in
@@ -202,7 +203,7 @@ function ghostBands(s){return s.link?null:s.side==='R'?s.bands:s.rbands;}
 function sideName(s){return s.side==='R'?'Right':'Left';}
 /* the aria label of a point or a typed band value, with its side while unlinked */
 function bandLabel(s,i){return (s.link?'':sideName(s)+' ')+(s.link?'Decay':'decay')+' at '+FREQ[i]+'Hz';}
-function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,g1x:0,g2x:0,g3x:0,g4x:0,g1y:0,g2y:0,g3y:0,g4y:0,g1t:0,g2t:0,g3t:0,g4t:0,xover:320,locut:80,hicut:14000,width:100,duck:0,duckSc:0,duckRet:250,lvl:0,sidechain:'none',mono:0,living:0,move:20,moveRate:0.7,shim:0,shimInt:3,morph:0,morphId:'',rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
+function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,g1x:0,g2x:0,g3x:0,g4x:0,g1y:0,g2y:0,g3y:0,g4y:0,g1t:0,g2t:0,g3t:0,g4t:0,xover:320,locut:80,hicut:14000,width:100,duck:0,duckSc:0,duckRet:250,duckFoc:0,lvl:0,sidechain:'none',mono:0,living:0,move:20,moveRate:0.7,shim:0,shimInt:3,morph:0,morphId:'',rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
 var st=newState();
 function spOf(s){return SPACES[s.sp];}
 function getV(s,k){return k==='decay'?decayOf(curBands(s)):s[k];}
@@ -259,7 +260,7 @@ function fmt(s,k,v){if(v==null){k=vk(s,k);v=getV(s,k);}
  case 'output':return dbSigned(v);case 'preSync':case 'rev':case 'cpu':return v>=0.5?'On':'Off';
  case 'xover':case 'locut':return Math.round(v)+TS+'Hz';case 'hicut':return (v/1000).toFixed(1)+TS+'kHz';
  case 'lx':case 'sx':var off=Math.round((v-50)*2);return off===0?'Centre':Math.abs(off)+'% '+(off<0?'left':'right');case 'width':case 'cloud':case 'xfeed':return Math.round(v)+'%';case 'duck':return v>0?Math.round(v)+'%':'Off';case 'mono':return v>0?Math.round(v)+TS+'Hz':'Off';
- case 'living':return v>0?Math.round(v)+'%':'Off';case 'diff':case 'dens':return Math.round(v)+'%';case 'move':return v>0?Math.round(v)+'%':'Still';case 'shim':return v>0?Math.round(v)+'%':'Off';case 'morph':return v>0?Math.round(v)+'%':'Off';case 'shimInt':return shimName(v);case 'duckRet':return Math.round(v)+TS+'ms';case 'duckSc':return v?'Sidechain':'This track';case 'lvl':return v?'On':'Off';
+ case 'living':return v>0?Math.round(v)+'%':'Off';case 'diff':case 'dens':case 'duckFoc':return Math.round(v)+'%';case 'move':return v>0?Math.round(v)+'%':'Still';case 'shim':return v>0?Math.round(v)+'%':'Off';case 'morph':return v>0?Math.round(v)+'%':'Off';case 'shimInt':return shimName(v);case 'duckRet':return Math.round(v)+TS+'ms';case 'duckSc':return v?'Sidechain':'This track';case 'lvl':return v?'On':'Off';
  case 'moveRate':return (v<1?v.toFixed(2):v.toFixed(1))+TS+'Hz';case 'gate':case 'attack':return v>0?Math.round(v)+TS+'ms':'Off';
  case 'dLvl':return v<=-60?'Off':dbSigned(v);case 'dDel':return f1(v)+TS+'ms';
  case 'dCol':return dbSigned(v);

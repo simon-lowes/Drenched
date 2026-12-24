@@ -1,5 +1,6 @@
 #pragma once
 
+#include "drenched/FocusedDucker.h"
 #include "drenched/Glide.h"
 #include "drenched/ImpulseResponseSynth.h"
 #include "drenched/LivingTail.h"
@@ -86,6 +87,8 @@ struct ReverbControls
     float ducking = 0.0f;        // 0 .. 1
     float duckingReturnMs = 250.0f; // 50 .. 2000: how slowly the reverberation comes back after ducking
     const float* duckingKey = nullptr; // what ducking follows: numSamples of one signal (a sidechain), or null for the input
+    std::array<const float*, 2> duckingKeySides {}; // the same sound's two sides, for duckingFocus; without them it hears duckingKey
+    float duckingFocus = 0.0f;         // 0 the whole reverberation ducks .. 1 only where the sound it follows is (see FocusedDucker)
     float outputGain = 1.0f;     // linear
     bool freeze = false;         // the room sustains for ever; new sound stays dry
     float crossoverHz = 320.0f;  // below this a frozen tail keeps decaying
@@ -220,6 +223,9 @@ private:
     void runKernels (std::size_t numSamples) noexcept;
     void restart() noexcept; // clears the wet path alone; the dry sound plays on
     void delayDry (std::size_t wanted, std::size_t numSamples) noexcept;
+
+    /** Ducks one chunk's reverberation only where the sound it follows is, `tmpPtr[3]` holding that sound's level. */
+    void duckFocused (const ReverbControls& asked, std::size_t offset, std::size_t numSamples, float depthDb) noexcept;
     void updateFreeze (const ReverbControls& controls) noexcept;
     bool tailAudible() const noexcept { return frozen || tailPosition > 0.0f; }
 
@@ -281,6 +287,7 @@ private:
     // Each speaker's reverb level and delay.
     SpeakerTrim speakerTrim;
     WetEqualiser equaliser;
+    FocusedDucker focusedDucker;
     SpectrumTap wetTap;
     ReverbCloud cloud;
 

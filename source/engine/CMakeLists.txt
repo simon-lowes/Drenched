@@ -21,6 +21,7 @@ add_library(drenched_engine STATIC
     src/SceneNet.cpp
     src/SpeakerTrim.cpp
     src/WetEqualiser.cpp
+    src/FocusedDucker.cpp
     src/ResponseAnalysis.cpp
     src/SpectrumTap.cpp
     src/ClapCapture.cpp

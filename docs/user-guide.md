@@ -246,6 +246,7 @@ In the **Section** look, the plan is a room map: drag R1 (you) up and down for D
 | Wet high cut | Removes top end from the wet signal | 1 to 20 kHz | 14 kHz |
 | Ducking | Turns the tail down while the dry signal plays, or while another track does (see [Ducking from another track](#ducking-from-another-track)) | Off to 100% | Off |
 | Ducking return | How slowly the tail comes back after ducking: short to fill every gap between words, long to stay out of the way until the phrase ends | 50 to 2000 ms | 250 ms |
+| Ducking focus | How far ducking keeps to the frequencies of the sound it follows (see [Ducking only what gets in the way](#ducking-only-what-gets-in-the-way)) | 0 to 100% | 0% |
 | Output | Trims the plug-in's output | -24 to +12 dB | 0 dB |
 | Low CPU | See [Low CPU and latency](#low-cpu-and-latency) | On, Off | Off |
 
@@ -257,6 +258,12 @@ Ducking normally follows the track the reverb is on. To make the reverb step bac
 2. Turn up **Ducking**, then click **Track** beside it so it reads **Side**.
 
 The reverb now drops while the other track plays and returns when it stops. You never hear the sidechain itself. With nothing sent to it, nothing ducks. The standalone app has no sidechain.
+
+### Ducking only what gets in the way
+
+Turn up **Ducking focus** and ducking works by frequency. Drenched listens to the voice, or whatever else ducking follows, in seven bands, and turns the reverb down where that sound is strongest. The rest of the tail carries on, so a voice stays clear without the room seeming to come and go.
+
+At 0% the whole reverb drops, as ducking always has. At 100% only the parts under the voice do. In between is a mix of the two. It follows the sidechain as well, and does nothing while **Ducking** is off.
 
 ## The decay graph
 
@@ -489,7 +496,7 @@ IR file you loaded, and a screenshot or recording if you can.
 
 ## Parameter reference
 
-Names as your host shows them. 118 parameters.
+Names as your host shows them. 139 parameters.
 
 | Parameter | Range | Default |
 | --- | --- | --- |
@@ -549,6 +556,7 @@ Names as your host shows them. 118 parameters.
 | Shimmer | 0 to 100% (0 is off) | 0% |
 | Ducking from sidechain | On, Off | Off |
 | Ducking return | 50 to 2000 ms | 250 ms |
+| Ducking focus | 0 to 100% (0 ducks the whole reverb) | 0% |
 | Shimmer interval | Octave down, Fourth up, Fifth up, Octave up, Octave and fifth up, Two octaves up | Octave up |
 | Morph | 0 to 100% (0 is the chosen space alone; heard only with a morph space chosen) | 0% |
 
