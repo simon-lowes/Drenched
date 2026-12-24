@@ -90,6 +90,7 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "irsOpen",   [] (M& m, V)   { m.listOwnIrs(); } },
         { "irsFolder", [] (M& m, V)   { m.window.chooseOwnIrFolder(); } },
         { "irsLoad",   [] (M& m, V v) { m.loadOwnIr (v.getProperty ("id", "").toString()); } },
+        { "irsSave",   [] (M& m, V v) { m.saveAsIr (static_cast<bool> (v.getProperty ("trueStereo", false))); } },
         { "presetsOpen",   [] (M& m, V)   { m.sendPresets(); } },
         { "presetsFolder", [] (M& m, V)   { m.presetFolder.createDirectory(); m.window.showFolder (m.presetFolder); } },
         { "presetSave",    [] (M& m, V v) { m.onPreset ("save", v); } },
@@ -557,6 +558,7 @@ void PageMessages::listOwnIrs()
         folders.push_back ({ chosen, chosen.getFileName().isNotEmpty() ? chosen.getFileName() : chosen.getFullPathName() });
 
     folders.push_back ({ settings::capturesFolder(), "Captured with Drenched" });
+    folders.push_back ({ exportFolder, "Saved from Drenched" });
     folders.push_back ({ importFolder, "Dropped on Drenched" });
 
     lister->addJob ([this, folders, stop = stopListing, asked = ++ownIrsAsked, guard = std::weak_ptr<int> (alive)]
@@ -600,7 +602,84 @@ void PageMessages::sendOwnIrs()
     object->setProperty ("reading", ! ownIrsRead);
     object->setProperty ("more", ownIrs.more);
     object->setProperty ("current", juce::File::isAbsolutePath (playing) ? ownFiles::idOf (juce::File (playing)) : juce::String());
+    object->setProperty ("saving", exporting != nullptr);
+    object->setProperty ("said", std::exchange (exportSaid, {}));
+    object->setProperty ("failed", exportFailed);
     window.send (PageEvents::ownIrs, juce::var (object.release()));
+}
+
+void PageMessages::saveAsIr (bool trueStereo)
+{
+    if (exporting != nullptr)
+        return; // one at a time
+
+    // After the trial the reverb is silent, and so would the file be.
+    if (! licence.isAudioAllowed())
+        return savedAsIr ("The trial has ended, so there is no reverb to save. Enter your licence number first.", true);
+
+    const auto name = processor.spaceNameOf (processor.currentSettings());
+    const auto credit = creditFor (processor);
+
+    try
+    {
+        exporting = std::make_unique<ExportedIr> (processor, trueStereo ? ExportedIr::Kind::trueStereo : ExportedIr::Kind::stereo);
+    }
+    catch (const std::exception&)
+    {
+        return savedAsIr ("There isn't enough memory to save this reverb.", true);
+    }
+
+    if (lister == nullptr)
+        lister = std::make_unique<juce::ThreadPool> (juce::ThreadPoolOptions{}.withThreadName ("Drenched files").withNumberOfThreads (1));
+
+    lister->addJob ([this, name, credit, guard = std::weak_ptr<int> (alive)]
+    {
+        juce::String message;
+        auto failed = true;
+
+        try
+        {
+            const auto response = exporting->render (stopExport);
+
+            if (stopExport.load())
+                return;
+
+            if (response.empty())
+            {
+                message = "There is no reverb to save: nothing was heard.";
+            }
+            else if (const auto file = DrenchedProcessor::writeCapture (response, exporting->sampleRate(), exportFolder, name, credit); file == juce::File())
+            {
+                message = "The file couldn't be saved in " + exportFolder.getFullPathName() + ". Is the disk full?";
+            }
+            else
+            {
+                failed = false;
+                message = "Saved in " + exportFolder.getFullPathName() + "."
+                        + (credit.isEmpty() ? juce::String() : " Its details hold the recording's credit: give it if you share the file.");
+            }
+        }
+        catch (const std::exception&)
+        {
+            message = "There isn't enough memory to save this reverb.";
+        }
+
+        juce::MessageManager::callAsync ([this, guard, message, failed]
+        {
+            if (! guard.expired())
+                savedAsIr (message, failed);
+        });
+    });
+
+    sendOwnIrs();
+}
+
+void PageMessages::savedAsIr (const juce::String& message, bool failed)
+{
+    exporting.reset();
+    exportSaid = message;
+    exportFailed = failed;
+    listOwnIrs(); // tells the page, and finds the new file
 }
 
 void PageMessages::loadOwnIr (const juce::String& id)

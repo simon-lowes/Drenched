@@ -2710,9 +2710,18 @@ test ('Your own IRs: a folder of files is searched, played from the list and sho
         await page.keyboard.type ('zz');
         assert.match (await page.textContent ('.irs .sce'), /Nothing matches/, look);
 
+        // Saving what is heard: one at a time, and the plugin says how it went.
+        await page.click ('.irs [data-act="irssave"][data-v="true"]');
+        assert.deepEqual (await sent ('irsSave'), [{ trueStereo: true }], look);
+        assert.equal (await page.locator ('.irs [data-act="irssave"]:disabled').count(), 2, look);
+        await irs ({ saving: false, said: 'Saved in /Exports.', failed: false });
+        await drawn();
+        assert.equal (await page.locator ('.irs [data-act="irssave"]:disabled').count(), 0, look);
+        assert.match (await page.textContent ('.irs [role="status"]'), /Saved in/, look);
+
         await irs ({ list: [], missing: true });
         await drawn();
-        assert.match (await page.textContent ('.irs .ct'), /Loading|isn.t there now/);
+        assert.match (await page.textContent ('.irs .ct'), /Saved in|isn.t there now/);
         await page.keyboard.press ('Escape');
         assert.equal (await page.locator ('.irs').count(), 0);
         assert.deepEqual (errors, [], look);

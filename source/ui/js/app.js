@@ -384,10 +384,11 @@ function presetRename(n,to){to=to.trim().slice(0,64);if(!to||to===n)return;var x
  if(y&&y!==x){st.prsMsg='There is already a preset called '+y.name+'.';st.prsBad=true;return;}
  presetAct('Rename',n,to);if(JUCE&&x)x.name=to;}
 /* ---- the person's own impulse responses: a folder of them, searched and played from a list ---- */
-st.irs=false;st.irsList=[];st.irsFolder='';st.irsMissing=false;st.irsReading=true;st.irsMore=false;st.irsCur='';st.irsWas='';st.irsAsked='';st.irsQ='';st.irsMsg='';st.irsBad=false;
+st.irs=false;st.irsList=[];st.irsFolder='';st.irsMissing=false;st.irsReading=true;st.irsMore=false;st.irsCur='';st.irsWas='';st.irsAsked='';st.irsQ='';st.irsMsg='';st.irsBad=false;st.irsSaving=false;
 var IRS_SHOWN=300;
 function onIrs(m){if(!m||typeof m!=='object')return;st.irsList=(Array.isArray(m.list)?m.list:[]).map(function(x){return {id:String(x&&x.id||''),name:String(x&&x.name||''),group:String(x&&x.group||'')};}).filter(function(x){return x.id&&x.name;});
- st.irsFolder=String(m.folder||'');st.irsMissing=!!m.missing;st.irsReading=!!m.reading;st.irsMore=!!m.more;st.irsCur=String(m.current||'');if(st.irs)renderLive();}
+ st.irsFolder=String(m.folder||'');st.irsMissing=!!m.missing;st.irsReading=!!m.reading;st.irsMore=!!m.more;st.irsCur=String(m.current||'');
+ st.irsSaving=!!m.saving;if(m.said){st.irsMsg=String(m.said);st.irsBad=!!m.failed;}if(st.irs)renderLive();}
 function irsFound(){var w=st.irsQ.toLowerCase().split(/\s+/).filter(Boolean);return st.irsList.filter(function(x){var t=(x.name+' '+x.group).toLowerCase();return w.every(function(y){return t.indexOf(y)>=0;});});}
 function irsLoad(id){st.irsWas=st.irsCur;st.irsCur=st.irsAsked=id;st.irsBad=false;st.irsMsg='Loading\u2026';if(JUCE)JUCE.emitEvent('irsLoad',{id:id});}
 function irsHTML(){var found=irsFound(),last=null,on=st.sp===USER,rows=found.slice(0,IRS_SHOWN).map(function(x){var h=x.group!==last?'<h3>'+esc(x.group)+'</h3>':'';last=x.group;
@@ -399,6 +400,7 @@ function irsHTML(){var found=irsFound(),last=null,on=st.sp===USER,rows=found.sli
   '<div class="prs-new"><input id="irs-q" data-fid="irs-q" type="text" autocomplete="off" spellcheck="false" aria-label="Search your files" placeholder="Search by file or folder name" value="'+esc(st.irsQ)+'"></div>'+
   (rows?'<div class="scl">'+rows+'</div>':'<p class="sce">'+none+'</p>')+
   '<div class="irf" title="'+esc(st.irsFolder)+'">'+(st.irsFolder?'Folder: '+esc(st.irsFolder):'No folder chosen')+'</div>'+
+  '<div class="cft irx"><span>Save the reverb you hear as a file</span><button class="lsm" data-act="irssave" data-v="stereo"'+(st.irsSaving?' disabled':'')+'>Stereo</button><button class="lsm" data-act="irssave" data-v="true"'+(st.irsSaving?' disabled':'')+'>True stereo</button></div>'+
   '<div class="cft"><button class="lsm" data-act="irsfolder">'+(st.irsFolder?'Change folder\u2026':'Choose a folder\u2026')+'</button><button class="lsm" data-act="loadir">Load a file\u2026</button><span class="ct'+(st.irsBad?' err':'')+'" role="status">'+said+'</span></div></div></div>';}
 function presetsHTML(){var rows=st.presets.map(function(x,i){var nm=esc(x.name),bad=!!x.problem,ask=function(attr,l,label,sure){var on=st.prsAsk===attr.slice(10,-1)+':'+x.name;
    return '<button class="lsm'+(on?' ask':'')+'" '+attr+' data-v="'+nm+'" aria-label="'+(on?sure:label)+'">'+(on?'Sure?':l)+'</button>';};
@@ -935,6 +937,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'scenes':st.scn=!st.scn;st.browse=false;st.hint=null;break;
   case 'irs':st.irs=!st.irs;st.browse=false;st.hint=null;st.irsQ='';st.irsMsg='';st.irsBad=false;if(st.irs&&JUCE)JUCE.emitEvent('irsOpen',{});break;
   case 'irsload':irsLoad(v);break;
+  case 'irssave':if(st.irsSaving)break;st.irsBad=false;if(JUCE){st.irsSaving=true;st.irsMsg='Saving\u2026';JUCE.emitEvent('irsSave',{trueStereo:v==='true'});}else st.irsMsg='Files are saved inside the plugin.';break;
   case 'irsfolder':st.irsMsg='';st.irsBad=false;if(JUCE)JUCE.emitEvent('irsFolder',{});else st.irsMsg='The folder chooser opens inside the plugin.';break;
   case 'presets':st.prs=!st.prs;st.browse=false;st.hint=null;st.prsMsg='';st.prsBad=false;st.prsAsk='';if(st.prs&&JUCE)JUCE.emitEvent('presetsOpen',{});break;
   case 'prssave':presetSave();break;

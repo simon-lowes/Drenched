@@ -1,5 +1,6 @@
 #pragma once
 
+#include "ExportedIr.h"
 #include "OwnFiles.h"
 #include "DroppedFile.h"
 #include "HeldControls.h"
@@ -119,7 +120,11 @@ public:
     PageMessages (DrenchedProcessor&, LicenceManager&, ReportSender&, ParameterWatch&, Window&,
                   juce::File importFolder, juce::File crashFolder, juce::File presetFolder);
 
-    ~PageMessages() { stopListing->store (true); }
+    ~PageMessages()
+    {
+        stopListing->store (true);
+        stopExport.store (true);
+    }
 
     /** The person chose another folder of their own impulse responses: lists it. */
     void ownIrFolderChosen();
@@ -181,6 +186,8 @@ private:
     void listOwnIrs();
     void sendOwnIrs();
     void loadOwnIr (const juce::String& id);
+    void saveAsIr (bool trueStereo);
+    void savedAsIr (const juce::String& message, bool failed);
     void onPasteText (const juce::var&);
     void onReportSend (const juce::var&);
     void noteStep (const juce::String& name, const juce::var&);
@@ -195,6 +202,7 @@ private:
     ParameterWatch& watch;
     Window& window;
     const juce::File importFolder, crashFolder, presetFolder;
+    const juce::File exportFolder { importFolder.getSiblingFile ("Exports") }; // reverbs saved as files
     juce::String presetChosen; // the preset last loaded or saved in this window
     juce::String readyChosen;  // or the ready-made one (ReadyMade.h)
     juce::ValueTree beforePreset; // the settings the last preset loaded replaced
@@ -202,7 +210,11 @@ private:
     bool ownIrsRead = false;
     int ownIrsAsked = 0; // so only the last reading asked for is kept
     std::shared_ptr<std::atomic<bool>> stopListing = std::make_shared<std::atomic<bool>> (false);
-    std::unique_ptr<juce::ThreadPool> lister; // made when first wanted
+    std::atomic<bool> stopExport { false };
+    std::unique_ptr<ExportedIr> exporting; // the reverb being saved as a file, if one is
+    juce::String exportSaid;               // how the last one went, until the page has it
+    bool exportFailed = false;
+    std::unique_ptr<juce::ThreadPool> lister; // made when first wanted; last, so its jobs end before what they use
     juce::String spotsRoom; // the room whose spots the page has open, if any
     int sentSpotsVersion = -1;
     bool newerWanted = false; // the page shows the spaces published since this build
