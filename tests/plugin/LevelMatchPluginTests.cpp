@@ -85,7 +85,13 @@ TEST_CASE ("Level match plays the loudest and quietest spaces about as loud as e
         CHECK (std::abs (matched) < 2.0);
     }
 
-    CHECK (std::abs (level ("algorithm-plate", true)) < 4.0);
+    // Algorithms play their late field with the living tail, which is matched as it plays.
+    for (const auto* space : { "algorithm-plate", "algorithm-room", "algorithm-chamber", "algorithm-ambience", "algorithm-hall" })
+    {
+        const auto matched = level (space, true);
+        CAPTURE (space, matched);
+        CHECK (std::abs (matched) < 2.0);
+    }
 }
 
 TEST_CASE ("A preset leaves Level match as the project has it", "[plugin][levelmatch][presets]")

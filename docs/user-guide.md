@@ -128,7 +128,7 @@ Along the bottom of the browser are the tools: **Presets...**, **Your own IRs...
 
 ### Level match
 
-Spaces differ in how loud they play music, by up to 15 dB, because some keep far more bass than others. Louder usually sounds better, so that makes a fair choice hard. Turn on **Level match** at the top of the Spaces browser and each plays at about the level of the sound going in. The recorded and modelled spaces then sit within about 1 dB of each other, and the algorithms up to about 3 dB lower. It goes by the room and how you have shaped it, not by what is playing, so it never pumps. It is off to begin with, so your projects sound as they did, and it belongs to the project: presets and scenes leave it as it is. Your own files are matched too.
+Spaces differ in how loud they play music, by up to 15 dB, because some keep far more bass than others. Louder usually sounds better, so that makes a fair choice hard. Turn on **Level match** at the top of the Spaces browser and each plays at about the level of the sound going in. Every space then sits within about 2 dB of the others. It goes by the room and how you have shaped it, not by what is playing, so it never pumps. It is off to begin with, so your projects sound as they did, and it belongs to the project: presets and scenes leave it as it is. Your own files are matched too.
 
 ### What changes when you change space
 

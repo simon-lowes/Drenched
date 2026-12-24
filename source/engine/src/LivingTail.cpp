@@ -1136,6 +1136,36 @@ double LivingTailDesign::ringSeconds() const noexcept
     return std::min (longest, 600.0);
 }
 
+ImpulseResponseSet livingTailResponse (const LivingTailDesign& design, std::size_t length)
+{
+    ImpulseResponseSet set;
+    set.sampleRate = design.sampleRate;
+
+    const auto click = static_cast<std::size_t> (std::lround (design.inputDelaySeconds * design.sampleRate));
+    const std::vector<float> silence (length, 0.0f);
+    auto input = silence;
+
+    if (click < length)
+        input[click] = 1.0f;
+
+    // Paths are left to left, left to right, right to left, right to right.
+    for (std::size_t from = 0; from < 2; ++from)
+    {
+        auto& left = set.paths[2 * from];
+        auto& right = set.paths[2 * from + 1];
+        left.assign (length, 0.0f);
+        right.assign (length, 0.0f);
+
+        LivingTail tail;
+        tail.prepare (design.sampleRate);
+        tail.setDesign (design);
+        tail.process (from == 0 ? input.data() : silence.data(), from == 0 ? silence.data() : input.data(),
+                      left.data(), right.data(), length);
+    }
+
+    return set;
+}
+
 float applyLivingBlend (ImpulseResponseSet& responses, float livingPercent, double mixingTimeSeconds)
 {
     const auto angle = std::clamp (static_cast<double> (livingPercent), 0.0, 100.0) / 100.0 * std::numbers::pi / 2.0;
