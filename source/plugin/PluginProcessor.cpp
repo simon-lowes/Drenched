@@ -2392,7 +2392,7 @@ void DrenchedProcessor::pollCapture()
 }
 
 juce::File DrenchedProcessor::writeCapture (const std::vector<std::vector<float>>& channels, double sampleRate,
-                                           const juce::File& folder)
+                                           const juce::File& folder, const juce::String& name, const juce::String& credit)
 {
     if (channels.empty() || channels.front().empty() || folder.createDirectory().failed())
         return {};
@@ -2404,11 +2404,15 @@ juce::File DrenchedProcessor::writeCapture (const std::vector<std::vector<float>
 
     {
         juce::WavAudioFormat wav;
-        const auto options = juce::AudioFormatWriterOptions{}
-                                 .withSampleRate (sampleRate)
-                                 .withNumChannels (static_cast<int> (channels.size()))
-                                 .withBitsPerSample (32)
-                                 .withSampleFormat (juce::AudioFormatWriterOptions::SampleFormat::floatingPoint);
+        auto options = juce::AudioFormatWriterOptions{}
+                           .withSampleRate (sampleRate)
+                           .withNumChannels (static_cast<int> (channels.size()))
+                           .withBitsPerSample (32)
+                           .withSampleFormat (juce::AudioFormatWriterOptions::SampleFormat::floatingPoint);
+
+        if (credit.isNotEmpty())
+            options = options.withMetadataValues ({ { juce::WavAudioFormat::riffInfoCopyright, credit },
+                                                    { juce::WavAudioFormat::riffInfoComment2, credit } });
 
         std::unique_ptr<juce::OutputStream> stream = std::make_unique<juce::MemoryOutputStream> (data, false);
         auto writer = wav.createWriterFor (stream, options);
@@ -2425,7 +2429,7 @@ juce::File DrenchedProcessor::writeCapture (const std::vector<std::vector<float>
             return {};
     }
 
-    const auto file = folder.getNonexistentChildFile ("Capture " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H-%M-%S"),
+    const auto file = folder.getNonexistentChildFile (juce::File::createLegalFileName (name).substring (0, 100) + " " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H-%M-%S"),
                                                       ".wav", false);
 
     if (! file.replaceWithData (data.getData(), data.getSize()))

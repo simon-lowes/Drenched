@@ -229,10 +229,12 @@ public:
     static juce::File keepImportedFile (const juce::File& folder, const juce::String& fileName,
                                         const juce::MemoryBlock& data, juce::String& error);
 
-    /** Writes a captured impulse response as a dated 32-bit float WAV file in folder. {} when
-        it can't be written whole, leaving no file behind. */
+    /** Writes an impulse response as a dated 32-bit float WAV file in folder, `name` before
+        the date and `credit` in its details. {} when it can't be written whole, leaving no
+        file behind. */
     static juce::File writeCapture (const std::vector<std::vector<float>>& channels, double sampleRate,
-                                    const juce::File& folder);
+                                    const juce::File& folder, const juce::String& name = "Capture",
+                                    const juce::String& credit = {});
 
     /** The same for a scene's file: plays it without changing the decay graph, and only if
         the session still wants that file when it has loaded. Until then the room stays as it

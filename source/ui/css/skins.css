@@ -188,13 +188,14 @@ body{font:14px system-ui,sans-serif;color:#eee}
 .prs-new input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .prs .ct.err{color:var(--warn,#E5654F)}
 .prs .ct{overflow-wrap:anywhere}
-.irs .scl{height:300px;max-height:none;margin-top:10px}
+.irs .scl{height:262px;max-height:none;margin-top:10px}
 .irs h3{margin:0;padding:14px 8px 4px;font:600 11.5px var(--fui);color:var(--tx2);overflow-wrap:anywhere}
 .irs .irr{display:block;width:100%;box-sizing:border-box;padding:6px 8px;border:0;border-radius:var(--rad,6px);background:transparent;color:var(--tx);font:13px var(--fui);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .irs .irr:hover{background:var(--r)}
 .irs .irr:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .irs .irr[aria-current="true"]{color:var(--ac);box-shadow:inset 3px 0 0 var(--ac)}
 .irs .irf{margin-top:10px;color:var(--tx2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.irs .irx{align-items:center;color:var(--tx2);font-size:12px}
 .irs .ct.err{color:var(--warn,#E5654F)}.irs .ct{overflow-wrap:anywhere}
 /* The wet EQ graph: the response curve over the live spectrum, a point per band, and the
    chosen band's shape, Solo and Remove as pills along the top. The same drawing serves the

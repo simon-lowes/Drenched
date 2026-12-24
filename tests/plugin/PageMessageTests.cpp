@@ -578,6 +578,18 @@ TEST_CASE ("The person's own impulse responses are listed for the page and playe
         CHECK (b.ui (UiIDs::spaceId).toString() == space);
     }
 
+    SECTION ("the reverb being heard is saved as a file, and listed")
+    {
+        b.send ("irsSave", R"({"trueStereo": false})");
+        CHECK (static_cast<bool> (last()["saving"]));
+        REQUIRE (testing::pumpUntil ([&] { return ! static_cast<bool> (last()["saving"]); }, 60000));
+        CHECK_FALSE (static_cast<bool> (last()["failed"]));
+
+        const auto saved = b.importFolder.getSiblingFile ("Exports").findChildFiles (juce::File::findFiles, false, "*.wav");
+        REQUIRE (saved.size() == 1);
+        REQUIRE (testing::pumpUntil ([&] { return idOf (saved[0].getFileName()).isNotEmpty(); }));
+    }
+
     SECTION ("nothing the list doesn't hold is ever opened")
     {
         const auto event = b.ui (UiIDs::irEvent);

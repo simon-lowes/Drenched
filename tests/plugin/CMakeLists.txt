@@ -13,6 +13,7 @@ add_executable(drenched_plugin_tests
     MorphTests.cpp
     AmbisonicOutputTests.cpp
     SceneTests.cpp
+    ExportedIrTests.cpp
     OwnFilesTests.cpp
     PresetTests.cpp
     SettingsHistoryTests.cpp
