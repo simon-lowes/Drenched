@@ -396,6 +396,20 @@ SOURCES = {
     # terrazzo and glass over two floors, the loudspeaker 3 m ahead of the probe.
     "otakaari-stair-hall": {"probe": ok5 ("main_stairway_second_floor", "34bc260aa3093630b2cb7f02103c5c97"), "source": 2,
                             "seconds": 1.5},
+
+    # More of Otakaari 5, each from its farthest loudspeaker (3 m, 8 m in the lecture
+    # hall, 1.5 m in the washroom), each band's decay carried on below the background
+    # noise and cut about 60 dB down or more.
+    "otakaari-stairwell": {"probe": ok5 ("stairway_second_floor", "eba9460499e58f8a16ab3b37b413a4af"), "source": 2,
+                           "quieten": True, "seconds": 3.5},
+    "otakaari-corridor": {"probe": ok5 ("corridor_second_floor", "d58b1ba18dfbba300f4d4f473e0f0e0b"), "source": 2,
+                          "quieten": True, "seconds": 2.6},
+    "otakaari-lecture-hall": {"probe": ok5 ("jeti_lecture_hall", "d9f8ebf3dec550dfd57fa675fe049282"), "source": 5,
+                              "quieten": True, "seconds": 1.7},
+    "otakaari-lecture-room": {"probe": ok5 ("karjalainen_lecture_room", "1709ac73c8df00378a3c06689ba38bd3"), "source": 2,
+                              "quieten": True, "seconds": 2.0},
+    "otakaari-washroom": {"probe": ok5 ("toilet_second_floor", "9820b0f23631d4ca2d4a940a6dcd4f2c"), "source": 0,
+                          "quieten": True, "seconds": 2.6},
 }
 
 
@@ -763,8 +777,8 @@ def sofa_spot (sofa, omni, turn):
 PROBE_SPACING = 0.025 # metres between the two omnis of a pair, from the direct sound's arrival
 
 
-def probe_bformat (path, source):
-    """W, X, Y, Z and the sample rate of one source measured with a probe of six omnis
+def probe_bformat (path, source, quieten=False):
+    """W, X, Y, Z (their tail noise replaced by outlast_noise if asked) and the sample rate of one source measured with a probe of six omnis
     in opposed pairs (channels: front, back, then the two lateral and the two vertical
     pairs). W is their mean; each axis is the difference of its pair, integrated, its
     gain held where the pair is too close for the wavelength (below 100 Hz) or too far
@@ -784,7 +798,8 @@ def probe_bformat (path, source):
     gain = 2j * np.maximum (np.sin (np.minimum (phase, np.pi / 2)), np.sin (np.pi * 100.0 * PROBE_SPACING / 343.0))
     w = spectra.mean (axis=0)
     x, y, z = ((spectra[a] - spectra[b]) / gain for a, b in ((0, 1), (2, 3), (5, 4)))
-    return follow_pressure ([np.fft.irfft (v, size)[:n] for v in (w, x, y, z)], rate), rate
+    wxyz = follow_pressure ([np.fft.irfft (v, size)[:n] for v in (w, x, y, z)], rate)
+    return (outlast_noise (wxyz, rate) if quieten else wxyz), rate
 
 
 def follow_pressure (wxyz, rate, frame=1024):
@@ -822,6 +837,59 @@ def follow_pressure (wxyz, rate, frame=1024):
             out[i:i + frame] += np.fft.irfft (m[k] * scale[k], frame) * window
         result.append (out[frame:frame + n] / norm)
     return [w, *result]
+
+
+def outlast_noise (wxyz, rate, frame=4096):
+    """The channels with each third octave's decay carried on below the background noise.
+    W gives the noise (2.8-3.4 s after the direct sound) and, while it stays 8 dB
+    above it, the decay, fitted as a straight line in dB. From where that ends, all four
+    channels are turned down alike, to the share of the energy the line accounts for, so
+    the room is untouched above the noise and the noise dies away at the room's own rate.
+    A band too close to the noise to be fitted takes the decay of the nearest one that was."""
+    w = wxyz[0]
+    hop, window, n = frame // 4, np.hanning (frame), len (w)
+    starts = np.arange (0, n + frame, hop)
+    seconds = hop / rate
+    onset = (int (np.argmax (np.abs (w) > 0.3 * np.max (np.abs (w)))) + frame // 2) // hop + 1
+    first, last = onset + int (0.05 / seconds), onset + int (3.4 / seconds)
+
+    def frames (signal):
+        padded = np.pad (signal, (frame, 2 * frame))
+        return np.fft.rfft (np.stack ([padded[i:i + frame] * window for i in starts]), axis=1)
+
+    power = np.abs (frames (w)) ** 2
+    bins = power.shape[1]
+    summed = np.pad (np.cumsum (power, axis=1), ((0, 0), (1, 0)))
+    low = np.minimum ((np.arange (bins) * 2 ** (-1 / 6)).astype (int), bins - 1)
+    high = np.maximum (np.minimum (bins, (np.arange (bins) * 2 ** (1 / 6)).astype (int) + 1), low + 1)
+    energy = (summed[:, high] - summed[:, low]) / (high - low)
+    noise = np.mean (energy[onset + int (2.8 / seconds):last], axis=0) + 1e-30
+    level = 10 * np.log10 (np.maximum (energy - noise, 1e-30))
+    smooth = 10 * np.log10 (np.stack ([np.convolve (e, np.ones (3) / 3, mode="same") for e in energy.T], axis=1) + 1e-30)
+    slope, start, ends = np.zeros (bins), np.zeros (bins), np.zeros (bins, dtype=int)
+    for b in range (bins):
+        under = np.nonzero (smooth[first:last, b] < 10 * np.log10 (noise[b]) + 8.0)[0]
+        ends[b] = first + (under[0] if len (under) else last - first)
+        if ends[b] - first >= 6:
+            k = np.arange (first, ends[b])
+            slope[b], start[b] = np.polyfit (k, level[k, b], 1)
+    fitted = np.nonzero (slope / seconds < -5.0)[0]
+    for b in range (bins):
+        if slope[b] / seconds >= -5.0:
+            slope[b] = slope[fitted[np.argmin (np.abs (fitted - b))]]
+            start[b] = 10 * np.log10 (noise[b]) + 8.0 - slope[b] * ends[b]
+    k = np.arange (len (starts))[:, None]
+    room = 10 ** ((start + slope * k) / 10)
+    share = np.sqrt (room / (room + noise))
+    gain = np.where (k < ends, 1.0, np.minimum (1.0, share / share[ends, np.arange (bins)]))
+    norm = np.sum (window ** 2) / hop
+    result = []
+    for signal in wxyz:
+        out = np.zeros (len (starts) * hop + 3 * frame)
+        for i, spectrum in zip (starts, frames (signal) * gain):
+            out[i:i + frame] += np.fft.irfft (spectrum, frame) * window
+        result.append (out[frame:frame + n] / norm)
+    return result
 
 
 def decode_array (capsules, positions, receiver):
@@ -876,7 +944,7 @@ def build (space_id, recipe, source_dir):
             channels += decode_bformat (audio, rate)
         trimmed = True
     elif "probe" in recipe:
-        audio, rate = probe_bformat (local (source_dir, recipe["probe"]), recipe["source"])
+        audio, rate = probe_bformat (local (source_dir, recipe["probe"]), recipe["source"], recipe.get ("quieten", False))
         channels, trimmed = decode_bformat (audio, rate), True # and its original, below
     elif "file" in recipe:
         audio, rate = read (local (source_dir, recipe["file"]), 2)
@@ -949,7 +1017,7 @@ def build_spatial (space_id, recipe, source_dir, n, fade):
         audio, rate = sofa_spot (*(local (source_dir, url) for url in recipe[side]), recipe.get ("turn", 0))
         channels += ambix (audio, rate)
     if "probe" in recipe:
-        audio, rate = probe_bformat (local (source_dir, recipe["probe"]), recipe["source"])
+        audio, rate = probe_bformat (local (source_dir, recipe["probe"]), recipe["source"], recipe.get ("quieten", False))
         channels += ambix (audio, rate)
     for side in [s for s in ("bformat", "left_bformat", "right_bformat") if s in recipe]:
         audio, rate = first_order (local (source_dir, recipe[side]), recipe)
