@@ -201,6 +201,12 @@ def tyndaris (name, md5):
     return f"{ZENODO}7928804/files/{name}/content#{md5}"
 
 
+# IOT-SRIR (TU Ilmenau, CC BY 4.0, in its files too): a hallway, its open door and the
+# yard outside, measured every 20 or 50 cm along a line with six omnis around a seventh.
+def ilmenau (name, md5):
+    return zenodo (24275634, "TUIL-Kirchhoff-West-Indoor-Outdoor-2024.zip", f"{name}.sofa", md5)
+
+
 # WDR broadcast studios (TH Köln, CC BY 4.0): the stereo microphone responses.
 def wdr (name, md5):
     return zenodo (3930833, "miro_wav_format_data.zip", f"miro_wav_format_data/WDR_MIC.zip!{name}", md5)
@@ -422,6 +428,17 @@ SOURCES = {
     "tyndaris-theatre": {"stereo": [tyndaris ("S1_R6_dodecahedron.wav", "70937eaa3c7c7189d204c5c7831bb6f7"),
                                     tyndaris ("S1_R9_dodecahedron.wav", "0b1c39ce0b0dc86d41f960fbdea37d11")],
                          "quieten": (1.5, 2.7), "seconds": 1.3},
+
+    # The hallway of TU Ilmenau's Kirchhoff building, the loudspeaker inside each time:
+    # the centre omnis of two positions a metre apart, side by side 3 m from it (facing
+    # it, y 2.20 is on the left), and one behind the other 2.7 and 3.7 m outside the open
+    # door, out of its sight.
+    "ilmenau-hallway": {"omnis": [ilmenau ("02_K-West-Indoor-Outdoor_0.95X_2.20Y", "e592ed1def9d9fec8845abc978ce72eb"),
+                                  ilmenau ("00_K-West-Indoor-Outdoor_0.95X_3.20Y", "4bd2f231fbbb7d5f3962e77ee7c1bf31")],
+                        "source": 0, "receiver": 6, "quieten": (2.5, 2.9), "seconds": 2.9},
+    "ilmenau-doorway": {"omnis": [ilmenau ("25_K-West-Indoor-Outdoor_0.95X_-2.70Y", "98a0fba9c9af52a52e57c05fe6963172"),
+                                  ilmenau ("27_K-West-Indoor-Outdoor_0.95X_-3.70Y", "ff102131f7809d23404953c0e10f5f42")],
+                        "source": 0, "receiver": 6, "quieten": (2.5, 2.9), "seconds": 2.9},
 }
 
 
@@ -595,6 +612,34 @@ def stereo_from (paths, source_dir):
         centre = signals[2] * 10 ** (-3 / 20)
         left, right = left + centre, right + centre
     return [left, right], rates[0]
+
+
+def omni_pair (paths, source, receiver):
+    """Left and right from one microphone (receiver) of two SOFA files, the direct
+    sound of the later one moved to meet the earlier one's (within 5 ms) and both
+    brought to one level, so the source stays in the middle however far each stood."""
+    import h5py
+
+    signals, rates = [], []
+    for path in paths:
+        with h5py.File (path, "r") as sofa:
+            rates.append (int (sofa["Data.SamplingRate"][0]))
+            signals.append (np.asarray (sofa["Data.IR"][source, receiver], dtype=np.float64))
+    if len (set (rates)) != 1:
+        sys.exit ("mixed sample rates in one space")
+    rate, n = rates[0], min (len (s) for s in signals)
+    signals = [s[:n] for s in signals]
+    onsets = [int (np.argmax (np.abs (s) > 0.3 * np.max (np.abs (s)))) for s in signals]
+    first = max (0, min (onsets) - rate // 200)
+    early = [s[first:first + rate // 40] for s in signals]
+    size = 2 * len (early[0])
+    match = np.fft.irfft (np.fft.rfft (early[1], size) * np.conj (np.fft.rfft (early[0], size)), size)
+    reach = rate // 200
+    lag = int (np.argmax (np.concatenate ([match[-reach:], match[:reach + 1]]))) - reach
+    later = 1 if lag > 0 else 0
+    signals[later] = np.concatenate ([signals[later][abs (lag):], np.zeros (abs (lag))])
+    level = [np.sqrt (np.sum (s[first:first + rate // 2] ** 2)) for s in signals]
+    return [signals[0], signals[1] * level[0] / level[1]], rate
 
 
 def first_order (path, recipe):
@@ -939,6 +984,10 @@ def build (space_id, recipe, source_dir):
         if "quieten" in recipe: # spaced microphones, so each by its own noise
             channels = [outlast_noise ([c], rate, quiet=recipe["quieten"])[0] for c in channels]
             trimmed = True
+    elif "omnis" in recipe:
+        channels, rate = omni_pair ([local (source_dir, url) for url in recipe["omnis"]], recipe["source"], recipe["receiver"])
+        channels = [outlast_noise ([c], rate, quiet=recipe["quieten"])[0] for c in channels]
+        trimmed = True
     elif "left" in recipe:
         (ll, lr), rate = stereo_from (recipe["left"], source_dir)
         (rl, rr), other = stereo_from (recipe["right"], source_dir)
