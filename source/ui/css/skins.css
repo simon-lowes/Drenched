@@ -179,7 +179,9 @@ body{font:14px system-ui,sans-serif;color:#eee}
 .prs .lsm:disabled{opacity:.5;cursor:default}
 .prs .lsm.ask{border-color:var(--warn,#E5654F)}
 .prs .scl{height:262px;max-height:none;margin-top:10px}
-.prs .seg{margin-top:14px}
+.prs-find{display:flex;align-items:center;gap:10px;margin-top:14px}.prs-find .seg{flex:none}.prs-find .seg i{font-style:normal;opacity:.7}
+.prs-find input{flex:1;min-width:0;box-sizing:border-box;padding:6px 12px;border:1px solid var(--ln);border-radius:var(--rad,6px);background:var(--r);color:var(--tx);font:13px var(--fui)}
+.prs-find input::placeholder{color:var(--tx2);opacity:.7}.prs-find input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .prs .rdy .scr{grid-template-columns:1fr 210px auto}
 .prs .rdy .scr b{font:13px var(--fui);text-align:left;padding:5px 8px;color:var(--tx)}
 .prs .rdy .scr[aria-current="true"] b{color:var(--ac)}

@@ -3830,6 +3830,61 @@ test ('De-ess has a row in All parameters in every look', async () =>
     assert.deepEqual (errors, []);
 });
 
+test ('Decay is fitted to a number of beats from the note button in its row, in every look', async () =>
+{
+    await open ('anodised');
+    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+    const decay = () => page.evaluate (() => getV (st, 'decay'));
+    const near = (value, wanted, what) => assert.ok (Math.abs (value / wanted - 1) < 0.002, what + ': ' + value + ', not ' + wanted);
+    const button = '.adv [data-act="decaybeats"]';
+
+    for (const look of looks)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.evaluate (() => { st.adv = true; st.bpm = 0; window.schedule(); });
+        await drawn();
+        assert.ok (await page.$eval (button, e =>
+        {
+            const box = x => x.getBoundingClientRect(), panel = box (e.closest ('.adv')), row = box (e.closest ('.row')), b = box (e);
+            return row.right <= panel.right + 0.5 && b.right <= row.right + 0.5 && Math.abs ((b.top + b.bottom) - (row.top + row.bottom)) < 5 && b.left >= box (e.closest ('.row').querySelector ('.ro')).right - 0.5;
+        }), look + ': the button in its row');
+
+        // No tempo, no change.
+        const before = await decay();
+        await page.click (button);
+        near (await decay(), before, look + ', no tempo');
+        assert.match (await page.evaluate (() => st.note), /No tempo/, look);
+    }
+
+    // 2.1 s at 120 BPM is nearest 4 beats; then 6, 8, 12, 16, 24 and, as 32 is over 12 s, 1 again.
+    await page.evaluate (() => { st.bands = st.bands.map (() => 2.1); st.bands[0] = 1.4; st.bands[7] = 1.05; });
+    await fromPlugin ('tempo', { bpm: 120 });
+    await page.evaluate (() => { window.__sent = []; });
+    for (const beats of [4, 6, 8, 12, 16, 24, 1, 2, 3, 4])
+    {
+        await page.click (button);
+        await drawn();
+        near (await decay(), beats / 2, beats + ' beats');
+    }
+    assert.match (await page.evaluate (() => st.note), /4 beats.*120 BPM/);
+    assert.ok (await page.evaluate (() => window.__sent.some (([m]) => m === 'params')), 'sent to the plugin');
+    // The curve keeps its shape, all the way round.
+    const [low, mid, high] = await page.evaluate (() => [st.bands[0], st.bands[4], st.bands[7]]);
+    near (low / mid, 1.4 / 2.1, 'low band');
+    near (high / mid, 0.5, 'high band');
+
+    // A band five times as long as the rest reaches its 20 s at 8 beats, so 12 is left out.
+    await page.evaluate (() => { st.bands = st.bands.map (() => 3); st.bands[0] = 15; window.schedule(); });
+    for (const beats of [8, 1])
+    {
+        await page.click (button);
+        await drawn();
+        near (await decay(), beats / 2, 'long bass, ' + beats + ' beats');
+    }
+    assert.deepEqual (errors, []);
+});
+
 test ('Gate syncs to the host tempo from the note button in its row, in every look', async () =>
 {
     await open ('anodised');
@@ -3880,7 +3935,7 @@ test ('Gate syncs to the host tempo from the note button in its row, in every lo
         assert.equal (await shown ('ro-gate'), '1/4', look);
         await fromPlugin ('tempo', { bpm: 90 });
         await drawn();
-        assert.match (await page.locator ('.gsy').first().getAttribute ('title'), /667 ms at 90 BPM/, look);
+        assert.match (await page.locator ('[data-act="gatesync"]').first().getAttribute ('title'), /667 ms at 90 BPM/, look);
         await (await visible ('[data-act="gatesync"]'))[0].click();
         await drawn();
         assert.equal (await shown ('ro-gate'), 'Off', look);
@@ -4151,6 +4206,45 @@ test ('Presets: the ready-made ones are listed by job, load, and can be gone bac
     await drawn();
     assert.equal (await page.$ ('.prs .rdy'), null);
     assert.match (await page.textContent ('.prs .sce'), /No presets yet/);
+    assert.deepEqual (errors, []);
+});
+
+test ('Presets: a search finds them by name, space or group, in both lists', async () =>
+{
+    await open ('anodised');
+    await fromPlugin ('presets', { list: [{ name: 'My plate', space: 'Plate' }, { name: 'Bus 1', space: 'York Minster' }, { name: 'a.b*', space: 'Hall' }],
+                                   ready: [{ group: 'Vocals', name: 'Vocal plate', space: 'Plate' }, { group: 'Drums', name: 'Snare plate', space: 'Plate' }, { group: 'Drums', name: 'Tight room', space: 'Studio' }] });
+    await page.evaluate (() => { st.prs = true; st.prsTab = 'ready'; window.schedule(); });
+    await drawn();
+    const found = () => page.evaluate (() => [...document.querySelectorAll ('.prs .scr')].map (r => r.querySelector ('b') ? r.querySelector ('b').textContent : r.querySelector ('input').value));
+    const tabs = () => page.$$eval ('.prs-find [data-act="prstab"]', l => l.map (e => e.textContent));
+    const search = async text => { await page.fill ('#prs-q', text); await drawn(); };
+
+    assert.equal ((await found()).length, 3);
+    assert.deepEqual (await tabs(), ['Yours', 'Ready-made']);
+    await search ('PLATE');
+    assert.deepEqual ([await found(), await tabs()], [['Vocal plate', 'Snare plate'], ['Yours 1', 'Ready-made 2']]);
+    assert.equal (await page.evaluate (() => document.activeElement.id), 'prs-q', 'typing goes on');
+    await search ('drums plate');
+    assert.deepEqual (await found(), ['Snare plate']);
+    assert.deepEqual (await page.$$eval ('.prs h3', l => l.map (e => e.textContent)), ['Drums'], 'no heading without a preset');
+    await page.click ('.prs [data-act="prsready"]');
+    assert.equal ((await page.evaluate (() => window.__sent.filter (([m]) => m.startsWith ('preset')).at (-1)))[1].name, 'Snare plate');
+
+    // One list empty, the other not: it says where they are.
+    await search ('minster');
+    assert.match (await page.textContent ('.prs .sce'), /Nothing here matches .minster.\. There are matches in Yours\./);
+    await page.click ('.prs [data-act="prstab"][data-v="own"]');
+    assert.deepEqual (await found(), ['Bus 1']);
+    await search ('.b*');
+    assert.deepEqual (await found(), ['a.b*'], 'read as it is typed');
+    await search ('<b>zz');
+    assert.match (await page.textContent ('.prs .sce'), /Nothing here matches .<b>zz.\.$/);
+
+    // Saving clears it, so the new preset is in view.
+    await page.click ('.prs [data-act="prssave"]');
+    assert.equal (await page.inputValue ('#prs-q'), '');
+    assert.equal ((await found()).length, 3);
     assert.deepEqual (errors, []);
 });
 
