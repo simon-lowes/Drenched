@@ -73,6 +73,10 @@ namespace ParamIDs
     // reverb down, as it always did, and 100 % only where that sound is (FocusedDucker.h).
     inline constexpr auto duckFocus = "duckFocus";
 
+    // The note value Gate lasts at the host's tempo (tempoSync::notes in TempoSync.h); the
+    // first choice is the milliseconds set, which is all Gate used to do.
+    inline constexpr auto gateNote = "gateNote";
+
     /** Every space plays music equally loud (drenched/LevelMatch.h). Belongs to the project:
         a preset leaves it as it is. */
     inline constexpr auto levelMatch = "levelMatch";
@@ -152,7 +156,7 @@ namespace ParamIDs
     inline constexpr bool eqOnByDefault (std::size_t band) noexcept { return band < 6; }
 
     /** Every id, in a fixed order, for code that keeps per-parameter state. */
-    inline constexpr std::array<const char*, 139> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
+    inline constexpr std::array<const char*, 140> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
                                                            predelaySync, crossover, wetLowCut, wetHighCut, width, ducking, monoBelow,
                                                            decay[0], decay[1], decay[2], decay[3], decay[4], decay[5], decay[6], decay[7],
                                                            living, movement, movementRate, reverse, gate, attack, directLevel, directDelay,
@@ -179,7 +183,7 @@ namespace ParamIDs
                                                            micGroupAcross[1], micGroupAlong[1], micGroupTurn[1],
                                                            micGroupAcross[2], micGroupAlong[2], micGroupTurn[2],
                                                            micGroupAcross[3], micGroupAlong[3], micGroupTurn[3],
-                                                           duckSidechain, duckReturn, levelMatch, duckFocus };
+                                                           duckSidechain, duckReturn, levelMatch, duckFocus, gateNote };
 
     /** The same, as strings. */
     inline const juce::StringArray& all()
@@ -685,6 +689,11 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
     // 0 % turns the whole reverb down, which is all ducking used to do.
     layout.add (std::make_unique<Float> ("Duck foc", ParameterID { ParamIDs::duckFocus, 1 }, "Ducking focus",
                                          NormalisableRange<float> (0.0f, 100.0f, 1.0f), 0.0f, percent));
+
+    // The same notes as the pre-delay's, but the first is Gate's own milliseconds.
+    auto gateNames = noteNames;
+    gateNames.set (0, "In ms");
+    layout.add (std::make_unique<Choice> ("GateNote", ParameterID { ParamIDs::gateNote, 1 }, "Gate note", gateNames, 0));
 
     return layout;
 }

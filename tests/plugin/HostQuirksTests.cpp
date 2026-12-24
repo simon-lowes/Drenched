@@ -534,6 +534,82 @@ TEST_CASE ("Synced pre-delay plays its note at the host tempo, live and bouncing
     CHECK (early < 1.0e-12);
 }
 
+TEST_CASE ("Gate as a note lasts that note at the host tempo, to the millisecond", "[plugin][host][gate]")
+{
+    using tempoSync::gateMs;
+    constexpr auto nan = std::numeric_limits<double>::quiet_NaN();
+
+    CHECK (gateMs (300.0f, 0, 120.0) == 300.0f); // as every session before it plays
+    CHECK (gateMs (0.0f, 0, 120.0) == 0.0f);
+    CHECK (gateMs (300.0f, 12, 120.0) == 500.0f); // 1/4
+    CHECK (gateMs (0.0f, 6, 120.0) == 125.0f);    // 1/16, with Gate itself off
+    CHECK (gateMs (300.0f, 12, 120.01) == 500.0f); // a wavering tempo builds nothing new
+    CHECK (gateMs (300.0f, 15, 20.0) == tempoSync::longestMs);
+    CHECK (gateMs (300.0f, 1, 9000.0) >= 1.0f); // never so short that it is off
+    CHECK (gateMs (300.0f, 12, std::nullopt) == 300.0f);
+    CHECK (gateMs (300.0f, 12, nan) == 300.0f);
+    CHECK (gateMs (300.0f, 12, 0.0) == 300.0f);
+    CHECK (gateMs (300.0f, 99, 120.0) == 1000.0f); // past the last note is the last note
+}
+
+TEST_CASE ("A bounce with Gate as a note plays as those milliseconds do, from its start", "[plugin][host][gate]")
+{
+    struct Head final : juce::AudioPlayHead
+    {
+        double bpm = 120.0;
+
+        juce::Optional<PositionInfo> getPosition() const override
+        {
+            PositionInfo info;
+            info.setBpm (bpm);
+            return info;
+        }
+    };
+
+    constexpr double rate = 48000.0;
+    const auto reverse = GENERATE (false, true);
+    INFO ("reverse " << reverse);
+
+    const auto render = [&] (double bpm, float ms, int note)
+    {
+        Head head;
+        head.bpm = bpm;
+        testing::Plugin p;
+        p->setPlayHead (&head);
+        testing::onMessageThread ([&] { p->setNonRealtime (true); });
+        setParameter (*p, ParamIDs::mix, 100.0f);
+        setParameter (*p, ParamIDs::reverse, reverse ? 1.0f : 0.0f);
+        setParameter (*p, ParamIDs::gate, ms);
+        setParameter (*p, ParamIDs::gateNote, static_cast<float> (note));
+        prepare (*p, rate, 512);
+
+        // The tempo is first heard in the first block; the room it asks for has taken over
+        // (40 ms) by the impulse, before the 80 ms a change would otherwise wait.
+        std::vector<float> input (72000, 0.0f);
+        input[3000] = 1.0f;
+        return play (*p, input, [] (int) { return 512; });
+    };
+
+    const auto same = [] (const std::vector<float>& a, const std::vector<float>& b)
+    {
+        double diff = 0.0;
+
+        for (size_t i = 0; i < a.size(); ++i)
+            diff += std::pow (static_cast<double> (a[i]) - b[i], 2.0);
+
+        return diff < 1.0e-8 * energy (b, 0);
+    };
+
+    const auto quarter = render (120.0, 0.0f, 12);
+    REQUIRE (energy (quarter, 0) > 1.0e-6);
+    CHECK (same (quarter, render (120.0, 500.0f, 0)));
+    CHECK (same (render (150.0, 0.0f, 12), render (120.0, 400.0f, 0)));
+    CHECK_FALSE (same (quarter, render (120.0, 0.0f, 0)));
+
+    // No tempo that could be right: the milliseconds set.
+    CHECK (same (render (0.0, 250.0f, 12), render (120.0, 250.0f, 0)));
+}
+
 TEST_CASE ("A block with fewer or more channels than the buses plays without harm", "[plugin][host]")
 {
     // Hosts hand over fewer channels than the buses have when a bus is switched off or a

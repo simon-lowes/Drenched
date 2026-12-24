@@ -26,7 +26,7 @@ namespace
     {
         ~Folder() { parent.deleteRecursively(); }
 
-        juce::File parent = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("drenched-presets", {}, false);
+        juce::File parent = testing::ownTempFile ("drenched-presets");
         juce::File dir = parent.getChildFile ("Presets");
     };
 

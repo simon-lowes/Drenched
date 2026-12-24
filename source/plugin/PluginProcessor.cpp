@@ -158,6 +158,7 @@ DrenchedProcessor::DrenchedProcessor()
     params.duckReturn = raw (ParamIDs::duckReturn);
     params.levelMatch = raw (ParamIDs::levelMatch);
     params.duckFocus = raw (ParamIDs::duckFocus);
+    params.gateNote = raw (ParamIDs::gateNote);
     params.morph = raw (ParamIDs::morph);
 
     for (size_t g = 0; g < params.micGroupLevel.size(); ++g)
@@ -489,7 +490,7 @@ void DrenchedProcessor::fillSettings (ImpulseResponseRequest& request, double sa
     request.earlyLatePercent = params.earlyLate.load();
     request.livingPercent = params.living.load();
     request.reverse = params.reverse.load() >= 0.5f;
-    request.gateMs = params.gate.load();
+    request.gateMs = tempoSync::gateMs (params.gate.load(), static_cast<int> (std::lround (params.gateNote.load())), hostTempoBpm());
     request.attackMs = params.attack.load();
     request.directLevelDb = params.directLevel.load();
     request.directDelayMs = params.directDelay.load();
@@ -997,7 +998,10 @@ float DrenchedProcessor::predelayMs (float requested)
             if (const auto tempo = position->getBpm(); tempo.hasValue())
                 bpm = tempoSync::usableTempo (*tempo);
 
-    hostTempo.store (bpm.value_or (0.0), std::memory_order_relaxed);
+    // A bounce that starts before the tempo was ever heard builds a gate set as a note
+    // before its first block plays, not a settling time into it.
+    if (hostTempo.exchange (bpm.value_or (0.0), std::memory_order_relaxed) <= 0.0 && bpm.has_value() && params.gateNote.load() >= 0.5f)
+        offlineSinceBuild = std::numeric_limits<juce::int64>::max() / 2;
 
     return tempoSync::predelayMs (requested, params.predelaySync.load() >= 0.5f,
                                   static_cast<int> (std::lround (params.predelayNote.load())), bpm);

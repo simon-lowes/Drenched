@@ -27,7 +27,7 @@ juce::File testing::isolatedHome()
 int main (int argc, char* argv[])
 {
     // Found before HOME changes: on macOS the temporary folder is inside the home folder.
-    home = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("drenched-licence-home", {}, false);
+    home = testing::ownTempFile ("drenched-licence-home");
     home.createDirectory();
 
    #if ! JUCE_WINDOWS

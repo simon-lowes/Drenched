@@ -565,6 +565,7 @@ private:
         Setting duckReturn;
         Setting levelMatch;
         Setting duckFocus;
+        Setting gateNote;
         Setting morph;
         std::array<Setting, micGroupSlots> micGroupLevel {}, micGroupMute {};
         std::array<Setting, micGroupSlots> micGroupAcross {}, micGroupAlong {}, micGroupTurn {};

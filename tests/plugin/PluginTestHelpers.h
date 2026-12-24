@@ -15,6 +15,13 @@
 
 namespace testing
 {
+    /** A file or folder in the temporary folder that nothing else uses, not made yet. CTest
+        runs test cases side by side, so a name that is only free now could be taken twice. */
+    inline juce::File ownTempFile (const juce::String& name, const juce::String& extension = {})
+    {
+        return juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (name + "-" + juce::Uuid().toString() + extension);
+    }
+
     template <std::size_t... place>
     std::tuple<std::integral_constant<std::size_t, place>...> parameterPlaces (std::index_sequence<place...>);
 
