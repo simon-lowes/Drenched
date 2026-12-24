@@ -333,7 +333,7 @@ function fakeSpectrum(){var t=Date.now()/1000,env=0.5+0.5*Math.sin(t*0.9),lv=[];
 
 /* ---- the space browser: the search, the kind, the reference space of Similar (an index into
    SPACES, or null) and the row the keyboard is on (a position in the results) ---- */
-st.brwQ='';st.brwKind='all';st.brwSim=null;st.brwCur=0;
+st.brwQ='';st.brwKind='all';st.brwSim=null;st.brwSort='';st.brwCur=0;
 /* the row the keyboard is on, scrolled into view inside the list */
 function brwReveal(){var l=live.querySelector('.brw-list'),r=live.querySelector('.brw-row.key');if(!l||!r)return;var t=r.offsetTop,b=t+r.offsetHeight;if(t<l.scrollTop)l.scrollTop=t;else if(b>l.scrollTop+l.clientHeight)l.scrollTop=b-l.clientHeight;}
 /* stars a space, or takes its star off; only the change is sent, so another open window's stars stay */
@@ -958,6 +958,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'advgroup':st.advGroup=v;live.querySelectorAll('.adv').forEach(function(e){e.scrollTop=0;});break;
   case 'view':st.view=v;break;
   case 'browse':if(st.browse)st.browse=false;else openBrowser();break;
+  case 'brwsort':st.brwSort=brwSortNext(st.brwSort,v);st.brwCur=0;var bl=live.querySelector('.brw-list');if(bl)bl.scrollTop=0;break;
   case 'brwkind':st.brwKind=v;st.brwCur=0;break;
   case 'brwsim':st.brwSim=v==='off'?null:+v;st.brwCur=0;break;
   case 'brwmorph':var mx=SPACES[+v];if(mx&&canMorphTo(st,+v)){var was=morphOf(st)===+v;st.morphId=was?'':mx.id;st.note=was?'<b>No morph space.</b> Morph plays the chosen space alone.':'<b>Morphs to '+esc(mx.name)+'.</b> Turn up Morph in All parameters to move there.';}break;

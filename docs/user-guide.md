@@ -118,6 +118,7 @@ Modelled spaces are synthesised from a room's size and decay rather than recorde
 - **Search** by name, place, kind ("church", "tunnel") or microphone ("ORTF").
 - **Kind buttons** filter the list and show their counts. **Your IR** appears once you have loaded a file.
 - Each row shows the RT60, the volume and eight small bars of decay by band.
+- Click **RT60** or **Volume** above the list to put the shortest or smallest first; click again for the longest or biggest first, and once more for the usual order.
 - **Similar**: the button at the end of a row lists the spaces that sound most like it, closest first, saying how each differs (longer, darker, bigger). **Similar to this space** does it for the current space; **Sounding like ...** returns to the whole list.
 - **Favourites**: the star at the end of a row keeps that space under **Favourites**, beside **All**; click it again to take it off. Ctrl+D (Cmd+D on a Mac) stars the highlighted space. Favourites are kept on this computer, for every session. Your own IR and a described room have no star.
 - **Morph to**: the two-circle button beside a space makes it the morph space (see [Morphing to a second space](#morphing-to-a-second-space)); pressed again, it clears it. The current space, your own IR and a described room have none.

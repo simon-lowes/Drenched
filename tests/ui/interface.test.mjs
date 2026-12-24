@@ -3584,6 +3584,51 @@ test ('Ducking has a button to follow the sidechain, where the host can give one
     assert.deepEqual (errors, []);
 });
 
+test ('Spaces: the RT60 and Volume headings order the list, both ways, then let it go, in every look', async () =>
+{
+    await open ('anodised');
+
+    for (const look of await page.evaluate (() => SKINS.map (s => s.id)))
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.$eval ('[data-act="browse"]', e => e.click());
+        await drawn();
+        const order = () => page.$$eval ('.brw [data-act="pick"]', l => l.map (e => Number (e.getAttribute ('data-v'))));
+        const usual = await order();
+        assert.ok (usual.length > 5);
+
+        for (const [k, by] of [['rt', 's => decayOf (s.bands)'], ['vol', 's => s.W * s.D * s.H']])
+        {
+            const head = '[data-act="brwsort"][data-v="' + k + '"]';
+            const values = () => page.evaluate (([f, l]) => l.map (i => (0, eval) (f) (SPACES[i])), [by, ids]);
+            const line = await page.$eval (head, e => { const r = e.getBoundingClientRect(), h = e.closest ('.brw-hd').getBoundingClientRect(); return r.top >= h.top - 1 && r.bottom <= h.bottom + 1 && r.right <= h.right && e.scrollWidth <= e.clientWidth + 1; });
+            assert.ok (line, look + ' ' + k + ': the heading fits its row');
+
+            for (const way of [1, -1])
+            {
+                await page.click (head);
+                var ids = await order();
+                const v = await values();
+                assert.ok (v.every ((x, i) => ! i || way * (x - v[i - 1]) >= 0), look + ' ' + k + ' ' + way);
+                assert.deepEqual ([...ids].sort ((a, b) => a - b), [...usual].sort ((a, b) => a - b), 'every space, once');
+                assert.equal (await page.getAttribute (head, 'aria-pressed'), 'true');
+                assert.ok (await page.$eval (head, e => e.scrollWidth <= e.clientWidth + 1), look + ': with its arrow');
+            }
+
+            await page.click (head);
+            assert.deepEqual (await order(), usual, look);
+            assert.equal (await page.getAttribute (head, 'aria-pressed'), 'false');
+        }
+
+        // Similar has an order of its own.
+        await page.click ('[data-act="brwsort"][data-v="rt"]');
+        await page.click ('.brw-top [data-act="brwsim"]');
+        assert.equal (await page.$ ('[data-act="brwsort"]'), null);
+        assert.deepEqual (errors, [], look);
+    }
+});
+
 test ('Level match sits beside Similar in the Spaces window in every look, and is sent to the plugin', async () =>
 {
     await open ('anodised');
