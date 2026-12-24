@@ -570,6 +570,38 @@ TEST_CASE ("The person's own impulse responses are listed for the page and playe
         CHECK (b.ui (UiIDs::spaceId).toString() == space);
     }
 
+    SECTION ("the page is told how long each file it shows rings, and only of files it was given")
+    {
+        b.send ("irsMeasure", "{\"ids\": [\"" + idOf ("Broken.wav") + "\", \"" + idOf (good.getFileName()) + "\", \"/etc/passwd\", 7]}");
+        juce::Array<juce::var> told;
+
+        const auto gather = [&]
+        {
+            told.clear();
+
+            for (const auto& [name, message] : b.window.sent)
+                if (name == "irsDetails")
+                    told.addArray (*message["list"].getArray());
+
+            return told.size() >= 2;
+        };
+
+        REQUIRE (testing::pumpUntil (gather));
+        testing::pumpFor (50);
+        gather();
+        REQUIRE (told.size() == 2);
+
+        for (const auto& row : told)
+        {
+            const auto isGood = row["id"].toString() == idOf (good.getFileName());
+            CHECK (row["kind"].toString() == (isGood ? "Stereo" : ""));
+            CHECK ((static_cast<double> (row["decay"]) > 0.0) == isGood);
+        }
+
+        b.send ("irsMeasure", R"({"ids": "all"})");
+        b.send ("irsMeasure", "7");
+    }
+
     SECTION ("a broken one says so, and the space stays")
     {
         const auto space = b.ui (UiIDs::spaceId).toString();

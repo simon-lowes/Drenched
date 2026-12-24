@@ -2693,6 +2693,27 @@ test ('Your own IRs: a folder of files is searched, played from the list and sho
         assert.equal (await page.locator ('.irr').count(), 300, look);
         assert.match (await page.textContent ('.irs .ct'), /first 300 of 400/, look);
         assert.equal (await page.locator ('.irs h3 b').count(), 0, 'a folder name is text');
+
+        // What each shown file is, asked for once per list.
+        const asked = await sent ('irsMeasure');
+        assert.equal (asked.length, 1, look);
+        assert.deepEqual ([asked[0].ids.length, asked[0].ids[0]], [300, 'f0'], look);
+        await fromPlugin ('irsDetails', { list: [{ id: 'f0', decay: 2.34, kind: 'True stereo' }, { id: 'f1', decay: 0, kind: 'SOFA' }, { id: 'f2', decay: 0, kind: '' }] });
+        await drawn();
+        assert.deepEqual (await page.$$eval ('.ird', l => l.slice (0, 4).map (e => e.textContent)), ['2.3 s, True stereo', 'SOFA', 'Can\u2019t be read', ''], look);
+
+        // Starred with the mouse, shown alone, and taken off with the keyboard.
+        await page.click ('.irv[data-v="f1"]');
+        await page.click ('[data-act="irsfavs"]');
+        assert.deepEqual (await page.$$eval ('.irr', l => l.map (e => e.textContent)), ['Hall 2.wav'], look);
+        assert.deepEqual ((await sent ('irsMeasure')).at (-1), { ids: ['f1'] }, look);
+        await page.focus ('.irr');
+        await page.keyboard.press ('Control+d');
+        assert.deepEqual ((await sent ('prefs')).map (p => p.favourite), [{ id: 'ir-f1', on: true }, { id: 'ir-f1', on: false }], look);
+        assert.match (await page.textContent ('.irs .sce'), /No favourites here yet/, look);
+        await page.click ('[data-act="irsfavs"]');
+        assert.equal (await page.locator ('.irr').count(), 300, look);
+        await page.focus ('#irs-q');
         const box = await page.$eval ('.irs .cbox', e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, over: e.scrollWidth - e.clientWidth }; });
         assert.ok (box.top >= 0 && box.bottom <= 760 && box.over <= 0, look + JSON.stringify (box));
 

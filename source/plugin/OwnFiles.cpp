@@ -1,6 +1,17 @@
 #include "OwnFiles.h"
 
+#include "ChannelLayouts.h"
+#include "RecordingCache.h"
+
+#include <drenched/RecordedResponse.h>
+
+#include <juce_audio_formats/juce_audio_formats.h>
+
 #include <algorithm>
+#include <array>
+#include <cmath>
+#include <map>
+#include <mutex>
 #include <set>
 
 namespace drenched::ownFiles
@@ -62,6 +73,99 @@ Listing list (const std::vector<Folder>& folders, const std::atomic<bool>& stop)
     }
 
     return out;
+}
+
+namespace
+{
+    constexpr double mostMeasured = 12.0; // seconds
+    constexpr size_t mostRemembered = 20000;
+
+    Details measure (const juce::File& file)
+    {
+        if (file.hasFileExtension ("sofa"))
+            return { 0.0f, "SOFA" };
+
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
+
+        // .amb files are WAV files under another name.
+        if (reader == nullptr)
+            reader.reset (formats.createReaderFor (file.createInputStream()));
+
+        if (reader == nullptr || reader->numChannels == 0 || ! (reader->sampleRate > 0.0) || reader->lengthInSamples <= 0)
+            return {};
+
+        const auto channels = static_cast<int> (reader->numChannels);
+        const auto ambisonic = channelLayouts::bFormatOf (file, reader->metadataValues, channels).has_value();
+        Details details;
+        details.kind = ambisonic       ? juce::String ("B-format")
+                       : channels == 1 ? juce::String ("Mono")
+                       : channels == 2 ? juce::String ("Stereo")
+                       : channels == 4 ? juce::String ("True stereo")
+                                       : juce::String (channels) + " channels";
+
+        // Too short to have a decay, or made for something else than sound.
+        const auto length = static_cast<int> (std::min (static_cast<double> (reader->lengthInSamples), mostMeasured * std::min (reader->sampleRate, 384000.0)));
+
+        if (length < 1024 || channels > 64)
+            return details;
+
+        // A B-format file's first channel hears every direction; of a surround file, the front pair.
+        const auto heard = ambisonic ? 1 : channels == 4 ? 4 : std::min (channels, 2);
+        juce::AudioBuffer<float> sound (heard, length);
+
+        if (! reader->read (&sound, 0, length, 0, true, true))
+            return details;
+
+        std::array<std::vector<float>, 4> paths;
+
+        for (int c = 0; c < heard; ++c)
+            paths[static_cast<size_t> (c)].assign (sound.getReadPointer (c), sound.getReadPointer (c) + length);
+
+        for (auto& path : paths)
+            for (auto& x : path)
+                if (! std::isfinite (x))
+                    x = 0.0f;
+
+        const auto bands = measureDecay (paths, reader->sampleRate);
+        const auto seconds = 0.5f * (bands[3] + bands[4]); // as decayOf() in engine.js
+        details.decaySeconds = std::isfinite (seconds) && seconds > 0.0f ? seconds : 0.0f;
+        return details;
+    }
+}
+
+Details detailsOf (const juce::File& file)
+{
+    static std::mutex mutex;
+    static std::map<juce::String, Details> known;
+    const auto key = RecordingCache::keyOf (file);
+
+    {
+        const std::lock_guard lock (mutex);
+
+        if (const auto found = known.find (key); found != known.end())
+            return found->second;
+    }
+
+    Details details;
+
+    try
+    {
+        details = measure (file);
+    }
+    catch (const std::exception&)
+    {
+        return details; // out of memory: perhaps not the next time
+    }
+
+    const std::lock_guard lock (mutex);
+
+    if (known.size() >= mostRemembered)
+        known.clear();
+
+    known[key] = details;
+    return details;
 }
 
 } // namespace drenched::ownFiles

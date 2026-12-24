@@ -43,6 +43,17 @@ namespace ownFiles
 
     /** What the page calls a file: it never sees or sends a path. */
     juce::String idOf (const juce::File& file);
+
+    struct Details
+    {
+        float decaySeconds = 0.0f; // about 1 kHz, as the page gives a space's; 0 if it couldn't be measured
+        juce::String kind;         // "Stereo", "True stereo" and so on; empty for a file that can't be read
+    };
+
+    /** How long a file rings and what kind it is, measured from up to its first 12 seconds.
+        Remembered until the file changes, by every window in the process. Reads the disk:
+        not on the message thread. */
+    Details detailsOf (const juce::File& file);
 }
 
 } // namespace drenched

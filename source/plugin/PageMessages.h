@@ -37,6 +37,7 @@ namespace PageEvents
     inline const juce::Identifier library { "library" };
     inline const juce::Identifier presets { "presets" };
     inline const juce::Identifier ownIrs { "irs" };
+    inline const juce::Identifier ownIrDetails { "irsDetails" };
     inline const juce::Identifier history { "history" };
 
     /** Every one, for the record the interface tests check the page against. */
@@ -45,7 +46,7 @@ namespace PageEvents
         return { state.toString(), meters.toString(), capture.toString(), licence.toString(), matched.toString(),
                  analysis.toString(), spectrum.toString(), pasted.toString(), dropFailed.toString(), report.toString(),
                  described.toString(), tempo.toString(), spots.toString(), newer.toString(),
-                 library.toString(), presets.toString(), ownIrs.toString(), history.toString() };
+                 library.toString(), presets.toString(), ownIrs.toString(), ownIrDetails.toString(), history.toString() };
     }
 }
 
@@ -123,6 +124,7 @@ public:
     ~PageMessages()
     {
         stopListing->store (true);
+        stopMeasuring->store (true);
         stopExport.store (true);
     }
 
@@ -186,6 +188,7 @@ private:
     void listOwnIrs();
     void sendOwnIrs();
     void loadOwnIr (const juce::String& id);
+    void measureOwnIrs (const juce::var& ids);
     void saveAsIr (bool trueStereo);
     void savedAsIr (const juce::String& message, bool failed);
     void onPasteText (const juce::var&);
@@ -210,6 +213,7 @@ private:
     bool ownIrsRead = false;
     int ownIrsAsked = 0; // so only the last reading asked for is kept
     std::shared_ptr<std::atomic<bool>> stopListing = std::make_shared<std::atomic<bool>> (false);
+    std::shared_ptr<std::atomic<bool>> stopMeasuring = std::make_shared<std::atomic<bool>> (false);
     std::atomic<bool> stopExport { false };
     std::unique_ptr<ExportedIr> exporting; // the reverb being saved as a file, if one is
     juce::String exportSaid;               // how the last one went, until the page has it

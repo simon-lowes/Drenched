@@ -190,7 +190,14 @@ body{font:14px system-ui,sans-serif;color:#eee}
 .prs .ct{overflow-wrap:anywhere}
 .irs .scl{height:262px;max-height:none;margin-top:10px}
 .irs h3{margin:0;padding:14px 8px 4px;font:600 11.5px var(--fui);color:var(--tx2);overflow-wrap:anywhere}
-.irs .irr{display:block;width:100%;box-sizing:border-box;padding:6px 8px;border:0;border-radius:var(--rad,6px);background:transparent;color:var(--tx);font:13px var(--fui);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.irs .irw{display:flex;align-items:center}
+.irs .ird{flex:none;padding:0 6px;color:var(--tx2);font-size:12px;white-space:nowrap}
+.irs .irv{flex:none;width:26px;height:26px;padding:0;border:0;border-radius:var(--rad,6px);background:transparent;color:var(--tx2);opacity:.45;display:inline-flex;align-items:center;justify-content:center}
+.irs .irv path{fill:none}.irs .irw:hover .irv,.irs .irv:focus-visible{opacity:1}.irs .irv:hover{color:var(--ac)}
+.irs .irv[aria-pressed="true"]{opacity:1;color:var(--ac)}.irs .irv[aria-pressed="true"] path{fill:currentColor}
+.irs .irb{padding:0 14px;border:1px solid var(--ln);border-radius:var(--rad,6px);background:transparent;color:var(--tx);font:12.5px var(--fui);white-space:nowrap}
+.irs .irb:hover{border-color:var(--tx2)}.irs .irb[aria-pressed="true"]{background:var(--ac);color:var(--onac,#111);border-color:var(--ac)}
+.irs .irr{display:block;flex:1;min-width:0;box-sizing:border-box;padding:6px 8px;border:0;border-radius:var(--rad,6px);background:transparent;color:var(--tx);font:13px var(--fui);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .irs .irr:hover{background:var(--r)}
 .irs .irr:focus-visible{outline:2px solid var(--focus);outline-offset:-2px}
 .irs .irr[aria-current="true"]{color:var(--ac);box-shadow:inset 3px 0 0 var(--ac)}

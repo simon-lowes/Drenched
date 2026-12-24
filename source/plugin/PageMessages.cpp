@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <set>
 #include <utility>
 
 #include "CrashReports.h"
@@ -90,6 +91,7 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "irsOpen",   [] (M& m, V)   { m.listOwnIrs(); } },
         { "irsFolder", [] (M& m, V)   { m.window.chooseOwnIrFolder(); } },
         { "irsLoad",   [] (M& m, V v) { m.loadOwnIr (v.getProperty ("id", "").toString()); } },
+        { "irsMeasure", [] (M& m, V v) { m.measureOwnIrs (v["ids"]); } },
         { "irsSave",   [] (M& m, V v) { m.saveAsIr (static_cast<bool> (v.getProperty ("trueStereo", false))); } },
         { "presetsOpen",   [] (M& m, V)   { m.sendPresets(); } },
         { "presetsFolder", [] (M& m, V)   { m.presetFolder.createDirectory(); m.window.showFolder (m.presetFolder); } },
@@ -547,7 +549,9 @@ void PageMessages::listOwnIrs()
     if (lister == nullptr)
         lister = std::make_unique<juce::ThreadPool> (juce::ThreadPoolOptions{}.withThreadName ("Drenched files").withNumberOfThreads (1));
 
-    // An earlier reading still under way is of no more use.
+    // An earlier reading still under way is of no more use. The page asks again for what it
+    // shows once it has the new list.
+    stopMeasuring->store (true);
     stopListing->store (true);
     stopListing = std::make_shared<std::atomic<bool>> (false);
 
@@ -632,6 +636,8 @@ void PageMessages::saveAsIr (bool trueStereo)
     if (lister == nullptr)
         lister = std::make_unique<juce::ThreadPool> (juce::ThreadPoolOptions{}.withThreadName ("Drenched files").withNumberOfThreads (1));
 
+    stopMeasuring->store (true); // the page asks again
+
     lister->addJob ([this, name, credit, guard = std::weak_ptr<int> (alive)]
     {
         juce::String message;
@@ -688,6 +694,64 @@ void PageMessages::loadOwnIr (const juce::String& id)
     for (const auto& entry : ownIrs.files)
         if (ownFiles::idOf (entry.file) == id)
             return processor.loadImpulseResponseAsync (entry.file);
+}
+
+/** Measures the files the page is showing, and tells it as they are done. What it showed
+    before is of no more use to it. */
+void PageMessages::measureOwnIrs (const juce::var& ids)
+{
+    constexpr int mostAtOnce = 300; // as many as the page shows
+    const auto* wanted = ids.getArray();
+
+    if (wanted == nullptr || lister == nullptr)
+        return;
+
+    std::set<juce::String> asked;
+
+    for (const auto& id : *wanted)
+        if (static_cast<int> (asked.size()) < mostAtOnce)
+            asked.insert (id.toString());
+
+    std::vector<juce::File> files;
+
+    // Only files that were listed, in the list's order.
+    for (const auto& entry : ownIrs.files)
+        if (asked.contains (ownFiles::idOf (entry.file)))
+            files.push_back (entry.file);
+
+    stopMeasuring->store (true);
+    stopMeasuring = std::make_shared<std::atomic<bool>> (false);
+
+    lister->addJob ([this, files = std::move (files), stop = stopMeasuring, guard = std::weak_ptr<int> (alive)]
+    {
+        juce::Array<juce::var> done;
+        auto told = juce::Time::getMillisecondCounter();
+
+        for (size_t i = 0; i < files.size() && ! stop->load(); ++i)
+        {
+            const auto details = ownFiles::detailsOf (files[i]);
+            auto row = std::make_unique<juce::DynamicObject>();
+            row->setProperty ("id", ownFiles::idOf (files[i]));
+            row->setProperty ("decay", details.decaySeconds);
+            row->setProperty ("kind", details.kind);
+            done.add (juce::var (row.release()));
+
+            if (const auto now = juce::Time::getMillisecondCounter(); now - told >= 250 || i + 1 == files.size())
+            {
+                told = now;
+
+                juce::MessageManager::callAsync ([this, guard, list = std::exchange (done, {})]
+                {
+                    if (guard.expired())
+                        return;
+
+                    auto object = std::make_unique<juce::DynamicObject>();
+                    object->setProperty ("list", list);
+                    window.send (PageEvents::ownIrDetails, juce::var (object.release()));
+                });
+            }
+        }
+    });
 }
 
 void PageMessages::loadPreset (const juce::ValueTree& settings, const juce::String& name, bool ready)
