@@ -250,8 +250,9 @@ TEST_CASE ("Controls locked in the interface hold through a preset", "[presets]"
     preset.setProperty (ParamIDs::mix, 20.0, nullptr);
     preset.setProperty (ParamIDs::size, 120.0, nullptr);
 
-    for (const auto* id : { ParamIDs::decay[1], ParamIDs::decay[3], ParamIDs::decay[4] })
-        preset.setProperty (id, id == ParamIDs::decay[1] ? 8.0 : 4.0, nullptr);
+    preset.setProperty (ParamIDs::decay[1], 8.0, nullptr);
+    preset.setProperty (ParamIDs::decay[3], 4.0, nullptr);
+    preset.setProperty (ParamIDs::decay[4], 4.0, nullptr);
 
     CHECK (plugin->playPreset (preset) == juce::StringArray { "Mix", "Decay" });
     CHECK (std::abs (valueOf (*plugin, ParamIDs::mix) - 100.0f) < 0.01f);
