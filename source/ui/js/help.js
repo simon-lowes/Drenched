@@ -78,7 +78,7 @@ var HELP={
  'act:describego':{n:'Hear it',tip:'Makes the described room the space, ready to shape like any other.'},
  'act:brwget':{n:'Download space',tip:'Downloads this space; once it arrives it joins the list and plays.'},
  'act:brwmorph':{n:'Morph to',tip:'Makes this space the one Morph moves to, or clears it if it is already.'},
- 'act:ducksc':{n:'Duck from the sidechain',tip:'Makes the tail drop when another track, sent to the sidechain, plays.',on:'Makes ducking follow this track again.'},
+ 'act:ducksc':{n:'Duck from the sidechain',tip:'Makes the tail drop when another track, sent to the sidechain, plays.',on:'Goes back to the tail dropping when this track itself plays.'},
  'act:shimint':{n:'Shimmer interval',tip:'Steps to the next interval shimmer climbs or falls by, up to two octaves.'},
  'act:adv':{n:'All parameters',tip:'Opens the deeper controls in place, from wet cuts to direct sound.',on:'Closes the deeper controls and brings the space back into view.'},
  'act:eq':{n:'Wet EQ',tip:'Shapes the reverb alone with up to twelve bands over its spectrum.',more:'The dry sound is not changed.'},
