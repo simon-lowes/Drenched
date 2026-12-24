@@ -1208,6 +1208,14 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .wmb:hover{opacity:.85}
 /* the Look button in the All parameters sheet */
 .adv .ph .ph-r{display:flex;gap:6px}
+/* the groups: between the title and the Look button where the panel is wide, else on a line below */
+.adv .ph{flex-wrap:wrap;gap:4px 10px;flex:none}
+.adv .ph .ph-g{display:flex;flex-wrap:wrap;gap:2px}
+.adv .ph .ph-g button{padding:3px 6px;border-color:transparent;cursor:pointer}
+.adv .ph .ph-g button:hover{border-color:var(--ln)}
+.adv .ph .ph-g button[aria-pressed="true"]{border-color:var(--ac);color:var(--tx)}
+.s-signal .adv .ph{column-gap:4px}.s-signal .adv .ph .ph-r{gap:4px}.s-signal .adv .ph .ph-r button{padding:3px 5px}
+:is(.s-section,.s-catalogue,.s-field,.s-vitrine,.s-signal,.s-contact,.s-rotunda) .adv .ph .ph-g{order:1;flex-basis:100%}
 .adv .row button.tg{border:1px solid var(--ln);background:transparent;color:var(--num);font:12px var(--fnum);height:20px;padding:0 8px;border-radius:var(--rad);cursor:pointer}
 
 

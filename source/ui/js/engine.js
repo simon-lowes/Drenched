@@ -215,7 +215,7 @@ function ghostBands(s){return s.link?null:s.side==='R'?s.bands:s.rbands;}
 function sideName(s){return s.side==='R'?'Right':'Left';}
 /* the aria label of a point or a typed band value, with its side while unlinked */
 function bandLabel(s,i){return (s.link?'':sideName(s)+' ')+(s.link?'Decay':'decay')+' at '+FREQ[i]+'Hz';}
-function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,g1x:0,g2x:0,g3x:0,g4x:0,g1y:0,g2y:0,g3y:0,g4y:0,g1t:0,g2t:0,g3t:0,g4t:0,xover:320,locut:80,hicut:14000,width:100,duck:0,duckSc:0,duckRet:250,duckFoc:0,deEss:0,echo:0,echoT:375,echoNote:11,gateNote:0,lvl:0,sidechain:'none',mono:0,living:0,move:20,moveRate:0.7,shim:0,shimInt:3,morph:0,morphId:'',rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
+function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,g1x:0,g2x:0,g3x:0,g4x:0,g1y:0,g2y:0,g3y:0,g4y:0,g1t:0,g2t:0,g3t:0,g4t:0,xover:320,locut:80,hicut:14000,width:100,duck:0,duckSc:0,duckRet:250,duckFoc:0,deEss:0,echo:0,echoT:375,echoNote:11,gateNote:0,lvl:0,sidechain:'none',mono:0,living:0,move:20,moveRate:0.7,shim:0,shimInt:3,morph:0,morphId:'',rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,advGroup:'all',browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
 var st=newState();
 function spOf(s){return SPACES[s.sp];}
 function getV(s,k){return k==='decay'?decayOf(curBands(s)):s[k];}
@@ -787,9 +787,18 @@ function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur
   '<div class="brw-list" id="brw-list" role="listbox" aria-label="Spaces">'+rows+'</div>'+
   newerHTML(s)+
   '<div class="brw-tools">'+tools+'</div></div></div>';}
+/* the rows of All parameters by group, under the headings the user guide gives them. Every row is in
+   one group; dens stands for the last row, which reads Early pattern while a recorded space plays. */
+var ADV_GROUPS={room:['decay','pre','size','bright','el','dist','lx','sx'],tail:['xover','living','move','moveRate','shim','morph','dens'],
+ envelope:['preSync','rev','gate','attack'],direct:['dLvl','dDel','dCol'],stereo:['width','cloud','xfeed','mono'],
+ output:['output','locut','hicut','duck','duckRet','duckFoc','deEss','echo','echoT','cpu']};
+function advShown(s,k){var g=ADV_GROUPS[s.advGroup];return !g||g.indexOf(k==='diff'?'living':k)>=0;}
+function advGroups(s){var on=ADV_GROUPS[s.advGroup]?s.advGroup:'all';return '<span class="ph-g" role="group" aria-label="Show">'+['all'].concat(Object.keys(ADV_GROUPS)).map(function(g){
+ return '<button data-act="advgroup" data-v="'+g+'" aria-pressed="'+(g===on)+'">'+g.charAt(0).toUpperCase()+g.slice(1)+'</button>';}).join('')+'</span>';}
 function advRows(s){
+ var shown=function(k){return advShown(s,k);};
  var deepRow=function(k){if(TOGGLES.indexOf(k)>=0)return '<div class="row"><span>'+P[k].l+'</span><button class="tg" data-act="toggle" data-k="'+k+'" aria-pressed="'+(s[k]>=0.5)+'">'+fmt(s,k)+'</button></div>';return '<div class="row"><span>'+P[k].l+'</span>'+roEl(s,k)+'</div>';};
- return '<div class="ph"><span class="lbl">All parameters</span><span class="ph-r"><button data-act="skins" aria-expanded="'+s.skins+'">Look: '+esc(skinOf(s.skin).name)+'</button><button data-act="adv" aria-label="Close all parameters">Close</button></span></div>'+MAIN.map(function(k){return '<div class="row"><span>'+P[k].l+'</span>'+roEl(s,k)+'</div>';}).join('')+deepOf(s).map(deepRow).join('')+(isAlgorithm(s)?deepRow('dens'):'<div class="row"><span>Early pattern</span><em>As captured</em></div>');}
+ return '<div class="ph"><span class="lbl">All parameters</span>'+advGroups(s)+'<span class="ph-r"><button data-act="skins" aria-expanded="'+s.skins+'">Look: '+esc(skinOf(s.skin).name)+'</button><button data-act="adv" aria-label="Close all parameters">Close</button></span></div>'+MAIN.filter(shown).map(function(k){return '<div class="row"><span>'+P[k].l+'</span>'+roEl(s,k)+'</div>';}).join('')+deepOf(s).filter(shown).map(deepRow).join('')+(!shown('dens')?'':isAlgorithm(s)?deepRow('dens'):'<div class="row"><span>Early pattern</span><em>As captured</em></div>');}
 /* An algorithm has no recorded tail to blend with, so its character rows take the living tail's
    row and the early pattern's: the panel keeps its length. */
 function isAlgorithm(s){var sp=spOf(s);return !!(sp&&sp.algorithm);}

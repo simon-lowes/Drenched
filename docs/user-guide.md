@@ -194,9 +194,9 @@ It starts on the note nearest the gate you had, or 1/4 if Gate was off. Type a n
 
 ### All parameters
 
-Click **All parameters** (or **More**) to open every control in place, with the space and graph still in view. The panel also has a **Look** button for the skin picker. Its last row, Early pattern, only reports that the early reflections are as captured; while an algorithm plays, that row is Density instead.
+Click **All parameters** (or **More**) to open every control in place, with the space and graph still in view. The buttons along its top (**Room**, **Tail**, **Envelope**, **Direct**, **Stereo** and **Output**) show one group at a time, the groups below, so nothing has to be scrolled for; **All** shows everything. The panel also has a **Look** button for the skin picker. Its last row, Early pattern, only reports that the early reflections are as captured; while an algorithm plays, that row is Density instead.
 
-**Room and position**
+**Room and position** (with the main controls Decay, Pre-delay, Size, Brightness, Early/Late and Distance)
 
 | Control | What it does | Range | Default |
 | --- | --- | --- | --- |
