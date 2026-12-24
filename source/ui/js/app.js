@@ -384,28 +384,36 @@ function presetRename(n,to){to=to.trim().slice(0,64);if(!to||to===n)return;var x
  if(y&&y!==x){st.prsMsg='There is already a preset called '+y.name+'.';st.prsBad=true;return;}
  presetAct('Rename',n,to);if(JUCE&&x)x.name=to;}
 /* ---- the person's own impulse responses: a folder of them, searched and played from a list ---- */
-st.irs=false;st.irsList=[];st.irsFolder='';st.irsMissing=false;st.irsReading=true;st.irsMore=false;st.irsCur='';st.irsWas='';st.irsAsked='';st.irsQ='';st.irsMsg='';st.irsBad=false;st.irsSaving=false;st.irsFav=false;st.irsInfo={};
+st.irs=false;st.irsList=[];st.irsFolder='';st.irsMissing=false;st.irsReading=true;st.irsMore=false;st.irsCur='';st.irsWas='';st.irsAsked='';st.irsQ='';st.irsMsg='';st.irsBad=false;st.irsSaving=false;st.irsFav=false;st.irsSort=false;st.irsInfo={};
 var IRS_SHOWN=300,irsWant='';
 function onIrs(m){if(!m||typeof m!=='object')return;st.irsList=(Array.isArray(m.list)?m.list:[]).map(function(x){return {id:String(x&&x.id||''),name:String(x&&x.name||''),group:String(x&&x.group||'')};}).filter(function(x){return x.id&&x.name;});
  st.irsFolder=String(m.folder||'');st.irsMissing=!!m.missing;st.irsReading=!!m.reading;st.irsMore=!!m.more;st.irsCur=String(m.current||'');
  st.irsSaving=!!m.saving;if(m.said){st.irsMsg=String(m.said);st.irsBad=!!m.failed;}irsWant='';if(st.irs)renderLive();irsAsk();}
 /* what each file is and how long it rings, asked for only while it is shown: the plugin stops
-   the last asking when the next comes, and a new list is asked for afresh (it remembers) */
-function irsAsk(){if(!JUCE||!st.irs||st.irsReading||st.irsSaving)return;var ids=irsFound().slice(0,IRS_SHOWN).map(function(x){return x.id;}),w=ids.join();if(!ids.length||w===irsWant)return;irsWant=w;JUCE.emitEvent('irsMeasure',{ids:ids});}
+   the last asking when the next comes, and a new list is asked for afresh (it remembers).
+   Sorting by length asks for every file found. */
+function irsAsk(){if(!JUCE||!st.irs||st.irsReading||st.irsSaving)return;var ids=irsFound().slice(0,st.irsSort?undefined:IRS_SHOWN).map(function(x){return x.id;}),w=ids.join();if(!ids.length||w===irsWant)return;irsWant=w;JUCE.emitEvent('irsMeasure',{ids:ids});}
 function onIrsDetails(m){(m&&Array.isArray(m.list)?m.list:[]).forEach(function(x){if(x&&x.id)st.irsInfo[String(x.id)]={decay:+x.decay>0?+x.decay:0,kind:String(x.kind||'')};});if(st.irs)renderLive();}
 /* a starred file is kept beside the starred spaces, under its own kind of name */
 function irsStarred(id){return (st.favs||[]).indexOf('ir-'+id)>=0;}
 function irsStar(id){var on=!irsStarred(id),f='ir-'+id;st.favs=(st.favs||[]).filter(function(x){return x!==f;});if(on)st.favs.push(f);if(JUCE)JUCE.emitEvent('prefs',{favourite:{id:f,on:on}});}
 function irsFound(){var w=st.irsQ.toLowerCase().split(/\s+/).filter(Boolean);return st.irsList.filter(function(x){if(st.irsFav&&!irsStarred(x.id))return false;var t=(x.name+' '+x.group).toLowerCase();return w.every(function(y){return t.indexOf(y)>=0;});});}
+/* how many files are still to be measured before they can be sorted by length */
+function irsTop(){var l=live.querySelector('.irs .scl');if(l)l.scrollTop=0;}
+function irsUnknown(found){return st.irsSort?found.filter(function(x){return !st.irsInfo[x.id];}).length:0;}
+/* shortest first, once every one is known so that rows don't move about under the pointer;
+   a file with no length to go by comes last */
+function irsOrdered(found){if(!st.irsSort||irsUnknown(found))return found;
+ return found.slice().sort(function(a,b){var d=(st.irsInfo[a.id].decay||1e9)-(st.irsInfo[b.id].decay||1e9);return d||a.name.localeCompare(b.name,undefined,{numeric:true});});}
 function irsLoad(id){st.irsWas=st.irsCur;st.irsCur=st.irsAsked=id;st.irsBad=false;st.irsMsg='Loading\u2026';if(JUCE)JUCE.emitEvent('irsLoad',{id:id});}
-function irsHTML(){var found=irsFound(),last=null,on=st.sp===USER,rows=found.slice(0,IRS_SHOWN).map(function(x){var h=x.group!==last?'<h3>'+esc(x.group)+'</h3>':'';last=x.group;
+function irsHTML(){var found=irsFound(),left=irsUnknown(found),flat=st.irsSort&&!left,last=null,on=st.sp===USER;found=irsOrdered(found);var rows=found.slice(0,IRS_SHOWN).map(function(x){var h=!flat&&x.group!==last?'<h3>'+esc(x.group)+'</h3>':'';last=x.group;
   var d=st.irsInfo[x.id],dt=d?(d.decay?f1(d.decay)+' s':'')+(d.decay&&d.kind?', ':'')+(d.kind||'Can\u2019t be read'):'',fv=irsStarred(x.id);
-  return h+'<div class="irw"><button class="irr" data-act="irsload" data-v="'+esc(x.id)+'" data-fid="irs-'+esc(x.id)+'"'+(dt?' aria-describedby="ird-'+esc(x.id)+'"':'')+' aria-current="'+(on&&x.id===st.irsCur)+'" title="'+esc(x.name)+'">'+esc(x.name)+'</button><span class="ird" id="ird-'+esc(x.id)+'">'+esc(dt)+'</span><button class="irv" data-act="irsfav" data-v="'+esc(x.id)+'" tabindex="-1" aria-pressed="'+fv+'" aria-label="Favourite '+esc(x.name)+'" title="'+(fv?'Remove from Favourites':'Add to Favourites')+'">'+STAR_ICON+'</button></div>';}).join('');
+  return h+'<div class="irw"><button class="irr" data-act="irsload" data-v="'+esc(x.id)+'" data-fid="irs-'+esc(x.id)+'"'+(dt?' aria-describedby="ird-'+esc(x.id)+'"':'')+' aria-current="'+(on&&x.id===st.irsCur)+'" title="'+esc(x.name+(flat?', in '+x.group:''))+'">'+esc(x.name)+'</button><span class="ird" id="ird-'+esc(x.id)+'">'+esc(dt)+'</span><button class="irv" data-act="irsfav" data-v="'+esc(x.id)+'" tabindex="-1" aria-pressed="'+fv+'" aria-label="Favourite '+esc(x.name)+'" title="'+(fv?'Remove from Favourites':'Add to Favourites')+'">'+STAR_ICON+'</button></div>';}).join('');
  var none=!JUCE?'Your files are listed inside the plugin.':st.irsReading?'Looking through your files\u2026':st.irsFav&&st.irsList.length&&!st.irsQ.trim()?'No favourites here yet. Click the star at the end of a file, or press '+(MAC?'Cmd':'Ctrl')+'+D on it.':st.irsQ.trim()&&st.irsList.length?'Nothing matches \u201c'+esc(st.irsQ.trim())+'\u201d.':'No impulse responses here yet. Choose the folder yours are in, or load a single file.';
- var said=st.irsMsg?esc(st.irsMsg):st.irsMissing?'That folder isn\u2019t there now. Connect its disk, or choose another.':found.length>IRS_SHOWN?'The first '+IRS_SHOWN+' of '+found.length+(st.irsMore?' or more':'')+'. Search to narrow them down.':st.irsMore?'There are too many to list them all. Choose a folder with fewer.':found.length?found.length+(found.length===1?' file':' files'):'';
+ var said=st.irsMsg?esc(st.irsMsg):st.irsMissing?'That folder isn\u2019t there now. Connect its disk, or choose another.':left&&JUCE?'Measuring to sort them: '+(found.length-left)+' of '+found.length:found.length>IRS_SHOWN?(flat?'The shortest ':'The first ')+IRS_SHOWN+' of '+found.length+(st.irsMore?' or more':'')+'. Search to narrow them down.':st.irsMore?'There are too many to list them all. Choose a folder with fewer.':found.length?found.length+(found.length===1?' file':' files'):'';
  return '<div class="cap scn irs" role="dialog" aria-modal="true" aria-labelledby="irs-h" tabindex="-1" data-fid="dlg-irs"><div class="cbox"><div class="chd"><h2 id="irs-h">Your own IRs</h2><button class="cx" data-act="irs" aria-label="Close">Close</button></div>'+
   '<p>Impulse response files of your own: WAV, AIFF, FLAC, SOFA or .amb. Click one to play it. Its measured decay goes on the graph, and Undo brings back what you had.</p>'+
-  '<div class="prs-new"><input id="irs-q" data-fid="irs-q" type="text" autocomplete="off" spellcheck="false" aria-label="Search your files" placeholder="Search by file or folder name" value="'+esc(st.irsQ)+'"><button class="irb" data-act="irsfavs" aria-pressed="'+st.irsFav+'" title="Show only the files you starred">Favourites</button></div>'+
+  '<div class="prs-new"><input id="irs-q" data-fid="irs-q" type="text" autocomplete="off" spellcheck="false" aria-label="Search your files" placeholder="Search by file or folder name" value="'+esc(st.irsQ)+'"><button class="irb" data-act="irsfavs" aria-pressed="'+st.irsFav+'" title="Show only the files you starred">Favourites</button><button class="irb" data-act="irssort" aria-pressed="'+st.irsSort+'" title="List the files that ring for the shortest time first">By length</button></div>'+
   (rows?'<div class="scl">'+rows+'</div>':'<p class="sce">'+none+'</p>')+
   '<div class="irf" title="'+esc(st.irsFolder)+'">'+(st.irsFolder?'Folder: '+esc(st.irsFolder):'No folder chosen')+'</div>'+
   '<div class="cft irx"><span>Save the reverb you hear as a file</span><button class="lsm" data-act="irssave" data-v="stereo"'+(st.irsSaving?' disabled':'')+'>Stereo</button><button class="lsm" data-act="irssave" data-v="true"'+(st.irsSaving?' disabled':'')+'>True stereo</button></div>'+
@@ -958,6 +966,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'irsload':irsLoad(v);break;
   case 'irsfav':irsStar(v);break;
   case 'irsfavs':st.irsFav=!st.irsFav;break;
+  case 'irssort':st.irsSort=!st.irsSort;irsTop();break;
   case 'irssave':if(st.irsSaving)break;st.irsBad=false;if(JUCE){st.irsSaving=true;st.irsMsg='Saving\u2026';JUCE.emitEvent('irsSave',{trueStereo:v==='true'});}else st.irsMsg='Files are saved inside the plugin.';break;
   case 'irsfolder':st.irsMsg='';st.irsBad=false;if(JUCE)JUCE.emitEvent('irsFolder',{});else st.irsMsg='The folder chooser opens inside the plugin.';break;
   case 'presets':st.prs=!st.prs;st.browse=false;st.hint=null;st.prsMsg='';st.prsBad=false;st.prsAsk='';if(st.prs&&JUCE)JUCE.emitEvent('presetsOpen',{});break;
@@ -1023,7 +1032,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
  if(a==='browse'&&st.browse){brwFocus();brwReveal();}
  else if(a==='brwsim'||a==='brwclear'||a==='brwmorph'){brwFocus();brwReveal();}
  else if(a==='brwfav')brwFocus();
- else if(a==='irsfavs')irsAsk();
+ else if(a==='irsfavs'||a==='irssort')irsAsk();
  else if(a==='irs'&&st.irs){var iq0=live.querySelector('#irs-q');if(iq0)iq0.focus({preventScroll:true});}
  else if(a==='skins'&&st.skins){var sk=live.querySelector('.skins .sk[aria-current="true"]');if(sk)sk.focus({preventScroll:true});}
  else if(a==='capture'&&st.capture){var cf=live.querySelector('.cap .cgo');if(cf)cf.focus({preventScroll:true});}

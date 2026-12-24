@@ -2713,6 +2713,23 @@ test ('Your own IRs: a folder of files is searched, played from the list and sho
         assert.match (await page.textContent ('.irs .sce'), /No favourites here yet/, look);
         await page.click ('[data-act="irsfavs"]');
         assert.equal (await page.locator ('.irr').count(), 300, look);
+
+        // By length: every file is measured, and nothing moves until all of them are known.
+        await page.click ('[data-act="irssort"]');
+        assert.equal ((await sent ('irsMeasure')).at (-1).ids.length, 400, look);
+        const first = () => page.$$eval ('.irr', l => l.slice (0, 3).map (e => e.textContent));
+        await fromPlugin ('irsDetails', { list: [{ id: 'f9', decay: 0.4, kind: 'Mono' }] });
+        await drawn();
+        assert.deepEqual (await first(), ['Hall 1.wav', 'Hall 2.wav', 'Hall 3.wav'], look);
+        assert.match (await page.textContent ('.irs .ct'), /Measuring to sort them: 4 of 400/, look);
+        await fromPlugin ('irsDetails', { list: list.slice (3).map ((x, i) => ({ id: x.id, decay: x.id === 'f9' ? 0.4 : 9 - i / 100, kind: 'Mono' })) });
+        await drawn();
+        assert.deepEqual (await first(), ['Hall 10.wav', 'Hall 1.wav', 'Hall 400.wav'], look);
+        assert.equal (await page.locator ('.irs h3').count(), 0, look + ': in order of length, not by folder');
+        assert.match (await page.getAttribute ('.irr', 'title'), /^Hall 10\.wav, in Mine/, look);
+        assert.match (await page.textContent ('.irs .ct'), /shortest 300 of 400/, look);
+        await page.click ('[data-act="irssort"]');
+        assert.deepEqual (await first(), ['Hall 1.wav', 'Hall 2.wav', 'Hall 3.wav'], look);
         await page.focus ('#irs-q');
         const box = await page.$eval ('.irs .cbox', e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, over: e.scrollWidth - e.clientWidth }; });
         assert.ok (box.top >= 0 && box.bottom <= 760 && box.over <= 0, look + JSON.stringify (box));
