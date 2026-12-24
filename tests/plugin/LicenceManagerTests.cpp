@@ -587,7 +587,7 @@ TEST_CASE ("The page's licence messages reach the licence manager", "[licence][b
     auto messages = testing::onMessageThread ([&]
     {
         return std::make_unique<PageMessages> (*plugin, *m.manager, reports, *watch, window, testing::isolatedHome().getChildFile ("Imported"),
-                                               testing::isolatedHome().getChildFile ("Crash reports"));
+                                               testing::isolatedHome().getChildFile ("Crash reports"), testing::isolatedHome().getChildFile ("Presets"));
     });
 
     const auto send = [&] (const juce::String& name, const juce::String& json)

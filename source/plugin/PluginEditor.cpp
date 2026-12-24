@@ -78,7 +78,7 @@ DrenchedEditor::DrenchedEditor (DrenchedProcessor& p)
     : AudioProcessorEditor (p),
       processor (p),
       state (p.getState()),
-      messages (p, p.getLicence(), *reports, watch, *this, settings::importedFolder(), settings::crashFolder()),
+      messages (p, p.getLicence(), *reports, watch, *this, settings::importedFolder(), settings::crashFolder(), settings::presetsFolder()),
       web (makeOptions())
 {
     state.state.addListener (this);
@@ -310,6 +310,11 @@ void DrenchedEditor::tipsSeen()
 void DrenchedEditor::prefsChanged (const juce::var& prefs)
 {
     settings::savePrefs (prefs);
+}
+
+void DrenchedEditor::showFolder (const juce::File& folder)
+{
+    folder.startAsProcess();
 }
 
 void DrenchedEditor::openInBrowser (const juce::URL& url)

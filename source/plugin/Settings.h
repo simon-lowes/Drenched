@@ -201,6 +201,13 @@ namespace settings
             .getChildFile ("Drenched").getChildFile ("Imported");
     }
 
+    /** Where the person's presets are kept (Presets.h): Documents/Drenched/Presets. */
+    inline juce::File presetsFolder()
+    {
+        return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory)
+            .getChildFile ("Drenched").getChildFile ("Presets");
+    }
+
     /** Where crash reports wait until they are sent or let go (crashReports): beside the
         settings file, in the user's application data. */
     inline juce::File crashFolder()

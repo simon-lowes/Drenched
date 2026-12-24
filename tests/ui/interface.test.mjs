@@ -65,6 +65,13 @@ async function sentWith (name, key)
     return page.evaluate (([n, k]) => window.__sent.filter (([m, p]) => m === n && p && k in p).map (([, p]) => p), [name, key]);
 }
 
+/** Waits until the page has sent the plugin this message count times, and returns each payload. */
+async function sentAs (name, count)
+{
+    await page.waitForFunction (([n, c]) => window.__sent.filter (([m]) => m === n).length >= c, [name, count], { timeout: 2000 });
+    return page.evaluate (n => window.__sent.filter (([m]) => m === n).map (([, p]) => p), name);
+}
+
 /** The value shown in the visible field with this data-fid. */
 const shown = (fid) => page.evaluate (f => [...document.querySelectorAll ('[data-fid="' + f + '"],[data-fid^="' + f + '~"]')].find (e => e.getBoundingClientRect().width > 0)?.value, fid);
 
@@ -3528,4 +3535,115 @@ test ('Shimmer has a row in All parameters in every look, with an interval butto
     await drawn();
     assert.equal (await page.$eval ('.adv .shi', e => e.getAttribute ('aria-label')), 'Shimmer interval: Octave down (minus 12 semitones)');
     assert.deepEqual (errors, []);
+});
+
+test ('Presets: saved, loaded, renamed, and replaced or deleted only when asked twice', async () =>
+{
+    await open ('anodised');
+    await page.click ('[data-act="browse"]');
+    await page.click ('.brw [data-act="presets"]');
+    await sentAs ('presetsOpen', 1);
+    const list = [{ name: 'Lead "A"', space: 'Hall', problem: '' }, { name: 'Verse', space: 'Plate', problem: '' },
+                  { name: '<img src=x onerror=window.__ran=1>', space: '', problem: 'This preset can\'t be read.' }];
+    await fromPlugin ('presets', { list, current: 'Verse', message: '', failed: false });
+    await drawn();
+    assert.equal (await page.$$eval ('.prs .scr', r => r.length), 3);
+    assert.equal (await page.$eval ('.prs .scr[aria-current="true"] input', e => e.value), 'Verse');
+    assert.ok (await page.$eval ('.prs .scr:nth-child(3) [data-act="prsload"]', e => e.disabled), 'one that can\'t be read can\'t be loaded');
+    assert.equal (await page.evaluate (() => window.__ran), undefined);
+
+    // Saved under the typed name, with Enter or the button; the field is then empty.
+    await page.fill ('[data-in="prsName"]', '  Chorus ');
+    await page.keyboard.press ('Enter');
+    assert.deepEqual (await sentAs ('presetSave', 1), [{ name: 'Chorus' }]);
+    await page.click ('[data-act="prssave"]');
+    assert.deepEqual ((await sentAs ('presetSave', 2)).at (-1), { name: '' }, 'no name: the plugin names it for the space');
+
+    await page.click ('.prs .scr:nth-child(1) [data-act="prsload"]');
+    assert.deepEqual (await sentAs ('presetLoad', 1), [{ name: 'Lead "A"' }]);
+
+    // Update and Delete ask first, one at a time.
+    await page.click ('.prs .scr:nth-child(1) [data-act="prsdelete"]');
+    await drawn();
+    assert.equal (await page.$eval ('.prs .scr:nth-child(1) [data-act="prsdelete"]', e => e.textContent), 'Sure?');
+    await page.click ('.prs .scr:nth-child(2) [data-act="prsupdate"]');
+    await drawn();
+    assert.equal (await page.$eval ('.prs .scr:nth-child(1) [data-act="prsdelete"]', e => e.textContent), 'Delete', 'asked about another: no longer asking');
+    assert.deepEqual (await page.evaluate (() => window.__sent.filter (([n]) => /^preset(Update|Delete)$/.test (n))), []);
+    await page.click ('.prs .scr:nth-child(2) [data-act="prsupdate"]');
+    assert.deepEqual (await sentAs ('presetUpdate', 1), [{ name: 'Verse' }]);
+
+    // Renamed in place; a name another preset has is refused before it is sent.
+    await page.fill ('.prs .scr:nth-child(2) input', 'lead "a"');
+    await page.keyboard.press ('Enter');
+    await drawn();
+    assert.match (await page.textContent ('.prs .ct.err'), /already a preset called Lead "A"/);
+    assert.equal (await page.$eval ('.prs .scr:nth-child(2) input', e => e.value), 'Verse');
+    await page.fill ('.prs .scr:nth-child(2) input', 'Bridge');
+    await page.keyboard.press ('Enter');
+    assert.deepEqual (await sentAs ('presetRename', 1), [{ name: 'Verse', to: 'Bridge' }]);
+
+    // Escape undoes an edit, then closes the window.
+    await page.fill ('.prs .scr:nth-child(1) input', 'other');
+    await page.keyboard.press ('Escape');
+    assert.equal (await page.$eval ('.prs .scr:nth-child(1) input', e => e.value), 'Lead "A"');
+    await page.keyboard.press ('Escape');
+    await drawn();
+    assert.equal (await page.$ ('.prs'), null);
+    assert.deepEqual (errors, []);
+});
+
+test ('Presets: the ready-made ones are listed by job, load, and can be gone back from', async () =>
+{
+    await page.goto ('about:blank'); // the same address again wouldn't load the page afresh
+    await open ('anodised');
+    await page.evaluate (() => { st.prs = true; window.schedule(); });
+    const ready = [{ name: 'Vocal "plate"', group: 'Vocals', space: 'Plate' }, { name: 'Short plate', group: 'Vocals', space: 'Plate' }, { name: 'Gated drums', group: 'Drums', space: 'Studio' }];
+    const send = (extra) => fromPlugin ('presets', { list: [], ready, current: '', currentReady: '', back: false, message: '', failed: false, ...extra });
+    await send ({});
+    await drawn();
+
+    // With none of your own yet, the ready-made ones are what opens.
+    assert.deepEqual (await page.$$eval ('.prs .rdy h3', h => h.map (e => e.textContent)), ['Vocals', 'Drums']);
+    assert.equal (await page.$$eval ('.prs .rdy .scr', r => r.length), 3);
+    assert.equal (await page.$ ('.prs [data-act="prsdelete"]'), null, 'they can\'t be changed');
+    assert.equal (await page.$ ('.prs [data-act="prsback"]'), null, 'nothing to go back to yet');
+
+    await page.click ('.prs .rdy .scr [data-act="prsready"]');
+    assert.deepEqual (await sentAs ('presetReady', 1), [{ name: 'Vocal "plate"' }]);
+    await send ({ currentReady: 'Vocal "plate"', back: true, message: 'Vocal "plate" loaded.' });
+    await drawn();
+    assert.equal (await page.$eval ('.prs .scr[aria-current="true"] b', e => e.textContent), 'Vocal "plate"');
+    await page.click ('.prs [data-act="prsback"]');
+    assert.equal ((await sentAs ('presetBack', 1)).length, 1);
+
+    await page.click ('.prs [data-act="prstab"][data-v="own"]');
+    await drawn();
+    assert.equal (await page.$ ('.prs .rdy'), null);
+    assert.match (await page.textContent ('.prs .sce'), /No presets yet/);
+    assert.deepEqual (errors, []);
+});
+
+test ('The Spaces and Presets windows stay on the screen in every look, however much they hold', async () =>
+{
+    await open ('anodised');
+
+    for (const look of await page.evaluate (() => SKINS.map (s => s.id)))
+    {
+        await open (look);
+        await fromPlugin ('presets', { list: Array.from ({ length: 60 }, (_, i) => ({ name: 'Preset ' + (i + 1), space: 'Hall', problem: '' })), ready: Array.from ({ length: 40 }, (_, i) => ({ name: 'Ready ' + i, group: 'Group ' + (i >> 3), space: 'Hall' })), current: '', message: 'x'.repeat (300), failed: true });
+
+        for (const state of [{ browse: true, tipsHidden: ['mix'] }, { browse: false, prs: true, prsTab: 'own', prsBad: true, prsMsg: 'x'.repeat (300) }, { prsTab: 'ready', prsBack: true }])
+        {
+            const box = await page.evaluate (async (state) =>
+            {
+                Object.assign (st, state);
+                window.schedule();
+                await new Promise (r => requestAnimationFrame (() => requestAnimationFrame (r)));
+                const b = document.querySelector ('.cap .cbox').getBoundingClientRect(), last = document.querySelector ('.cap .cbox').lastElementChild.getBoundingClientRect();
+                return { top: b.top, bottom: b.bottom, last: last.bottom };
+            }, state);
+            assert.ok (box.top >= 0 && box.bottom <= 760 && box.last <= box.bottom, look + ': ' + JSON.stringify (box));
+        }
+    }
 });

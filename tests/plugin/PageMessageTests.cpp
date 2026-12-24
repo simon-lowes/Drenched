@@ -86,8 +86,8 @@ namespace
     /** A plugin, a window and the messages between them. */
     struct Bridge
     {
-        Bridge() : watch (plugin->getState()), messages (*plugin, *licence.manager, reports, watch, window, importFolder, crashFolder) {}
-        ~Bridge() { importFolder.getParentDirectory().deleteRecursively(); crashFolder.getParentDirectory().deleteRecursively(); }
+        Bridge() : watch (plugin->getState()), messages (*plugin, *licence.manager, reports, watch, window, importFolder, crashFolder, presetFolder) {}
+        ~Bridge() { importFolder.getParentDirectory().deleteRecursively(); crashFolder.getParentDirectory().deleteRecursively(); presetFolder.getParentDirectory().deleteRecursively(); }
 
         bool send (const juce::String& name, const juce::String& json = "{}") { return messages.handle (name, testing::fromPage (json)); }
 
@@ -103,6 +103,8 @@ namespace
                                       .getNonexistentChildFile ("drenched-page-drops", {}, false).getChildFile ("Imported");
         juce::File crashFolder = juce::File::getSpecialLocation (juce::File::tempDirectory)
                                      .getNonexistentChildFile ("drenched-page-crashes", {}, false).getChildFile ("Crash reports");
+        juce::File presetFolder = juce::File::getSpecialLocation (juce::File::tempDirectory)
+                                      .getNonexistentChildFile ("drenched-page-presets", {}, false).getChildFile ("Presets");
         // The relay, answering 200 to everything; what it was sent is kept.
         std::shared_ptr<juce::StringArray> posted = std::make_shared<juce::StringArray>();
         std::shared_ptr<std::atomic<int>> relayStatus = std::make_shared<std::atomic<int>> (200);
@@ -247,7 +249,7 @@ TEST_CASE ("A drag takes its controls once and lets them go when it ends, or whe
     SECTION ("the window closes mid-drag")
     {
         {
-            PageMessages other (*b.plugin, *b.licence.manager, b.reports, b.watch, b.window, b.importFolder, b.crashFolder);
+            PageMessages other (*b.plugin, *b.licence.manager, b.reports, b.watch, b.window, b.importFolder, b.crashFolder, b.presetFolder);
             other.handle ("gesture", testing::fromPage (R"({"ids": ["size"], "begin": true})"));
             CHECK (host.holding[ParamIDs::size] == 1);
         }
@@ -386,6 +388,120 @@ TEST_CASE ("The scene messages store, rename, delete and recall scenes", "[bridg
         b.send ("sceneRecall", R"({})");
         CHECK (names() == juce::StringArray { "2 Wide" });
         CHECK (near (b.plain (ParamIDs::mix), 55.0f));
+    }
+}
+
+TEST_CASE ("The preset messages save, load, rename, update and delete presets, each answered with the list", "[bridge][presets]")
+{
+    Bridge b;
+    const auto last = [&b]
+    {
+        REQUIRE_FALSE (b.window.sent.empty());
+        CHECK (b.window.sent.back().first == "presets");
+        return b.window.sent.back().second;
+    };
+    const auto names = [&last]
+    {
+        juce::StringArray out;
+        const auto list = last()["list"];
+
+        for (const auto& preset : *list.getArray())
+            out.add (preset["name"].toString());
+
+        return out;
+    };
+
+    REQUIRE (b.send ("presetsOpen"));
+    CHECK (names().isEmpty()); // no folder yet
+
+    b.send ("ui", R"({"spaceId": "modelled-plate"})");
+    b.send ("params", R"({"mix": 42})");
+    REQUIRE (b.send ("presetSave", R"({"name": "Vocal"})"));
+    CHECK (names() == juce::StringArray { "Vocal" });
+    CHECK (last()["current"].toString() == "Vocal");
+    CHECK_FALSE (static_cast<bool> (last()["failed"]));
+
+    b.send ("presetSave", R"({"name": " "})"); // named for its space
+    CHECK (last()["current"].toString() == last()["list"][0]["space"].toString());
+    CHECK (names().size() == 2);
+    const auto other = last()["current"].toString();
+
+    b.send ("params", R"({"mix": 7})");
+    b.send ("ui", R"({"spaceId": "modelled-hall"})");
+    REQUIRE (b.send ("presetLoad", R"({"name": "Vocal"})"));
+    CHECK (near (b.plain (ParamIDs::mix), 42.0f));
+    CHECK (b.ui (UiIDs::spaceId).toString() == "modelled-plate");
+    CHECK (b.window.interface == 1); // the window sends the page the space
+
+    b.send ("params", R"({"mix": 55})");
+    b.send ("presetUpdate", R"({"name": "Vocal"})");
+    b.send ("params", R"({"mix": 7})");
+    b.send ("presetLoad", R"({"name": "Vocal"})");
+    CHECK (near (b.plain (ParamIDs::mix), 55.0f));
+
+    b.send ("presetRename", R"({"name": "Vocal", "to": "Lead"})");
+    CHECK (names().contains ("Lead"));
+    CHECK_FALSE (names().contains ("Vocal"));
+    CHECK (last()["current"].toString() == "Lead");
+
+    b.send ("presetRename", juce::JSON::toString (juce::JSON::parse (R"({"name": "Lead", "to": ")" + other + R"("})")));
+    CHECK (static_cast<bool> (last()["failed"]));
+    CHECK (names().contains ("Lead"));
+
+    b.send ("presetDelete", R"({"name": "Lead"})");
+    CHECK (names() == juce::StringArray { other });
+    CHECK (last()["current"].toString().isEmpty());
+
+    b.send ("presetsFolder");
+    CHECK (b.window.opened == juce::StringArray { b.presetFolder.getFullPathName() });
+
+    SECTION ("a ready-made preset loads, leaves the project's levels alone, and can be gone back from")
+    {
+        CHECK (last()["ready"].size() >= 30);
+        b.send ("params", R"({"mix": 61, "output": -5})");
+        b.send ("ui", R"({"speakers": "-3,10;0,0"})");
+        b.send ("presetReady", R"({"name": "Vocal plate"})");
+        CHECK (last()["currentReady"].toString() == "Vocal plate");
+        CHECK (static_cast<bool> (last()["back"]));
+        CHECK (near (b.plain (ParamIDs::mix), 20.0f));
+        CHECK (near (b.plain (ParamIDs::output), -5.0f));
+        CHECK (b.ui (UiIDs::speakers).toString() == "-3,10;0,0");
+        CHECK (b.ui (UiIDs::spaceId).toString() == "algorithm-plate");
+
+        b.send ("presetBack");
+        CHECK (near (b.plain (ParamIDs::mix), 61.0f));
+        CHECK (b.ui (UiIDs::spaceId).toString() == "modelled-plate");
+        CHECK_FALSE (static_cast<bool> (last()["back"]));
+
+        b.send ("presetReady", R"({"name": "Gone"})");
+        CHECK (static_cast<bool> (last()["failed"]));
+    }
+
+    SECTION ("a preset that isn't there, or can't be read, changes nothing and says so")
+    {
+        REQUIRE (b.presetFolder.getChildFile ("Broken.drenchedpreset").replaceWithText ("<DrenchedPreset"));
+        b.send ("params", R"({"mix": 12})");
+
+        for (const auto* json : { R"({"name": "Gone"})", R"({"name": "Broken"})", R"({"name": "../Gone"})", R"({})" })
+        {
+            b.send ("presetLoad", json);
+            CHECK (static_cast<bool> (last()["failed"]));
+            CHECK (last()["message"].toString().isNotEmpty());
+            CHECK (near (b.plain (ParamIDs::mix), 12.0f));
+        }
+
+        CHECK (names().contains ("Broken")); // listed, so it can be deleted
+        b.send ("presetDelete", R"({"name": "Broken"})");
+        CHECK_FALSE (names().contains ("Broken"));
+    }
+
+    SECTION ("a folder that can't be written says so")
+    {
+        REQUIRE (b.presetFolder.deleteRecursively());
+        REQUIRE (b.presetFolder.replaceWithText ("a file in its place"));
+        b.send ("presetSave", R"({"name": "Vocal"})");
+        CHECK (static_cast<bool> (last()["failed"]));
+        CHECK (last()["message"].toString().contains (b.presetFolder.getFullPathName()));
     }
 }
 

@@ -33,6 +33,7 @@ namespace PageEvents
     inline const juce::Identifier spots { "spots" };
     inline const juce::Identifier newer { "newer" };
     inline const juce::Identifier library { "library" };
+    inline const juce::Identifier presets { "presets" };
 
     /** Every one, for the record the interface tests check the page against. */
     inline juce::StringArray all()
@@ -40,7 +41,7 @@ namespace PageEvents
         return { state.toString(), meters.toString(), capture.toString(), licence.toString(), matched.toString(),
                  analysis.toString(), spectrum.toString(), pasted.toString(), dropFailed.toString(), report.toString(),
                  described.toString(), tempo.toString(), spots.toString(), newer.toString(),
-                 library.toString() };
+                 library.toString(), presets.toString() };
     }
 }
 
@@ -95,14 +96,19 @@ public:
         virtual void prefsChanged (const juce::var& prefs) = 0;
 
         virtual void openInBrowser (const juce::URL&) = 0;
+
+        /** Shows a folder in the Finder or Explorer. */
+        virtual void showFolder (const juce::File&) = 0;
+
         virtual void copyToClipboard (const juce::String&) = 0;
         virtual juce::String clipboardText() = 0;
     };
 
     /** importFolder is where copies of dropped impulse responses are kept, crashFolder
-        where crash reports wait to be sent (crashReports). */
+        where crash reports wait to be sent (crashReports), presetFolder where the person's
+        presets are (Presets.h). */
     PageMessages (DrenchedProcessor&, LicenceManager&, ReportSender&, ParameterWatch&, Window&,
-                  juce::File importFolder, juce::File crashFolder);
+                  juce::File importFolder, juce::File crashFolder, juce::File presetFolder);
 
     /** Every event name the page may send, which the window listens for. */
     static juce::StringArray names();
@@ -146,6 +152,9 @@ private:
     void onDescribe (const juce::var&);
     void onDescribePhoto (const juce::var&);
     void onScene (const juce::String& action, const juce::var&);
+    void onPreset (const juce::String& action, const juce::var&);
+    void loadPreset (const juce::ValueTree& settings, const juce::String& name, bool ready);
+    void sendPresets (const juce::String& message = {}, bool failed = false);
     void onPasteText (const juce::var&);
     void onReportSend (const juce::var&);
     void noteStep (const juce::String& name, const juce::var&);
@@ -159,7 +168,10 @@ private:
     juce::AudioProcessorValueTreeState& state;
     ParameterWatch& watch;
     Window& window;
-    const juce::File importFolder, crashFolder;
+    const juce::File importFolder, crashFolder, presetFolder;
+    juce::String presetChosen; // the preset last loaded or saved in this window
+    juce::String readyChosen;  // or the ready-made one (ReadyMade.h)
+    juce::ValueTree beforePreset; // the settings the last preset loaded replaced
     juce::String spotsRoom; // the room whose spots the page has open, if any
     int sentSpotsVersion = -1;
     bool newerWanted = false; // the page shows the spaces published since this build

@@ -123,7 +123,7 @@ Modelled spaces are synthesised from a room's size and decay rather than recorde
 - Keys: arrows move, Enter picks, Shift+Enter lists the spaces like the highlighted one.
 - **New spaces**: recorded spaces published after your copy of Drenched are listed under the list, free, with their size and a **Download** button; no update to install. Once one arrives it joins the list like any other, is credited under Recording credits and plays offline from then on. Opening Spaces looks for them once a day (it fetches only the list, and sends nothing about you). A session that uses one you haven't got fetches it by itself, and plays it when it arrives.
 
-Along the bottom of the browser are the tools: **Load your own IR...**, **Describe a room...**, **Capture a space...**, **Reverb speakers...**, **Wet EQ...**, **Waterfall...**, **Scenes...** and **Recording credits...**.
+Along the bottom of the browser are the tools: **Presets...**, **Load your own IR...**, **Describe a room...**, **Capture a space...**, **Reverb speakers...**, **Wet EQ...**, **Waterfall...**, **Scenes...** and **Recording credits...**.
 
 ### What changes when you change space
 
@@ -295,6 +295,23 @@ The response you are hearing, measured: **Energy over time** (a ridge per moment
 - **Own output** under a group in a lane sends that group to its own output, a separate track in your DAW, instead of the main mix, so you can mix close and far mics on their own channels. Drenched has four extra outputs, **Mic group 1** to **Mic group 4**, one for each lane; they stay off until your DAW turns them on, and the window says which channels a group plays on. Until the DAW turns its output on, the group stays in the main mix, so nothing goes silent. The group keeps its level, mute, Close/Far and the Mix knob's share of reverberation, so the main output and the group outputs added together sound the same as the group in the main mix. The dry sound stays on the main output. A group output can have its own speaker layout: a 5.1 group on a stereo output, say, folds down to it. How you turn them on and route them to tracks depends on the DAW: look for the plugin's extra outputs in the track's routing. The VST3 and CLAP versions have these outputs. The Audio Unit (Logic, GarageBand) and the standalone app don't, because those play only an effect's first output, so they don't offer **Own output**.
 - Mics cost CPU only through the reverbs they play in. Mics in the Main mix share the main reverb, and each of Group 1 to 4 runs one reverb of its own, however many mics it holds. Under **Add mic**, the window says what the next mic will cost before you add it: nothing, or about how much more CPU when it starts a group's own reverb. Near the limit it warns you, but it always lets you add the mic. The CPU readout shows the total.
 
+### Presets
+
+A preset keeps a sound you can load in any project: every setting, the space and your mics (with the spot they stand at). Open **Presets** from the Spaces window's tools.
+
+- **Save new** saves the current settings. Type a name first, or leave it empty to use the space's name. If the name is taken, the new one is numbered, so saving never replaces a preset.
+- **Yours** lists your own presets, and **Ready-made** the ones Drenched comes with: starting points for vocals, drums, instruments, orchestra and choir, film and dialogue, and effects. A ready-made one can't be changed; load it, adjust it and save it as your own.
+- **Load** plays it. The preset last loaded or saved is marked in the list. **Go back** returns to the settings you had just before the last one you loaded.
+- Anything you have [locked](#ab-locks-freeze-and-bypass) keeps its value. If Drenched is on a send, set Mix to 100% and lock it, and presets won't touch it.
+- A ready-made preset leaves Output, the speaker settings and **Side** as they are, and plays without mics from the Mics window. Your own presets set all of these to what you saved.
+- **Update** replaces what a preset holds with the current settings, and **Delete** removes it. Both ask **Sure?** first. A deleted preset goes to your computer's bin where there is one.
+- Type in a name in the list to rename that preset.
+- Freeze, Bypass and Low CPU aren't kept, and the Scene parameter and the project's scenes stay as they are.
+- **Show the folder** opens Documents/Drenched/Presets, where each preset is one file. Copy them to back them up, move them to another computer or send them to someone; put a preset file there and it's in the list the next time you open the window.
+- A preset that plays your own impulse response remembers where the file is, but doesn't contain it. If you send one to someone, send them the impulse response as well.
+
+A project never depends on a preset: it saves its own settings, so changing or deleting the preset later doesn't change it. For different settings within one project, or to automate them, use [Scenes](#scenes).
+
 ### Scenes
 
 A scene stores every setting, the space and your mics (with the spot they stand at) under a name, up to 32 per session: one per shot or location. Scenes stored before Drenched kept mics in scenes leave your mics as they are.
@@ -382,7 +399,7 @@ Click the **Drenched** name in any look to open **Choose a look**. Every value s
 ## A/B, locks, Freeze and Bypass
 
 - **A** and **B** are two snapshots of every setting and the space. B starts as a copy of A; changes go to whichever is selected, so switch back and forth to compare. Freeze and Bypass are left out. The snapshots are not saved with the session.
-- **Locks** hold a value when you change space (see [What changes when you change space](#what-changes-when-you-change-space)). They are saved with the session.
+- **Locks** hold a value when you change space or load a preset (see [What changes when you change space](#what-changes-when-you-change-space)). They are saved with the session.
 - **Freeze** holds the tail indefinitely while it's on; a ring breathes around the button while it holds. Crossover sets the frequency below which a frozen room keeps fading. Freeze is not stored in scenes.
 
 ### Bypass
