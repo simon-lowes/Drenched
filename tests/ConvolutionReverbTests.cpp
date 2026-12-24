@@ -23,6 +23,7 @@
 #include <random>
 #include <thread>
 #include <utility>
+#include <optional>
 #include <vector>
 
 using namespace drenched;
@@ -451,6 +452,50 @@ TEST_CASE ("Ducking follows a key signal instead of the input when given one", "
     REQUIRE (render (0.0f, &key) == open);
     const std::vector<float> broken (48000, std::numeric_limits<float>::quiet_NaN());
     REQUIRE (render (1.0f, &broken) == open);
+}
+
+TEST_CASE ("The ducking return time sets how soon the reverberation comes back", "[reverb]")
+{
+    // Loud on the key for the first half second, then silent: what is heard in the 300 ms after.
+    const auto render = [] (float ducking, std::optional<float> returnMs)
+    {
+        ConvolutionReverb reverb;
+        reverb.prepare (48000.0);
+        reverb.submit (std::make_unique<ReverbKernel> (synthesiseImpulseResponse (hall (48000.0))));
+
+        auto l = testing::noise (48000, 7), r = testing::noise (48000, 8);
+        std::vector<float> key (48000, 0.0f);
+        std::fill (key.begin(), key.begin() + 24000, 0.7f);
+
+        for (std::size_t start = 0; start < l.size(); start += 480)
+        {
+            ReverbControls c;
+            c.mix = 1.0f;
+            c.ducking = ducking;
+            c.duckingKey = key.data() + start;
+
+            if (returnMs)
+                c.duckingReturnMs = *returnMs;
+
+            reverb.process (l.data() + start, r.data() + start, 480, c);
+        }
+
+        l.resize (24000 + 14400);
+        return l;
+    };
+
+    const auto after = [] (const std::vector<float>& signal) { return energy (signal, 24000); };
+    const auto open = after (render (0.0f, {}));
+    const auto quick = after (render (1.0f, 50.0f)), usual = after (render (1.0f, 250.0f)), slow = after (render (1.0f, 2000.0f));
+
+    REQUIRE (quick < open);
+    REQUIRE (usual < 0.7 * quick);
+    REQUIRE (slow < 0.7 * usual);
+
+    // 250 ms is the default; outside the range is held to its ends; not a number is ignored.
+    REQUIRE (render (1.0f, {}) == render (1.0f, 250.0f));
+    REQUIRE (render (1.0f, 0.0f) == render (1.0f, 50.0f));
+    REQUIRE (render (1.0f, std::numeric_limits<float>::quiet_NaN()) == render (1.0f, {}));
 }
 
 TEST_CASE ("The wet EQ shapes the reverberation and never the dry sound", "[reverb][eq]")

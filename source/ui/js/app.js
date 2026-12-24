@@ -10,7 +10,7 @@ var JUCE=(window.__JUCE__&&window.__JUCE__.backend)?window.__JUCE__.backend:null
 /* ---- parameters: UI keys on the left, plugin parameter ids on the right ---- */
 var PID={mix:'mix',pre:'predelay',size:'size',bright:'brightness',el:'earlyLate',dist:'distance',output:'output',freeze:'freeze',bypass:'bypass',
          preSync:'predelaySync',preNote:'predelayNote',xover:'crossover',locut:'wetLowCut',hicut:'wetHighCut',width:'width',duck:'ducking',mono:'monoBelow',
-         living:'living',diff:'diffusion',dens:'density',move:'movement',moveRate:'movementRate',shim:'shimmer',shimInt:'shimmerInterval',duckSc:'duckSidechain',morph:'morph',rev:'reverse',gate:'gate',attack:'attack',dLvl:'directLevel',dDel:'directDelay',dCol:'directColour',xfeed:'crossFeed',cpu:'lowCpu',cloud:'cloudSize',lx:'listenerX',sx:'sourceX',
+         living:'living',diff:'diffusion',dens:'density',move:'movement',moveRate:'movementRate',shim:'shimmer',shimInt:'shimmerInterval',duckSc:'duckSidechain',duckRet:'duckReturn',morph:'morph',rev:'reverse',gate:'gate',attack:'attack',dLvl:'directLevel',dDel:'directDelay',dCol:'directColour',xfeed:'crossFeed',cpu:'lowCpu',cloud:'cloudSize',lx:'listenerX',sx:'sourceX',
          cf:'closeFar',g1l:'micGroup1Level',g2l:'micGroup2Level',g3l:'micGroup3Level',g4l:'micGroup4Level',g1m:'micGroup1Mute',g2m:'micGroup2Mute',g3m:'micGroup3Mute',g4m:'micGroup4Mute',
          g1x:'micGroup1Across',g2x:'micGroup2Across',g3x:'micGroup3Across',g4x:'micGroup4Across',g1y:'micGroup1Along',g2y:'micGroup2Along',g3y:'micGroup3Along',g4y:'micGroup4Along',
          g1t:'micGroup1Turn',g2t:'micGroup2Turn',g3t:'micGroup3Turn',g4t:'micGroup4Turn'};
@@ -739,7 +739,7 @@ function typedNumbers(raw,thousands){var t=raw.replace(/[\u2212\u2013]/g,'-');
  return (t.match(/-?(\d+(\.\d*)?|\.\d+)/g)||[]).map(parseFloat);}
 /* What typed value v is multiplied by for the unit it was typed in, if not the field's own.
    The high cut shows kHz, so a bare number too small to be Hz, but not too big to be kHz, is kHz. */
-function typedScale(ty,raw,v){if(/^(pre|gate|attack|dDel|spkDelay)$/.test(ty))return /\d\s*s(ec(ond)?s?)?\b/i.test(raw)&&!/ms|millisec/i.test(raw)?1000:1;
+function typedScale(ty,raw,v){if(/^(pre|gate|attack|dDel|duckRet|spkDelay)$/.test(ty))return /\d\s*s(ec(ond)?s?)?\b/i.test(raw)&&!/ms|millisec/i.test(raw)?1000:1;
  if(ty==='decay'||ty==='band')return /ms|millisec/i.test(raw)?0.001:1;
  if(/^(hicut|locut|xover|mono|eq\d+f)$/.test(ty))return /k/i.test(raw)?1000:ty==='hicut'&&v<P.hicut.min&&v*1000<=P.hicut.max&&!/hz/i.test(raw)?1000:1;return 1;}
 function onChange(e){var t=e.target;

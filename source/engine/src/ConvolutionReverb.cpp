@@ -332,7 +332,7 @@ void ConvolutionReverb::prepare (double newSampleRate, const SpeakerLayout& inpu
     delayFadeLength = static_cast<std::size_t> (0.04 * sampleRate);
     gainCoef = onePole (sampleRate, 0.02);
     attackCoef = onePole (sampleRate, 0.01);
-    releaseCoef = onePole (sampleRate, 0.25);
+    releaseMs = 0.0f; // the next block works its coefficient out
     fadeLength = static_cast<std::size_t> (0.04 * sampleRate);
     toneCoef = glide::coefficient (sampleRate, 0.02);
     toneFade = static_cast<float> (static_cast<double> (glide::block) / (0.01 * sampleRate));
@@ -865,6 +865,7 @@ const ReverbControls& ConvolutionReverb::finiteControls (const ReverbControls& a
     keep (asked.cloudPercent, kept.cloudPercent);
     keep (asked.monoBelowHz, kept.monoBelowHz);
     keep (asked.ducking, kept.ducking);
+    keep (asked.duckingReturnMs, kept.duckingReturnMs);
     keep (asked.outputGain, kept.outputGain);
     kept.freeze = asked.freeze;
     keep (asked.crossoverHz, kept.crossoverHz);
@@ -923,6 +924,12 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
     const auto targetDelay = static_cast<float> (std::clamp (static_cast<double> (c.predelayMs) * 0.001, 0.0, maxPredelaySeconds) * sampleRate);
     const auto width = std::clamp (c.widthPercent, 0.0f, 200.0f) / 100.0f;
     const auto duckDepthDb = 24.0f * std::clamp (c.ducking, 0.0f, 1.0f);
+
+    if (const auto returnMs = std::clamp (c.duckingReturnMs, 50.0f, 2000.0f); returnMs < releaseMs || returnMs > releaseMs)
+    {
+        releaseMs = returnMs;
+        releaseCoef = onePole (sampleRate, static_cast<double> (returnMs) * 0.001);
+    }
 
     if (firstBlock)
     {

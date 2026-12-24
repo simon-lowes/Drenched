@@ -65,6 +65,9 @@ namespace ParamIDs
     // Ducking follows the sidechain input instead of the reverb's own; with nothing
     // coming in there, nothing ducks.
     inline constexpr auto duckSidechain = "duckSidechain";
+
+    // How slowly the reverb comes back after ducking.
+    inline constexpr auto duckReturn = "duckReturn";
     // Morph: how far the reverberation has moved from the chosen space to the morph space
     // (UiIDs::morphSpace). 0 % plays the chosen space alone, as every earlier session did.
     inline constexpr auto morph = "morph";
@@ -141,7 +144,7 @@ namespace ParamIDs
     inline constexpr bool eqOnByDefault (std::size_t band) noexcept { return band < 6; }
 
     /** Every id, in a fixed order, for code that keeps per-parameter state. */
-    inline constexpr std::array<const char*, 136> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
+    inline constexpr std::array<const char*, 137> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
                                                            predelaySync, crossover, wetLowCut, wetHighCut, width, ducking, monoBelow,
                                                            decay[0], decay[1], decay[2], decay[3], decay[4], decay[5], decay[6], decay[7],
                                                            living, movement, movementRate, reverse, gate, attack, directLevel, directDelay,
@@ -168,7 +171,7 @@ namespace ParamIDs
                                                            micGroupAcross[1], micGroupAlong[1], micGroupTurn[1],
                                                            micGroupAcross[2], micGroupAlong[2], micGroupTurn[2],
                                                            micGroupAcross[3], micGroupAlong[3], micGroupTurn[3],
-                                                           duckSidechain };
+                                                           duckSidechain, duckReturn };
 
     /** The same, as strings. */
     inline const juce::StringArray& all()
@@ -662,6 +665,10 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
 
     // Ducking follows the input until told to follow the sidechain, as it always did.
     layout.add (std::make_unique<Bool> ("Duck SC", ParameterID { ParamIDs::duckSidechain, 1 }, "Ducking from sidechain", false));
+
+    // 250 ms is how it always came back.
+    layout.add (std::make_unique<Float> ("Duck ret", ParameterID { ParamIDs::duckReturn, 1 }, "Ducking return",
+                                         logRange (50.0f, 2000.0f, 1.0f), 250.0f, millis));
 
     return layout;
 }

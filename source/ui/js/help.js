@@ -37,6 +37,7 @@ var HELP={
  sx:{tip:'Moves the sound across the stage, from the left wall to the right.',more:'On the room map you can drag it.'},
  cloud:{tip:'Gathers the reverb around wherever each sound is panned in surround.',more:'At 100 it fills the room; lower keeps a voice panned left rear reverberating there.'},
  xfeed:{tip:'Sends each side of the input into the opposite side of the room too.',more:'At 0 the left and right get separate reverbs.'},
+ duckRet:{tip:'Sets how slowly the tail comes back once ducking lets go of it.'},
  duckSc:{tip:'Makes the tail drop when another track, sent to the sidechain, plays.'},
  duck:{tip:'Turns the tail down while the dry signal plays, then lets it return.',more:'It can follow a sidechain instead, where the host routes one in.'},
  mono:{tip:'Sums the reverb to mono below this frequency to keep the bass centred.'},
