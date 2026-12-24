@@ -536,6 +536,7 @@ private:
         Setting shimmer;
         Setting shimmerInterval;
         Setting duckSidechain;
+        Setting duckReturn;
         Setting morph;
         std::array<Setting, micGroupSlots> micGroupLevel {}, micGroupMute {};
         std::array<Setting, micGroupSlots> micGroupAcross {}, micGroupAlong {}, micGroupTurn {};

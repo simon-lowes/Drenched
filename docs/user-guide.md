@@ -236,6 +236,7 @@ In the **Section** look, the plan is a room map: drag R1 (you) up and down for D
 | Wet low cut | Removes low end from the wet signal | 20 to 1000 Hz | 80 Hz |
 | Wet high cut | Removes top end from the wet signal | 1 to 20 kHz | 14 kHz |
 | Ducking | Turns the tail down while the dry signal plays, or while another track does (see [Ducking from another track](#ducking-from-another-track)) | Off to 100% | Off |
+| Ducking return | How slowly the tail comes back after ducking: short to fill every gap between words, long to stay out of the way until the phrase ends | 50 to 2000 ms | 250 ms |
 | Output | Trims the plug-in's output | -24 to +12 dB | 0 dB |
 | Low CPU | See [Low CPU and latency](#low-cpu-and-latency) | On, Off | Off |
 
@@ -519,6 +520,7 @@ Names as your host shows them. 118 parameters.
 | Mic group 1 to 4 turn | -180 to +180 degrees (positive turns right; heard only with mics in that group) | 0 degrees |
 | Shimmer | 0 to 100% (0 is off) | 0% |
 | Ducking from sidechain | On, Off | Off |
+| Ducking return | 50 to 2000 ms | 250 ms |
 | Shimmer interval | Octave down, Fourth up, Fifth up, Octave up, Octave and fifth up, Two octaves up | Octave up |
 | Morph | 0 to 100% (0 is the chosen space alone; heard only with a morph space chosen) | 0% |
 

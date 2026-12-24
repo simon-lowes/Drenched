@@ -155,6 +155,7 @@ DrenchedProcessor::DrenchedProcessor()
     params.shimmer = raw (ParamIDs::shimmer);
     params.shimmerInterval = raw (ParamIDs::shimmerInterval);
     params.duckSidechain = raw (ParamIDs::duckSidechain);
+    params.duckReturn = raw (ParamIDs::duckReturn);
     params.morph = raw (ParamIDs::morph);
 
     for (size_t g = 0; g < params.micGroupLevel.size(); ++g)
@@ -3239,6 +3240,7 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
     controls.widthPercent = params.width.load();
     controls.cloudPercent = params.cloudSize.load();
     controls.ducking = params.ducking.load() / 100.0f;
+    controls.duckingReturnMs = params.duckReturn.load();
     controls.duckingKey = params.duckSidechain.load() >= 0.5f ? duckKey.data() : nullptr; // filled a stretch at a time
     controls.monoBelowHz = params.monoBelow.load();
     controls.freeze = params.freeze.load() >= 0.5f;

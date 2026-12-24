@@ -84,6 +84,7 @@ struct ReverbControls
     float cloudPercent = 100.0f; // how far the reverb spreads from where the sound is panned (see ReverbCloud)
     float monoBelowHz = 0.0f;    // 0 = off
     float ducking = 0.0f;        // 0 .. 1
+    float duckingReturnMs = 250.0f; // 50 .. 2000: how slowly the reverberation comes back after ducking
     const float* duckingKey = nullptr; // what ducking follows: numSamples of one signal (a sidechain), or null for the input
     float outputGain = 1.0f;     // linear
     bool freeze = false;         // the room sustains for ever; new sound stays dry
@@ -264,7 +265,7 @@ private:
 
     // Smoothed gains.
     float dryGain = 1.0f, wetGain = 0.0f, outGain = 1.0f, duckGain = 1.0f, gainCoef = 0.0f;
-    float duckEnvelope = 0.0f, attackCoef = 0.0f, releaseCoef = 0.0f;
+    float duckEnvelope = 0.0f, attackCoef = 0.0f, releaseCoef = 0.0f, releaseMs = 0.0f;
     bool firstBlock = true;
     ReverbControls lastFinite; // the controls as last played, every value a number
 
