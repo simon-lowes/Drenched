@@ -360,7 +360,8 @@ function scenesHTML(){var rows=st.scenes.map(function(x){var cur=x.number===st.s
   '<div class="cft"><button class="cgo" data-act="scstore"'+(next?'':' disabled')+'>'+(next?'Store as scene '+next:'All 32 scenes are used')+'</button><span class="ct">Saved with the session. Scene Off leaves the settings alone.</span></div></div></div>';}
 
 /* ---- presets: the same settings as a scene, each in a file of its own, for any session ---- */
-st.prs=false;st.presets=[];st.prsCur='';st.prsMsg='';st.prsBad=false;st.prsName='';st.prsAsk='';st.prsLocal={};st.prsReady=[];st.prsCurReady='';st.prsBack=false;st.prsTab='';
+st.prs=false;st.presets=[];st.prsCur='';st.prsMsg='';st.prsBad=false;st.prsName='';st.prsAsk='';st.prsLocal={};st.prsReady=[];st.prsCurReady='';st.prsBack=false;st.prsTab='';st.undo='';st.redo='';
+function onHistory(m){if(!m||typeof m!=='object')return;st.undo=String(m.undo||'');st.redo=String(m.redo||'');if(m.done){st.hint=null;st.note='<b>'+esc(m.done)+'.</b>';}schedule();}
 function onPresets(m){if(!m||typeof m!=='object')return;st.presets=(Array.isArray(m.list)?m.list:[]).map(function(x){return {name:String(x&&x.name||''),space:String(x&&x.space||''),problem:String(x&&x.problem||'')};}).filter(function(x){return x.name;});
  if(Array.isArray(m.ready))st.prsReady=m.ready.map(function(x){return {name:String(x&&x.name||''),group:String(x&&x.group||''),space:String(x&&x.space||'')};});
  st.prsCurReady=String(m.currentReady||'');st.prsBack=!!m.back;if(!st.prsTab)st.prsTab=st.presets.length||!st.prsReady.length?'own':'ready';
@@ -733,6 +734,9 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
  if(st.tour!=null&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!(t.matches&&t.matches('input,textarea'))){if(e.key==='ArrowRight')tourNext();else tourBack();e.preventDefault();renderLive();sync();syncUi();return;}
  if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!dialogOpen()&&!(t.matches&&t.matches('input,textarea'))){openTour(false);e.preventDefault();renderLive();return;}
  if(e.key==='Escape'&&dialogOpen()){if(st.tour!=null)closeTour();else if(st.skins||st.browse){st.skins=false;st.browse=false;}else if(st.wf)st.wf=false;else if(st.mics)st.mics=false;else if(st.eq)st.eq=false;else if(st.prs)st.prs=false;else if(st.scn)st.scn=false;else if(st.spk)st.spk=false;else if(st.credits)st.credits=false;else if(st.rep)st.rep=false;else if(st.lic)st.lic=false;else if(st.desc)st.desc=false;else st.capture=false;e.preventDefault();renderLive();return;}
+ // Undo and Redo, but in a text field, which has its own; with nothing to undo the key is left for the host
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&!(t.matches&&t.matches('input,textarea'))){var zk=e.key.toLowerCase(),hs=zk==='z'?(e.shiftKey?'redo':'undo'):zk==='y'&&!e.shiftKey&&!MAC?'redo':'';
+  if(hs&&st[hs]&&JUCE){JUCE.emitEvent(hs,{});e.preventDefault();return;}}
  if(e.ctrlKey||e.metaKey||e.altKey||!t.matches)return;
  if(rigKey(e))return;
  var pm=t.closest('.pc-menu');if(pm&&(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Home'||e.key==='End')){var pit=Array.prototype.slice.call(pm.querySelectorAll('.pc-i')),pc=pit.indexOf(t),pn=e.key==='Home'?0:e.key==='End'?pit.length-1:clamp(pc+(e.key==='ArrowDown'?1:-1),0,pit.length-1);if(pit[pn])pit[pn].focus({preventScroll:true});e.preventDefault();return;}
@@ -867,7 +871,10 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
  var a=b.getAttribute('data-act'),v=b.getAttribute('data-v'),wasOpen=dialogOpen(),from=refOf(b),before=twSnap();if(a!=='browse'&&a!=='pick'&&a!=='helptags'&&a!=='tipsshow'&&a.indexOf('brw')!==0)st.browse=false;if(a!=='posmenu')st.posOpen=false;clearTimeout(tagT);var was=st.tag;st.tag=null;
  if(rigAct(a,v)){}else switch(a){
   case 'mode':st.mode=v;st.note=v==='stage'?'<b>Stage view</b> for post: large numerals, channel meters and locks, on the same tokens.':'<b>Studio view</b>: the space and its decay lead.';st.hint=null;break;
-  case 'slot':if(v!==st.slot){st.slots[st.slot]=snap(st);var nx=st.slots[v]||snap(st);Object.keys(nx).forEach(function(k){st[k]=Array.isArray(nx[k])?nx[k].slice():nx[k];});st.slot=v;st.hint=null;st.note='<b>Snapshot '+v+'.</b> Changes now go to '+v+'. Switch back to compare.';}break;
+  case 'slot':if(v!==st.slot){st.slots[st.slot]=snap(st);var nx=st.slots[v]||snap(st);Object.keys(nx).forEach(function(k){st[k]=Array.isArray(nx[k])?nx[k].slice():nx[k];});st.slot=v;st.hint=null;st.note='<b>Snapshot '+v+'.</b> Changes now go to '+v+'. Switch back to compare.';
+   // switching back undoes it, so it is no step of its own for Undo
+   if(JUCE)JUCE.emitEvent('historyPause',{on:true});sync();syncUi();if(JUCE)JUCE.emitEvent('historyPause',{on:false});}break;
+  case 'undo':case 'redo':if(st[a]&&JUCE)JUCE.emitEvent(a,{});break;
   case 'freeze':st.freeze=!st.freeze;st.hint=null;st.note=null;break;
   case 'bypass':st.bypass=!st.bypass;st.hint=null;st.note=st.bypass?'<b>Bypassed.</b> Only the dry sound plays, in time.':'<b>Reverb back on.</b>';break;
   case 'toggle':var tk=b.getAttribute('data-k');st[tk]=st[tk]>=0.5?0:1;st.hint=tk;st.note=null;
@@ -1051,7 +1058,7 @@ else{setLibrary(PREVIEW_LIBRARY);Object.assign(st,{bpm:120,sp:0,bands:SPACES[0].
 try{var hs=(location.hash||'').slice(1);if(SKINS.some(function(x){return x.id===hs;}))st.skin=hs;if(/[?&]tips\b/.test(location.search))openTour(true);}catch(_){}
 Object.assign(lastSent,paramValues(st));Object.assign(lastUi,uiState(st));
 renderLive();
-if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('library',onLibrary);JUCE.addEventListener('presets',onPresets);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
+if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('history',onHistory);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('library',onLibrary);JUCE.addEventListener('presets',onPresets);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
  // after a reload the plugin has forgotten which displays were open, so it is told again
  dispOpen=false;syncDisplays();}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);

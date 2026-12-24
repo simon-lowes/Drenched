@@ -473,7 +473,10 @@ void DrenchedEditor::handleAsyncUpdate()
     object->setProperty ("params", parameterValues (true));
 
     if (uiDirty.exchange (false))
+    {
         object->setProperty ("ui", uiValues());
+        messages.noticeSpace();
+    }
 
     web.emitEventIfBrowserIsVisible (PageEvents::state, juce::var (object.release()));
 }

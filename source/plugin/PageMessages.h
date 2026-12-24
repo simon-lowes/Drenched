@@ -34,6 +34,7 @@ namespace PageEvents
     inline const juce::Identifier newer { "newer" };
     inline const juce::Identifier library { "library" };
     inline const juce::Identifier presets { "presets" };
+    inline const juce::Identifier history { "history" };
 
     /** Every one, for the record the interface tests check the page against. */
     inline juce::StringArray all()
@@ -41,7 +42,7 @@ namespace PageEvents
         return { state.toString(), meters.toString(), capture.toString(), licence.toString(), matched.toString(),
                  analysis.toString(), spectrum.toString(), pasted.toString(), dropFailed.toString(), report.toString(),
                  described.toString(), tempo.toString(), spots.toString(), newer.toString(),
-                 library.toString(), presets.toString() };
+                 library.toString(), presets.toString(), history.toString() };
     }
 }
 
@@ -142,7 +143,16 @@ public:
         change. The window's timer calls this. */
     void refreshNewer();
 
+    /** The space has changed some other way than by a message (an impulse response was read,
+        a room described), which can be undone too. The window calls this whenever the
+        interface state has changed. */
+    void noticeSpace();
+
 private:
+    void onHistory (bool redo);
+    void recordChange (const juce::String& message, const juce::ValueTree& before);
+    juce::String nameOfChange (const juce::StringArray& keys) const;
+    void sendHistory (const juce::String& done = {});
     void onReady (const juce::var&);
     void onParams (const juce::var&);
     void onGesture (const juce::var&);
@@ -179,6 +189,10 @@ private:
     int sentLibrary; // library::added() when the page last had the library
 
     HeldControls held { state };
+    juce::ValueTree seen;      // the settings when the history last looked
+    int seenScene = 0;
+    bool historyPaused = false; // A and B being switched, which switching back undoes
+    juce::String sentHistory { "\n" }; // what Undo and Redo last said: at first, nothing to do
     DroppedFile dropped;
     std::shared_ptr<int> alive = std::make_shared<int> (0); // guards what the photo analysis hands back
     bool settingInterface = false;
