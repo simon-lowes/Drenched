@@ -159,6 +159,7 @@ DrenchedProcessor::DrenchedProcessor()
     params.levelMatch = raw (ParamIDs::levelMatch);
     params.duckFocus = raw (ParamIDs::duckFocus);
     params.gateNote = raw (ParamIDs::gateNote);
+    params.deEss = raw (ParamIDs::deEss);
     params.morph = raw (ParamIDs::morph);
 
     for (size_t g = 0; g < params.micGroupLevel.size(); ++g)
@@ -3367,6 +3368,7 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
     controls.ducking = params.ducking.load() / 100.0f;
     controls.duckingReturnMs = params.duckReturn.load();
     controls.duckingFocus = params.duckFocus.load() / 100.0f;
+    controls.deEss = params.deEss.load() / 100.0f;
     controls.duckingKey = params.duckSidechain.load() >= 0.5f ? duckKey.data() : nullptr; // filled a stretch at a time
     controls.duckingKeySides = { duckSides[0].data(), duckSides[1].data() };              // and so are these, heard only with it
     controls.monoBelowHz = params.monoBelow.load();
