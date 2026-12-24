@@ -20,6 +20,7 @@ add_executable(drenched_tests
     SceneNetTests.cpp
     SpeakerTrimTests.cpp
     WetEqualiserTests.cpp
+    DeEsserTests.cpp
     FocusedDuckerTests.cpp
     SmoothChangeTests.cpp
     AnalysisTests.cpp

@@ -628,6 +628,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .s-anodised .seg{background:#121314;border-color:#2E3034}.s-anodised .seg button[aria-pressed="true"]{background:#2A2C30;color:#FFB547}
 .s-anodised .adv{position:absolute;left:28px;right:28px;top:492px;height:224px;background:#121314;border:1px solid #2E3034;border-radius:6px;padding:12px 18px;display:grid;grid-template-columns:repeat(4,1fr);gap:0 28px;align-content:start;overflow-y:auto}
 .s-anodised .adv .row{height:22px}
+.adv{scroll-padding:12px}
 .adv .row{display:flex;justify-content:space-between;align-items:center;height:26px;font-size:12px;border-bottom:1px solid var(--ln)}
 .adv .row span{color:var(--tx2)}.adv .row .ro{height:22px;width:96px;text-align:right}.adv .row em{font:normal 12px var(--fnum);color:var(--num);padding-right:5px}
 .adv .ph{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
@@ -745,8 +746,8 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .ca-mix .ro{font-size:22px;width:80px;text-align:left;height:28px;padding:0}
 .ca-mix .ml{display:flex;flex-direction:column}.ca-mix .ml span{font-size:12px;color:var(--tx2);white-space:nowrap}
 .ca-acts{margin-left:auto;display:flex;gap:16px}
-.s-catalogue .adv{position:absolute;left:620px;top:0;width:580px;height:760px;background:var(--p);padding:30px 44px;display:flex;flex-direction:column;z-index:2}
-.s-catalogue .adv .row{height:30px}
+.s-catalogue .adv{position:absolute;left:620px;top:0;width:580px;height:760px;background:var(--p);padding:30px 44px;display:flex;flex-direction:column;z-index:2;overflow-y:auto}
+.s-catalogue .adv .row{height:23px;flex:none}
 
 /* ========== 4 Field: the plot is the screen ========== */
 .s-field{--g:#07080B;--p:#101216;--r:#1A1D23;--ln:#262A31;--tx:#D6DBE2;--tx2:#8B929C;--ac:#FB9B06;--ac2:#FB9B06;--onac:#07080B;--warn:#FF4D4D;--focus:#E8F1FF;--num:#D6DBE2;--mtr:#D6DBE2;
@@ -1179,7 +1180,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .fo-foot{position:absolute;left:48px;right:48px;bottom:14px;height:24px;display:flex;align-items:center;gap:16px;border-top:1px solid var(--ln);padding-top:6px}
 .fo-foot .hint{flex:1;font:11px var(--fnum)}
 .fo-foot .no{font:11px var(--fnum);letter-spacing:.1em;color:var(--tx2);white-space:nowrap}
-.s-folio .adv{position:absolute;left:48px;right:48px;top:404px;height:300px;background:var(--p);border:1px solid var(--ln);padding:8px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:0 28px;align-content:start;z-index:2}
+.s-folio .adv{position:absolute;left:48px;right:48px;top:404px;height:300px;background:var(--p);border:1px solid var(--ln);padding:8px 16px;display:grid;grid-template-columns:repeat(3,1fr);gap:0 28px;align-content:start;z-index:2;overflow-y:auto}
 .s-folio .adv .row{height:26px}
 
 /* ===== the skin picker, shared by every skin ===== */

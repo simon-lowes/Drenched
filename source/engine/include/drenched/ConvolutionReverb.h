@@ -1,5 +1,6 @@
 #pragma once
 
+#include "drenched/DeEsser.h"
 #include "drenched/FocusedDucker.h"
 #include "drenched/Glide.h"
 #include "drenched/ImpulseResponseSynth.h"
@@ -89,6 +90,7 @@ struct ReverbControls
     const float* duckingKey = nullptr; // what ducking follows: numSamples of one signal (a sidechain), or null for the input
     std::array<const float*, 2> duckingKeySides {}; // the same sound's two sides, for duckingFocus; without them it hears duckingKey
     float duckingFocus = 0.0f;         // 0 the whole reverberation ducks .. 1 only where the sound it follows is (see FocusedDucker)
+    float deEss = 0.0f;                // 0 .. 1: how far sharp sounds are softened on their way into the reverberation (see DeEsser)
     float outputGain = 1.0f;     // linear
     bool freeze = false;         // the room sustains for ever; new sound stays dry
     float crossoverHz = 320.0f;  // below this a frozen tail keeps decaying
@@ -288,6 +290,7 @@ private:
     SpeakerTrim speakerTrim;
     WetEqualiser equaliser;
     FocusedDucker focusedDucker;
+    DeEsser deEsser;
     SpectrumTap wetTap;
     ReverbCloud cloud;
 

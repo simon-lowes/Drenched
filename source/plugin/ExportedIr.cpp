@@ -42,6 +42,7 @@ ExportedIr::ExportedIr (DrenchedProcessor& source, Kind kindIn)
     set (ParamIDs::output, 0.0f);
     set (ParamIDs::freeze, 0.0f);
     set (ParamIDs::ducking, 0.0f);
+    set (ParamIDs::deEss, 0.0f); // it answers the sound going in, and an impulse is as sharp as they come
     set (ParamIDs::bypass, 0.0f);
     set (ParamIDs::lowCpu, 0.0f); // the same sound, later
 

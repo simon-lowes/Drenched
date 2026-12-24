@@ -150,7 +150,7 @@ Three rooms were recorded from several places or with several microphone setups:
 
 Choose **Your own IRs...** in the browser. It lists the impulse response files in a folder of yours, and in the folders inside it: **Choose a folder...** once, and Drenched remembers it on this computer. Files you captured or dropped on the window are listed too. Search by file or folder name, then click a file to play it; the arrow keys move through the list and Enter plays. Beside each file is how long it rings at about 1 kHz, measured from the sound, and whether it is mono, stereo, true stereo or B-format; these fill in as you look. Click the star at the end of a file (or press Ctrl+D on it, Cmd+D on a Mac) to keep it, and **Favourites** to see only those. A star belongs to the file where it is: move or rename the file and it needs starring again. **Undo** brings back the space and settings you had. Up to 3,000 files are listed.
 
-To take the reverb you have shaped elsewhere, choose **Stereo** or **True stereo** beside **Save the reverb you hear as a file**. Drenched writes it as a 32-bit WAV impulse response in Documents/Drenched/Exports, at your project's sample rate, for a sampler, another convolution reverb or someone without Drenched. Stereo opens almost anywhere; true stereo has four channels (left to left, left to right, right to left, right to right) and keeps how each side of the sound reaches both speakers. The file holds the reverb alone, pre-delay included, up to 30 seconds. Mix, Output, Ducking and Freeze are left out, and movement is caught as it is at one moment. A recorded space's credit is written in the file's details: give it if you share the file.
+To take the reverb you have shaped elsewhere, choose **Stereo** or **True stereo** beside **Save the reverb you hear as a file**. Drenched writes it as a 32-bit WAV impulse response in Documents/Drenched/Exports, at your project's sample rate, for a sampler, another convolution reverb or someone without Drenched. Stereo opens almost anywhere; true stereo has four channels (left to left, left to right, right to left, right to right) and keeps how each side of the sound reaches both speakers. The file holds the reverb alone, pre-delay included, up to 30 seconds. Mix, Output, Ducking, De-ess and Freeze are left out, and movement is caught as it is at one moment. A recorded space's credit is written in the file's details: give it if you share the file.
 
 To play one file from somewhere else, choose **Load a file...** there, or drop the file anywhere on the window. Drenched reads WAV, AIFF, FLAC, SOFA and .amb files: mono, stereo, true stereo (four channels), surround up to 9.1.6, or B-format.
 
@@ -253,6 +253,7 @@ In the **Section** look, the plan is a room map: drag R1 (you) up and down for D
 | Ducking | Turns the tail down while the dry signal plays, or while another track does (see [Ducking from another track](#ducking-from-another-track)) | Off to 100% | Off |
 | Ducking return | How slowly the tail comes back after ducking: short to fill every gap between words, long to stay out of the way until the phrase ends | 50 to 2000 ms | 250 ms |
 | Ducking focus | How far ducking keeps to the frequencies of the sound it follows (see [Ducking only what gets in the way](#ducking-only-what-gets-in-the-way)) | 0 to 100% | 0% |
+| De-ess | How far sharp sounds are softened on their way into the reverb (see [Softening sharp sounds](#softening-sharp-sounds)) | 0 to 100% | Off |
 | Output | Trims the plug-in's output | -24 to +12 dB | 0 dB |
 | Low CPU | See [Low CPU and latency](#low-cpu-and-latency) | On, Off | Off |
 
@@ -270,6 +271,12 @@ The reverb now drops while the other track plays and returns when it stops. You 
 Turn up **Ducking focus** and ducking works by frequency. Drenched listens to the voice, or whatever else ducking follows, in seven bands, and turns the reverb down where that sound is strongest. The rest of the tail carries on, so a voice stays clear without the room seeming to come and go.
 
 At 0% the whole reverb drops, as ducking always has. At 100% only the parts under the voice do. In between is a mix of the two. It follows the sidechain as well, and does nothing while **Ducking** is off.
+
+### Softening sharp sounds
+
+A bright "s" or a cymbal can splash into a plate or a hall and ring on as a hiss. Turn up **De-ess** and Drenched turns the top of those moments down on their way into the reverb. The dry sound is never touched, so the voice itself stays as bright as it was.
+
+It goes by how sharp a sound is and not how loud, so there is no threshold to set. Try 50% on a lead vocal. It works on every space, and on the mics from the Mics window. A reverb [saved as a file](#your-own-impulse-responses) leaves it out, because it follows the sound going in.
 
 ## The decay graph
 
@@ -502,7 +509,7 @@ IR file you loaded, and a screenshot or recording if you can.
 
 ## Parameter reference
 
-Names as your host shows them. 140 parameters.
+Names as your host shows them. 141 parameters.
 
 | Parameter | Range | Default |
 | --- | --- | --- |
@@ -562,6 +569,7 @@ Names as your host shows them. 140 parameters.
 | Shimmer | 0 to 100% (0 is off) | 0% |
 | Ducking from sidechain | On, Off | Off |
 | Ducking return | 50 to 2000 ms | 250 ms |
+| De-ess | 0 to 100% (0 is off) | 0% |
 | Gate note | In ms (the Gate set), then 1/64 to 1/2 with triplets and dotted notes, as for Pre-delay note | In ms |
 | Ducking focus | 0 to 100% (0 ducks the whole reverb) | 0% |
 | Shimmer interval | Octave down, Fourth up, Fifth up, Octave up, Octave and fifth up, Two octaves up | Octave up |

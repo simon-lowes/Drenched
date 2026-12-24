@@ -61,13 +61,13 @@ const std::vector<ReadyMade>& all()
 {
     static const std::vector<ReadyMade> presets {
         { "Vocals", "Vocal plate", "algorithm-plate", 0.8f,
-          { { id::mix, 20.0f }, { id::predelay, 30.0f }, { id::wetLowCut, 180.0f }, { id::wetHighCut, 9000.0f } } },
+          { { id::mix, 20.0f }, { id::predelay, 30.0f }, { id::wetLowCut, 180.0f }, { id::wetHighCut, 9000.0f }, { id::deEss, 50.0f } } },
         { "Vocals", "Short vocal plate", "algorithm-plate", 0.45f,
-          { { id::mix, 18.0f }, { id::predelay, 15.0f }, { id::wetLowCut, 200.0f }, { id::wetHighCut, 11000.0f } } },
+          { { id::mix, 18.0f }, { id::predelay, 15.0f }, { id::wetLowCut, 200.0f }, { id::wetHighCut, 11000.0f }, { id::deEss, 50.0f } } },
         { "Vocals", "Lead vocal in a hall", "detmold-konzerthaus", 1.0f,
           { { id::mix, 16.0f }, { id::predelay, 45.0f }, { id::wetLowCut, 200.0f }, { id::ducking, 35.0f }, { id::duckReturn, 350.0f } } },
         { "Vocals", "Slow ballad", "algorithm-hall", 1.3f,
-          { { id::mix, 22.0f }, { id::predelay, 60.0f }, { id::wetLowCut, 180.0f }, { id::wetHighCut, 8000.0f }, { id::ducking, 40.0f }, { id::duckReturn, 500.0f } } },
+          { { id::mix, 22.0f }, { id::predelay, 60.0f }, { id::wetLowCut, 180.0f }, { id::wetHighCut, 8000.0f }, { id::ducking, 40.0f }, { id::duckReturn, 500.0f }, { id::deEss, 40.0f } } },
         { "Vocals", "Big hall that makes way", "algorithm-hall", 1.2f,
           { { id::mix, 28.0f }, { id::predelay, 40.0f }, { id::wetLowCut, 150.0f }, { id::ducking, 60.0f }, { id::duckReturn, 400.0f }, { id::duckFocus, 100.0f } } },
         { "Vocals", "Vocal hall in time", "algorithm-hall", 0.9f,
