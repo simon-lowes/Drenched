@@ -3593,6 +3593,37 @@ test ('Presets: saved, loaded, renamed, and replaced or deleted only when asked 
     assert.deepEqual (errors, []);
 });
 
+test ('Presets: the ready-made ones are listed by job, load, and can be gone back from', async () =>
+{
+    await page.goto ('about:blank'); // the same address again wouldn't load the page afresh
+    await open ('anodised');
+    await page.evaluate (() => { st.prs = true; window.schedule(); });
+    const ready = [{ name: 'Vocal "plate"', group: 'Vocals', space: 'Plate' }, { name: 'Short plate', group: 'Vocals', space: 'Plate' }, { name: 'Gated drums', group: 'Drums', space: 'Studio' }];
+    const send = (extra) => fromPlugin ('presets', { list: [], ready, current: '', currentReady: '', back: false, message: '', failed: false, ...extra });
+    await send ({});
+    await drawn();
+
+    // With none of your own yet, the ready-made ones are what opens.
+    assert.deepEqual (await page.$$eval ('.prs .rdy h3', h => h.map (e => e.textContent)), ['Vocals', 'Drums']);
+    assert.equal (await page.$$eval ('.prs .rdy .scr', r => r.length), 3);
+    assert.equal (await page.$ ('.prs [data-act="prsdelete"]'), null, 'they can\'t be changed');
+    assert.equal (await page.$ ('.prs [data-act="prsback"]'), null, 'nothing to go back to yet');
+
+    await page.click ('.prs .rdy .scr [data-act="prsready"]');
+    assert.deepEqual (await sentAs ('presetReady', 1), [{ name: 'Vocal "plate"' }]);
+    await send ({ currentReady: 'Vocal "plate"', back: true, message: 'Vocal "plate" loaded.' });
+    await drawn();
+    assert.equal (await page.$eval ('.prs .scr[aria-current="true"] b', e => e.textContent), 'Vocal "plate"');
+    await page.click ('.prs [data-act="prsback"]');
+    assert.equal ((await sentAs ('presetBack', 1)).length, 1);
+
+    await page.click ('.prs [data-act="prstab"][data-v="own"]');
+    await drawn();
+    assert.equal (await page.$ ('.prs .rdy'), null);
+    assert.match (await page.textContent ('.prs .sce'), /No presets yet/);
+    assert.deepEqual (errors, []);
+});
+
 test ('The Spaces and Presets windows stay on the screen in every look, however much they hold', async () =>
 {
     await open ('anodised');
@@ -3600,9 +3631,9 @@ test ('The Spaces and Presets windows stay on the screen in every look, however 
     for (const look of await page.evaluate (() => SKINS.map (s => s.id)))
     {
         await open (look);
-        await fromPlugin ('presets', { list: Array.from ({ length: 60 }, (_, i) => ({ name: 'Preset ' + (i + 1), space: 'Hall', problem: '' })), current: '', message: 'x'.repeat (300), failed: true });
+        await fromPlugin ('presets', { list: Array.from ({ length: 60 }, (_, i) => ({ name: 'Preset ' + (i + 1), space: 'Hall', problem: '' })), ready: Array.from ({ length: 40 }, (_, i) => ({ name: 'Ready ' + i, group: 'Group ' + (i >> 3), space: 'Hall' })), current: '', message: 'x'.repeat (300), failed: true });
 
-        for (const state of [{ browse: true, tipsHidden: ['mix'] }, { browse: false, prs: true, prsBad: true, prsMsg: 'x'.repeat (300) }])
+        for (const state of [{ browse: true, tipsHidden: ['mix'] }, { browse: false, prs: true, prsTab: 'own', prsBad: true, prsMsg: 'x'.repeat (300) }, { prsTab: 'ready', prsBack: true }])
         {
             const box = await page.evaluate (async (state) =>
             {

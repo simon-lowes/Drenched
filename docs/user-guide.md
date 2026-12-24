@@ -300,7 +300,10 @@ The response you are hearing, measured: **Energy over time** (a ridge per moment
 A preset keeps a sound you can load in any project: every setting, the space and your mics (with the spot they stand at). Open **Presets** from the Spaces window's tools.
 
 - **Save new** saves the current settings. Type a name first, or leave it empty to use the space's name. If the name is taken, the new one is numbered, so saving never replaces a preset.
-- **Load** plays it. The settings you had are replaced, so save them first if you want them back. The preset last loaded or saved is marked in the list.
+- **Yours** lists your own presets, and **Ready-made** the ones Drenched comes with: starting points for vocals, drums, instruments, orchestra and choir, film and dialogue, and effects. A ready-made one can't be changed; load it, adjust it and save it as your own.
+- **Load** plays it. The preset last loaded or saved is marked in the list. **Go back** returns to the settings you had just before the last one you loaded.
+- Anything you have [locked](#ab-locks-freeze-and-bypass) keeps its value. If Drenched is on a send, set Mix to 100% and lock it, and presets won't touch it.
+- A ready-made preset leaves Output, the speaker settings and **Side** as they are, and plays without mics from the Mics window. Your own presets set all of these to what you saved.
 - **Update** replaces what a preset holds with the current settings, and **Delete** removes it. Both ask **Sure?** first. A deleted preset goes to your computer's bin where there is one.
 - Type in a name in the list to rename that preset.
 - Freeze, Bypass and Low CPU aren't kept, and the Scene parameter and the project's scenes stay as they are.
@@ -396,7 +399,7 @@ Click the **Drenched** name in any look to open **Choose a look**. Every value s
 ## A/B, locks, Freeze and Bypass
 
 - **A** and **B** are two snapshots of every setting and the space. B starts as a copy of A; changes go to whichever is selected, so switch back and forth to compare. Freeze and Bypass are left out. The snapshots are not saved with the session.
-- **Locks** hold a value when you change space (see [What changes when you change space](#what-changes-when-you-change-space)). They are saved with the session.
+- **Locks** hold a value when you change space or load a preset (see [What changes when you change space](#what-changes-when-you-change-space)). They are saved with the session.
 - **Freeze** holds the tail indefinitely while it's on; a ring breathes around the button while it holds. Crossover sets the frequency below which a frozen room keeps fading. Freeze is not stored in scenes.
 
 ### Bypass

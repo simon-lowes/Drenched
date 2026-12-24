@@ -305,8 +305,10 @@ public:
 
     /** Plays the settings of a preset, telling the host. Its file may be damaged or made by
         hand, so a value that isn't a number takes its default and one out of range the
-        nearest in it. The scene parameter stays as it is. Message thread only. */
-    void playPreset (const juce::ValueTree& settings);
+        nearest in it. The scene parameter stays as it is. Controls locked in the interface
+        hold their values, as they do when the space changes (holdLocked); returns their
+        names. Message thread only. */
+    juce::StringArray playPreset (const juce::ValueTree& settings, bool holdLocked = true);
 
     /** The name of the space that settings (a scene or a preset) play. */
     juce::String spaceNameOf (const juce::ValueTree& settings) const;

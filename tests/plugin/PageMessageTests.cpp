@@ -455,6 +455,28 @@ TEST_CASE ("The preset messages save, load, rename, update and delete presets, e
     b.send ("presetsFolder");
     CHECK (b.window.opened == juce::StringArray { b.presetFolder.getFullPathName() });
 
+    SECTION ("a ready-made preset loads, leaves the project's levels alone, and can be gone back from")
+    {
+        CHECK (last()["ready"].size() >= 30);
+        b.send ("params", R"({"mix": 61, "output": -5})");
+        b.send ("ui", R"({"speakers": "-3,10;0,0"})");
+        b.send ("presetReady", R"({"name": "Vocal plate"})");
+        CHECK (last()["currentReady"].toString() == "Vocal plate");
+        CHECK (static_cast<bool> (last()["back"]));
+        CHECK (near (b.plain (ParamIDs::mix), 20.0f));
+        CHECK (near (b.plain (ParamIDs::output), -5.0f));
+        CHECK (b.ui (UiIDs::speakers).toString() == "-3,10;0,0");
+        CHECK (b.ui (UiIDs::spaceId).toString() == "algorithm-plate");
+
+        b.send ("presetBack");
+        CHECK (near (b.plain (ParamIDs::mix), 61.0f));
+        CHECK (b.ui (UiIDs::spaceId).toString() == "modelled-plate");
+        CHECK_FALSE (static_cast<bool> (last()["back"]));
+
+        b.send ("presetReady", R"({"name": "Gone"})");
+        CHECK (static_cast<bool> (last()["failed"]));
+    }
+
     SECTION ("a preset that isn't there, or can't be read, changes nothing and says so")
     {
         REQUIRE (b.presetFolder.getChildFile ("Broken.drenchedpreset").replaceWithText ("<DrenchedPreset"));

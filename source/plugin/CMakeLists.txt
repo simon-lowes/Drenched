@@ -115,6 +115,7 @@ target_sources(Drenched PRIVATE
     PluginProcessor.cpp
     PluginEditor.cpp
     Presets.cpp
+    ReadyMade.cpp
     RecordingCache.cpp
     ReportSender.cpp
     RigState.cpp

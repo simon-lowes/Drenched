@@ -2735,7 +2735,7 @@ void DrenchedProcessor::recallScene (int number, bool loadNow)
     applySettings (scene, loadNow);
 }
 
-void DrenchedProcessor::playPreset (const juce::ValueTree& settings)
+juce::StringArray DrenchedProcessor::playPreset (const juce::ValueTree& settings, bool holdLocked)
 {
     auto cleaned = settings.createCopy();
 
@@ -2755,7 +2755,51 @@ void DrenchedProcessor::playPreset (const juce::ValueTree& settings)
             cleaned.removeProperty (id, nullptr);
     }
 
+    juce::StringArray held;
+
+    if (holdLocked)
+    {
+        const auto locks = juce::StringArray::fromTokens (getUiState().getProperty (UiIDs::locks, "").toString(), ",", "");
+        const auto now = [this] (const juce::String& id) { return static_cast<double> (state.getRawParameterValue (id)->load()); };
+        const auto hold = [&] (const char* key, const char* name, std::initializer_list<const char*> ids)
+        {
+            if (! locks.contains (key))
+                return;
+
+            for (const auto* id : ids)
+                cleaned.setProperty (id, now (id), nullptr);
+
+            held.add (name);
+        };
+
+        hold ("mix", "Mix", { ParamIDs::mix });
+        hold ("pre", "Pre-delay", { ParamIDs::predelay, ParamIDs::predelaySync, ParamIDs::predelayNote });
+        hold ("size", "Size", { ParamIDs::size });
+        hold ("bright", "Brightness", { ParamIDs::brightness });
+        hold ("el", "Early/Late", { ParamIDs::earlyLate });
+        hold ("dist", "Distance", { ParamIDs::distance });
+
+        // Decay is a curve, and the new space has its own: that is scaled to the length held,
+        // as the interface does when the space changes.
+        if (locks.contains ("decay"))
+        {
+            const auto wanted = [&] (const char* id)
+            {
+                return cleaned.hasProperty (id) ? static_cast<double> (cleaned.getProperty (id))
+                                                : static_cast<double> (state.getParameterRange (id).convertFrom0to1 (state.getParameter (id)->getDefaultValue()));
+            };
+            const auto scale = (now (ParamIDs::decay[3]) + now (ParamIDs::decay[4])) / (wanted (ParamIDs::decay[3]) + wanted (ParamIDs::decay[4]));
+
+            for (size_t band = 0; band < ParamIDs::decay.size(); ++band)
+                for (const auto* id : { ParamIDs::decay[band], ParamIDs::decayRight[band] })
+                    cleaned.setProperty (id, juce::jlimit (0.1, 20.0, wanted (id) * scale), nullptr);
+
+            held.add ("Decay");
+        }
+    }
+
     applySettings (cleaned, false);
+    return held;
 }
 
 void DrenchedProcessor::applySettings (const juce::ValueTree& scene, bool loadNow)

@@ -4,9 +4,11 @@
 
 #include <cmath>
 #include <cstring>
+#include <utility>
 
 #include "CrashReports.h"
 #include "Presets.h"
+#include "ReadyMade.h"
 #include "Settings.h"
 
 namespace drenched
@@ -83,6 +85,8 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "presetSave",    [] (M& m, V v) { m.onPreset ("save", v); } },
         { "presetUpdate",  [] (M& m, V v) { m.onPreset ("update", v); } },
         { "presetLoad",    [] (M& m, V v) { m.onPreset ("load", v); } },
+        { "presetReady",   [] (M& m, V v) { m.onPreset ("ready", v); } },
+        { "presetBack",    [] (M& m, V v) { m.onPreset ("back", v); } },
         { "presetRename",  [] (M& m, V v) { m.onPreset ("rename", v); } },
         { "presetDelete",  [] (M& m, V v) { m.onPreset ("delete", v); } },
         { "startCapture",  [] (M& m, V v) { m.processor.startCapture (v); m.window.captureChanged(); } },
@@ -358,10 +362,35 @@ void PageMessages::sendPresets (const juce::String& message, bool failed)
 
     auto object = std::make_unique<juce::DynamicObject>();
     object->setProperty ("list", list);
+    juce::Array<juce::var> ready;
+
+    for (const auto& preset : readyMade::all())
+    {
+        auto entry = std::make_unique<juce::DynamicObject>();
+        entry->setProperty ("name", preset.name);
+        entry->setProperty ("group", preset.group);
+        entry->setProperty ("space", processor.spaceNameOf (readyMade::settings (preset)));
+        ready.add (juce::var (entry.release()));
+    }
+
+    object->setProperty ("ready", ready);
     object->setProperty ("current", presetChosen);
+    object->setProperty ("currentReady", readyChosen);
+    object->setProperty ("back", beforePreset.isValid());
     object->setProperty ("message", message);
     object->setProperty ("failed", failed);
     window.send (PageEvents::presets, juce::var (object.release()));
+}
+
+void PageMessages::loadPreset (const juce::ValueTree& settings, const juce::String& name, bool ready)
+{
+    const auto before = processor.currentSettings();
+    const auto held = processor.playPreset (settings);
+    beforePreset = before;
+    presetChosen = ready ? juce::String() : name;
+    readyChosen = ready ? name : juce::String();
+    window.interfaceChanged();
+    sendPresets (name + " loaded." + (held.isEmpty() ? juce::String() : " Locked and held: " + held.joinIntoString (", ") + "."));
 }
 
 void PageMessages::onPreset (const juce::String& action, const juce::var& payload)
@@ -377,7 +406,38 @@ void PageMessages::onPreset (const juce::String& action, const juce::var& payloa
             return sendPresets ("The preset couldn't be saved. Check there is room on the disk, and that Drenched may write to " + presetFolder.getFullPathName() + ".", true);
 
         presetChosen = file.getFileNameWithoutExtension();
+        readyChosen = {};
         return sendPresets ("Saved as " + presetChosen + ".");
+    }
+
+    if (action == "ready")
+    {
+        const auto* preset = readyMade::find (name);
+
+        if (preset == nullptr)
+            return sendPresets ("That preset is no longer there.", true);
+
+        // Levels set for this project's speakers and tracks aren't the preset's to change.
+        const auto now = processor.currentSettings();
+        auto settings = readyMade::settings (*preset);
+
+        for (const auto& kept : { juce::Identifier (ParamIDs::output), SceneIDs::speakers, juce::Identifier (ParamIDs::duckSidechain) })
+            settings.setProperty (kept, now.getProperty (kept), nullptr);
+
+        return loadPreset (settings, name, true);
+    }
+
+    if (action == "back")
+    {
+        if (beforePreset.isValid())
+        {
+            processor.playPreset (std::exchange (beforePreset, {}), false);
+            presetChosen = {};
+            readyChosen = {};
+            window.interfaceChanged();
+        }
+
+        return sendPresets ("Back to the settings you had.");
     }
 
     const auto file = presets::find (presetFolder, name);
@@ -393,6 +453,7 @@ void PageMessages::onPreset (const juce::String& action, const juce::var& payloa
             return sendPresets (found + " couldn't be saved, and is as it was.", true);
 
         presetChosen = found;
+        readyChosen = {};
         return sendPresets (found + " now holds the current settings.");
     }
 
@@ -404,10 +465,7 @@ void PageMessages::onPreset (const juce::String& action, const juce::var& payloa
         if (! settings.isValid())
             return sendPresets (problem, true);
 
-        processor.playPreset (settings);
-        presetChosen = found;
-        window.interfaceChanged();
-        return sendPresets (found + " loaded.");
+        return loadPreset (settings, found, false);
     }
 
     if (action == "rename")

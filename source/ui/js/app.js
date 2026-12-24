@@ -360,8 +360,10 @@ function scenesHTML(){var rows=st.scenes.map(function(x){var cur=x.number===st.s
   '<div class="cft"><button class="cgo" data-act="scstore"'+(next?'':' disabled')+'>'+(next?'Store as scene '+next:'All 32 scenes are used')+'</button><span class="ct">Saved with the session. Scene Off leaves the settings alone.</span></div></div></div>';}
 
 /* ---- presets: the same settings as a scene, each in a file of its own, for any session ---- */
-st.prs=false;st.presets=[];st.prsCur='';st.prsMsg='';st.prsBad=false;st.prsName='';st.prsAsk='';st.prsLocal={};
+st.prs=false;st.presets=[];st.prsCur='';st.prsMsg='';st.prsBad=false;st.prsName='';st.prsAsk='';st.prsLocal={};st.prsReady=[];st.prsCurReady='';st.prsBack=false;st.prsTab='';
 function onPresets(m){if(!m||typeof m!=='object')return;st.presets=(Array.isArray(m.list)?m.list:[]).map(function(x){return {name:String(x&&x.name||''),space:String(x&&x.space||''),problem:String(x&&x.problem||'')};}).filter(function(x){return x.name;});
+ if(Array.isArray(m.ready))st.prsReady=m.ready.map(function(x){return {name:String(x&&x.name||''),group:String(x&&x.group||''),space:String(x&&x.space||'')};});
+ st.prsCurReady=String(m.currentReady||'');st.prsBack=!!m.back;if(!st.prsTab)st.prsTab=st.presets.length||!st.prsReady.length?'own':'ready';
  st.prsCur=String(m.current||'');st.prsMsg=String(m.message||'');st.prsBad=!!m.failed;st.prsAsk='';if(st.prs)renderLive();}
 function presetIn(list,n){n=n.toLowerCase();for(var i=0;i<list.length;i++)if(list[i].name.toLowerCase()===n)return list[i];return null;}
 /* Without the plugin (a browser preview) presets are kept on the page, and gone when it closes. */
@@ -373,7 +375,7 @@ function presetLocal(act,n,to){var l=st.presets.slice(),cur=st.prsCur,msg='',x=p
  else if(x&&act==='Load'){var v=st.prsLocal[x.name];Object.keys(v||{}).forEach(function(k){if(k!=='cpu')st[k]=Array.isArray(v[k])?v[k].slice():v[k];});cur=x.name;msg=x.name+' loaded.';}
  l.sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true});});onPresets({list:l,current:cur,message:msg});}
 function presetAct(act,n,to){st.prsAsk='';if(!JUCE){presetLocal(act,n,to);return;}var msg={name:n};if(to!=null)msg.to=to;JUCE.emitEvent('preset'+act,msg);}
-function presetSave(){var n=st.prsName.trim().slice(0,64);st.prsName='';presetAct('Save',n);}
+function presetSave(){var n=st.prsName.trim().slice(0,64);st.prsName='';st.prsTab='own';presetAct('Save',n);}
 function presetRename(n,to){to=to.trim().slice(0,64);if(!to||to===n)return;var x=presetIn(st.presets,n),y=presetIn(st.presets,to);
  if(y&&y!==x){st.prsMsg='There is already a preset called '+y.name+'.';st.prsBad=true;return;}
  presetAct('Rename',n,to);if(JUCE&&x)x.name=to;}
@@ -381,11 +383,15 @@ function presetsHTML(){var rows=st.presets.map(function(x,i){var nm=esc(x.name),
    return '<button class="lsm'+(on?' ask':'')+'" '+attr+' data-v="'+nm+'" aria-label="'+(on?sure:label)+'">'+(on?'Sure?':l)+'</button>';};
   return '<div class="scr" aria-current="'+(x.name===st.prsCur)+'"><input data-fid="prs-'+i+'" data-prs="'+nm+'" aria-label="Preset '+nm+', name" maxlength="64" spellcheck="false" title="'+nm+'" value="'+nm+'"><span class="scs" title="'+esc(bad?x.problem:x.space)+'">'+esc(bad?x.problem:x.space)+'</span>'+
    '<button class="lsm" data-act="prsload" data-v="'+nm+'" aria-label="Load '+nm+'"'+(bad?' disabled':'')+'>Load</button>'+ask('data-act="prsupdate"','Update','Update '+nm+' to the current settings','Sure? Replace what '+nm+' holds')+ask('data-act="prsdelete"','Delete','Delete '+nm,'Sure? Delete '+nm)+'</div>';}).join('');
+ var last='',ready=st.prsReady.map(function(x){var nm=esc(x.name),h=x.group!==last?'<h3>'+esc(x.group)+'</h3>':'';last=x.group;
+  return h+'<div class="scr" aria-current="'+(x.name===st.prsCurReady)+'"><b>'+nm+'</b><span class="scs" title="'+esc(x.space)+'">'+esc(x.space)+'</span><button class="lsm" data-act="prsready" data-v="'+nm+'" aria-label="Load '+nm+'">Load</button></div>';}).join('');
+ var own=st.prsTab!=='ready',tab=function(v,l){return '<button role="radio" data-act="prstab" data-v="'+v+'" aria-checked="'+(own===(v==='own'))+'">'+l+'</button>';};
  return '<div class="cap scn prs" role="dialog" aria-modal="true" aria-labelledby="prs-h" tabindex="-1" data-fid="dlg-prs"><div class="cbox"><div class="chd"><h2 id="prs-h">Presets</h2><button class="cx" data-act="presets" aria-label="Close">Close</button></div>'+
-  '<p>A preset keeps every setting, the space and your mics in a file of its own, so you can load it in any project. Freeze, Bypass, Low CPU and the Scene stay as they are.</p>'+
+  '<p>A preset keeps every setting, the space and your mics in a file of its own, so you can load it in any project. Freeze, Bypass, Low CPU, the Scene and anything you have locked stay as they are.</p>'+
   '<div class="prs-new"><input data-fid="prs-name" data-in="prsName" type="text" maxlength="64" autocomplete="off" spellcheck="false" aria-label="Name for the new preset" placeholder="'+esc(spOf(st).name)+'" value="'+esc(st.prsName)+'"><button class="cgo" data-act="prssave">Save new</button></div>'+
-  (rows?'<div class="scl">'+rows+'</div>':'<p class="sce">No presets yet. Set up a sound you like, then save it.</p>')+
-  '<div class="cft"><button class="lsm" data-act="prsfolder">Show the folder</button><span class="ct'+(st.prsBad?' err':'')+'" role="status">'+(st.prsMsg?esc(st.prsMsg):'Copy the files to back them up or send them to someone.')+'</span></div></div></div>';}
+  '<div class="seg" role="radiogroup" aria-label="Which presets">'+tab('own','Yours')+tab('ready','Ready-made')+'</div>'+
+  (own?rows?'<div class="scl">'+rows+'</div>':'<p class="sce">No presets yet. Set up a sound you like, then save it.</p>':ready?'<div class="scl rdy">'+ready+'</div>':'<p class="sce">The ready-made presets are listed inside the plugin.</p>')+
+  '<div class="cft">'+(st.prsBack?'<button class="lsm" data-act="prsback">Go back</button>':'')+'<button class="lsm" data-act="prsfolder">Show the folder</button><span class="ct'+(st.prsBad?' err':'')+'" role="status">'+(st.prsMsg?esc(st.prsMsg):'Copy the files to back them up or send them to someone.')+'</span></div></div></div>';}
 
 /* ---- the licence: a trial, then activation online or with a code made on another device ---- */
 st.lic=false;st.licOff=false;st.licKey='';st.licCode='';
@@ -899,6 +905,9 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'presets':st.prs=!st.prs;st.browse=false;st.hint=null;st.prsMsg='';st.prsBad=false;st.prsAsk='';if(st.prs&&JUCE)JUCE.emitEvent('presetsOpen',{});break;
   case 'prssave':presetSave();break;
   case 'prsload':presetAct('Load',v);break;
+  case 'prsready':presetAct('Ready',v);break;
+  case 'prsback':presetAct('Back','');break;
+  case 'prstab':st.prsTab=v;st.prsAsk='';break;
   case 'prsupdate':case 'prsdelete':if(st.prsAsk!==a+':'+v){st.prsAsk=a+':'+v;break;}presetAct(a==='prsupdate'?'Update':'Delete',v);break;
   case 'prsfolder':if(JUCE)JUCE.emitEvent('presetsFolder',{});else{st.prsMsg='The folder opens inside the plugin.';st.prsBad=false;}break;
   case 'eq':st.eq=!st.eq;st.browse=false;st.hint=null;break;

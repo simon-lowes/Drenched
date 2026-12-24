@@ -153,6 +153,7 @@ private:
     void onDescribePhoto (const juce::var&);
     void onScene (const juce::String& action, const juce::var&);
     void onPreset (const juce::String& action, const juce::var&);
+    void loadPreset (const juce::ValueTree& settings, const juce::String& name, bool ready);
     void sendPresets (const juce::String& message = {}, bool failed = false);
     void onPasteText (const juce::var&);
     void onReportSend (const juce::var&);
@@ -169,6 +170,8 @@ private:
     Window& window;
     const juce::File importFolder, crashFolder, presetFolder;
     juce::String presetChosen; // the preset last loaded or saved in this window
+    juce::String readyChosen;  // or the ready-made one (ReadyMade.h)
+    juce::ValueTree beforePreset; // the settings the last preset loaded replaced
     juce::String spotsRoom; // the room whose spots the page has open, if any
     int sentSpotsVersion = -1;
     bool newerWanted = false; // the page shows the spaces published since this build

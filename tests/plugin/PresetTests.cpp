@@ -1,11 +1,19 @@
 #include "PluginTestHelpers.h"
 
+#include <Library.h>
 #include <Presets.h>
+#include <ReadyMade.h>
+
+#include <drenched/Spaces.h>
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <limits>
+#include <map>
 
 using namespace drenched;
 
@@ -226,4 +234,133 @@ TEST_CASE ("A damaged, newer or hostile preset file is refused", "[presets]")
 
     // A later format an old version can still play says so with minReader.
     CHECK (presets::read (put (folder, "later", good.replace ("format=\"1\"", "format=\"2\"")), problem).isValid());
+}
+
+TEST_CASE ("Controls locked in the interface hold through a preset", "[presets]")
+{
+    testing::Plugin plugin;
+    set (*plugin, ParamIDs::mix, 100.0f);
+    set (*plugin, ParamIDs::size, 80.0f);
+    set (*plugin, ParamIDs::decay[3], 1.0f);
+    set (*plugin, ParamIDs::decay[4], 1.0f);
+    plugin->getUiState().setProperty (UiIDs::locks, "mix,decay", nullptr);
+
+    auto preset = settings();
+    preset.setProperty (ParamIDs::mix, 20.0, nullptr);
+    preset.setProperty (ParamIDs::size, 120.0, nullptr);
+
+    for (const auto* id : { ParamIDs::decay[1], ParamIDs::decay[3], ParamIDs::decay[4] })
+        preset.setProperty (id, id == ParamIDs::decay[1] ? 8.0 : 4.0, nullptr);
+
+    CHECK (plugin->playPreset (preset) == juce::StringArray { "Mix", "Decay" });
+    CHECK (std::abs (valueOf (*plugin, ParamIDs::mix) - 100.0f) < 0.01f);
+    CHECK (std::abs (valueOf (*plugin, ParamIDs::size) - 120.0f) < 0.01f);
+    CHECK (std::abs (valueOf (*plugin, ParamIDs::decay[4]) - 1.0f) < 0.02f);
+    CHECK (std::abs (valueOf (*plugin, ParamIDs::decay[1]) - 2.0f) < 0.02f); // the preset's curve, at the length held
+
+    CHECK (plugin->playPreset (preset, false).isEmpty());
+    CHECK (std::abs (valueOf (*plugin, ParamIDs::mix) - 20.0f) < 0.01f);
+}
+
+TEST_CASE ("Every ready-made preset names a space that comes with Drenched and settings it has, in range", "[presets]")
+{
+    testing::Plugin plugin;
+    juce::StringArray seen, groups;
+
+    for (const auto& preset : readyMade::all())
+    {
+        INFO (preset.name);
+        CHECK_FALSE (seen.contains (preset.name));
+        seen.add (preset.name);
+        CHECK (readyMade::find (preset.name) == &preset);
+
+        if (groups.isEmpty() || groups[groups.size() - 1] != preset.group)
+        {
+            CHECK_FALSE (groups.contains (preset.group)); // the groups are together
+            groups.add (preset.group);
+        }
+
+        const juce::String space (preset.spaceId);
+        const auto named = [&space] (const auto& each) { return space == each.id; };
+        CHECK ((library::find (space) != nullptr || std::any_of (bundledSpaces.begin(), bundledSpaces.end(), named)
+                || std::any_of (algorithmSpaces.begin(), algorithmSpaces.end(), named)));
+
+        for (const auto& [id, value] : preset.values)
+        {
+            INFO (id);
+            const auto* parameter = plugin->getState().getParameter (id);
+            REQUIRE (parameter != nullptr);
+            CHECK (SceneIDs::isStored (id));
+            CHECK (value >= parameter->getNormalisableRange().start);
+            CHECK (value <= parameter->getNormalisableRange().end);
+        }
+
+        // Loaded, it holds what it says.
+        const auto settings = readyMade::settings (preset);
+        plugin->playPreset (settings);
+        CHECK (plugin->getUiState().getProperty (UiIDs::spaceId).toString() == space);
+
+        for (const auto& [id, value] : preset.values)
+            CHECK (std::abs (valueOf (*plugin, id) - value) <= 1.0e-3f * std::max (1.0f, std::abs (value)));
+    }
+
+    CHECK (seen.size() >= 30);
+}
+
+TEST_CASE ("Every ready-made preset plays: heard, finite and at a sensible level", "[presets]")
+{
+    for (const auto& preset : readyMade::all())
+    {
+        INFO (preset.name);
+        testing::Plugin plugin;
+        auto settings = readyMade::settings (preset);
+        settings.setProperty (ParamIDs::mix, 100.0, nullptr); // the reverb alone
+        settings.setProperty (SceneIDs::number, 1, nullptr);
+
+        // As a scene, so its recording loads here and now rather than in the background.
+        plugin->getState().state.getOrCreateChildWithName (SceneIDs::tree, nullptr).appendChild (settings, nullptr);
+        plugin->recallScene (1, true);
+        plugin->setNonRealtime (true);
+        plugin->setPlayConfigDetails (2, 2, 48000.0, 512);
+        plugin->prepareToPlay (48000.0, 512);
+
+        juce::Random random (3);
+        juce::MidiBuffer midi;
+        double energy = 0.0, dry = 0.0;
+        float peak = 0.0f;
+        bool finite = true;
+
+        for (int block = 0; block < 280; ++block) // 3 s: noise for 1 s, then what it leaves
+        {
+            juce::AudioBuffer<float> audio (std::max (plugin->getTotalNumInputChannels(), plugin->getTotalNumOutputChannels()), 512);
+            audio.clear();
+
+            for (int channel = 0; channel < 2 && block < 94; ++channel)
+                for (int n = 0; n < 512; ++n)
+                {
+                    audio.setSample (channel, n, (random.nextFloat() - 0.5f) * 0.5f);
+                    dry += juce::square (static_cast<double> (audio.getSample (channel, n)));
+                }
+
+            plugin->processBlock (audio, midi);
+
+            for (int channel = 0; channel < 2; ++channel)
+                for (int n = 0; n < 512; ++n)
+                {
+                    const auto sample = audio.getSample (channel, n);
+                    finite = finite && std::isfinite (sample);
+                    peak = std::max (peak, std::abs (sample));
+                    energy += juce::square (static_cast<double> (sample));
+                }
+        }
+
+        const auto level = 10.0 * std::log10 (std::max (energy / dry, 1.0e-12));
+        UNSCOPED_INFO ("reverb " << level << " dB next to the dry sound, peak " << peak);
+        CHECK (finite);
+        CHECK (level > -30.0);
+        CHECK (level < 12.0);
+        CHECK (peak < 2.0f);
+        if (std::getenv ("DRENCHED_PRINT_LEVELS") != nullptr)
+            std::printf ("%-32s %6.1f dB  peak %.2f\n", preset.name, level, static_cast<double> (peak));
+    }
 }
