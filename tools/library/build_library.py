@@ -195,6 +195,12 @@ def ok5 (name, md5):
     return zenodo (18622201, "measurements.zip", f"measurements/{name}.sofa", md5)
 
 
+# The ancient theatre of Tyndaris, Sicily (Politecnico di Torino, CC BY 4.0): single
+# files, an omni at 1.2 m in the seats, an omnidirectional source in the orchestra.
+def tyndaris (name, md5):
+    return f"{ZENODO}7928804/files/{name}/content#{md5}"
+
+
 # WDR broadcast studios (TH Köln, CC BY 4.0): the stereo microphone responses.
 def wdr (name, md5):
     return zenodo (3930833, "miro_wav_format_data.zip", f"miro_wav_format_data/WDR_MIC.zip!{name}", md5)
@@ -410,6 +416,12 @@ SOURCES = {
                               "quieten": True, "seconds": 2.0},
     "otakaari-washroom": {"probe": ok5 ("toilet_second_floor", "9820b0f23631d4ca2d4a940a6dcd4f2c"), "source": 0,
                           "quieten": True, "seconds": 2.6},
+
+    # The ancient theatre of Tyndaris: two seats of the front row about 9 m apart, the
+    # source 16.7 and 16.2 m away in the orchestra. Facing the stage, R6 is on the left.
+    "tyndaris-theatre": {"stereo": [tyndaris ("S1_R6_dodecahedron.wav", "70937eaa3c7c7189d204c5c7831bb6f7"),
+                                    tyndaris ("S1_R9_dodecahedron.wav", "0b1c39ce0b0dc86d41f960fbdea37d11")],
+                         "quieten": (1.5, 2.7), "seconds": 1.3},
 }
 
 
@@ -839,9 +851,9 @@ def follow_pressure (wxyz, rate, frame=1024):
     return [w, *result]
 
 
-def outlast_noise (wxyz, rate, frame=4096):
+def outlast_noise (wxyz, rate, frame=4096, quiet=(2.8, 3.4)):
     """The channels with each third octave's decay carried on below the background noise.
-    W gives the noise (2.8-3.4 s after the direct sound) and, while it stays 8 dB
+    W gives the noise ("quiet": from and to, in seconds after the direct sound) and, while it stays 8 dB
     above it, the decay, fitted as a straight line in dB. From where that ends, all four
     channels are turned down alike, to the share of the energy the line accounts for, so
     the room is untouched above the noise and the noise dies away at the room's own rate.
@@ -851,7 +863,7 @@ def outlast_noise (wxyz, rate, frame=4096):
     starts = np.arange (0, n + frame, hop)
     seconds = hop / rate
     onset = (int (np.argmax (np.abs (w) > 0.3 * np.max (np.abs (w)))) + frame // 2) // hop + 1
-    first, last = onset + int (0.05 / seconds), onset + int (3.4 / seconds)
+    first, last = onset + int (0.05 / seconds), onset + int (quiet[1] / seconds)
 
     def frames (signal):
         padded = np.pad (signal, (frame, 2 * frame))
@@ -863,7 +875,7 @@ def outlast_noise (wxyz, rate, frame=4096):
     low = np.minimum ((np.arange (bins) * 2 ** (-1 / 6)).astype (int), bins - 1)
     high = np.maximum (np.minimum (bins, (np.arange (bins) * 2 ** (1 / 6)).astype (int) + 1), low + 1)
     energy = (summed[:, high] - summed[:, low]) / (high - low)
-    noise = np.mean (energy[onset + int (2.8 / seconds):last], axis=0) + 1e-30
+    noise = np.mean (energy[onset + int (quiet[0] / seconds):last], axis=0) + 1e-30
     level = 10 * np.log10 (np.maximum (energy - noise, 1e-30))
     smooth = 10 * np.log10 (np.stack ([np.convolve (e, np.ones (3) / 3, mode="same") for e in energy.T], axis=1) + 1e-30)
     slope, start, ends = np.zeros (bins), np.zeros (bins), np.zeros (bins, dtype=int)
@@ -924,6 +936,9 @@ def build (space_id, recipe, source_dir):
     trimmed = False
     if "stereo" in recipe:
         channels, rate = stereo_from (recipe["stereo"], source_dir)
+        if "quieten" in recipe: # spaced microphones, so each by its own noise
+            channels = [outlast_noise ([c], rate, quiet=recipe["quieten"])[0] for c in channels]
+            trimmed = True
     elif "left" in recipe:
         (ll, lr), rate = stereo_from (recipe["left"], source_dir)
         (rl, rr), other = stereo_from (recipe["right"], source_dir)
