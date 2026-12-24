@@ -190,6 +190,10 @@ T is a triplet (two thirds of the note) and D dotted (one and a half times it). 
 
 With no tempo from the host (some standalone uses), Pre-delay plays the milliseconds set. Sessions from before note values, saved with sync on, show "≈1/64" and play as they did: the milliseconds rounded to the nearest 64th note. Turn the control to choose a note.
 
+### Decay in time with the song
+
+The **note button** beside **Decay**, in All parameters, sets the tail to ring for a whole number of beats at your host's tempo, so it dies away as the next chord or the next bar arrives. The first click takes the length nearest the decay you have; each click after that takes the next longer one (1, 2, 3, 4, 6, 8, 12, 16 beats and so on, up to 12 seconds or as far as every band of the curve can go), then starts again from the shortest. The whole decay curve is scaled, so the balance between low and high stays as it was. It sets the decay once: unlike the pre-delay's note, it doesn't follow later tempo changes, so click again if the song's tempo changes. The length is the decay time, the time the sound takes to fall by 60 dB.
+
 ### Gate in time with the song
 
 The **note button** beside **Gate**, in All parameters, does the same for the gate: it lasts a note at your host's tempo, from 1/64 to 1/2, and never more than 2 seconds. Use it for a gated drum room that stops on the beat. With **Reverse** on as well, the swell lasts exactly that note.

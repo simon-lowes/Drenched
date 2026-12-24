@@ -934,6 +934,8 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'note':st.noteOpen=st.noteOpen===v?null:v;break;
   case 'brwlvl':st.lvl=st.lvl>0?0:1;st.hint='lvl';st.note=null;break;
   // on, it starts on the note nearest the gate there was, or a quarter note when it was off
+  case 'decaybeats':{var db=decayBeats(st);if(!db){st.hint=null;st.note='<b>No tempo from the host yet.</b> Play the song, or type the decay you want.';break;}
+   setDecayBeats(st,db);st.hint=null;st.note='<b>The tail rings for '+db+(db===1?' beat':' beats')+'</b> at '+(+(+st.bpm).toFixed(2))+' BPM. Click again for the next length.';break;}
   case 'gatesync':st.gateNote=gateSynced(st)?0:st.gate>0?preNearestNote(st.gate,st.bpm):12;st.hint=gateSynced(st)?'gateNote':'gate';st.note=null;break;
   case 'echosync':st.echoNote=echoSynced(st)?0:preNearestNote(st.echoT,st.bpm);st.hint=echoSynced(st)?'echoNote':'echoT';st.note=null;break;
   case 'ducksc':st.duckSc=st.duckSc>0?0:1;st.hint='duckSc';st.note=null;break;

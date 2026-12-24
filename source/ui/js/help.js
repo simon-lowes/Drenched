@@ -87,6 +87,7 @@ var HELP={
  'act:brwget':{n:'Download space',tip:'Downloads this space; once it arrives it joins the list and plays.'},
  'act:brwmorph':{n:'Morph to',tip:'Makes this space the one Morph moves to, or clears it if it is already.'},
  'act:echosync':{n:'Sync echo to tempo',tip:'Makes the echoes a note apart at your host tempo, not milliseconds.',on:'Goes back to an echo time in milliseconds.'},
+ 'act:decaybeats':{n:'Fit decay to the song',tip:'Sets the tail to ring for a whole number of beats at your tempo.'},
  'act:gatesync':{n:'Sync gate to tempo',tip:'Makes the gate last a note at your host tempo, not milliseconds.',on:'Goes back to a gate in milliseconds, as you last had it set.'},
  'act:ducksc':{n:'Duck from the sidechain',tip:'Makes the tail drop when another track, sent to the sidechain, plays.',on:'Goes back to the tail dropping when this track itself plays.'},
  'act:shimint':{n:'Shimmer interval',tip:'Steps to the next interval shimmer climbs or falls by, up to two octaves.'},
