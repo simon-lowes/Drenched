@@ -799,6 +799,36 @@ TEST_CASE ("eqSolo listens to one EQ band alone until the page lets go, reloads,
     CHECK (b.plugin->eqSoloBand() == WetEqualiser::noSolo);
 }
 
+TEST_CASE ("wetOnly mutes the dry sound until the page lets go or reloads, and is never kept", "[bridge]")
+{
+    Bridge b;
+    Host host (*b.plugin);
+    CHECK_FALSE (b.plugin->isWetOnly());
+
+    REQUIRE (b.send ("wetOnly", R"({"on": true})"));
+    CHECK (b.plugin->isWetOnly());
+    CHECK (host.changes.empty());
+    juce::MemoryBlock session;
+    b.plugin->getStateInformation (session);
+    const auto xml = juce::AudioProcessor::getXmlFromBinary (session.getData(), static_cast<int> (session.getSize()));
+    REQUIRE (xml != nullptr);
+    CHECK_FALSE (xml->toString().containsIgnoreCase ("wetOnly"));
+
+    // Anything but true lets the dry sound play.
+    for (const auto* json : { R"({"on": false})", R"({"on": 1})", R"({"on": "true"})", R"({"on": null})", "{}" })
+    {
+        INFO (json);
+        b.send ("wetOnly", R"({"on": true})");
+        REQUIRE (b.plugin->isWetOnly());
+        b.send ("wetOnly", json);
+        CHECK_FALSE (b.plugin->isWetOnly());
+    }
+
+    b.send ("wetOnly", R"({"on": true})");
+    b.send ("ready");
+    CHECK_FALSE (b.plugin->isWetOnly());
+}
+
 TEST_CASE ("The window's own messages go to the window", "[bridge]")
 {
     Bridge b;

@@ -430,6 +430,11 @@ public:
     void setEqSolo (int band) noexcept { eqSolo.store (band, std::memory_order_relaxed); }
     int eqSoloBand() const noexcept { return eqSolo.load (std::memory_order_relaxed); }
 
+    /** Hears the reverberation without the dry sound. A listening aid for the window, as
+        setEqSolo is: not saved, and a bounce plays the mix as it is set. */
+    void setWetOnly (bool on) noexcept { wetOnly.store (on, std::memory_order_relaxed); }
+    bool isWetOnly() const noexcept { return wetOnly.load (std::memory_order_relaxed); }
+
 private:
     void timerCallback() override;
 
@@ -585,6 +590,7 @@ private:
     // The EQ band the window is listening to alone (WetEqualiser::noSolo: none). Not a
     // parameter: it is a listening aid, never saved, and ignored while bouncing.
     std::atomic<int> eqSolo { -1 };
+    std::atomic<bool> wetOnly { false };
     std::atomic<double> hostTempo { 0.0 }; // written by the audio thread (predelayMs)
 
     // The session as the message thread last saw it, for hosts that save from a thread of

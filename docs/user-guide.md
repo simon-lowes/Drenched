@@ -176,6 +176,10 @@ The session remembers where the file is, not the audio. A dropped file is copied
 | Distance | Moves the listener away from the source, shown in metres. Where a recording says where its microphones stood, the default lands there | 0 to 100% | 40% |
 | Freeze | Holds the tail until you release it | On, Off | Off |
 
+### Hearing the reverb alone
+
+The **headphones** button beside Mix, and after the groups in All parameters, is **Reverb only**: it mutes the dry sound so you can hear what the reverb is doing while you set it. The reverb plays at the level the mix gives it, or as loud as a 50% mix if that is lower. It is for listening only. It is never saved with the session, a bounce always plays your mix as it is set, and closing the window turns it off.
+
 ### Pre-delay in time with the song
 
 The small **note button** beside the Pre-delay value, in every look and in Stage, locks the pre-delay to your host's tempo. Lit, Pre-delay reads as a note instead of milliseconds, and turning it (dragging, the wheel or the arrow keys) steps through the note values, shortest to longest:

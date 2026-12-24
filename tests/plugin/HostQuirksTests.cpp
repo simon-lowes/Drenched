@@ -864,6 +864,50 @@ TEST_CASE ("A soloed EQ band is heard alone while the window shows it, and never
     CHECK (dryClick (play (*bounce, click, [] (int) { return block; })));
 }
 
+TEST_CASE ("Reverb only mutes the dry sound while the window asks, never in a bounce or in bypass", "[plugin][host]")
+{
+    constexpr int block = 512;
+    std::vector<float> click (static_cast<size_t> (block * 40), 0.0f);
+    const auto at = static_cast<size_t> (block * 4);
+    click[at] = 1.0f;
+
+    const auto dryClick = [&] (const std::vector<float>& out) { return out[at] == 1.0f && energy (out, at + 1) < 1.0e-9; };
+
+    testing::Plugin live;
+    prepare (*live, 48000.0, block);
+    setParameter (*live, ParamIDs::mix, 0.0f);
+    live->setWetOnly (true);
+    const auto alone = play (*live, click, [] (int) { return block; });
+    CHECK (alone[at] < 0.5f);
+    CHECK (energy (alone, at + 1) > 1.0e-6);
+
+    live->setWetOnly (false);
+    prepare (*live, 48000.0, block);
+    CHECK (dryClick (play (*live, click, [] (int) { return block; })));
+
+    testing::Plugin bounce;
+    bounce->setNonRealtime (true);
+    prepare (*bounce, 48000.0, block);
+    setParameter (*bounce, ParamIDs::mix, 0.0f);
+    bounce->setWetOnly (true);
+    CHECK (dryClick (play (*bounce, click, [] (int) { return block; })));
+
+    testing::Plugin bypassed;
+    prepare (*bypassed, 48000.0, block);
+    bypassed->setWetOnly (true);
+    juce::AudioBuffer<float> buffer (2, block);
+    juce::MidiBuffer midi;
+
+    for (int k = 0; k < 8; ++k)
+    {
+        buffer.clear();
+        buffer.setSample (0, 100, 0.5f);
+        bypassed->processBlockBypassed (buffer, midi);
+    }
+
+    CHECK (std::abs (buffer.getSample (0, 100) - 0.5f) < 1.0e-3f);
+}
+
 TEST_CASE ("Bypassed, a soloed EQ band can't mute the dry sound", "[plugin][host]")
 {
     // A solo mutes the dry and plays one band of the reverberation; bypass (and the dry-only

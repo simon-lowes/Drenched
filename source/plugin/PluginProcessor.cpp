@@ -3395,6 +3395,7 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
 
     // Soloing a band is for listening at the window; a bounce plays everything.
     controls.soloBand = isNonRealtime() ? WetEqualiser::noSolo : eqSoloBand();
+    controls.wetOnly = ! isNonRealtime() && isWetOnly();
 
     for (size_t k = 0; k < maxChannels; ++k)
     {
@@ -3413,10 +3414,13 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
         controls.outputGain = 1.0f;
     }
 
-    // A solo mutes the dry and plays the band's reverberation, so it would undo both of
-    // those: bypassed or unlicensed, nothing is soloed.
+    // A solo mutes the dry and plays the reverberation, so it would undo both of those:
+    // bypassed or unlicensed, nothing is soloed.
     if (bypassed || ! licence->isAudioAllowed())
+    {
         controls.soloBand = WetEqualiser::noSolo;
+        controls.wetOnly = false;
+    }
 
     if (isNonRealtime())
     {
@@ -3575,13 +3579,13 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
     laneControls.mix = 1.0f; // wet only: the main reverb plays the dry sound once
     const auto wet = equalPowerMix (controls.mix).wet;
 
-    // The morph space, wet only, at its share of the wet level the mix sets (and that a
-    // soloed EQ band raises, as the main reverb does). The lanes fade with the chosen space,
+    // The morph space, wet only, at its share of the wet level the mix sets (and that
+    // listening to the reverb alone raises, as the main reverb does). The lanes fade with the chosen space,
     // through the wet level they share with it.
     auto morphControls = controls;
     morphControls.mix = 1.0f;
     morphControls.wetLevel = 1.0f;
-    const auto morphWet = controls.soloBand != WetEqualiser::noSolo ? std::max (wet, equalPowerMix (0.5f).wet) : wet;
+    const auto morphWet = controls.soloBand != WetEqualiser::noSolo || controls.wetOnly ? std::max (wet, equalPowerMix (0.5f).wet) : wet;
     const auto morphGoal = morphWet * morphTarget;
     const auto morphCoef = static_cast<float> (1.0 - std::exp (-1.0 / (0.02 * std::max (1.0, preparedRate.load())))); // as the mix glides
 

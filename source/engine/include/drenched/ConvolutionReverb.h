@@ -103,6 +103,7 @@ struct ReverbControls
     float shimmerSemitones = 12.0f; // by how far
     WetEqualiser::Bands eq = WetEqualiser::flat; // after the cuts and brightness
     int soloBand = WetEqualiser::noSolo;         // hear one EQ band's part of the reverberation alone, dry muted
+    bool wetOnly = false;                        // hear the reverberation alone, all of it, dry muted
 
     // Each output speaker's reverb level and delay (see SpeakerTrim), in
     // the output layout's order.

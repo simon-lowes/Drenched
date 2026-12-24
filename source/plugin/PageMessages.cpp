@@ -78,6 +78,7 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "displays", [] (M& m, V v) { m.window.displaysOpened (static_cast<bool> (v.getProperty ("open", false))); } },
         // Hear one EQ band alone while its node is held or its Solo is on (band -1: all of them).
         { "eqSolo",   [] (M& m, V v) { m.processor.setEqSolo (soloBandOf (v.getProperty ("band", WetEqualiser::noSolo))); } },
+        { "wetOnly",  [] (M& m, V v) { const auto on = v.getProperty ("on", false); m.processor.setWetOnly (on.isBool() && static_cast<bool> (on)); } },
         { "sceneStore",  [] (M& m, V v) { m.onScene ("store", v); } },
         { "sceneRename", [] (M& m, V v) { m.onScene ("rename", v); } },
         { "sceneDelete", [] (M& m, V v) { m.onScene ("delete", v); } },
@@ -189,6 +190,7 @@ void PageMessages::onReady (const juce::var&)
     // A page that reloaded mid-drag can't end that drag, or its solo.
     held.releaseAll();
     processor.setEqSolo (WetEqualiser::noSolo);
+    processor.setWetOnly (false);
     window.pageReady();
 
     historyPaused = false;
@@ -909,7 +911,7 @@ void PageMessages::noteStep (const juce::String& name, const juce::var& payload)
 {
     juce::String what;
 
-    if (name == "gesture" || name == "copyText" || name == "pasteText" || name == "eqSolo")
+    if (name == "gesture" || name == "copyText" || name == "pasteText" || name == "eqSolo" || name == "wetOnly")
         return;
 
     if (name == "params" || name == "ui")

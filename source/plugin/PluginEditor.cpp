@@ -125,6 +125,7 @@ DrenchedEditor::~DrenchedEditor()
 {
     stopTimer();
     processor.setEqSolo (WetEqualiser::noSolo); // a solo is a thing of the window
+    processor.setWetOnly (false);
     cancelPendingUpdate();
     reports->removeChangeListener (this);
     processor.getLicence().removeChangeListener (this);

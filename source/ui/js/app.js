@@ -25,7 +25,10 @@ function paramValues(s){var o={};for(var k in PID)o[PID[k]]=k==='freeze'||k==='b
 function uiState(s){return {spaceId:SPACES[s.sp]?SPACES[s.sp].id:'',morphSpace:s.morphId||'',locks:Object.keys(s.locks).filter(function(k){return s.locks[k];}).join(','),mode:s.mode,view:s.view,graph:s.graph,skin:s.skin,speakers:speakersText(s)};}
 
 var lastSent={},lastUi={};
-function sync(){var cur=paramValues(st),out={},n=0,stale=false;for(var id in cur){if(lastSent[id]!==cur[id]){out[id]=cur[id];lastSent[id]=cur[id];n++;stale=stale||rebuilds(id);}}if(n&&JUCE)JUCE.emitEvent('params',out);if(stale&&JUCE)staleAnalysis();syncSolo();}
+function sync(){var cur=paramValues(st),out={},n=0,stale=false;for(var id in cur){if(lastSent[id]!==cur[id]){out[id]=cur[id];lastSent[id]=cur[id];n++;stale=stale||rebuilds(id);}}if(n&&JUCE)JUCE.emitEvent('params',out);if(stale&&JUCE)staleAnalysis();syncSolo();syncWet();}
+/* Reverb only, as a solo, is never saved, and never on without its button on the screen. */
+var lastWet=false;
+function syncWet(){if(st.wetOnly&&!live.querySelector('[data-act="wetonly"]'))st.wetOnly=false;if(st.wetOnly===lastWet)return;lastWet=st.wetOnly;if(JUCE)JUCE.emitEvent('wetOnly',{on:lastWet});}
 /* A solo is heard only while the EQ is in view, and is never saved: the plugin is told each change. */
 var lastSolo=-1; /* the plugin starts with no solo (and forgets one when the page reloads) */
 function soloVisible(){return !!(st.eq||st.graph==='eq');}
@@ -942,6 +945,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
    else{st.link=true;st.side='L';st.note='<b>Linked.</b> Both sides decay at the left curve again.';}break;
   case 'dside':st.side=v==='R'?'R':'L';st.hint=null;st.note='<b>'+sideName(st)+' side.</b> The graph, its points and the values now edit the '+sideName(st).toLowerCase()+' decay; the '+(st.side==='R'?'left':'right')+' shows faintly.';break;
   case 'lock':var lk=b.getAttribute('data-k');st.locks[lk]=!st.locks[lk];st.hint=null;st.note=(st.locks[lk]?'<b>Locked.</b> ':'<b>Unlocked.</b> ')+P[lk].l+(st.locks[lk]?' now holds when you change space.':' follows each space again.');break;
+  case 'wetonly':st.wetOnly=!st.wetOnly;st.hint=null;st.note=st.wetOnly?'<b>Reverb only.</b> The dry sound is muted while you listen here. It is never saved, and a bounce plays your mix.':null;break;
   case 'advgroup':st.advGroup=v;live.querySelectorAll('.adv').forEach(function(e){e.scrollTop=0;});break;
   case 'view':st.view=v;break;
   case 'browse':if(st.browse)st.browse=false;else openBrowser();break;
