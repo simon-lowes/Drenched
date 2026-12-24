@@ -51,6 +51,11 @@ namespace presets
         its file, or {} if it couldn't be written. */
     juce::File saveNew (const juce::File& folder, const juce::String& name, const juce::ValueTree& settings);
 
+    /** Adds a preset file from elsewhere, given what it holds, as it is, and returns its file:
+        the one already there if it's the same, or numbered if another has the name. {} with
+        why in problem if it isn't a preset this version can read, or can't be written. */
+    juce::File add (const juce::File& folder, const juce::String& name, const juce::String& text, juce::String& problem);
+
     /** Writes settings to file, replacing it only once they are written in full, and copies
         the impulse response they play beside it. Without room for the copy, the preset is
         still written (see lacksCopy). */

@@ -371,7 +371,10 @@ function onHistory(m){if(!m||typeof m!=='object')return;st.undo=String(m.undo||'
 function onPresets(m){if(!m||typeof m!=='object')return;st.presets=(Array.isArray(m.list)?m.list:[]).map(function(x){return {name:String(x&&x.name||''),space:String(x&&x.space||''),problem:String(x&&x.problem||'')};}).filter(function(x){return x.name;});
  if(Array.isArray(m.ready))st.prsReady=m.ready.map(function(x){return {name:String(x&&x.name||''),group:String(x&&x.group||''),space:String(x&&x.space||'')};});
  st.prsCurReady=String(m.currentReady||'');st.prsStart=String(m.start||'');st.prsStartReady=String(m.startReady||'');st.prsBack=!!m.back;if(!st.prsTab)st.prsTab=st.presets.length||!st.prsReady.length?'own':'ready';
- st.prsCur=String(m.current||'');st.prsMsg=String(m.message||'');st.prsBad=!!m.failed;st.prsAsk='';if(st.prs)renderLive();}
+ st.prsCur=String(m.current||'');st.prsMsg=String(m.message||'');st.prsBad=!!m.failed;st.prsAsk='';
+ var w=dropWith,lost=String(m.missing||'');dropWith=null;
+ if(w&&lost&&w.name.toLowerCase()===lost.toLowerCase()&&!dropping&&w.size<=DROP_MAX){st.prsMsg=st.prsCur+' is in your presets. '+w.name+' plays with it; choose Update to keep it with the preset.';sendDropped(w,true);}
+ if(st.prs)renderLive();}
 function presetIn(list,n){n=n.toLowerCase();for(var i=0;i<list.length;i++)if(list[i].name.toLowerCase()===n)return list[i];return null;}
 /* Without the plugin (a browser preview) presets are kept on the page, and gone when it closes. */
 function presetLocal(act,n,to){var l=st.presets.slice(),cur=st.prsCur,msg='',x=presetIn(l,n);
@@ -1102,17 +1105,29 @@ var PREVIEW_LIBRARY=[
 ];
 /* ---- files dropped on the window: an impulse response goes to the plugin in pieces, which
    keeps a copy and loads it. Nothing dropped may open in place of the interface. ---- */
-var DROP_TYPES=/\.(wav|wave|amb|aif|aiff|flac|sofa)$/i,DROP_PHOTO=/\.(jpe?g|png|gif|webp|bmp)$/i,DROP_MAX=512*1024*1024,DROP_PIECE=3*1024*1024,dropping=null,dropDepth=0,dropVeil=document.getElementById('drop');
+var DROP_TYPES=/\.(wav|wave|amb|aif|aiff|flac|sofa)$/i,DROP_PRESET=/\.drenchedpreset$/i,DROP_PHOTO=/\.(jpe?g|png|gif|webp|bmp)$/i,DROP_MAX=512*1024*1024,DROP_PIECE=3*1024*1024,dropping=null,dropDepth=0,dropVeil=document.getElementById('drop');
 function hasFiles(e){var t=e.dataTransfer&&e.dataTransfer.types;return !!t&&Array.prototype.indexOf.call(t,'Files')>=0;}
 function showDrop(on){if(dropVeil)dropVeil.classList.toggle('on',on);}
 document.addEventListener('dragenter',function(e){e.preventDefault();if(!hasFiles(e))return;dropDepth++;showDrop(true);});
 document.addEventListener('dragover',function(e){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect=hasFiles(e)?'copy':'none';});
 document.addEventListener('dragleave',function(e){if(!hasFiles(e))return;if(--dropDepth<=0){dropDepth=0;showDrop(false);}});
 document.addEventListener('drop',function(e){e.preventDefault();dropDepth=0;showDrop(false);var fs=e.dataTransfer&&e.dataTransfer.files;if(fs&&fs.length)dropFiles(fs);});
-function dropFiles(fs){var f=null,photo=null;for(var i=0;i<fs.length&&!f;i++){if(DROP_TYPES.test(fs[i].name))f=fs[i];else if(!photo&&DROP_PHOTO.test(fs[i].name))photo=fs[i];}
+/* Presets someone sent, kept in the presets folder; one alone is loaded. An impulse response
+   dropped with it is played if the plugin answers that the preset's own is missing (onPresets). */
+var dropWith=null;
+function dropPresets(ps,ir){var all=0,n=ps.length===1?'<b>'+esc(ps[0].name)+'</b>':'These presets';ps.forEach(function(p){all+=p.size;});dropWith=null;
+ if(!JUCE){st.note='Dropping a preset adds it in the plugin.';schedule();return;}
+ if(all>DROP_PIECE||ps.length>200){errNote=st.note=n+(ps.length===1?' is too large to be a preset.':' are too many at once. Drop fewer.');schedule();return;}
+ Promise.all(ps.map(function(p){return p.text();})).then(function(ts){
+   dropWith=ps.length===1?ir:null;st.wf=st.mics=st.eq=st.irs=st.scn=st.spk=st.credits=st.rep=st.desc=false;st.prs=true;st.prsTab='own';st.prsQ='';st.prsMsg='';st.prsBad=false;st.prsAsk='';
+   JUCE.emitEvent('presetAdd',{files:ps.map(function(p,i){return {name:p.name.replace(/\.[^.]+$/,''),text:ts[i]};})});schedule();},
+  function(){errNote=st.note=n+' couldn\u2019t be read.';schedule();});}
+function dropFiles(fs){var f=null,photo=null,ps=[];for(var k=0;k<fs.length;k++)if(DROP_PRESET.test(fs[k].name))ps.push(fs[k]);
+ for(var i=0;i<fs.length&&!f;i++){if(DROP_TYPES.test(fs[i].name))f=fs[i];else if(!photo&&DROP_PHOTO.test(fs[i].name))photo=fs[i];}
  st.hint=null;st.browse=false;
+ if(ps.length){dropPresets(ps,f);return;}
  if(!f&&photo){dropPhoto(photo);return;}
- if(!f)errNote=st.note='<b>'+esc(fs[0].name)+'</b> isn\u2019t an impulse response Drenched can load. Drop a WAV, AIFF, FLAC or SOFA file, or a photograph of a room.';
+ if(!f)errNote=st.note='<b>'+esc(fs[0].name)+'</b> isn\u2019t an impulse response Drenched can load. Drop a WAV, AIFF, FLAC or SOFA file, a preset, or a photograph of a room.';
  else if(dropping)errNote=st.note='Still reading <b>'+esc(dropping)+'</b>. Drop the next file once it has loaded.';
  else if(f.size>DROP_MAX)errNote=st.note='<b>'+esc(f.name)+'</b> is too large to drop. Use <b>Your own IRs</b> in Spaces instead.';
  else if(!JUCE)st.note='Dropping a file loads it in the plugin.';

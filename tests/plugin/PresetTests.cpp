@@ -158,6 +158,33 @@ TEST_CASE ("A preset of one's own impulse response keeps a copy, and plays it wh
     CHECK (played (sixth) == file.getFullPathName());
 }
 
+TEST_CASE ("A preset from elsewhere is added as it is, once, and never over another", "[presets]")
+{
+    Folder folder;
+    const auto text = [] (const juce::String& space) { return "<DrenchedPreset format=\"1\"><scene spaceId=\"" + space + "\" later=\"kept\"/></DrenchedPreset>"; };
+    juce::String problem;
+
+    const auto first = presets::add (folder.dir, "Theirs", text ("modelled-hall"), problem);
+    REQUIRE (first.existsAsFile());
+    CHECK (first.loadFileAsString() == text ("modelled-hall")); // what this version doesn't know is kept
+    CHECK (presets::add (folder.dir, "Theirs", text ("modelled-hall"), problem) == first);
+    CHECK (presets::add (folder.dir, "Theirs", text ("modelled-plate"), problem).getFileNameWithoutExtension() == "Theirs 2");
+    CHECK (first.loadFileAsString() == text ("modelled-hall"));
+    CHECK (presets::add (folder.dir, "../../Out", text ("modelled-hall"), problem).getParentDirectory() == folder.dir);
+    CHECK (presets::all (folder.dir).size() == 3);
+
+    for (const auto& bad : { juce::String(), juce::String ("not a preset"), juce::String ("<other/>"), juce::String ("<!DOCTYPE x>") + text ("modelled-hall"),
+                             juce::String ("<DrenchedPreset minReader=\"99\"><scene spaceId=\"modelled-hall\"/></DrenchedPreset>"),
+                             text ("modelled-hall") + juce::String::repeatedString (" ", static_cast<int> (presets::largestFile)) })
+    {
+        problem = {};
+        CHECK (presets::add (folder.dir, "Bad", bad, problem) == juce::File());
+        CHECK (problem.isNotEmpty());
+    }
+
+    CHECK (presets::all (folder.dir).size() == 3);
+}
+
 TEST_CASE ("A preset can't name a copy outside its folder", "[presets]")
 {
     Folder folder;

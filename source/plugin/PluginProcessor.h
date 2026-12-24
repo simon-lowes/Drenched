@@ -328,6 +328,10 @@ public:
     /** The name of the space that settings (a scene or a preset) play. */
     juce::String spaceNameOf (const juce::ValueTree& settings) const;
 
+    /** The name of the impulse response file that settings play, if it can't be found on this
+        computer, where they name it or anywhere it may have moved to; otherwise {}. */
+    static juce::String missingFileOf (const juce::ValueTree& settings);
+
     /** Recalls the scene the scene parameter has moved to, if it has moved since the last
         recall or session load. Called by the timer; public for tests. Message thread. */
     void followSceneParameter();

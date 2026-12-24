@@ -734,3 +734,41 @@ TEST_CASE ("A scene whose file can't be read plays it as missing in a bounce too
     testing::onMessageThread ([&] { p.releaseResources(); });
     dir.deleteRecursively();
 }
+
+TEST_CASE ("Settings naming a file by another system's path are missing it, not playing the file before", "[scenes][presets]")
+{
+    const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("drenched-scene-elsewhere");
+    dir.deleteRecursively();
+    const auto plate = writePlate (dir);
+#if JUCE_WINDOWS
+    const juce::String elsewhere ("/Users/them/IRs/Their hall.wav");
+#else
+    const juce::String elsewhere ("C:\\Users\\Them\\IRs\\Their hall.wav");
+#endif
+
+    testing::Plugin plugin;
+    auto& p = *plugin;
+
+    testing::onMessageThread ([&]
+    {
+        juce::String error;
+        auto loaded = DrenchedProcessor::readImpulseResponse (plate, error);
+        REQUIRE (loaded != nullptr);
+        p.getUiState().setProperty (UiIDs::irPath, plate.getFullPathName(), nullptr);
+        chooseSpace (p, "user");
+        p.sceneImpulseResponseRead (plate, std::move (loaded), error);
+        REQUIRE (p.impulseResponseInfo()["name"].toString() == "plate");
+
+        auto theirs = p.currentSettings();
+        theirs.setProperty (SceneIDs::irPath, elsewhere, nullptr);
+        theirs.setProperty (SceneIDs::irName, "Their hall", nullptr);
+        CHECK (DrenchedProcessor::missingFileOf (theirs) == "Their hall.wav");
+        p.playPreset (theirs);
+
+        const auto info = p.impulseResponseInfo();
+        CHECK (static_cast<bool> (info["missing"]));
+        CHECK (info["name"].toString() == "Their hall");
+    });
+
+    dir.deleteRecursively();
+}

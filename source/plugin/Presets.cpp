@@ -161,14 +161,12 @@ juce::File find (const juce::File& folder, const juce::String& name)
     return other;
 }
 
-juce::ValueTree read (const juce::File& file, juce::String& problem)
+namespace
+{
+/** The settings in a preset file's text, as they were saved, or invalid with why in problem. */
+juce::ValueTree parse (const juce::String& text, juce::String& problem)
 {
     problem = "This preset can't be read. Its file may be damaged.";
-
-    if (! file.existsAsFile() || file.getSize() > largestFile)
-        return {};
-
-    const auto text = file.loadFileAsString();
 
     // Drenched writes no document type or entities, which can name other files on the
     // computer or grow without end.
@@ -200,17 +198,11 @@ juce::ValueTree read (const juce::File& file, juce::String& problem)
         return {};
 
     problem = {};
-    auto found = settings.createCopy();
-
-    if (playsOwnFile (found))
-        if (const auto copy = copyNamed (file.getParentDirectory(), found); copy != juce::File())
-            if (const auto named = namedFile (found); named == juce::File() || named.getSize() != copy.getSize())
-                found.setProperty (SceneIDs::irPath, copy.getFullPathName(), nullptr);
-
-    return found;
+    return settings.createCopy();
 }
 
-juce::File saveNew (const juce::File& folder, const juce::String& name, const juce::ValueTree& settings)
+/** A name for a new preset that no other has: numbered if it is taken. */
+juce::String freeName (const juce::File& folder, const juce::String& name)
 {
     const auto wanted = usableName (name);
     auto free = wanted;
@@ -221,11 +213,61 @@ juce::File saveNew (const juce::File& folder, const juce::String& name, const ju
         free = wanted.substring (0, longestName - suffix.length()).trimEnd() + suffix;
     }
 
-    const auto file = fileFor (folder, free);
+    return free;
+}
+}
+
+juce::ValueTree read (const juce::File& file, juce::String& problem)
+{
+    if (! file.existsAsFile() || file.getSize() > largestFile)
+    {
+        problem = "This preset can't be read. Its file may be damaged.";
+        return {};
+    }
+
+    auto found = parse (file.loadFileAsString(), problem);
+
+    if (found.isValid() && playsOwnFile (found))
+        if (const auto copy = copyNamed (file.getParentDirectory(), found); copy != juce::File())
+            if (const auto named = namedFile (found); named == juce::File() || named.getSize() != copy.getSize())
+                found.setProperty (SceneIDs::irPath, copy.getFullPathName(), nullptr);
+
+    return found;
+}
+
+juce::File saveNew (const juce::File& folder, const juce::String& name, const juce::ValueTree& settings)
+{
+    const auto file = fileFor (folder, freeName (folder, name));
 
     // Something else may have the name, such as a folder; it is never written over.
     if (file.exists() || ! folder.createDirectory() || ! write (file, settings))
         return {};
+
+    return file;
+}
+
+juce::File add (const juce::File& folder, const juce::String& name, const juce::String& text, juce::String& problem)
+{
+    if (static_cast<juce::int64> (text.getNumBytesAsUTF8()) > largestFile)
+    {
+        problem = "This preset can't be read. Its file may be damaged.";
+        return {};
+    }
+
+    if (! parse (text, problem).isValid())
+        return {};
+
+    // Dropped twice, or from the folder itself.
+    if (const auto same = find (folder, usableName (name)); same != juce::File() && same.getSize() <= largestFile && same.loadFileAsString() == text)
+        return same;
+
+    const auto file = fileFor (folder, freeName (folder, name));
+
+    if (file.exists() || ! folder.createDirectory() || ! file.replaceWithData (text.toRawUTF8(), text.getNumBytesAsUTF8()))
+    {
+        problem = "The preset couldn't be added. Check there is room on the disk, and that Drenched may write to " + folder.getFullPathName() + ".";
+        return {};
+    }
 
     return file;
 }

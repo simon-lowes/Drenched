@@ -97,6 +97,7 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "presetsOpen",   [] (M& m, V)   { m.sendPresets(); } },
         { "presetsFolder", [] (M& m, V)   { m.presetFolder.createDirectory(); m.window.showFolder (m.presetFolder); } },
         { "presetSave",    [] (M& m, V v) { m.onPreset ("save", v); } },
+        { "presetAdd",     [] (M& m, V v) { m.addPresets (v["files"]); } },
         { "presetUpdate",  [] (M& m, V v) { m.onPreset ("update", v); } },
         { "presetLoad",    [] (M& m, V v) { m.onPreset ("load", v); } },
         { "presetReady",   [] (M& m, V v) { m.onPreset ("ready", v); } },
@@ -502,7 +503,7 @@ void PageMessages::onDescribePhoto (const juce::var& payload)
     });
 }
 
-void PageMessages::sendPresets (const juce::String& message, bool failed)
+void PageMessages::sendPresets (const juce::String& message, bool failed, const juce::String& missing)
 {
     juce::Array<juce::var> list;
 
@@ -539,6 +540,7 @@ void PageMessages::sendPresets (const juce::String& message, bool failed)
     object->setProperty ("back", beforePreset.isValid());
     object->setProperty ("message", message);
     object->setProperty ("failed", failed);
+    object->setProperty ("missing", missing);
     window.send (PageEvents::presets, juce::var (object.release()));
 }
 
@@ -760,7 +762,7 @@ void PageMessages::measureOwnIrs (const juce::var& ids)
     });
 }
 
-void PageMessages::loadPreset (const juce::ValueTree& settings, const juce::String& name, bool ready)
+void PageMessages::loadPreset (const juce::ValueTree& settings, const juce::String& name, bool ready, bool added)
 {
     const auto before = processor.currentSettings();
     const auto held = processor.playPreset (settings);
@@ -768,7 +770,51 @@ void PageMessages::loadPreset (const juce::ValueTree& settings, const juce::Stri
     presetChosen = ready ? juce::String() : name;
     readyChosen = ready ? name : juce::String();
     window.interfaceChanged();
-    sendPresets (name + " loaded." + (held.isEmpty() ? juce::String() : " Locked and held: " + held.joinIntoString (", ") + "."));
+    const auto missing = DrenchedProcessor::missingFileOf (settings);
+    sendPresets (name + (added ? " is in your presets, and loaded." : " loaded.")
+                     + (held.isEmpty() ? juce::String() : " Locked and held: " + held.joinIntoString (", ") + ".")
+                     + (missing.isEmpty() ? juce::String() : " The impulse response it plays, " + missing + ", couldn't be found on this computer. Drop that file on this window, then choose Update to keep it with the preset."),
+                 false, missing);
+}
+
+void PageMessages::addPresets (const juce::var& files)
+{
+    juce::StringArray added, refused;
+    juce::String problem, why;
+
+    for (int i = 0; i < juce::jmin (files.size(), presets::mostListed); ++i)
+    {
+        const auto name = files[i].getProperty ("name", "").toString();
+        const auto file = presets::add (presetFolder, name, files[i].getProperty ("text", "").toString(), problem);
+
+        if (file != juce::File())
+        {
+            added.addIfNotAlreadyThere (file.getFileNameWithoutExtension());
+        }
+        else
+        {
+            refused.add (presets::usableName (name));
+            why = problem;
+        }
+    }
+
+    // One is there to be heard; of several, none is more wanted than the others.
+    if (added.size() == 1 && refused.isEmpty())
+        if (const auto settings = presets::read (presets::find (presetFolder, added[0]), problem); settings.isValid())
+            return loadPreset (settings, added[0], false, true);
+
+    if (added.isEmpty() && refused.size() == 1)
+        return sendPresets (refused[0] + " wasn't added. " + why, true);
+
+    juce::String message;
+
+    if (! added.isEmpty())
+        message << added.joinIntoString (", ") << (added.size() == 1 ? " is" : " are") << " in your presets.";
+
+    if (! refused.isEmpty())
+        message << (message.isEmpty() ? "" : " ") << "Not added: " << refused.joinIntoString (", ") << ". " << why;
+
+    sendPresets (message, ! refused.isEmpty());
 }
 
 namespace

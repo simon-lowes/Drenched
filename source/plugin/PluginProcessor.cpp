@@ -2637,6 +2637,20 @@ juce::String DrenchedProcessor::spaceNameOf (const juce::ValueTree& settings) co
                       settings.getProperty (UiIDs::roomName).toString());
 }
 
+juce::String DrenchedProcessor::missingFileOf (const juce::ValueTree& settings)
+{
+    if (settings.getProperty (SceneIDs::spaceId).toString() != "user")
+        return {};
+
+    const auto path = settings.getProperty (SceneIDs::irPath).toString();
+
+    if (findImpulseResponse (path) != juce::File())
+        return {};
+
+    const auto name = path.replaceCharacter ('\\', '/').fromLastOccurrenceOf ("/", false, false);
+    return name.isNotEmpty() ? name : juce::String ("a file with no name");
+}
+
 juce::var DrenchedProcessor::sceneList()
 {
     juce::Array<juce::var> list;
@@ -2895,6 +2909,23 @@ void DrenchedProcessor::applySettings (const juce::ValueTree& scene, bool loadNo
         {
             const std::lock_guard lock (recordedLock);
             loaded = now == recordedPath && recorded != nullptr;
+        }
+
+        // A path from another system names nothing here, so its file is missing, rather than
+        // leaving the last file playing under these settings' name.
+        if (! loaded && now.isNotEmpty() && ! juce::File::isAbsolutePath (now))
+        {
+            ui.setProperty (UiIDs::irPath, now, nullptr);
+            ui.setProperty (UiIDs::irName, scene.getProperty (SceneIDs::irName, "").toString(), nullptr);
+
+            {
+                const std::lock_guard lock (recordedLock);
+                recorded.reset();
+                recordedPath = now;
+                recordedMissing = true;
+            }
+
+            ui.setProperty (UiIDs::irEvent, static_cast<int> (ui.getProperty (UiIDs::irEvent, 0)) + 1, nullptr);
         }
 
         if (! loaded && juce::File::isAbsolutePath (now))

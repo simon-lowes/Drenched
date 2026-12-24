@@ -188,8 +188,9 @@ private:
     void onDescribePhoto (const juce::var&);
     void onScene (const juce::String& action, const juce::var&);
     void onPreset (const juce::String& action, const juce::var&);
-    void loadPreset (const juce::ValueTree& settings, const juce::String& name, bool ready);
-    void sendPresets (const juce::String& message = {}, bool failed = false);
+    void loadPreset (const juce::ValueTree& settings, const juce::String& name, bool ready, bool added = false);
+    void addPresets (const juce::var& files);
+    void sendPresets (const juce::String& message = {}, bool failed = false, const juce::String& missing = {});
     void listOwnIrs();
     void sendOwnIrs();
     void loadOwnIr (const juce::String& id);

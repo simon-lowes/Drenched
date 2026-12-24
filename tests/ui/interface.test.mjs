@@ -4143,6 +4143,50 @@ test ('Shimmer has a row in All parameters in every look, with an interval butto
     assert.deepEqual (errors, []);
 });
 
+test ('Dropped presets are added, and an impulse response dropped with one plays when the preset lacks its own', async () =>
+{
+    await open ('field');
+    const drop = files => page.evaluate (async files =>
+    {
+        const data = new DataTransfer();
+        files.forEach (([name, text]) => data.items.add (new File ([text], name)));
+        window.__sent = [];
+        document.querySelector ('#live').dispatchEvent (new DragEvent ('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
+        await new Promise (r => setTimeout (r, 100));
+    }, files);
+
+    await drop ([['Theirs.drenchedpreset', '<a>'], ['Hall "B".wav', 'RIFF']]);
+    assert.deepEqual (await sentAs ('presetAdd', 1), [{ files: [{ name: 'Theirs', text: '<a>' }] }]);
+    assert.equal (await page.evaluate (() => window.__sent.filter (([n]) => n === 'dropIr').length), 0, 'the preset first');
+    await drawn();
+    assert.ok (await page.$ ('.prs'), 'the Presets window opens');
+
+    const answer = { list: [{ name: 'Theirs', space: 'Hall', problem: '' }], current: 'Theirs', message: 'Theirs loaded.', failed: false };
+    await fromPlugin ('presets', { ...answer, missing: 'hall "b".WAV' });
+    const [start] = await sentAs ('dropIr', 1);
+    assert.equal (start.name, 'Hall "B".wav');
+    assert.equal (start.keep, true, 'the preset\'s settings stay');
+    await drawn();
+    assert.match (await page.$eval ('.prs .cft .ct', e => e.textContent), /choose Update/);
+
+    // Only once, and only for the file the preset names.
+    await page.waitForFunction (() => window.__sent.some (([n, p]) => n === 'dropIr' && p.stage === 'end'));
+    for (const missing of ['Other.wav', ''])
+    {
+        await drop ([['Theirs.drenchedpreset', '<a>'], ['Hall "B".wav', 'RIFF']]);
+        await fromPlugin ('presets', { ...answer, missing });
+        await fromPlugin ('presets', { ...answer, missing: 'Hall "B".wav' });
+        assert.equal (await page.evaluate (() => window.__sent.filter (([n]) => n === 'dropIr').length), 0, 'missing: ' + missing);
+    }
+
+    await drop ([['One.drenchedpreset', '1'], ['Two.DrenchedPreset', '2']]);
+    assert.deepEqual (await sentAs ('presetAdd', 1), [{ files: [{ name: 'One', text: '1' }, { name: 'Two', text: '2' }] }]);
+    await drop ([['Huge.drenchedpreset', 'x'.repeat (4 * 1024 * 1024)]]);
+    assert.equal (await page.evaluate (() => window.__sent.filter (([n]) => n === 'presetAdd').length), 0);
+    assert.match (await page.evaluate (() => st.note), /too large/);
+    assert.deepEqual (errors, []);
+});
+
 test ('Presets: saved, loaded, renamed, and replaced or deleted only when asked twice', async () =>
 {
     await open ('anodised');

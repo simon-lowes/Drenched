@@ -762,6 +762,61 @@ TEST_CASE ("The preset messages save, load, rename, update and delete presets, e
         CHECK (b.window.starting == StartingPreset {});
     }
 
+    SECTION ("preset files dropped on the window are added, and one alone is loaded")
+    {
+        const auto drop = [&b] (std::initializer_list<std::pair<const char*, juce::String>> files)
+        {
+            juce::Array<juce::var> list;
+
+            for (const auto& [name, text] : files)
+            {
+                auto entry = std::make_unique<juce::DynamicObject>();
+                entry->setProperty ("name", name);
+                entry->setProperty ("text", text);
+                list.add (juce::var (entry.release()));
+            }
+
+            auto object = std::make_unique<juce::DynamicObject>();
+            object->setProperty ("files", list);
+            return b.send ("presetAdd", juce::JSON::toString (juce::var (object.release())));
+        };
+        const auto text = [] (const juce::String& settings) { return "<DrenchedPreset format=\"1\"><scene " + settings + "/></DrenchedPreset>"; };
+
+        b.send ("params", R"({"mix": 12})");
+        REQUIRE (drop ({ { "Theirs", text ("spaceId=\"modelled-plate\" mix=\"33\"") } }));
+        CHECK (last()["current"].toString() == "Theirs");
+        CHECK (names().contains ("Theirs"));
+        CHECK (near (b.plain (ParamIDs::mix), 33.0f));
+        CHECK (static_cast<bool> (last()["back"]));
+        CHECK (last()["missing"].toString().isEmpty());
+
+        drop ({ { "One", text ("spaceId=\"modelled-hall\" mix=\"1\"") }, { "Two", text ("spaceId=\"modelled-hall\" mix=\"2\"") } });
+        CHECK (names().contains ("One"));
+        CHECK (names().contains ("Two"));
+        CHECK (near (b.plain (ParamIDs::mix), 33.0f));
+
+        drop ({ { "Three", text ("spaceId=\"modelled-hall\"") }, { "Broken", "no" } });
+        CHECK (names().contains ("Three"));
+        CHECK_FALSE (names().contains ("Broken"));
+        CHECK (static_cast<bool> (last()["failed"]));
+        CHECK (last()["message"].toString().contains ("Broken"));
+
+        drop ({ { "Broken", "no" } });
+        CHECK (static_cast<bool> (last()["failed"]));
+        CHECK (near (b.plain (ParamIDs::mix), 33.0f));
+
+        // Its impulse response is on the sender's computer, of either kind.
+        for (const auto* path : { "C:\\Users\\Them\\IRs\\Their hall.wav", "/Users/them/IRs/Their hall.wav" })
+        {
+            drop ({ { "Own", text ("spaceId=\"user\" irName=\"Their hall\" irPath=\"" + juce::String (path) + "\"") } });
+            CHECK (last()["missing"].toString() == "Their hall.wav");
+            CHECK_FALSE (static_cast<bool> (last()["failed"]));
+        }
+
+        for (const auto* junk : { R"({})", R"({"files": 3})", R"({"files": [1, null, {}]})" })
+            CHECK (b.send ("presetAdd", junk));
+    }
+
     SECTION ("a preset that isn't there, or can't be read, changes nothing and says so")
     {
         REQUIRE (b.presetFolder.getChildFile ("Broken.drenchedpreset").replaceWithText ("<DrenchedPreset"));
