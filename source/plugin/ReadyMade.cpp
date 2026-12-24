@@ -43,6 +43,18 @@ namespace
 
         return voice;
     }
+
+    /** The place of a note in Pre-delay note and Gate note, by its name. The milliseconds
+        beside it, the same note at 120 BPM, play where the host gives no tempo. */
+    float note (const char* name)
+    {
+        for (int place = 1; place < tempoSync::numNotes; ++place)
+            if (juce::String (tempoSync::notes[static_cast<size_t> (place)].name) == name)
+                return static_cast<float> (place);
+
+        jassertfalse;
+        return 0.0f;
+    }
 }
 
 const std::vector<ReadyMade>& all()
@@ -56,6 +68,10 @@ const std::vector<ReadyMade>& all()
           { { id::mix, 16.0f }, { id::predelay, 45.0f }, { id::wetLowCut, 200.0f }, { id::ducking, 35.0f }, { id::duckReturn, 350.0f } } },
         { "Vocals", "Slow ballad", "algorithm-hall", 1.3f,
           { { id::mix, 22.0f }, { id::predelay, 60.0f }, { id::wetLowCut, 180.0f }, { id::wetHighCut, 8000.0f }, { id::ducking, 40.0f }, { id::duckReturn, 500.0f } } },
+        { "Vocals", "Big hall that makes way", "algorithm-hall", 1.2f,
+          { { id::mix, 28.0f }, { id::predelay, 40.0f }, { id::wetLowCut, 150.0f }, { id::ducking, 60.0f }, { id::duckReturn, 400.0f }, { id::duckFocus, 100.0f } } },
+        { "Vocals", "Vocal hall in time", "algorithm-hall", 0.9f,
+          { { id::mix, 20.0f }, { id::predelay, 62.0f }, { id::predelaySync, 1.0f }, { id::predelayNote, note ("1/32") }, { id::wetLowCut, 180.0f }, { id::wetHighCut, 9000.0f } } },
         { "Vocals", "Close and intimate", "elveden-smoking-room", 0.8f,
           { { id::mix, 14.0f }, { id::predelay, 5.0f }, { id::wetLowCut, 150.0f } } },
         { "Vocals", "Backing vocals, set back", "algorithm-chamber", 1.0f,
@@ -66,6 +82,10 @@ const std::vector<ReadyMade>& all()
         { "Drums", "Snare plate", "algorithm-plate", 0.5f,
           { { id::mix, 20.0f }, { id::predelay, 8.0f }, { id::wetLowCut, 250.0f } } },
         { "Drums", "Gated drums", "anu-studio-wood", 2.0f, { { id::mix, 38.0f }, { id::gate, 280.0f } } },
+        { "Drums", "Gated drums, an eighth note", "anu-studio-wood", 2.0f,
+          { { id::mix, 38.0f }, { id::gate, 250.0f }, { id::gateNote, note ("1/8") } } },
+        { "Drums", "Gated snare, a quarter note", "algorithm-plate", 1.5f,
+          { { id::mix, 32.0f }, { id::wetLowCut, 200.0f }, { id::gate, 500.0f }, { id::gateNote, note ("1/4") } } },
         { "Drums", "Drums in a stairwell", "york-stairwell", 0.7f, { { id::mix, 22.0f }, { id::wetLowCut, 120.0f } } },
         { "Drums", "Air on the overheads", "algorithm-ambience", 1.0f, { { id::mix, 20.0f }, { id::wetLowCut, 150.0f } } },
 
@@ -88,11 +108,17 @@ const std::vector<ReadyMade>& all()
         { "Film and dialogue", "Office", "aachen-office", 1.0f, { { id::mix, 22.0f } } },
         { "Film and dialogue", "Furnished room", "motus-furnished", 1.0f, { { id::mix, 22.0f } } },
         { "Film and dialogue", "Church interior", "heslington-church", 1.0f, { { id::mix, 35.0f } } },
+        { "Film and dialogue", "Church under dialogue", "heslington-church", 1.0f,
+          { { id::mix, 38.0f }, { id::ducking, 55.0f }, { id::duckReturn, 600.0f }, { id::duckFocus, 100.0f } } },
         { "Film and dialogue", "Railway tunnel", "edinburgh-tunnel", 1.0f, { { id::mix, 45.0f } } },
         { "Film and dialogue", "Courtyard", "york-alcuin-courtyard", 1.0f, { { id::mix, 25.0f } } },
         { "Film and dialogue", "Sports hall", "york-sports-hall", 0.8f, { { id::mix, 40.0f }, { id::wetLowCut, 120.0f } } },
 
         { "Effects", "Reverse swell", "modelled-hall", 1.0f, { { id::mix, 60.0f }, { id::predelay, 0.0f }, { id::reverse, 1.0f } } },
+        { "Effects", "Reverse swell, a quarter note", "modelled-hall", 1.0f,
+          { { id::mix, 60.0f }, { id::predelay, 0.0f }, { id::reverse, 1.0f }, { id::gate, 500.0f }, { id::gateNote, note ("1/4") } } },
+        { "Effects", "Reverse swell, a half note", "modelled-hall", 1.4f,
+          { { id::mix, 60.0f }, { id::predelay, 0.0f }, { id::reverse, 1.0f }, { id::gate, 1000.0f }, { id::gateNote, note ("1/2") } } },
         { "Effects", "Slow bloom", "stpauls-hall", 1.8f, { { id::mix, 50.0f }, { id::attack, 350.0f } } },
         { "Effects", "Shimmer", "modelled-chapel", 1.5f,
           { { id::mix, 45.0f }, { id::wetLowCut, 200.0f }, { id::living, 80.0f }, { id::shimmer, 45.0f } } },
