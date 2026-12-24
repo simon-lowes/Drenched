@@ -173,7 +173,7 @@ body{font:14px system-ui,sans-serif;color:#eee}
 .scn .lsm:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .scn .sce{color:var(--tx2);margin:14px 0 4px}
 /* Presets: the scenes' list without numbers, under a row that saves a new one */
-.prs .scr{grid-template-columns:1fr 170px auto 66px 66px}
+.prs .scr{grid-template-columns:1fr 105px auto auto 66px 66px}
 .prs .scr[aria-current="true"] input{color:var(--ac)}
 .prs .scr[aria-current="true"] .lsm[data-act="prsload"]{border-color:var(--ac);color:var(--ac)}
 .prs .lsm:disabled{opacity:.5;cursor:default}
@@ -182,10 +182,11 @@ body{font:14px system-ui,sans-serif;color:#eee}
 .prs-find{display:flex;align-items:center;gap:10px;margin-top:14px}.prs-find .seg{flex:none}.prs-find .seg i{font-style:normal;opacity:.7}
 .prs-find input{flex:1;min-width:0;box-sizing:border-box;padding:6px 12px;border:1px solid var(--ln);border-radius:var(--rad,6px);background:var(--r);color:var(--tx);font:13px var(--fui)}
 .prs-find input::placeholder{color:var(--tx2);opacity:.7}.prs-find input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
-.prs .rdy .scr{grid-template-columns:1fr 210px auto}
+.prs .rdy .scr{grid-template-columns:1fr 210px auto auto}
+.prs .lsm[aria-pressed="true"]{border-color:var(--ac);background:var(--ac);color:var(--onac,#111)}
 .prs .rdy .scr b{font:13px var(--fui);text-align:left;padding:5px 8px;color:var(--tx)}
 .prs .rdy .scr[aria-current="true"] b{color:var(--ac)}
-.prs .rdy .scr[aria-current="true"] .lsm{border-color:var(--ac);color:var(--ac)}
+.prs .rdy .scr[aria-current="true"] .lsm[data-act="prsready"]{border-color:var(--ac);color:var(--ac)}
 .prs .rdy h3{margin:0;padding:14px 8px 4px;font:600 11.5px var(--fui);color:var(--tx2)}
 .prs-new{display:flex;gap:10px;margin-top:14px}
 .prs-new input{flex:1;min-width:0;box-sizing:border-box;padding:8px 12px;border:1px solid var(--ln);border-radius:var(--rad,6px);background:var(--r);color:var(--tx);font:13px var(--fui)}

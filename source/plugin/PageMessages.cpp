@@ -102,6 +102,7 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "presetReady",   [] (M& m, V v) { m.onPreset ("ready", v); } },
         { "presetBack",    [] (M& m, V v) { m.onPreset ("back", v); } },
         { "presetRename",  [] (M& m, V v) { m.onPreset ("rename", v); } },
+        { "presetStart",   [] (M& m, V v) { m.onPreset ("start", v); } },
         { "presetDelete",  [] (M& m, V v) { m.onPreset ("delete", v); } },
         { "startCapture",  [] (M& m, V v) { m.processor.startCapture (v); m.window.captureChanged(); } },
         { "cancelCapture", [] (M& m, V)   { m.processor.cancelCapture(); m.window.captureChanged(); } },
@@ -532,6 +533,9 @@ void PageMessages::sendPresets (const juce::String& message, bool failed)
     object->setProperty ("ready", ready);
     object->setProperty ("current", presetChosen);
     object->setProperty ("currentReady", readyChosen);
+    const auto starting = window.startingPreset();
+    object->setProperty ("start", starting.ready ? juce::String() : starting.name);
+    object->setProperty ("startReady", starting.ready ? starting.name : juce::String());
     object->setProperty ("back", beforePreset.isValid());
     object->setProperty ("message", message);
     object->setProperty ("failed", failed);
@@ -814,6 +818,22 @@ void PageMessages::onPreset (const juce::String& action, const juce::var& payloa
         return sendPresets ("Back to the settings you had.");
     }
 
+    // The preset new instances open with, or none: how Drenched comes.
+    if (action == "start" && ! static_cast<bool> (payload.getProperty ("on", true)))
+    {
+        window.startingPresetChosen ({});
+        return sendPresets ("New instances open as Drenched comes.");
+    }
+
+    if (action == "start" && static_cast<bool> (payload.getProperty ("ready", false)))
+    {
+        if (readyMade::find (name) == nullptr)
+            return sendPresets ("That preset is no longer there.", true);
+
+        window.startingPresetChosen ({ name, true });
+        return sendPresets ("New instances open with " + name + ".");
+    }
+
     const auto file = presets::find (presetFolder, name);
 
     if (file == juce::File())
@@ -842,6 +862,19 @@ void PageMessages::onPreset (const juce::String& action, const juce::var& payloa
         return loadPreset (settings, found, false);
     }
 
+    if (action == "start")
+    {
+        juce::String problem;
+
+        if (! presets::read (file, problem).isValid())
+            return sendPresets (problem, true);
+
+        window.startingPresetChosen ({ found, false });
+        return sendPresets ("New instances open with " + found + ".");
+    }
+
+    const auto starts = window.startingPreset() == StartingPreset { found, false };
+
     if (action == "rename")
     {
         juce::String problem;
@@ -852,6 +885,9 @@ void PageMessages::onPreset (const juce::String& action, const juce::var& payloa
 
         if (presetChosen == found)
             presetChosen = renamed.getFileNameWithoutExtension();
+
+        if (starts)
+            window.startingPresetChosen ({ renamed.getFileNameWithoutExtension(), false });
 
         return sendPresets();
     }
@@ -864,7 +900,10 @@ void PageMessages::onPreset (const juce::String& action, const juce::var& payloa
         if (presetChosen == found)
             presetChosen = {};
 
-        return sendPresets (found + " deleted.");
+        if (starts)
+            window.startingPresetChosen ({});
+
+        return sendPresets (found + " deleted." + (starts ? " New instances open as Drenched comes." : ""));
     }
 }
 

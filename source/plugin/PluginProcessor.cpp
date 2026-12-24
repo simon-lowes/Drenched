@@ -2844,6 +2844,17 @@ juce::StringArray DrenchedProcessor::playPreset (const juce::ValueTree& settings
     return held;
 }
 
+void DrenchedProcessor::startWith (const juce::ValueTree& settings)
+{
+    if (! settings.isValid())
+        return;
+
+    const juce::ScopedValueSetter<bool> quiet (quietChanges, true);
+    playPreset (settings, false);
+    settingsHistory.clear();
+    keepSessionForSaving();
+}
+
 void DrenchedProcessor::applySettings (const juce::ValueTree& scene, bool loadNow, const juce::StringArray* only)
 {
     {
@@ -4160,5 +4171,18 @@ void DrenchedProcessor::applySession (const juce::ValueTree& session)
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
 {
-    return new drenched::DrenchedProcessor();
+    auto processor = std::make_unique<drenched::DrenchedProcessor>();
+
+    // Only here, where a host makes an instance to use: not in the constructor, which also
+    // makes the twin that saves the reverb as a file. A session the host has replaces it.
+    try
+    {
+        processor->startWith (drenched::settings::loadStartingPreset().settings (drenched::settings::presetsFolder()));
+    }
+    catch (const std::exception&)
+    {
+        // It opens as Drenched comes, or as far as the preset got.
+    }
+
+    return processor.release();
 }

@@ -313,6 +313,16 @@ void DrenchedEditor::prefsChanged (const juce::var& prefs)
     settings::savePrefs (prefs);
 }
 
+StartingPreset DrenchedEditor::startingPreset()
+{
+    return settings::loadStartingPreset();
+}
+
+void DrenchedEditor::startingPresetChosen (const StartingPreset& preset)
+{
+    settings::saveStartingPreset (preset);
+}
+
 void DrenchedEditor::showFolder (const juce::File& folder)
 {
     folder.startAsProcess();

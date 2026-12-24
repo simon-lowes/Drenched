@@ -313,6 +313,11 @@ public:
         names. Message thread only. */
     juce::StringArray playPreset (const juce::ValueTree& settings, bool holdLocked = true);
 
+    /** Opens a new instance with these settings (the starting preset) rather than as Drenched
+        comes. For when a host makes the instance, before it loads a session: nothing is
+        marked changed, and there is nothing to undo. Message thread only. */
+    void startWith (const juce::ValueTree& settings);
+
     /** What the person has changed in the window, to undo and redo (PageMessages keeps it). */
     SettingsHistory& history() noexcept { return settingsHistory; }
 

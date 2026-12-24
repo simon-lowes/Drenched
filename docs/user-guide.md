@@ -65,7 +65,7 @@ If Drenched doesn't appear, rescan plug-ins in your host. Logic Pro lists it und
 
 ## First look
 
-A new instance opens on the first recorded space, St Paul's Hall, with the decay graph showing that room's measured decay. The default look is **Aperture**; there are eleven others (see [Looks](#looks)), and every one has the same controls.
+A new instance opens on the first recorded space, St Paul's Hall, with the decay graph showing that room's measured decay. You can have new instances open with a [preset](#presets) of your choice instead. The default look is **Aperture**; there are eleven others (see [Looks](#looks)), and every one has the same controls.
 
 The first time Drenched opens on a computer it offers the **Tips**: twelve short cards, one at a time, each lighting the control it is about (the space, the decay graph, typing a value, Freeze, Bypass, A and B, locks, All parameters, the windows, the strip and the look), in the look you have open. **Show me** starts them, **Not now** skips them, and they are not offered again. Next, Back, the arrow keys and Escape move through them. To see them again at any time, press **?** or click **Tips** in the Spaces window's tools; in Stage view the tips are about Stage.
 
@@ -348,6 +348,7 @@ A preset keeps a sound you can load in any project: every setting, the space and
 - **Yours** lists your own presets, and **Ready-made** the ones Drenched comes with: starting points for vocals, drums, instruments, orchestra and choir, film and dialogue, and effects. Those named after a note, or **in time**, follow your host's tempo. A ready-made one can't be changed; load it, adjust it and save it as your own.
 - **Search** finds a preset in either list by its name, its space or its group: "plate", "vocal hall", "drums". While you search, each list's button shows how many it has.
 - **Load** plays it. The preset last loaded or saved is marked in the list. **Go back** returns to the settings you had just before the last one you loaded.
+- **Start** makes new instances of Drenched open with that preset, from either list, on this computer. Click it again to have them open as Drenched comes. Projects you have saved open as you saved them. If you change the preset, new instances open with the change.
 - Anything you have [locked](#ab-locks-freeze-and-bypass) keeps its value. If Drenched is on a send, set Mix to 100% and lock it, and presets won't touch it.
 - A ready-made preset leaves Output, the speaker settings and **Side** as they are, and plays without mics from the Mics window. Your own presets set all of these to what you saved.
 - **Update** replaces what a preset holds with the current settings, and **Delete** removes it. Both ask **Sure?** first. A deleted preset goes to your computer's bin where there is one.

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "StartingPreset.h"
 #include "ExportedIr.h"
 #include "OwnFiles.h"
 #include "DroppedFile.h"
@@ -105,6 +106,10 @@ public:
         /** The page changed a preference kept per computer (settings::savePrefs): an object
             holding only known keys, such as { helpTags: false } or { hiddenTips: ["wet"] }. */
         virtual void prefsChanged (const juce::var& prefs) = 0;
+
+        /** The preset new instances open with, kept per computer (settings::loadStartingPreset). */
+        virtual StartingPreset startingPreset() = 0;
+        virtual void startingPresetChosen (const StartingPreset&) = 0;
 
         virtual void openInBrowser (const juce::URL&) = 0;
 

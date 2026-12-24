@@ -26,6 +26,8 @@ namespace testing
         void lookChosen (const juce::String& skin) override { looks.add (skin); }
         void tipsSeen() override { ++tips; }
         void prefsChanged (const juce::var& p) override { prefs.push_back (p); }
+        drenched::StartingPreset startingPreset() override { return starting; }
+        void startingPresetChosen (const drenched::StartingPreset& preset) override { starting = preset; }
         void openInBrowser (const juce::URL& url) override { opened.add (url.toString (true)); }
         void showFolder (const juce::File& folder) override { opened.add (folder.getFullPathName()); }
         void copyToClipboard (const juce::String& text) override { clipboard = text; }
@@ -42,6 +44,7 @@ namespace testing
         int ready = 0, interface = 0, capture = 0, tips = 0;
         std::vector<bool> displays;
         std::vector<juce::var> prefs;
+        drenched::StartingPreset starting;
         std::vector<juce::String> chosen;
         juce::StringArray looks, opened;
         juce::String clipboard;

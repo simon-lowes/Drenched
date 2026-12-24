@@ -335,7 +335,7 @@ test ('Every control clicked sends only what the plugin takes', async () =>
     assert.ok (clicked.length > 60, 'controls: ' + clicked.length);
 
     // The plugin heard from each of the buttons that are for it.
-    const wanted = ['params', 'ui', 'match', 'loadIr', 'copyReport', 'sceneStore', 'sceneRecall', 'sceneDelete', 'presetsOpen', 'presetSave', 'presetLoad', 'presetReady', 'presetBack', 'presetsFolder', 'startCapture',
+    const wanted = ['params', 'ui', 'match', 'loadIr', 'copyReport', 'sceneStore', 'sceneRecall', 'sceneDelete', 'presetsOpen', 'presetSave', 'presetLoad', 'presetReady', 'presetStart', 'presetBack', 'presetsFolder', 'startCapture',
                     'licenceOpen', 'licenceActivate', 'licenceCode', 'licencePage', 'copyText', 'pasteText', 'displays',
                     'reportOpen', 'reportSend', 'reportDismissCrash'];
     assert.deepEqual (wanted.filter (n => ! heard.has (n)), [], 'never sent; heard: ' + [...heard]);

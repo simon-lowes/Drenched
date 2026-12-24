@@ -3,6 +3,7 @@
 
 #include <DroppedFile.h>
 #include <Library.h>
+#include <Presets.h>
 #include <RecordingCache.h>
 #include <Settings.h>
 
@@ -168,6 +169,43 @@ namespace
         std::optional<juce::String> previous;
     };
 }
+
+juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter();
+
+#if JUCE_LINUX || JUCE_BSD
+TEST_CASE ("The instance a host makes opens with the preset chosen, and as Drenched comes without one", "[plugin][messageloop][start]")
+{
+    ScopedHome home;
+    REQUIRE (settings::presetsFolder().isAChildOf (home.folder));
+
+    const auto spaceOfNew = []
+    {
+        return testing::onMessageThread ([]
+        {
+            const std::unique_ptr<juce::AudioProcessor> made (createPluginFilter());
+            return dynamic_cast<DrenchedProcessor&> (*made).chosenSpaceId();
+        });
+    };
+
+    const auto usual = spaceOfNew();
+    juce::ValueTree plate (SceneIDs::scene);
+    plate.setProperty (SceneIDs::spaceId, "modelled-plate", nullptr);
+    REQUIRE (presets::saveNew (settings::presetsFolder(), "Mine", plate).existsAsFile());
+    CHECK (spaceOfNew() == usual);
+
+    settings::saveStartingPreset ({ "Mine", false });
+    CHECK (spaceOfNew() == "modelled-plate");
+    CHECK (testing::Plugin()->chosenSpaceId() == usual); // the twin that saves the reverb as a file
+
+    REQUIRE (settings::presetsFolder().deleteRecursively());
+    CHECK (spaceOfNew() == usual);
+
+    settings::saveStartingPreset ({ "Vocal plate", true });
+    CHECK (spaceOfNew() == "algorithm-plate");
+    settings::saveStartingPreset ({});
+    CHECK (spaceOfNew() == usual);
+}
+#endif
 
 TEST_CASE ("A library space chosen in the browser is read in the background, then plays", "[plugin][messageloop][library]")
 {
