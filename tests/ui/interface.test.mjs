@@ -609,7 +609,7 @@ test ('A dropped impulse response reaches the plugin whole, and nothing else is 
     assert.equal (result.otherSent, 0);
     assert.match (result.otherNote, /score\.pdf.*isn.t an impulse response.*photograph/);
     assert.match (result.failedNote, /Drop it again/);
-    assert.match (result.largeNote, /Huge\.wav.*too large to drop here.*Load your own IR/);
+    assert.match (result.largeNote, /Huge\.wav.*too large to drop here.*Your own IRs/);
     assert.ok (page.url().includes ('index.html'));
     assert.deepEqual (errors, []);
 });
@@ -2669,6 +2669,53 @@ test ('Pre-delay syncs to the host tempo from the note button beside it, in ever
             assert.match (await page.locator ('input[data-type="pre"]').first().inputValue(), /^140\sms$/, where);
             assert.deepEqual (errors, [], where);
         }
+    }
+});
+
+test ('Your own IRs: a folder of files is searched, played from the list and shown whole in every look', async () =>
+{
+    const list = Array.from ({ length: 400 }, (_, i) => ({ id: 'f' + i, name: 'Hall ' + (i + 1) + '.wav', group: i < 5 ? 'Mine' : 'Mine/Long <b>folder</b> name ' + 'x'.repeat (90) }));
+    const irs = (extra = {}) => fromPlugin ('irs', { list, folder: '/Volumes/Audio/' + 'deep/'.repeat (40), missing: false, reading: false, more: false, current: '', ...extra });
+
+    await open ('anodised');
+    for (const look of await page.evaluate (() => SKINS.map (s => s.id)))
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.evaluate (() => { window.__sent = []; });
+        await page.$eval ('[data-act="browse"]', e => e.click());
+        await page.click ('[data-act="irs"]');
+        const sent = (name) => page.evaluate (n => window.__sent.filter (([m]) => m === n).map (([, p]) => p), name);
+        assert.equal ((await sent ('irsOpen')).length, 1, look);
+        assert.match (await page.textContent ('.irs .sce'), /Looking through/, look);
+        await irs();
+        await drawn();
+        assert.equal (await page.locator ('.irr').count(), 300, look);
+        assert.match (await page.textContent ('.irs .ct'), /first 300 of 400/, look);
+        assert.equal (await page.locator ('.irs h3 b').count(), 0, 'a folder name is text');
+        const box = await page.$eval ('.irs .cbox', e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, over: e.scrollWidth - e.clientWidth }; });
+        assert.ok (box.top >= 0 && box.bottom <= 760 && box.over <= 0, look + JSON.stringify (box));
+
+        // Typed into the field that has the keyboard; the arrows go on to the files.
+        await page.keyboard.type ('hall 39');
+        assert.deepEqual (await page.$$eval ('.irr', l => l.map (e => e.textContent)), ['Hall 39.wav', 'Hall 139.wav', 'Hall 239.wav', 'Hall 339.wav', ...Array.from ({ length: 10 }, (_, i) => 'Hall 39' + i + '.wav')], look);
+        await page.keyboard.press ('ArrowDown');
+        await page.keyboard.press ('ArrowDown');
+        await page.keyboard.press ('Enter');
+        assert.deepEqual (await sent ('irsLoad'), [{ id: 'f138' }], look);
+        assert.equal (await page.evaluate (() => document.activeElement.textContent), 'Hall 139.wav', 'the keyboard stays on it');
+        await page.keyboard.press ('ArrowUp');
+        await page.keyboard.press ('ArrowUp');
+        assert.equal (await page.evaluate (() => document.activeElement.id), 'irs-q');
+        await page.keyboard.type ('zz');
+        assert.match (await page.textContent ('.irs .sce'), /Nothing matches/, look);
+
+        await irs ({ list: [], missing: true });
+        await drawn();
+        assert.match (await page.textContent ('.irs .ct'), /Loading|isn.t there now/);
+        await page.keyboard.press ('Escape');
+        assert.equal (await page.locator ('.irs').count(), 0);
+        assert.deepEqual (errors, [], look);
     }
 });
 

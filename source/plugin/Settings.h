@@ -171,6 +171,22 @@ namespace settings
         file.saveIfNeeded();
     }
 
+    /** The folder of the person's own impulse responses that the Your own IRs window lists, or
+        {} if none is chosen. It is returned even while it isn't there (a disk unplugged). */
+    inline juce::File loadIrLibrary()
+    {
+        juce::PropertiesFile file (options());
+        const auto path = file.getValue ("irLibrary");
+        return juce::File::isAbsolutePath (path) ? juce::File (path) : juce::File();
+    }
+
+    inline void saveIrLibrary (const juce::File& folder)
+    {
+        juce::PropertiesFile file (options());
+        file.setValue ("irLibrary", folder.getFullPathName());
+        file.saveIfNeeded();
+    }
+
     /** The network shares (\\host\share, lower case) this person has chosen impulse
         responses from on this computer. Only these are opened when a session or scene names
         a file on a share; see movedFiles::mayOpen. */

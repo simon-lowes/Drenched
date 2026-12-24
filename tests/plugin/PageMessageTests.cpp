@@ -510,6 +510,93 @@ TEST_CASE ("Undo and redo take back what the page changed, tell it what is next,
     }
 }
 
+TEST_CASE ("The person's own impulse responses are listed for the page and played by what it calls them", "[bridge][ownfiles][messageloop]")
+{
+    DRENCHED_NEEDS_MESSAGE_LOOP();
+    Bridge b;
+    const auto folder = b.importFolder.getSiblingFile ("Mine");
+    const auto last = [&b]() -> juce::var
+    {
+        for (auto message = b.window.sent.rbegin(); message != b.window.sent.rend(); ++message)
+            if (message->first == "irs")
+                return message->second;
+
+        return {};
+    };
+    const auto idOf = [&last] (const juce::String& name)
+    {
+        const auto listing = last();
+        const auto* list = listing["list"].getArray();
+
+        if (list != nullptr)
+            for (const auto& row : *list)
+                if (row["name"].toString() == name)
+                    return row["id"].toString();
+
+        return juce::String();
+    };
+
+    std::vector<std::vector<float>> impulse (2, std::vector<float> (24000));
+
+    for (size_t i = 0; i < impulse[0].size(); ++i)
+        impulse[0][i] = impulse[1][i] = (i % 2 == 0 ? 0.5f : -0.5f) * std::exp (-static_cast<float> (i) / 3000.0f);
+
+    const auto good = DrenchedProcessor::writeCapture (impulse, 48000.0, folder.getChildFile ("Inside"));
+    REQUIRE (good.existsAsFile());
+    REQUIRE (folder.getChildFile ("Broken.wav").replaceWithText ("not a sound"));
+
+    b.send ("ready");
+    b.send ("irsFolder");
+    CHECK (b.window.chosen == std::vector<juce::String> { "folder" });
+    b.window.irFolder = folder;
+    b.messages.ownIrFolderChosen(); // as the window says once a folder is chosen
+    CHECK (static_cast<bool> (last()["reading"]));
+    REQUIRE (testing::pumpUntil ([&] { return ! static_cast<bool> (last()["reading"]); }));
+    CHECK (last()["folder"].toString() == folder.getFullPathName());
+    CHECK_FALSE (static_cast<bool> (last()["missing"]));
+    REQUIRE (idOf (good.getFileName()).isNotEmpty());
+
+    SECTION ("one plays, and Undo brings back the space there was")
+    {
+        const auto space = b.ui (UiIDs::spaceId).toString();
+        b.send ("irsLoad", "{\"id\": \"" + idOf (good.getFileName()) + "\"}");
+        REQUIRE (testing::pumpUntil ([&] { return b.ui (UiIDs::irPath).toString() == good.getFullPathName(); }));
+        CHECK (b.ui (UiIDs::spaceId).toString() == "user");
+        b.messages.noticeSpace(); // as the window does when the interface state changes
+        b.send ("irsOpen");
+        CHECK (last()["current"].toString() == idOf (good.getFileName()));
+
+        b.send ("undo");
+        CHECK (b.ui (UiIDs::spaceId).toString() == space);
+    }
+
+    SECTION ("a broken one says so, and the space stays")
+    {
+        const auto space = b.ui (UiIDs::spaceId).toString();
+        b.send ("irsLoad", "{\"id\": \"" + idOf ("Broken.wav") + "\"}");
+        REQUIRE (testing::pumpUntil ([&] { return b.ui (UiIDs::irError).toString().isNotEmpty(); }));
+        CHECK (b.ui (UiIDs::spaceId).toString() == space);
+    }
+
+    SECTION ("nothing the list doesn't hold is ever opened")
+    {
+        const auto event = b.ui (UiIDs::irEvent);
+        b.send ("irsLoad", R"({"id": "/etc/passwd"})");
+        b.send ("irsLoad", R"({"id": ""})");
+        b.send ("irsLoad", R"({"id": 7})");
+        testing::pumpFor (50);
+        CHECK (b.ui (UiIDs::irEvent) == event);
+    }
+
+    SECTION ("a folder that has gone is said to be missing")
+    {
+        b.window.irFolder = folder.getChildFile ("Unplugged");
+        b.messages.ownIrFolderChosen();
+        REQUIRE (testing::pumpUntil ([&] { return ! static_cast<bool> (last()["reading"]); }));
+        CHECK (static_cast<bool> (last()["missing"]));
+    }
+}
+
 TEST_CASE ("The preset messages save, load, rename, update and delete presets, each answered with the list", "[bridge][presets]")
 {
     Bridge b;

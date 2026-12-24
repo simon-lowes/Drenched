@@ -19,6 +19,8 @@ namespace testing
         void captureChanged() override { ++capture; }
         void displaysOpened (bool open) override { displays.push_back (open); }
         void chooseImpulseResponse (bool keep) override { chosen.push_back (keep ? "keep" : "new"); }
+        juce::File ownIrFolder() override { return irFolder; }
+        void chooseOwnIrFolder() override { chosen.push_back ("folder"); }
         void chooseRecordingToMatch() override { chosen.push_back ("match"); }
         void choosePhoto() override { chosen.push_back ("photo"); }
         void lookChosen (const juce::String& skin) override { looks.add (skin); }
@@ -43,6 +45,7 @@ namespace testing
         std::vector<juce::String> chosen;
         juce::StringArray looks, opened;
         juce::String clipboard;
+        juce::File irFolder;
     };
 
     /** A message as the page sends it: through JSON, so numbers, true and null arrive as
