@@ -25,6 +25,7 @@ namespace testing
         void tipsSeen() override { ++tips; }
         void prefsChanged (const juce::var& p) override { prefs.push_back (p); }
         void openInBrowser (const juce::URL& url) override { opened.add (url.toString (true)); }
+        void showFolder (const juce::File& folder) override { opened.add (folder.getFullPathName()); }
         void copyToClipboard (const juce::String& text) override { clipboard = text; }
         juce::String clipboardText() override { return clipboard; }
 

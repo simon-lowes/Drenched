@@ -1,0 +1,229 @@
+#include "PluginTestHelpers.h"
+
+#include <Presets.h>
+
+#include <catch2/catch_test_macros.hpp>
+
+#include <cmath>
+#include <limits>
+
+using namespace drenched;
+
+/*  Presets keep what a scene keeps, each in a file of its own that any session can load.
+    The page's side of them is in PageMessageTests.cpp. */
+
+namespace
+{
+    struct Folder
+    {
+        ~Folder() { parent.deleteRecursively(); }
+
+        juce::File parent = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("drenched-presets", {}, false);
+        juce::File dir = parent.getChildFile ("Presets");
+    };
+
+    float valueOf (DrenchedProcessor& p, const juce::String& id)
+    {
+        return p.getState().getRawParameterValue (id)->load();
+    }
+
+    void set (DrenchedProcessor& p, const juce::String& id, float value)
+    {
+        auto* parameter = p.getState().getParameter (id);
+        parameter->setValueNotifyingHost (parameter->convertTo0to1 (value));
+    }
+
+    juce::ValueTree settings (const juce::String& spaceId = "modelled-hall")
+    {
+        juce::ValueTree tree (SceneIDs::scene);
+        tree.setProperty (SceneIDs::spaceId, spaceId, nullptr);
+        return tree;
+    }
+
+    juce::StringArray names (const juce::File& folder)
+    {
+        juce::StringArray out;
+
+        for (const auto& file : presets::all (folder))
+            out.add (file.getFileNameWithoutExtension());
+
+        return out;
+    }
+
+    juce::File put (const Folder& folder, const juce::String& name, const juce::String& text)
+    {
+        REQUIRE (folder.dir.createDirectory());
+        const auto file = folder.dir.getChildFile (name + presets::extension);
+        REQUIRE (file.replaceWithText (text));
+        return file;
+    }
+}
+
+TEST_CASE ("A preset loads every setting it keeps in another session", "[presets]")
+{
+    Folder folder;
+    testing::Plugin first, second;
+    juce::Random random (4);
+
+    for (const auto& id : ParamIDs::all())
+        if (id != ParamIDs::scene)
+            first->getState().getParameter (id)->setValueNotifyingHost (random.nextFloat());
+
+    first->getUiState().setProperty (UiIDs::spaceId, "modelled-plate", nullptr);
+    first->getUiState().setProperty (UiIDs::speakers, "-3,10;0,0", nullptr);
+
+    const auto file = presets::saveNew (folder.dir, "Everything", first->currentSettings());
+    REQUIRE (file.existsAsFile());
+
+    std::map<juce::String, float> before;
+
+    for (const auto& id : ParamIDs::all())
+        before[id] = valueOf (*second, id);
+
+    juce::String problem;
+    const auto read = presets::read (file, problem);
+    REQUIRE (read.isValid());
+    CHECK (problem.isEmpty());
+    second->playPreset (read);
+
+    for (const auto& id : ParamIDs::all())
+    {
+        INFO (id);
+        const auto wanted = SceneIDs::isStored (id) ? valueOf (*first, id) : before[id];
+        CHECK (std::abs (valueOf (*second, id) - wanted) <= 1.0e-4f * std::max (1.0f, std::abs (wanted)));
+    }
+
+    CHECK (second->getUiState().getProperty (UiIDs::spaceId).toString() == "modelled-plate");
+    CHECK (second->getUiState().getProperty (UiIDs::speakers).toString() == "-3,10;0,0");
+}
+
+TEST_CASE ("Loading a preset leaves the session's scenes and the Scene parameter alone", "[presets][scenes]")
+{
+    testing::Plugin plugin;
+    set (*plugin, ParamIDs::mix, 20.0f);
+    REQUIRE (plugin->storeScene (0, "Shot") == 1);
+    plugin->recallScene (1);
+
+    auto preset = settings();
+    preset.setProperty (ParamIDs::mix, 77.0, nullptr);
+    plugin->playPreset (preset);
+
+    CHECK (std::abs (valueOf (*plugin, ParamIDs::mix) - 77.0f) < 0.01f);
+    CHECK (std::abs (valueOf (*plugin, ParamIDs::scene) - 1.0f) < 0.01f);
+    CHECK (plugin->sceneList().size() == 1);
+
+    plugin->recallScene (1);
+    CHECK (std::abs (valueOf (*plugin, ParamIDs::mix) - 20.0f) < 0.01f);
+}
+
+TEST_CASE ("A setting a preset doesn't have, or that isn't a number, plays its default, and one out of range the nearest in it", "[presets]")
+{
+    testing::Plugin plugin;
+    set (*plugin, ParamIDs::ducking, 60.0f);
+    set (*plugin, ParamIDs::width, 10.0f);
+
+    auto preset = settings();
+    preset.setProperty (ParamIDs::mix, 1.0e30, nullptr);
+    preset.setProperty (ParamIDs::output, -1.0e30, nullptr);
+    preset.setProperty (ParamIDs::width, std::numeric_limits<double>::quiet_NaN(), nullptr);
+    plugin->playPreset (preset);
+
+    CHECK (std::abs (valueOf (*plugin, ParamIDs::mix) - 100.0f) < 0.01f);
+    CHECK (std::abs (valueOf (*plugin, ParamIDs::output) + 24.0f) < 0.01f);
+    CHECK (std::abs (valueOf (*plugin, ParamIDs::width) - 100.0f) < 0.01f); // its default
+    CHECK (std::abs (valueOf (*plugin, ParamIDs::ducking)) < 0.01f);        // likewise
+}
+
+TEST_CASE ("Saving a preset never writes over another", "[presets]")
+{
+    Folder folder;
+
+    CHECK (presets::saveNew (folder.dir, "Hall", settings()).getFileNameWithoutExtension() == "Hall");
+    CHECK (presets::saveNew (folder.dir, "Hall", settings()).getFileNameWithoutExtension() == "Hall 2");
+    CHECK (presets::saveNew (folder.dir, "hall", settings()).getFileNameWithoutExtension() == "hall 3");
+
+    const auto longest = juce::String::repeatedString ("x", presets::longestName);
+    CHECK (presets::saveNew (folder.dir, longest, settings()).getFileNameWithoutExtension() == longest);
+    CHECK (presets::saveNew (folder.dir, longest, settings()).getFileNameWithoutExtension() == longest.dropLastCharacters (2) + " 2");
+    CHECK (names (folder.dir).size() == 5);
+}
+
+TEST_CASE ("A preset's name can't leave its folder or be one the system refuses", "[presets]")
+{
+    Folder folder;
+
+    for (const auto* name : { "../../escape", "/etc/passwd", "~root", "C:\\Windows\\x", ".hidden", "CON", "lpt1.x", "", "   ", "...", "a\nb", "end. ",
+                              "\xf0\x9f\x8f\x9b\xf0\x9f\x8f\x9b caf\xc3\xa9" })
+    {
+        const auto wanted = juce::String::fromUTF8 (name);
+        INFO (wanted);
+        const auto file = presets::saveNew (folder.dir, wanted, settings());
+        REQUIRE (file.existsAsFile());
+        CHECK (file.getParentDirectory() == folder.dir);
+        CHECK_FALSE (file.isHidden());
+        CHECK (presets::find (folder.dir, file.getFileNameWithoutExtension()) == file);
+    }
+
+    CHECK (presets::usableName ("Hall 1/2") == "Hall 1-2");
+    CHECK (presets::usableName ("CON") == "CON preset");
+    CHECK (presets::usableName ("Concert") == "Concert");
+    CHECK (presets::usableName (juce::String::repeatedString (juce::String::fromUTF8 ("\xf0\x9f\x8f\x9b"), 64)).getNumBytesAsUTF8() <= 200);
+
+    // A name from the page is looked for among the folder's presets, not made into a path.
+    REQUIRE (folder.parent.getChildFile (juce::String ("outside") + presets::extension).replaceWithText ("x"));
+    CHECK (presets::find (folder.dir, "../outside") == juce::File());
+}
+
+TEST_CASE ("Renaming a preset keeps what it holds and never replaces another", "[presets]")
+{
+    Folder folder;
+    juce::String problem;
+    presets::saveNew (folder.dir, "One", settings ("modelled-plate"));
+    presets::saveNew (folder.dir, "Two", settings());
+
+    CHECK (presets::rename (folder.dir, "One", "two", problem) == juce::File());
+    CHECK (problem.contains ("already"));
+    CHECK (names (folder.dir) == juce::StringArray { "One", "Two" });
+
+    CHECK (presets::rename (folder.dir, "One", "ONE", problem).getFileNameWithoutExtension() == "ONE"); // only its capitals
+    CHECK (presets::rename (folder.dir, "ONE", "Three", problem).existsAsFile());
+    CHECK (problem.isEmpty());
+    CHECK (names (folder.dir) == juce::StringArray { "Three", "Two" });
+    CHECK (presets::read (presets::find (folder.dir, "Three"), problem)[SceneIDs::spaceId].toString() == "modelled-plate");
+
+    CHECK (presets::rename (folder.dir, "Gone", "Four", problem) == juce::File());
+    CHECK (problem.isNotEmpty());
+}
+
+TEST_CASE ("A damaged, newer or hostile preset file is refused", "[presets]")
+{
+    Folder folder;
+    juce::String problem;
+    const juce::String good ("<DrenchedPreset format=\"1\" minReader=\"1\"><scene spaceId=\"modelled-hall\" mix=\"50\"/></DrenchedPreset>");
+
+    CHECK (presets::read (put (folder, "good", good), problem).isValid());
+
+    const std::pair<const char*, juce::String> refused[] {
+        { "empty", {} },
+        { "cut short", good.dropLastCharacters (30) },
+        { "not a preset", "<html><scene spaceId=\"modelled-hall\"/></html>" },
+        { "no settings", "<DrenchedPreset format=\"1\"/>" },
+        { "no space", "<DrenchedPreset><scene mix=\"50\"/></DrenchedPreset>" },
+        { "entities", "<!DOCTYPE x [<!ENTITY a \"aaaa\">]>" + good },
+        { "nested", "<DrenchedPreset>" + juce::String::repeatedString ("<scene>", 100000) },
+        { "too large", good + juce::String::repeatedString (" ", static_cast<int> (presets::largestFile)) },
+    };
+
+    for (const auto& [name, text] : refused)
+    {
+        INFO (name);
+        CHECK_FALSE (presets::read (put (folder, name, text), problem).isValid());
+        CHECK (problem.isNotEmpty());
+    }
+
+    CHECK_FALSE (presets::read (put (folder, "newer", good.replace ("minReader=\"1\"", "minReader=\"2\"")), problem).isValid());
+    CHECK (problem.contains ("newer"));
+
+    // A later format an old version can still play says so with minReader.
+    CHECK (presets::read (put (folder, "later", good.replace ("format=\"1\"", "format=\"2\"")), problem).isValid());
+}

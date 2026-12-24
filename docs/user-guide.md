@@ -123,7 +123,7 @@ Modelled spaces are synthesised from a room's size and decay rather than recorde
 - Keys: arrows move, Enter picks, Shift+Enter lists the spaces like the highlighted one.
 - **New spaces**: recorded spaces published after your copy of Drenched are listed under the list, free, with their size and a **Download** button; no update to install. Once one arrives it joins the list like any other, is credited under Recording credits and plays offline from then on. Opening Spaces looks for them once a day (it fetches only the list, and sends nothing about you). A session that uses one you haven't got fetches it by itself, and plays it when it arrives.
 
-Along the bottom of the browser are the tools: **Load your own IR...**, **Describe a room...**, **Capture a space...**, **Reverb speakers...**, **Wet EQ...**, **Waterfall...**, **Scenes...** and **Recording credits...**.
+Along the bottom of the browser are the tools: **Presets...**, **Load your own IR...**, **Describe a room...**, **Capture a space...**, **Reverb speakers...**, **Wet EQ...**, **Waterfall...**, **Scenes...** and **Recording credits...**.
 
 ### What changes when you change space
 
@@ -294,6 +294,20 @@ The response you are hearing, measured: **Energy over time** (a ridge per moment
 - **Moving a group while it plays.** A group in a lane has a row of three fields under its name, **Across**, **Along** and **Turn**, which are also host parameters you can automate: **Mic group 1 across** moves the whole group sideways (positive is to the right as you face the stage), **Mic group 1 along** moves it towards the back of the room (positive) or towards the stage (negative), both in metres, and **Mic group 1 turn** turns it round its own middle, mics and aims together, in degrees (positive turns right). They add to where the mics stand in the window, keep the group inside the room, and are 0 until you move them, so nothing changes until you do. Each change rebuilds the room for that moment, with a short crossfade, so a fast sweep moves in small steps rather than gliding; a bounce follows the automation at the same place every time. In a room with **Spot mics** the mics can't leave the spot, so only **turn** is heard there and Across and Along are greyed. Type a side with the number if you like ("2 left", "3 back", "30 right"). While a group is moved, the plan also draws each of its mics, dashed, where the automation has taken it, joined to where you put it; drag or type the mic itself as usual.
 - **Own output** under a group in a lane sends that group to its own output, a separate track in your DAW, instead of the main mix, so you can mix close and far mics on their own channels. Drenched has four extra outputs, **Mic group 1** to **Mic group 4**, one for each lane; they stay off until your DAW turns them on, and the window says which channels a group plays on. Until the DAW turns its output on, the group stays in the main mix, so nothing goes silent. The group keeps its level, mute, Close/Far and the Mix knob's share of reverberation, so the main output and the group outputs added together sound the same as the group in the main mix. The dry sound stays on the main output. A group output can have its own speaker layout: a 5.1 group on a stereo output, say, folds down to it. How you turn them on and route them to tracks depends on the DAW: look for the plugin's extra outputs in the track's routing. The VST3 and CLAP versions have these outputs. The Audio Unit (Logic, GarageBand) and the standalone app don't, because those play only an effect's first output, so they don't offer **Own output**.
 - Mics cost CPU only through the reverbs they play in. Mics in the Main mix share the main reverb, and each of Group 1 to 4 runs one reverb of its own, however many mics it holds. Under **Add mic**, the window says what the next mic will cost before you add it: nothing, or about how much more CPU when it starts a group's own reverb. Near the limit it warns you, but it always lets you add the mic. The CPU readout shows the total.
+
+### Presets
+
+A preset keeps a sound you can load in any project: every setting, the space and your mics (with the spot they stand at). Open **Presets** from the Spaces window's tools.
+
+- **Save new** saves the current settings. Type a name first, or leave it empty to use the space's name. If the name is taken, the new one is numbered, so saving never replaces a preset.
+- **Load** plays it. The settings you had are replaced, so save them first if you want them back. The preset last loaded or saved is marked in the list.
+- **Update** replaces what a preset holds with the current settings, and **Delete** removes it. Both ask **Sure?** first. A deleted preset goes to your computer's bin where there is one.
+- Type in a name in the list to rename that preset.
+- Freeze, Bypass and Low CPU aren't kept, and the Scene parameter and the project's scenes stay as they are.
+- **Show the folder** opens Documents/Drenched/Presets, where each preset is one file. Copy them to back them up, move them to another computer or send them to someone; put a preset file there and it's in the list the next time you open the window.
+- A preset that plays your own impulse response remembers where the file is, but doesn't contain it. If you send one to someone, send them the impulse response as well.
+
+A project never depends on a preset: it saves its own settings, so changing or deleting the preset later doesn't change it. For different settings within one project, or to automate them, use [Scenes](#scenes).
 
 ### Scenes
 

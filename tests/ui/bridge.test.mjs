@@ -42,7 +42,7 @@ function fakePlugin()
     window.__keyOf = {
         click: e => a (e, 'data-act') + '|' + a (e, 'data-k') + '|' + a (e, 'data-v'),
         knob: e => a (e, 'data-knob'),
-        field: e => (a (e, 'data-type') || a (e, 'data-in') || a (e, 'data-f') || (e.hasAttribute ('data-scn') ? 'scene' : e.id)) + '|' + a (e, 'data-i'),
+        field: e => (a (e, 'data-type') || a (e, 'data-in') || a (e, 'data-f') || (e.hasAttribute ('data-scn') ? 'scene' : e.hasAttribute ('data-prs') ? 'preset' : e.id)) + '|' + a (e, 'data-i'),
         drag: e => ['data-knob', 'data-decay', 'data-eqn', 'data-drag', 'data-node'].map (n => a (e, n)).join ('|'),
     };
 }
@@ -74,6 +74,7 @@ async function open (look)
                                        outputs: [{ name: 'L', wet: true }, { name: 'R', wet: true }, { name: 'C', wet: true }] } });
     await fromPlugin ('licence', { state: 'trial', name: '', licence: '', daysLeft: 9, machine: 'ABC-DEF', page: 'https://example.invalid/activate',
                                    busy: false, message: '', error: false, testKey: false });
+    await fromPlugin ('presets', { list: [{ name: 'Big hall', space: 'Hall', problem: '' }, { name: 'Broken', space: '', problem: 'This preset can\'t be read.' }], current: 'Big hall', message: '', failed: false });
     await page.evaluate (() => window.__frame());
 }
 
@@ -138,6 +139,11 @@ function problems (sent)
                     if (! op || ! rigOps.has (op.op))
                         out.push ('rig: an op the plugin doesn\'t take: ' + JSON.stringify (op));
         }
+        else if (/^preset(Save|Update|Load|Rename|Delete)$/.test (name))
+        {
+            if (typeof payload.name !== 'string' || (name === 'presetRename') !== (typeof payload.to === 'string'))
+                out.push (name + ': ' + JSON.stringify (payload));
+        }
         else if (name.startsWith ('scene'))
         {
             if (! Number.isInteger (payload.number) || payload.number < 0 || payload.number > params.get ('scene').max || typeof payload.name !== 'string')
@@ -150,11 +156,11 @@ function problems (sent)
 
 /** What the page shows in turn: each window open, Studio and Stage, All parameters. */
 const STATES = [
-    {}, { adv: true }, { mode: 'stage' }, { mode: 'stage', adv: true }, { eq: true }, { wf: true }, { scn: true }, { spk: true },
+    {}, { adv: true }, { mode: 'stage' }, { mode: 'stage', adv: true }, { eq: true }, { wf: true }, { scn: true }, { prs: true }, { spk: true },
     { capture: true }, { mics: true }, { lic: true }, { lic: true, licOff: true }, { credits: true }, { skins: true }, { browse: true },
     { rep: true, repShow: true }, { rep: true, report: { state: 'idle', message: '', crash: '4 Nov 2026, 18:00', details: 'Drenched', steps: '', crashText: 'crashed' } },
 ];
-const CLOSED = { adv: false, mode: 'studio', eq: false, wf: false, mics: false, scn: false, spk: false, capture: false, lic: false, licOff: false, credits: false, skins: false, browse: false,
+const CLOSED = { adv: false, mode: 'studio', eq: false, wf: false, mics: false, scn: false, prs: false, prsAsk: '', spk: false, capture: false, lic: false, licOff: false, credits: false, skins: false, browse: false,
                  rep: false, repShow: false, report: { state: 'idle', message: '', crash: false, details: '', steps: '', crashText: '' } };
 
 /** Puts the page in one of STATES, in its look. */
@@ -327,7 +333,7 @@ test ('Every control clicked sends only what the plugin takes', async () =>
     assert.ok (clicked.length > 60, 'controls: ' + clicked.length);
 
     // The plugin heard from each of the buttons that are for it.
-    const wanted = ['params', 'ui', 'match', 'loadIr', 'copyReport', 'sceneStore', 'sceneRecall', 'sceneDelete', 'startCapture',
+    const wanted = ['params', 'ui', 'match', 'loadIr', 'copyReport', 'sceneStore', 'sceneRecall', 'sceneDelete', 'presetsOpen', 'presetSave', 'presetLoad', 'presetsFolder', 'startCapture',
                     'licenceOpen', 'licenceActivate', 'licenceCode', 'licencePage', 'copyText', 'pasteText', 'displays',
                     'reportOpen', 'reportSend', 'reportDismissCrash'];
     assert.deepEqual (wanted.filter (n => ! heard.has (n)), [], 'never sent; heard: ' + [...heard]);
@@ -374,7 +380,7 @@ test ('Every field, given any value, sends only values in range, and its ends in
     const at = (sent, end) => Object.entries (sent).some (([id, v]) => params.has (id) && near (v, params.get (id)[end]));
     let ends = 0;
 
-    const fields = await eachControl ('field', [{ adv: true }, { mode: 'stage', adv: true }, { spk: true }, { scn: true }, { lic: true, licOff: true }], async (look, state, c) =>
+    const fields = await eachControl ('field', [{ adv: true }, { mode: 'stage', adv: true }, { spk: true }, { scn: true }, { prs: true }, { lic: true, licOff: true }], async (look, state, c) =>
     {
         // A field takes what was typed when it changes, and redraws there and then.
         const typed = await page.evaluate ((i) =>

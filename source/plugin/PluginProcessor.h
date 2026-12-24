@@ -299,6 +299,18 @@ public:
         scene's recording before returning rather than in the background. Message thread. */
     void recallScene (int number, bool loadNow = false);
 
+    /** Every setting a scene or a preset keeps, as they are now: the parameters (but those
+        SceneIDs::isStored leaves out), the space and the mics. Message thread only. */
+    juce::ValueTree currentSettings();
+
+    /** Plays the settings of a preset, telling the host. Its file may be damaged or made by
+        hand, so a value that isn't a number takes its default and one out of range the
+        nearest in it. The scene parameter stays as it is. Message thread only. */
+    void playPreset (const juce::ValueTree& settings);
+
+    /** The name of the space that settings (a scene or a preset) play. */
+    juce::String spaceNameOf (const juce::ValueTree& settings) const;
+
     /** Recalls the scene the scene parameter has moved to, if it has moved since the last
         recall or session load. Called by the timer; public for tests. Message thread. */
     void followSceneParameter();
@@ -448,6 +460,7 @@ private:
 
     juce::ValueTree scenes();
     juce::ValueTree findScene (int number);
+    void applySettings (const juce::ValueTree& settings, bool loadNow); // a scene's or a preset's
     juce::String spaceName (const juce::String& id, const juce::String& irName, const juce::String& roomName = {}) const;
 
     /** The modelled space a described room of a kind is built on. */

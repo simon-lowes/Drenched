@@ -65,6 +65,7 @@ private:
     void tipsSeen() override;
     void prefsChanged (const juce::var& prefs) override;
     void openInBrowser (const juce::URL&) override;
+    void showFolder (const juce::File&) override;
     void copyToClipboard (const juce::String&) override;
     juce::String clipboardText() override;
 

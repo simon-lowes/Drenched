@@ -256,7 +256,7 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 <li>Keys: arrows move, Enter picks, Shift+Enter lists the spaces like the highlighted one.</li>
 <li><strong>New spaces</strong>: recorded spaces published after your copy of Drenched are listed under the list, free, with their size and a <strong>Download</strong> button; no update to install. Once one arrives it joins the list like any other, is credited under Recording credits and plays offline from then on. Opening Spaces looks for them once a day (it fetches only the list, and sends nothing about you). A session that uses one you haven’t got fetches it by itself, and plays it when it arrives.</li>
 </ul>
-<p>Along the bottom of the browser are the tools: <strong>Load your own IR…</strong>, <strong>Describe a room…</strong>, <strong>Capture a space…</strong>, <strong>Reverb speakers…</strong>, <strong>Wet EQ…</strong>, <strong>Waterfall…</strong>, <strong>Scenes…</strong> and <strong>Recording credits…</strong>.</p>
+<p>Along the bottom of the browser are the tools: <strong>Presets…</strong>, <strong>Load your own IR…</strong>, <strong>Describe a room…</strong>, <strong>Capture a space…</strong>, <strong>Reverb speakers…</strong>, <strong>Wet EQ…</strong>, <strong>Waterfall…</strong>, <strong>Scenes…</strong> and <strong>Recording credits…</strong>.</p>
 <h2 id="what-changes-when-you-change-space">What changes when you change space</h2>
 <p>The new room brings its own decay curve and pre-delay, and Size goes back to 100%. Everything else stays. To keep yours, use the lock buttons beside the controls (Mix has one in every look; Stage view and the Section, Contact and Folio looks show more). A locked Decay keeps the overall length by scaling the new room’s curve to match, and locked Pre-delay and Size keep your values.</p>
 <h2 id="morphing-to-a-second-space">Morphing to a second space</h2>
@@ -631,6 +631,18 @@ can’t leave the spot, so only <strong>turn</strong> is heard there and Across 
 outputs. The Audio Unit (Logic, GarageBand) and the standalone app don’t, because those play only an effect’s first output, so they don’t offer <strong>Own output</strong>.</li>
 <li>Mics cost CPU only through the reverbs they play in. Mics in the Main mix share the main reverb, and each of Group 1 to 4 runs one reverb of its own, however many mics it holds. Under <strong>Add mic</strong>, the window says what the next mic will cost before you add it: nothing, or about how much more CPU when it starts a group’s own reverb. Near the limit it warns you, but it always lets you add the mic. The CPU readout shows the total.</li>
 </ul>
+<h2 id="presets">Presets</h2>
+<p>A preset keeps a sound you can load in any project: every setting, the space and your mics (with the spot they stand at). Open <strong>Presets</strong> from the Spaces window’s tools.</p>
+<ul>
+<li><strong>Save new</strong> saves the current settings. Type a name first, or leave it empty to use the space’s name. If the name is taken, the new one is numbered, so saving never replaces a preset.</li>
+<li><strong>Load</strong> plays it. The settings you had are replaced, so save them first if you want them back. The preset last loaded or saved is marked in the list.</li>
+<li><strong>Update</strong> replaces what a preset holds with the current settings, and <strong>Delete</strong> removes it. Both ask <strong>Sure?</strong> first. A deleted preset goes to your computer’s bin where there is one.</li>
+<li>Type in a name in the list to rename that preset.</li>
+<li>Freeze, Bypass and Low CPU aren’t kept, and the Scene parameter and the project’s scenes stay as they are.</li>
+<li><strong>Show the folder</strong> opens Documents/Drenched/Presets, where each preset is one file. Copy them to back them up, move them to another computer or send them to someone; put a preset file there and it’s in the list the next time you open the window.</li>
+<li>A preset that plays your own impulse response remembers where the file is, but doesn’t contain it. If you send one to someone, send them the impulse response as well.</li>
+</ul>
+<p>A project never depends on a preset: it saves its own settings, so changing or deleting the preset later doesn’t change it. For different settings within one project, or to automate them, use <a href="#scenes">Scenes</a>.</p>
 <h2 id="scenes">Scenes</h2>
 <p>A scene stores every setting, the space and your mics (with the spot they stand at) under a name, up to 32 per session: one per shot or location. Scenes stored before Drenched kept mics in scenes leave your mics as they are.</p>
 <ul>

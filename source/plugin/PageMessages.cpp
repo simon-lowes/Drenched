@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "CrashReports.h"
+#include "Presets.h"
 #include "Settings.h"
 
 namespace drenched
@@ -39,7 +40,7 @@ namespace
 }
 
 PageMessages::PageMessages (DrenchedProcessor& p, LicenceManager& l, ReportSender& r, ParameterWatch& w, Window& win,
-                            juce::File imports, juce::File crashes)
+                            juce::File imports, juce::File crashes, juce::File presetFiles)
     : processor (p),
       licence (l),
       reports (r),
@@ -48,6 +49,7 @@ PageMessages::PageMessages (DrenchedProcessor& p, LicenceManager& l, ReportSende
       window (win),
       importFolder (std::move (imports)),
       crashFolder (std::move (crashes)),
+      presetFolder (std::move (presetFiles)),
       sentLibrary (library::added())
 {
 }
@@ -75,6 +77,14 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "sceneRename", [] (M& m, V v) { m.onScene ("rename", v); } },
         { "sceneDelete", [] (M& m, V v) { m.onScene ("delete", v); } },
         { "sceneRecall", [] (M& m, V v) { m.onScene ("recall", v); } },
+        // The person's own presets, listed when the page opens them and after each change.
+        { "presetsOpen",   [] (M& m, V)   { m.sendPresets(); } },
+        { "presetsFolder", [] (M& m, V)   { m.presetFolder.createDirectory(); m.window.showFolder (m.presetFolder); } },
+        { "presetSave",    [] (M& m, V v) { m.onPreset ("save", v); } },
+        { "presetUpdate",  [] (M& m, V v) { m.onPreset ("update", v); } },
+        { "presetLoad",    [] (M& m, V v) { m.onPreset ("load", v); } },
+        { "presetRename",  [] (M& m, V v) { m.onPreset ("rename", v); } },
+        { "presetDelete",  [] (M& m, V v) { m.onPreset ("delete", v); } },
         { "startCapture",  [] (M& m, V v) { m.processor.startCapture (v); m.window.captureChanged(); } },
         { "cancelCapture", [] (M& m, V)   { m.processor.cancelCapture(); m.window.captureChanged(); } },
         { "licenceOpen",       [] (M& m, V)   { m.licence.open(); } },
@@ -329,6 +339,101 @@ void PageMessages::onDescribePhoto (const juce::var& payload)
         if (result["error"].isVoid())
             window.interfaceChanged();
     });
+}
+
+void PageMessages::sendPresets (const juce::String& message, bool failed)
+{
+    juce::Array<juce::var> list;
+
+    for (const auto& file : presets::all (presetFolder))
+    {
+        juce::String problem;
+        const auto settings = presets::read (file, problem);
+        auto entry = std::make_unique<juce::DynamicObject>();
+        entry->setProperty ("name", file.getFileNameWithoutExtension());
+        entry->setProperty ("space", settings.isValid() ? processor.spaceNameOf (settings) : juce::String());
+        entry->setProperty ("problem", problem);
+        list.add (juce::var (entry.release()));
+    }
+
+    auto object = std::make_unique<juce::DynamicObject>();
+    object->setProperty ("list", list);
+    object->setProperty ("current", presetChosen);
+    object->setProperty ("message", message);
+    object->setProperty ("failed", failed);
+    window.send (PageEvents::presets, juce::var (object.release()));
+}
+
+void PageMessages::onPreset (const juce::String& action, const juce::var& payload)
+{
+    const auto name = payload.getProperty ("name", "").toString();
+
+    if (action == "save")
+    {
+        const auto settings = processor.currentSettings();
+        const auto file = presets::saveNew (presetFolder, name.trim().isNotEmpty() ? name : processor.spaceNameOf (settings), settings);
+
+        if (file == juce::File())
+            return sendPresets ("The preset couldn't be saved. Check there is room on the disk, and that Drenched may write to " + presetFolder.getFullPathName() + ".", true);
+
+        presetChosen = file.getFileNameWithoutExtension();
+        return sendPresets ("Saved as " + presetChosen + ".");
+    }
+
+    const auto file = presets::find (presetFolder, name);
+
+    if (file == juce::File())
+        return sendPresets ("That preset is no longer there.", true);
+
+    const auto found = file.getFileNameWithoutExtension();
+
+    if (action == "update")
+    {
+        if (! presets::write (file, processor.currentSettings()))
+            return sendPresets (found + " couldn't be saved, and is as it was.", true);
+
+        presetChosen = found;
+        return sendPresets (found + " now holds the current settings.");
+    }
+
+    if (action == "load")
+    {
+        juce::String problem;
+        const auto settings = presets::read (file, problem);
+
+        if (! settings.isValid())
+            return sendPresets (problem, true);
+
+        processor.playPreset (settings);
+        presetChosen = found;
+        window.interfaceChanged();
+        return sendPresets (found + " loaded.");
+    }
+
+    if (action == "rename")
+    {
+        juce::String problem;
+        const auto renamed = presets::rename (presetFolder, found, payload.getProperty ("to", "").toString(), problem);
+
+        if (renamed == juce::File())
+            return sendPresets (problem, true);
+
+        if (presetChosen == found)
+            presetChosen = renamed.getFileNameWithoutExtension();
+
+        return sendPresets();
+    }
+
+    if (action == "delete")
+    {
+        if (! presets::remove (file))
+            return sendPresets (found + " couldn't be deleted.", true);
+
+        if (presetChosen == found)
+            presetChosen = {};
+
+        return sendPresets (found + " deleted.");
+    }
 }
 
 void PageMessages::onScene (const juce::String& action, const juce::var& payload)

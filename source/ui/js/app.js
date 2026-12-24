@@ -359,6 +359,34 @@ function scenesHTML(){var rows=st.scenes.map(function(x){var cur=x.number===st.s
   (rows?'<div class="scl">'+rows+'</div>':'<p class="sce">No scenes yet. Set up the room for a shot, then store it.</p>')+
   '<div class="cft"><button class="cgo" data-act="scstore"'+(next?'':' disabled')+'>'+(next?'Store as scene '+next:'All 32 scenes are used')+'</button><span class="ct">Saved with the session. Scene Off leaves the settings alone.</span></div></div></div>';}
 
+/* ---- presets: the same settings as a scene, each in a file of its own, for any session ---- */
+st.prs=false;st.presets=[];st.prsCur='';st.prsMsg='';st.prsBad=false;st.prsName='';st.prsAsk='';st.prsLocal={};
+function onPresets(m){if(!m||typeof m!=='object')return;st.presets=(Array.isArray(m.list)?m.list:[]).map(function(x){return {name:String(x&&x.name||''),space:String(x&&x.space||''),problem:String(x&&x.problem||'')};}).filter(function(x){return x.name;});
+ st.prsCur=String(m.current||'');st.prsMsg=String(m.message||'');st.prsBad=!!m.failed;st.prsAsk='';if(st.prs)renderLive();}
+function presetIn(list,n){n=n.toLowerCase();for(var i=0;i<list.length;i++)if(list[i].name.toLowerCase()===n)return list[i];return null;}
+/* Without the plugin (a browser preview) presets are kept on the page, and gone when it closes. */
+function presetLocal(act,n,to){var l=st.presets.slice(),cur=st.prsCur,msg='',x=presetIn(l,n);
+ if(act==='Save'){var base=n||spOf(st).name,k=2;n=base;while(presetIn(l,n))n=base+' '+k++;st.prsLocal[n]=snap(st);l.push({name:n,space:spOf(st).name});cur=n;msg='Saved as '+n+'.';}
+ else if(x&&act==='Update'){st.prsLocal[x.name]=snap(st);x.space=spOf(st).name;cur=x.name;msg=x.name+' now holds the current settings.';}
+ else if(x&&act==='Rename'){st.prsLocal[to]=st.prsLocal[x.name];if(to!==x.name)delete st.prsLocal[x.name];if(cur===x.name)cur=to;x.name=to;}
+ else if(x&&act==='Delete'){l=l.filter(function(y){return y!==x;});delete st.prsLocal[x.name];if(cur===x.name)cur='';msg=x.name+' deleted.';}
+ else if(x&&act==='Load'){var v=st.prsLocal[x.name];Object.keys(v||{}).forEach(function(k){if(k!=='cpu')st[k]=Array.isArray(v[k])?v[k].slice():v[k];});cur=x.name;msg=x.name+' loaded.';}
+ l.sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true});});onPresets({list:l,current:cur,message:msg});}
+function presetAct(act,n,to){st.prsAsk='';if(!JUCE){presetLocal(act,n,to);return;}var msg={name:n};if(to!=null)msg.to=to;JUCE.emitEvent('preset'+act,msg);}
+function presetSave(){var n=st.prsName.trim().slice(0,64);st.prsName='';presetAct('Save',n);}
+function presetRename(n,to){to=to.trim().slice(0,64);if(!to||to===n)return;var x=presetIn(st.presets,n),y=presetIn(st.presets,to);
+ if(y&&y!==x){st.prsMsg='There is already a preset called '+y.name+'.';st.prsBad=true;return;}
+ presetAct('Rename',n,to);if(JUCE&&x)x.name=to;}
+function presetsHTML(){var rows=st.presets.map(function(x,i){var nm=esc(x.name),bad=!!x.problem,ask=function(attr,l,label,sure){var on=st.prsAsk===attr.slice(10,-1)+':'+x.name;
+   return '<button class="lsm'+(on?' ask':'')+'" '+attr+' data-v="'+nm+'" aria-label="'+(on?sure:label)+'">'+(on?'Sure?':l)+'</button>';};
+  return '<div class="scr" aria-current="'+(x.name===st.prsCur)+'"><input data-fid="prs-'+i+'" data-prs="'+nm+'" aria-label="Preset '+nm+', name" maxlength="64" spellcheck="false" title="'+nm+'" value="'+nm+'"><span class="scs" title="'+esc(bad?x.problem:x.space)+'">'+esc(bad?x.problem:x.space)+'</span>'+
+   '<button class="lsm" data-act="prsload" data-v="'+nm+'" aria-label="Load '+nm+'"'+(bad?' disabled':'')+'>Load</button>'+ask('data-act="prsupdate"','Update','Update '+nm+' to the current settings','Sure? Replace what '+nm+' holds')+ask('data-act="prsdelete"','Delete','Delete '+nm,'Sure? Delete '+nm)+'</div>';}).join('');
+ return '<div class="cap scn prs" role="dialog" aria-modal="true" aria-labelledby="prs-h" tabindex="-1" data-fid="dlg-prs"><div class="cbox"><div class="chd"><h2 id="prs-h">Presets</h2><button class="cx" data-act="presets" aria-label="Close">Close</button></div>'+
+  '<p>A preset keeps every setting, the space and your mics in a file of its own, so you can load it in any project. Freeze, Bypass, Low CPU and the Scene stay as they are.</p>'+
+  '<div class="prs-new"><input data-fid="prs-name" data-in="prsName" type="text" maxlength="64" autocomplete="off" spellcheck="false" aria-label="Name for the new preset" placeholder="'+esc(spOf(st).name)+'" value="'+esc(st.prsName)+'"><button class="cgo" data-act="prssave">Save new</button></div>'+
+  (rows?'<div class="scl">'+rows+'</div>':'<p class="sce">No presets yet. Set up a sound you like, then save it.</p>')+
+  '<div class="cft"><button class="lsm" data-act="prsfolder">Show the folder</button><span class="ct'+(st.prsBad?' err':'')+'" role="status">'+(st.prsMsg?esc(st.prsMsg):'Copy the files to back them up or send them to someone.')+'</span></div></div></div>';}
+
 /* ---- the licence: a trial, then activation online or with a code made on another device ---- */
 st.lic=false;st.licOff=false;st.licKey='';st.licCode='';
 st.licence={state:'trial',daysLeft:14,name:'',licence:'',machine:'',page:'',busy:false,message:'',error:false,testKey:false};
@@ -508,7 +536,7 @@ function fitText(){var sc=live.querySelector('.screen');if(!sc)return;
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',function(){fitText();});
 function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,fid=af?af.getAttribute('data-fid'):null,bl=live.querySelector('.brw-list'),blt=bl?bl.scrollTop:0;
  var text=!!af&&af.matches('input,textarea'),v=text?af.value:'',s0=text?af.selectionStart:0,s1=text?af.selectionEnd:0,all=text&&s0===0&&s1===v.length,typed=text&&af!==committed&&v!==af.defaultValue?af:null;
- resetIds();var html=screenHTML(st.skin,viewState());if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';html=uniqueFids(html);
+ resetIds();var html=screenHTML(st.skin,viewState());if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.prs)html=html.slice(0,-6)+presetsHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';html=uniqueFids(html);
  var t=document.createElement('template');t.innerHTML=html;morphKids(live,t.content,typed);
  var kept=!!af&&live.contains(af);
  if(kept&&typed){if(af.value!==v){af.value=v;af.setSelectionRange(s0,s1);}}
@@ -538,7 +566,7 @@ function menuFit(){var pm=live.querySelector('.pc-menu');if(!pm)return;var sc=li
 var noteShown=null,noteAt=0,noteT=0;
 function noteTimer(){if(st.note===noteShown)return;noteShown=st.note;noteAt=Date.now();clearTimeout(noteT);
  if(st.note)noteT=setTimeout(function(){if(st.note===noteShown&&!st.noteOpen){st.note=null;renderLive();}},st.note===errNote?15000:9000);}
-function dialogOpen(){return !!(st.mics||st.skins||st.browse||st.capture||st.desc||st.lic||st.rep||st.credits||st.spk||st.scn||st.eq||st.wf||st.tour!=null);}
+function dialogOpen(){return !!(st.mics||st.skins||st.browse||st.capture||st.desc||st.lic||st.rep||st.credits||st.spk||st.scn||st.prs||st.eq||st.wf||st.tour!=null);}
 function topDialog(){var sc=live.firstElementChild,d=null;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling)if(c.getAttribute('role')==='dialog')d=c;return d;}
 function modal(d){var sc=live.firstElementChild;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling){var bg=!!d&&c!==d;if(bg!==c.hasAttribute('inert')){if(bg)c.setAttribute('inert','');else c.removeAttribute('inert');}}}
 function tabStops(d){return Array.prototype.filter.call(d.querySelectorAll('button,input,textarea,[tabindex]'),function(x){return !x.disabled&&x.getAttribute('tabindex')!=='-1'&&!x.closest('[inert]')&&x.getClientRects().length>0;});}
@@ -692,13 +720,13 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
   // from the window itself, or past either end, round to the other end
   if(ti<0||(e.shiftKey?ti===0:ti===ts.length-1)){e.preventDefault();ts[e.shiftKey?ts.length-1:0].focus({preventScroll:true});}return;}
  // Escape in a field that has been edited puts back the value it had; a second Escape goes on to close
- if(e.key==='Escape'&&t.matches&&t.matches('input[data-type],input[data-spk],input[data-scn]')&&t.value!==t.defaultValue){t.value=t.defaultValue;t.select();e.preventDefault();return;}
+ if(e.key==='Escape'&&t.matches&&t.matches('input[data-type],input[data-spk],input[data-scn],input[data-prs]')&&t.value!==t.defaultValue){t.value=t.defaultValue;t.select();e.preventDefault();return;}
  if(e.key==='Escape'&&st.tag){tagEsc=st.tag.key;hideTag();e.preventDefault();return;}
  if(e.key==='Escape'&&st.posOpen&&!dialogOpen()){st.posOpen=false;e.preventDefault();renderLive();var pb=live.querySelector('.pc-b');if(pb)pb.focus({preventScroll:true});return;}
  if(e.key==='Escape'&&st.noteOpen&&!dialogOpen()){st.noteOpen=null;e.preventDefault();renderLive();return;}
  if(st.tour!=null&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!(t.matches&&t.matches('input,textarea'))){if(e.key==='ArrowRight')tourNext();else tourBack();e.preventDefault();renderLive();sync();syncUi();return;}
  if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!dialogOpen()&&!(t.matches&&t.matches('input,textarea'))){openTour(false);e.preventDefault();renderLive();return;}
- if(e.key==='Escape'&&dialogOpen()){if(st.tour!=null)closeTour();else if(st.skins||st.browse){st.skins=false;st.browse=false;}else if(st.wf)st.wf=false;else if(st.mics)st.mics=false;else if(st.eq)st.eq=false;else if(st.scn)st.scn=false;else if(st.spk)st.spk=false;else if(st.credits)st.credits=false;else if(st.rep)st.rep=false;else if(st.lic)st.lic=false;else if(st.desc)st.desc=false;else st.capture=false;e.preventDefault();renderLive();return;}
+ if(e.key==='Escape'&&dialogOpen()){if(st.tour!=null)closeTour();else if(st.skins||st.browse){st.skins=false;st.browse=false;}else if(st.wf)st.wf=false;else if(st.mics)st.mics=false;else if(st.eq)st.eq=false;else if(st.prs)st.prs=false;else if(st.scn)st.scn=false;else if(st.spk)st.spk=false;else if(st.credits)st.credits=false;else if(st.rep)st.rep=false;else if(st.lic)st.lic=false;else if(st.desc)st.desc=false;else st.capture=false;e.preventDefault();renderLive();return;}
  if(e.ctrlKey||e.metaKey||e.altKey||!t.matches)return;
  if(rigKey(e))return;
  var pm=t.closest('.pc-menu');if(pm&&(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Home'||e.key==='End')){var pit=Array.prototype.slice.call(pm.querySelectorAll('.pc-i')),pc=pit.indexOf(t),pn=e.key==='Home'?0:e.key==='End'?pit.length-1:clamp(pc+(e.key==='ArrowDown'?1:-1),0,pit.length-1);if(pit[pn])pit[pn].focus({preventScroll:true});e.preventDefault();return;}
@@ -710,7 +738,8 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
    else{st.browse=false;changeSpace(br.i);renderLive();sync();syncUi();var ob=live.querySelector('[data-act="browse"]');if(ob)ob.focus({preventScroll:true});}return;}}
  if(e.key==='Enter'&&t.id==='lic-key'){e.preventDefault();licActivate();renderLive();return;}
  if(e.key==='Enter'&&t.id==='desc-q'){e.preventDefault();clearTimeout(descT);st.descWords=t.value;descApply();renderLive();return;}
- if(e.key==='Enter'&&t.matches('input[data-scn]')){e.preventDefault();t.blur();return;}
+ if(e.key==='Enter'&&t.matches('input[data-in="prsName"]')){e.preventDefault();st.prsName=t.value;presetSave();renderLive();return;}
+ if(e.key==='Enter'&&t.matches('input[data-scn],input[data-prs]')){e.preventDefault();t.blur();return;}
  if(t.matches('.sk')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click();return;}
  // a captured position marked on a drawing is an SVG button: Enter and Space press it
  if(t.matches('svg [data-act]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));return;}
@@ -748,6 +777,7 @@ function onChange(e){var t=e.target;
   if(lv)cur[0]=/off/i.test(sr)?SPK_LEVEL.min:sn.length?clamp(Math.round(sn[0]*10)/10,SPK_LEVEL.min,SPK_LEVEL.max):cur[0];else if(sn.length)cur[1]=clamp(Math.round(sn[0]*typedScale('spkDelay',sr,sn[0])*10)/10,SPK_DELAY.min,SPK_DELAY.max);
   while(st.speakers.length<=si)st.speakers.push([0,0]);st.speakers[si]=cur;renderLive();syncUi();return;}
  if(t.matches('input[data-scn]')){var rn=+t.getAttribute('data-scn'),nv=t.value.trim();if(nv)sceneAct('rename',rn,nv.slice(0,64));renderLive();return;}
+ if(t.matches('input[data-prs]')){presetRename(t.getAttribute('data-prs'),t.value);renderLive();return;}
  if(!t.matches('input[data-type]'))return;var ty=t.getAttribute('data-type'),raw=t.value,nums=typedNumbers(raw,!!P[ty]&&P[ty].max>=1000);
  if((ty==='lx'||ty==='sx')&&/cent/i.test(raw)){setParam(st,ty,50);st.note=null;renderLive();sync();return;}
  // synced, the pre-delay takes a note ("1/8 dotted", "1/4T"), or milliseconds as the note nearest them
@@ -763,7 +793,7 @@ function onChange(e){var t=e.target;
  st.note=null;renderLive();sync();}
 /* the field being committed takes its new, formatted value when the page is redrawn */
 live.addEventListener('change',function(e){committed=e.target;try{onChange(e);}finally{committed=null;}});
-live.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-in');if(st.tag&&e.target.matches('input.ro')){st.tagVal=true;renderLive();}if(k==='licKey'||k==='licCode'||k==='repText'||k==='repMail')st[k]=e.target.value;
+live.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-in');if(st.tag&&e.target.matches('input.ro')){st.tagVal=true;renderLive();}if(k==='licKey'||k==='licCode'||k==='repText'||k==='repMail'||k==='prsName')st[k]=e.target.value;
  if(k==='descWords'){st.descWords=e.target.value;clearTimeout(descT);descT=setTimeout(descPreview,250);var go=live.querySelector('[data-act="describego"]');if(go)go.disabled=!e.target.value.trim()||!!st.descBusy;}
  if(e.target.id==='brw-q'){var ss=e.target.selectionStart;st.brwQ=e.target.value;st.brwCur=0;renderLive();var q=live.querySelector('#brw-q');if(q&&q!==e.target){q.focus({preventScroll:true});q.selectionStart=q.selectionEnd=ss;}brwReveal();}});
 /* ---- the hint line: the control under the pointer, or the one with the keyboard. A note left
@@ -866,6 +896,11 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'speakers':st.spk=!st.spk;st.browse=false;st.hint=null;break;
   case 'spkreset':st.speakers=[];break;
   case 'scenes':st.scn=!st.scn;st.browse=false;st.hint=null;break;
+  case 'presets':st.prs=!st.prs;st.browse=false;st.hint=null;st.prsMsg='';st.prsBad=false;st.prsAsk='';if(st.prs&&JUCE)JUCE.emitEvent('presetsOpen',{});break;
+  case 'prssave':presetSave();break;
+  case 'prsload':presetAct('Load',v);break;
+  case 'prsupdate':case 'prsdelete':if(st.prsAsk!==a+':'+v){st.prsAsk=a+':'+v;break;}presetAct(a==='prsupdate'?'Update':'Delete',v);break;
+  case 'prsfolder':if(JUCE)JUCE.emitEvent('presetsFolder',{});else{st.prsMsg='The folder opens inside the plugin.';st.prsBad=false;}break;
   case 'eq':st.eq=!st.eq;st.browse=false;st.hint=null;break;
   case 'graph':st.graph=v==='eq'?'eq':'decay';st.hint=null;st.note=v==='eq'?'<b>Wet EQ on the display.</b> Drag a point for frequency and gain, double-click an empty spot to add a band, choose a point for its shape, Solo and Remove.':null;break;
   case 'eqadd':eqAdd();st.hint=null;break;
@@ -937,7 +972,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
  else if(a==='posmenu'){var pi=st.posOpen?live.querySelector('.pc-menu [aria-checked="true"]')||live.querySelector('.pc-menu .pc-i'):live.querySelector('.pc-b');if(pi)pi.focus({preventScroll:true});}
  else if(a==='pos'){var pb=live.querySelector('.pc-b');if(pb)pb.focus({preventScroll:true});}
  else if(a==='capstart'||a==='capstop'){var cg=live.querySelector('.cap .cgo:not([disabled])')||live.querySelector('.cap .cx');if(cg)cg.focus({preventScroll:true});}
- else{var same=live.querySelector('[data-act="'+a+'"]'+(v!=null?'[data-v="'+v+'"]':'')+(a==='lock'||a==='toggle'||a==='capopt'?'[data-k="'+b.getAttribute('data-k')+'"]':''));if(same)same.focus({preventScroll:true});}});
+ else{var same=live.querySelector('[data-act="'+a+'"]'+(v!=null?'[data-v="'+CSS.escape(v)+'"]':'')+(a==='lock'||a==='toggle'||a==='capopt'?'[data-k="'+b.getAttribute('data-k')+'"]':''));if(same)same.focus({preventScroll:true});}});
 /* the host may hand us a context menu on right click; the interface has none */
 live.addEventListener('contextmenu',function(e){e.preventDefault();});
 
@@ -1007,7 +1042,7 @@ else{setLibrary(PREVIEW_LIBRARY);Object.assign(st,{bpm:120,sp:0,bands:SPACES[0].
 try{var hs=(location.hash||'').slice(1);if(SKINS.some(function(x){return x.id===hs;}))st.skin=hs;if(/[?&]tips\b/.test(location.search))openTour(true);}catch(_){}
 Object.assign(lastSent,paramValues(st));Object.assign(lastUi,uiState(st));
 renderLive();
-if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('library',onLibrary);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
+if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('library',onLibrary);JUCE.addEventListener('presets',onPresets);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
  // after a reload the plugin has forgotten which displays were open, so it is told again
  dispOpen=false;syncDisplays();}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);

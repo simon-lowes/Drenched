@@ -2614,6 +2614,13 @@ juce::String DrenchedProcessor::spaceName (const juce::String& id, const juce::S
     return id;
 }
 
+juce::String DrenchedProcessor::spaceNameOf (const juce::ValueTree& settings) const
+{
+    return spaceName (settings.getProperty (SceneIDs::spaceId).toString(),
+                      settings.getProperty (SceneIDs::irName).toString(),
+                      settings.getProperty (UiIDs::roomName).toString());
+}
+
 juce::var DrenchedProcessor::sceneList()
 {
     juce::Array<juce::var> list;
@@ -2625,9 +2632,7 @@ juce::var DrenchedProcessor::sceneList()
             auto object = std::make_unique<juce::DynamicObject>();
             object->setProperty ("number", number);
             object->setProperty ("name", scene.getProperty (SceneIDs::name).toString());
-            object->setProperty ("space", spaceName (scene.getProperty (SceneIDs::spaceId).toString(),
-                                                     scene.getProperty (SceneIDs::irName).toString(),
-                                                     scene.getProperty (UiIDs::roomName).toString()));
+            object->setProperty ("space", spaceNameOf (scene));
             list.add (juce::var (object.release()));
         }
     }
@@ -2647,10 +2652,22 @@ int DrenchedProcessor::storeScene (int number, const juce::String& name)
 
     auto scene = findScene (number);
     const auto oldName = scene.isValid() ? scene.getProperty (SceneIDs::name).toString() : juce::String();
-    juce::ValueTree stored (SceneIDs::scene);
+    auto stored = currentSettings();
     stored.setProperty (SceneIDs::number, number, nullptr);
     stored.setProperty (SceneIDs::name, name.trim().isNotEmpty() ? name.trim().substring (0, 64)
                                         : oldName.isNotEmpty() ? oldName : "Scene " + juce::String (number), nullptr);
+
+    if (scene.isValid())
+        scene.copyPropertiesAndChildrenFrom (stored, nullptr);
+    else
+        scenes().appendChild (stored, nullptr);
+
+    return number;
+}
+
+juce::ValueTree DrenchedProcessor::currentSettings()
+{
+    juce::ValueTree stored (SceneIDs::scene);
 
     for (const auto& id : ParamIDs::all())
         if (SceneIDs::isStored (id))
@@ -2669,7 +2686,7 @@ int DrenchedProcessor::storeScene (int number, const juce::String& name)
     }
     else if (spaceId == "described")
     {
-        // The room as described, so the scene plays it however the room is described later.
+        // The room as described, so a scene or preset plays it however the room is described later.
         for (const auto* property : UiIDs::roomProperties)
             if (ui.hasProperty (*property))
                 stored.setProperty (*property, ui.getProperty (*property), nullptr);
@@ -2683,12 +2700,7 @@ int DrenchedProcessor::storeScene (int number, const juce::String& name)
     if (const auto rigNow = ui.getChildWithName (rig::tree); rigNow.isValid())
         stored.appendChild (rigNow.createCopy(), nullptr);
 
-    if (scene.isValid())
-        scene.copyPropertiesAndChildrenFrom (stored, nullptr);
-    else
-        scenes().appendChild (stored, nullptr);
-
-    return number;
+    return stored;
 }
 
 void DrenchedProcessor::renameScene (int number, const juce::String& name)
@@ -2713,16 +2725,44 @@ void DrenchedProcessor::recallScene (int number, bool loadNow)
 
     followedScene = number;
 
-    {
-        const std::lock_guard lock (recordedLock);
-        recordedWanted = {}; // until this scene's file needs reading
-    }
-
     if (auto* parameter = state.getParameter (ParamIDs::scene); parameter != nullptr && juce::roundToInt (params.scene.load()) != number)
     {
         parameter->beginChangeGesture();
         parameter->setValueNotifyingHost (parameter->convertTo0to1 (static_cast<float> (number)));
         parameter->endChangeGesture();
+    }
+
+    applySettings (scene, loadNow);
+}
+
+void DrenchedProcessor::playPreset (const juce::ValueTree& settings)
+{
+    auto cleaned = settings.createCopy();
+
+    for (const auto& id : ParamIDs::all())
+    {
+        const auto* parameter = state.getParameter (id);
+
+        if (parameter == nullptr || ! cleaned.hasProperty (id))
+            continue;
+
+        const auto value = static_cast<double> (cleaned.getProperty (id));
+        const auto& range = parameter->getNormalisableRange();
+
+        if (std::isfinite (value))
+            cleaned.setProperty (id, juce::jlimit (static_cast<double> (range.start), static_cast<double> (range.end), value), nullptr);
+        else
+            cleaned.removeProperty (id, nullptr);
+    }
+
+    applySettings (cleaned, false);
+}
+
+void DrenchedProcessor::applySettings (const juce::ValueTree& scene, bool loadNow)
+{
+    {
+        const std::lock_guard lock (recordedLock);
+        recordedWanted = {}; // until these settings' file needs reading
     }
 
     for (const auto& id : ParamIDs::all())
