@@ -4209,6 +4209,45 @@ test ('Presets: the ready-made ones are listed by job, load, and can be gone bac
     assert.deepEqual (errors, []);
 });
 
+test ('Presets: a search finds them by name, space or group, in both lists', async () =>
+{
+    await open ('anodised');
+    await fromPlugin ('presets', { list: [{ name: 'My plate', space: 'Plate' }, { name: 'Bus 1', space: 'York Minster' }, { name: 'a.b*', space: 'Hall' }],
+                                   ready: [{ group: 'Vocals', name: 'Vocal plate', space: 'Plate' }, { group: 'Drums', name: 'Snare plate', space: 'Plate' }, { group: 'Drums', name: 'Tight room', space: 'Studio' }] });
+    await page.evaluate (() => { st.prs = true; st.prsTab = 'ready'; window.schedule(); });
+    await drawn();
+    const found = () => page.evaluate (() => [...document.querySelectorAll ('.prs .scr')].map (r => r.querySelector ('b') ? r.querySelector ('b').textContent : r.querySelector ('input').value));
+    const tabs = () => page.$$eval ('.prs-find [data-act="prstab"]', l => l.map (e => e.textContent));
+    const search = async text => { await page.fill ('#prs-q', text); await drawn(); };
+
+    assert.equal ((await found()).length, 3);
+    assert.deepEqual (await tabs(), ['Yours', 'Ready-made']);
+    await search ('PLATE');
+    assert.deepEqual ([await found(), await tabs()], [['Vocal plate', 'Snare plate'], ['Yours 1', 'Ready-made 2']]);
+    assert.equal (await page.evaluate (() => document.activeElement.id), 'prs-q', 'typing goes on');
+    await search ('drums plate');
+    assert.deepEqual (await found(), ['Snare plate']);
+    assert.deepEqual (await page.$$eval ('.prs h3', l => l.map (e => e.textContent)), ['Drums'], 'no heading without a preset');
+    await page.click ('.prs [data-act="prsready"]');
+    assert.equal ((await page.evaluate (() => window.__sent.filter (([m]) => m.startsWith ('preset')).at (-1)))[1].name, 'Snare plate');
+
+    // One list empty, the other not: it says where they are.
+    await search ('minster');
+    assert.match (await page.textContent ('.prs .sce'), /Nothing here matches .minster.\. There are matches in Yours\./);
+    await page.click ('.prs [data-act="prstab"][data-v="own"]');
+    assert.deepEqual (await found(), ['Bus 1']);
+    await search ('.b*');
+    assert.deepEqual (await found(), ['a.b*'], 'read as it is typed');
+    await search ('<b>zz');
+    assert.match (await page.textContent ('.prs .sce'), /Nothing here matches .<b>zz.\.$/);
+
+    // Saving clears it, so the new preset is in view.
+    await page.click ('.prs [data-act="prssave"]');
+    assert.equal (await page.inputValue ('#prs-q'), '');
+    assert.equal ((await found()).length, 3);
+    assert.deepEqual (errors, []);
+});
+
 test ('The Spaces and Presets windows stay on the screen in every look, however much they hold', async () =>
 {
     await open ('anodised');
