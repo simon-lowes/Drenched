@@ -343,6 +343,7 @@ TEST_CASE ("Every speaker layout a host can choose plays the room on every speak
 
         juce::AudioProcessor::BusesLayout layout;
         layout.inputBuses.add (in);
+        layout.inputBuses.add (juce::AudioChannelSet::disabled()); // the sidechain
         layout.outputBuses.add (out);
 
         // The mic group outputs, off.
@@ -404,6 +405,7 @@ TEST_CASE ("Every speaker layout a host can choose plays the room on every speak
         INFO (in.getDescription() << " in, " << out.getDescription() << " out");
         juce::AudioProcessor::BusesLayout layout;
         layout.inputBuses.add (in);
+        layout.inputBuses.add (juce::AudioChannelSet::disabled()); // the sidechain
         layout.outputBuses.add (out);
 
         while (layout.outputBuses.size() < p->getBusCount (false))
@@ -979,6 +981,7 @@ TEST_CASE ("An Ambisonic output names its channels W Y Z X, and its group output
     {
         juce::AudioProcessor::BusesLayout layout;
         layout.inputBuses.add (Set::stereo());
+        layout.inputBuses.add (juce::AudioChannelSet::disabled()); // the sidechain
         layout.outputBuses.add (main);
 
         // The group outputs, then the Ambisonic output (off: it has rules of its own).

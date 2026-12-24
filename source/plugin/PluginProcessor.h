@@ -114,6 +114,14 @@ public:
         and the host gives that output channels; otherwise it plays in the main mix. */
     static constexpr int firstGroupBus = 1;
 
+    /** The input after the main one: a sidechain Ducking can follow. Off until the host
+        turns it on; the standalone app has none. */
+    static constexpr int sidechainBus = 1;
+
+    /** "none" in a format without a sidechain, else "on" or "off" as the host has it.
+        Message thread. */
+    juce::String sidechainState() const;
+
     /** After the group outputs, one more, also off until the host turns it on: the same
         room in Ambisonics (AmbiX, first to third order), beside whatever the main output
         plays, for a VR or 360 mix or a bed made at the same time as the stereo one. It
@@ -527,6 +535,7 @@ private:
         Setting closeFar;
         Setting shimmer;
         Setting shimmerInterval;
+        Setting duckSidechain;
         Setting morph;
         std::array<Setting, micGroupSlots> micGroupLevel {}, micGroupMute {};
         std::array<Setting, micGroupSlots> micGroupAcross {}, micGroupAlong {}, micGroupTurn {};
@@ -666,6 +675,18 @@ private:
     std::array<GroupOutput, micGroupSlots> groupOutputs {};
     juce::AudioBuffer<float> laneInput, laneWork;              // a stretch of the block's input, and a lane's copy of it
     static constexpr int laneChunk = 2048;                     // the most samples the lanes take at a time
+
+    // The sidechain's channels in the block (written in prepareToPlay), and its level through
+    // a stretch, which every reverb ducks by.
+    struct Sidechain
+    {
+        int first = -1, channels = 0;
+    };
+
+    Sidechain sidechain;
+    std::vector<float> duckKey;
+    bool sidechainConnected() const;
+    void fillDuckKey (const juce::AudioBuffer<float>& buffer, int start, int n) noexcept;
     rig::Ack rigAck;                                           // the last rig message's outcome (message thread)
 
     void cacheRig();

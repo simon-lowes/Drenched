@@ -560,7 +560,7 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 </tr>
 <tr class="odd">
 <td>Ducking</td>
-<td>Turns the tail down while the dry signal plays</td>
+<td>Turns the tail down while the dry signal plays, or while another track does (see <a href="#ducking-from-another-track">Ducking from another track</a>)</td>
 <td>Off to 100%</td>
 <td>Off</td>
 </tr>
@@ -578,6 +578,13 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 </tr>
 </tbody>
 </table>
+<h2 id="ducking-from-another-track">Ducking from another track</h2>
+<p>Ducking normally follows the track the reverb is on. To make the reverb step back for something else, such as a lead vocal or dialogue:</p>
+<ol type="1">
+<li>In your DAW, send that track to Drenched’s <strong>Sidechain</strong> input.</li>
+<li>Turn up <strong>Ducking</strong>, then click <strong>Track</strong> beside it so it reads <strong>Side</strong>.</li>
+</ol>
+<p>The reverb now drops while the other track plays and returns when it stops. You never hear the sidechain itself. With nothing sent to it, nothing ducks. The standalone app has no sidechain.</p>
 <h1 id="the-decay-graph">The decay graph</h1>
 <p>Each point is one octave band’s decay time, from 0.1 to 20 seconds.</p>
 <ul>
@@ -1090,11 +1097,16 @@ session with mics placed needs this version of Drenched or later.</li>
 <td>0%</td>
 </tr>
 <tr class="even">
+<td>Ducking from sidechain</td>
+<td>On, Off</td>
+<td>Off</td>
+</tr>
+<tr class="odd">
 <td>Shimmer interval</td>
 <td>Octave down, Fourth up, Fifth up, Octave up, Octave and fifth up, Two octaves up</td>
 <td>Octave up</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Morph</td>
 <td>0 to 100% (0 is the chosen space alone; heard only with a morph space chosen)</td>
 <td>0%</td>

@@ -84,6 +84,7 @@ struct ReverbControls
     float cloudPercent = 100.0f; // how far the reverb spreads from where the sound is panned (see ReverbCloud)
     float monoBelowHz = 0.0f;    // 0 = off
     float ducking = 0.0f;        // 0 .. 1
+    const float* duckingKey = nullptr; // what ducking follows: numSamples of one signal (a sidechain), or null for the input
     float outputGain = 1.0f;     // linear
     bool freeze = false;         // the room sustains for ever; new sound stays dry
     float crossoverHz = 320.0f;  // below this a frozen tail keeps decaying

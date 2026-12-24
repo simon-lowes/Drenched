@@ -9,6 +9,7 @@ add_executable(drenched_plugin_tests
     RigTests.cpp
     SpotUpdateTests.cpp
     NewerSpaceTests.cpp
+    SidechainTests.cpp
     MorphTests.cpp
     AmbisonicOutputTests.cpp
     SceneTests.cpp

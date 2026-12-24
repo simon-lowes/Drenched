@@ -438,6 +438,7 @@ TEST_CASE ("An Ambisonic output plays modelled, recorded and B-format rooms with
         INFO (in.getDescription() << " in, " << out.getDescription() << " out");
         juce::AudioProcessor::BusesLayout layout;
         layout.inputBuses.add (in);
+        layout.inputBuses.add (juce::AudioChannelSet::disabled()); // the sidechain
         layout.outputBuses.add (out);
 
         while (layout.outputBuses.size() < p->getBusCount (false))
@@ -478,6 +479,7 @@ TEST_CASE ("The Ambisonic output beside a stereo one plays without memory taken 
         INFO ("order " << order);
         juce::AudioProcessor::BusesLayout layout;
         layout.inputBuses.add (Set::stereo());
+        layout.inputBuses.add (juce::AudioChannelSet::disabled()); // the sidechain
         layout.outputBuses.add (Set::stereo());
 
         while (layout.outputBuses.size() < p->getBusCount (false))

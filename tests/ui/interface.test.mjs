@@ -3388,6 +3388,60 @@ test ('Morph has a row in All parameters in every look, and its space is chosen 
     assert.deepEqual (errors, []);
 });
 
+test ('Ducking has a button to follow the sidechain, where the host can give one', async () =>
+{
+    await open ('anodised');
+    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+    const chip = () => page.$eval ('.adv .dsc', e => [e.textContent, e.getAttribute ('aria-pressed'), e.classList.contains ('off')]);
+
+    // Nothing to choose where there is no sidechain (the standalone app).
+    await page.click ('[data-act="adv"]');
+    await fromPlugin ('state', { ui: { sidechain: 'none' } });
+    await drawn();
+    assert.equal (await page.$$eval ('.adv .dsc', e => e.length), 0);
+
+    for (const look of looks)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.click ('[data-act="adv"]');
+        await fromPlugin ('state', { ui: { sidechain: 'on' } });
+        await drawn();
+        const field = (await visible ('input[data-fid="ro-duck"]'))[0];
+        assert.ok (field, look + ': the Ducking value field');
+        await field.scrollIntoViewIfNeeded();
+        const place = await page.evaluate (() =>
+        {
+            const box = e => e.getBoundingClientRect();
+            const input = [...document.querySelectorAll ('input[data-fid="ro-duck"]')].find (e => box (e).width > 0);
+            const panel = box (input.closest ('.adv')), row = box (input.closest ('.row')), chip = input.closest ('.row').querySelector ('.dsc');
+            const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+            return { row: inside (row, panel), chip: inside (box (chip), row), whole: chip.scrollWidth <= chip.clientWidth + 1 };
+        });
+        assert.deepEqual (place, { row: true, chip: true, whole: true }, look);
+    }
+
+    // Clicked, the choice is sent, and clicked again it goes back.
+    assert.deepEqual (await chip(), ['Track', 'false', true]);
+    await page.evaluate (() => { window.__sent = []; });
+    await page.click ('.adv .dsc');
+    assert.equal (Number ((await sentWith ('params', 'duckSidechain')).at (-1).duckSidechain), 1);
+    await fromPlugin ('state', { params: { ducking: 40 } });
+    await drawn();
+    assert.deepEqual (await chip(), ['Side', 'true', false]);
+    await page.click ('.adv .dsc');
+    assert.equal (Number ((await sentWith ('params', 'duckSidechain')).at (-1).duckSidechain), 0);
+
+    // A session that asks for the sidechain can be turned back even where there is none.
+    await fromPlugin ('state', { params: { duckSidechain: 1 }, ui: { sidechain: 'none' } });
+    await drawn();
+    assert.deepEqual (await chip(), ['Side', 'true', false]);
+    await page.click ('.adv .dsc');
+    await drawn();
+    assert.equal (await page.$$eval ('.adv .dsc', e => e.length), 0);
+    assert.deepEqual (errors, []);
+});
+
 test ('Shimmer has a row in All parameters in every look, with an interval button beside its amount', async () =>
 {
     await open ('anodised');

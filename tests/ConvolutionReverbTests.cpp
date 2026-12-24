@@ -412,6 +412,47 @@ TEST_CASE ("Ducking lowers the wet signal while the input is loud", "[reverb]")
     REQUIRE (wetLevelWith (1.0f) < 0.1 * wetLevelWith (0.0f));
 }
 
+TEST_CASE ("Ducking follows a key signal instead of the input when given one", "[reverb]")
+{
+    const auto render = [] (float ducking, const std::vector<float>* key)
+    {
+        ConvolutionReverb reverb;
+        reverb.prepare (48000.0);
+        reverb.submit (std::make_unique<ReverbKernel> (synthesiseImpulseResponse (hall (48000.0))));
+
+        auto l = testing::noise (48000, 7), r = testing::noise (48000, 8);
+
+        for (std::size_t start = 0; start < l.size(); start += 480)
+        {
+            ReverbControls c;
+            c.mix = 1.0f;
+            c.ducking = ducking;
+            c.duckingKey = key != nullptr ? key->data() + start : nullptr;
+            reverb.process (l.data() + start, r.data() + start, 480, c);
+        }
+
+        return l;
+    };
+
+    // Silent, then loud for the last half second.
+    std::vector<float> key (48000, 0.0f);
+    std::fill (key.begin() + 24000, key.end(), 0.7f);
+    const std::vector<float> silence (48000, 0.0f);
+
+    const auto open = render (0.0f, nullptr);
+    const auto keyed = render (1.0f, &key);
+
+    // A silent key ducks nothing, however loud the input is; a loud one ducks from when it starts.
+    REQUIRE (render (1.0f, &silence) == open);
+    REQUIRE (std::equal (keyed.begin(), keyed.begin() + 24000, open.begin()));
+    REQUIRE (energy (keyed, 36000) < 0.1 * energy (open, 36000));
+
+    // A key without ducking changes nothing, and one full of nonsense can't silence the reverb.
+    REQUIRE (render (0.0f, &key) == open);
+    const std::vector<float> broken (48000, std::numeric_limits<float>::quiet_NaN());
+    REQUIRE (render (1.0f, &broken) == open);
+}
+
 TEST_CASE ("The wet EQ shapes the reverberation and never the dry sound", "[reverb][eq]")
 {
     const auto render = [] (float mix, float highShelfDb)
