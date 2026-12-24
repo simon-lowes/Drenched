@@ -235,9 +235,18 @@ In the **Section** look, the plan is a room map: drag R1 (you) up and down for D
 | --- | --- | --- | --- |
 | Wet low cut | Removes low end from the wet signal | 20 to 1000 Hz | 80 Hz |
 | Wet high cut | Removes top end from the wet signal | 1 to 20 kHz | 14 kHz |
-| Ducking | Turns the tail down while the dry signal plays | Off to 100% | Off |
+| Ducking | Turns the tail down while the dry signal plays, or while another track does (see [Ducking from another track](#ducking-from-another-track)) | Off to 100% | Off |
 | Output | Trims the plug-in's output | -24 to +12 dB | 0 dB |
 | Low CPU | See [Low CPU and latency](#low-cpu-and-latency) | On, Off | Off |
+
+### Ducking from another track
+
+Ducking normally follows the track the reverb is on. To make the reverb step back for something else, such as a lead vocal or dialogue:
+
+1. In your DAW, send that track to Drenched's **Sidechain** input.
+2. Turn up **Ducking**, then click **Track** beside it so it reads **Side**.
+
+The reverb now drops while the other track plays and returns when it stops. You never hear the sidechain itself. With nothing sent to it, nothing ducks. The standalone app has no sidechain.
 
 ## The decay graph
 
@@ -509,6 +518,7 @@ Names as your host shows them. 118 parameters.
 | Mic group 1 to 4 along | -50 to +50 m (positive away from the stage; heard only with mics in that group) | 0 m |
 | Mic group 1 to 4 turn | -180 to +180 degrees (positive turns right; heard only with mics in that group) | 0 degrees |
 | Shimmer | 0 to 100% (0 is off) | 0% |
+| Ducking from sidechain | On, Off | Off |
 | Shimmer interval | Octave down, Fourth up, Fifth up, Octave up, Octave and fifth up, Two octaves up | Octave up |
 | Morph | 0 to 100% (0 is the chosen space alone; heard only with a morph space chosen) | 0% |
 

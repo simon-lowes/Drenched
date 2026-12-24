@@ -838,7 +838,9 @@ void ConvolutionReverb::process (float* left, float* right, std::size_t numSampl
         const auto n = std::min (chunkSize, numSamples - offset);
         std::copy_n (left + offset, n, monoCopy.data());
         float* channels[] { left + offset, monoCopy.data() };
-        process (channels, 2, n, c);
+        auto part = c;
+        part.duckingKey = c.duckingKey != nullptr ? c.duckingKey + offset : nullptr;
+        process (channels, 2, n, part);
     }
 }
 
@@ -1254,7 +1256,7 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
             wetTap.push (wetChannels.data(), numWet, n);
         }
 
-        // Ducking follows the dry level; then the mix and output gain, with
+        // Ducking follows the dry level, or the key's; then the mix and output gain, with
         // the per-sample gains kept in tmp for every output to share.
         auto* dryGains = tmpPtr[0];
         auto* wetGains = tmpPtr[1];
@@ -1264,8 +1266,17 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
         {
             float level = 0.0f;
 
-            for (std::size_t in = 0; in < numIn; ++in)
-                level = std::max (level, std::abs (dry[in * chunkSize + i]));
+            if (controls.duckingKey != nullptr)
+            {
+                // Nothing that isn't a sensible level (or a number) may stay in the envelope.
+                const auto key = std::abs (controls.duckingKey[offset + i]);
+                level = key < 1.0e6f ? key : 0.0f;
+            }
+            else
+            {
+                for (std::size_t in = 0; in < numIn; ++in)
+                    level = std::max (level, std::abs (dry[in * chunkSize + i]));
+            }
 
             const auto coef = level > duckEnvelope ? attackCoef : releaseCoef;
             duckEnvelope = level + coef * (duckEnvelope - level);

@@ -16,6 +16,7 @@ namespace
     {
         juce::AudioProcessor::BusesLayout layout;
         layout.inputBuses.add (Set::stereo());
+        layout.inputBuses.add (juce::AudioChannelSet::disabled()); // the sidechain
         layout.outputBuses.add (main);
 
         while (layout.outputBuses.size() < p.getBusCount (false))

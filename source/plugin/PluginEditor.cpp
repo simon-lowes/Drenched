@@ -234,6 +234,8 @@ juce::var DrenchedEditor::uiValues()
     object->setProperty ("layout", sentLayout);
     sentGroupOuts = juce::JSON::toString (processor.groupOutputNames(), true);
     object->setProperty ("groupOuts", processor.groupOutputNames());
+    sentSidechain = processor.sidechainState();
+    object->setProperty ("sidechain", sentSidechain);
     object->setProperty ("spotMoves", DrenchedProcessor::movesAtSpot());
     object->setProperty ("ir", processor.impulseResponseInfo());
     object->setProperty ("room", processor.describedRoomInfo());
@@ -529,10 +531,11 @@ void DrenchedEditor::timerCallback()
         web.emitEventIfBrowserIsVisible (PageEvents::tempo, juce::var (tempo.release()));
     }
 
-    // The host can change the output layout, or turn group outputs on and off, with the
+    // The host can change the output layout, or turn group outputs or the sidechain on and off, with the
     // window open; the page's meters and Mics window follow.
     if (processor.shortenedSeconds() != sentShortened || outputLayoutName (processor) != sentLayout
-        || juce::JSON::toString (processor.groupOutputNames(), true) != sentGroupOuts)
+        || juce::JSON::toString (processor.groupOutputNames(), true) != sentGroupOuts
+        || processor.sidechainState() != sentSidechain)
     {
         uiDirty.store (true);
         triggerAsyncUpdate();

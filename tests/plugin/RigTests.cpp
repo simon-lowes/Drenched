@@ -822,6 +822,7 @@ namespace
     {
         juce::AudioProcessor::BusesLayout layout;
         layout.inputBuses.add (juce::AudioChannelSet::stereo());
+        layout.inputBuses.add (juce::AudioChannelSet::disabled()); // the sidechain
         layout.outputBuses.add (juce::AudioChannelSet::stereo());
         layout.outputBuses.add (group);
 
@@ -955,6 +956,7 @@ TEST_CASE ("Group outputs can be off or any layout the main output can be", "[ri
 
     juce::AudioProcessor::BusesLayout layout;
     layout.inputBuses.add (Set::stereo());
+    layout.inputBuses.add (juce::AudioChannelSet::disabled()); // the sidechain
     layout.outputBuses.add (Set::stereo());
     layout.outputBuses.add (Set::discreteChannels (3));
 

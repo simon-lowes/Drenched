@@ -119,6 +119,7 @@ var P={
  moveRate:{l:'Movement rate',min:0.05,max:5,st:0.01,log:1},
  shim:{l:'Shimmer',min:0,max:100,st:1},
  shimInt:{l:'Shimmer interval',min:0,max:5,st:1},
+ duckSc:{l:'Ducking from sidechain',min:0,max:1,st:1},
  morph:{l:'Morph',min:0,max:100,st:1},
  cpu:{l:'Low CPU',min:0,max:1,st:1},
  cf:{l:'Close/Far',min:-100,max:100,st:1},
@@ -199,7 +200,7 @@ function ghostBands(s){return s.link?null:s.side==='R'?s.bands:s.rbands;}
 function sideName(s){return s.side==='R'?'Right':'Left';}
 /* the aria label of a point or a typed band value, with its side while unlinked */
 function bandLabel(s,i){return (s.link?'':sideName(s)+' ')+(s.link?'Decay':'decay')+' at '+FREQ[i]+'Hz';}
-function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,g1x:0,g2x:0,g3x:0,g4x:0,g1y:0,g2y:0,g3y:0,g4y:0,g1t:0,g2t:0,g3t:0,g4t:0,xover:320,locut:80,hicut:14000,width:100,duck:0,mono:0,living:0,move:20,moveRate:0.7,shim:0,shimInt:3,morph:0,morphId:'',rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
+function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,g1x:0,g2x:0,g3x:0,g4x:0,g1y:0,g2y:0,g3y:0,g4y:0,g1t:0,g2t:0,g3t:0,g4t:0,xover:320,locut:80,hicut:14000,width:100,duck:0,duckSc:0,sidechain:'none',mono:0,living:0,move:20,moveRate:0.7,shim:0,shimInt:3,morph:0,morphId:'',rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
 var st=newState();
 function spOf(s){return SPACES[s.sp];}
 function getV(s,k){return k==='decay'?decayOf(curBands(s)):s[k];}
@@ -256,7 +257,7 @@ function fmt(s,k,v){if(v==null){k=vk(s,k);v=getV(s,k);}
  case 'output':return dbSigned(v);case 'preSync':case 'rev':case 'cpu':return v>=0.5?'On':'Off';
  case 'xover':case 'locut':return Math.round(v)+TS+'Hz';case 'hicut':return (v/1000).toFixed(1)+TS+'kHz';
  case 'lx':case 'sx':var off=Math.round((v-50)*2);return off===0?'Centre':Math.abs(off)+'% '+(off<0?'left':'right');case 'width':case 'cloud':case 'xfeed':return Math.round(v)+'%';case 'duck':return v>0?Math.round(v)+'%':'Off';case 'mono':return v>0?Math.round(v)+TS+'Hz':'Off';
- case 'living':return v>0?Math.round(v)+'%':'Off';case 'diff':case 'dens':return Math.round(v)+'%';case 'move':return v>0?Math.round(v)+'%':'Still';case 'shim':return v>0?Math.round(v)+'%':'Off';case 'morph':return v>0?Math.round(v)+'%':'Off';case 'shimInt':return shimName(v);
+ case 'living':return v>0?Math.round(v)+'%':'Off';case 'diff':case 'dens':return Math.round(v)+'%';case 'move':return v>0?Math.round(v)+'%':'Still';case 'shim':return v>0?Math.round(v)+'%':'Off';case 'morph':return v>0?Math.round(v)+'%':'Off';case 'shimInt':return shimName(v);case 'duckSc':return v?'Sidechain':'This track';
  case 'moveRate':return (v<1?v.toFixed(2):v.toFixed(1))+TS+'Hz';case 'gate':case 'attack':return v>0?Math.round(v)+TS+'ms':'Off';
  case 'dLvl':return v<=-60?'Off':dbSigned(v);case 'dDel':return f1(v)+TS+'ms';
  case 'dCol':return dbSigned(v);
@@ -286,7 +287,7 @@ function ariaFor(s,k){k=vk(s,k);var p=P[k];return 'role="slider" tabindex="0" ar
 function knobHit(s,k){return '<div class="kn-hit" data-knob="'+k+'" data-fid="kn-'+k+'" '+ariaFor(s,k)+'></div>';}
 function knobEl(s,k,size,sysId){return '<div class="kn" data-knob="'+k+'" data-fid="kn-'+k+'" '+ariaFor(s,k)+'>'+knobSVG(to01(vk(s,k),getV(s,vk(s,k))),size,sysId)+'</div>';}
 function slideEl(s,k){var n=(clamp(to01(vk(s,k),getV(s,vk(s,k))),0,1)*100).toFixed(1);return '<div class="sl" data-knob="'+k+'" data-h="1" data-fid="kn-'+k+'" '+ariaFor(s,k)+'><div class="sl-t"></div><div class="sl-f" style="width:'+n+'%"></div><div class="sl-d" style="left:'+n+'%"></div></div>';}
-function roEl(s,k,cls){return '<input class="ro '+(cls||'')+'" data-type="'+k+'" data-fid="ro-'+k+'" value="'+esc(fmt(s,k))+'" aria-label="'+P[k].l+' value" spellcheck="false">'+(k==='pre'?syncBtn(s):k==='shim'?shimBtn(s):k==='morph'?morphBtn(s):'');}
+function roEl(s,k,cls){return '<input class="ro '+(cls||'')+'" data-type="'+k+'" data-fid="ro-'+k+'" value="'+esc(fmt(s,k))+'" aria-label="'+P[k].l+' value" spellcheck="false">'+(k==='pre'?syncBtn(s):k==='shim'?shimBtn(s):k==='duck'?duckBtn(s):k==='morph'?morphBtn(s):'');}
 /* shimmer's interval, beside its amount: each press steps to the next, as the plugin's choice lists them */
 var SHIM_INTS=[['\u221212','Octave down'],['+5','Fourth up'],['+7','Fifth up'],['+12','Octave up'],['+19','Octave and fifth up'],['+24','Two octaves up']];
 function shimIdx(s){return clamp(Math.round(+s.shimInt),0,SHIM_INTS.length-1);}
@@ -297,6 +298,11 @@ function canMorphTo(s,i){var x=SPACES[i];return !!x&&i!==s.sp&&i!==USER&&i!==DES
 function morphOf(s){var i=s.morphId?spaceIndex(s.morphId):-1;return i>=0&&canMorphTo(s,i)?i:-1;}
 function morphBtn(s){var i=morphOf(s),nm=i>=0?SPACES[i].name:'None';return '<button class="shi mph'+(i>=0&&s.morph>0?'':' off')+'" data-act="browse" aria-label="Morph space: '+esc(nm)+'. Opens Spaces to choose" title="Morph space: '+esc(nm)+'. Click to choose in Spaces">'+esc(nm)+'</button>';}
 var MORPH_ICON='<svg width="15" height="11" viewBox="0 0 15 11" aria-hidden="true"><circle cx="5" cy="5.5" r="4.2" fill="none" stroke="currentColor" stroke-width="1.3"/><circle cx="10" cy="5.5" r="4.2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+// What ducking listens to: the track the reverb is on, or the sidechain the host routes in.
+// Only where there is a sidechain, or a session made where there was one asks for it.
+function duckBtn(s){var on=s.duckSc>0,st=s.sidechain;if(!on&&(st==null||st==='none'))return '';
+ var t=!on?'Ducking follows this track. Click to follow the sidechain':st==='on'?'Ducking follows the sidechain. Click to follow this track':st==='off'?'Ducking follows the sidechain, which is off in your host. Click to follow this track':'Ducking follows the sidechain, which this version of the plug-in has none of. Click to follow this track';
+ return '<button class="shi dsc'+(s.duck>0?'':' off')+'" data-act="ducksc" aria-pressed="'+on+'" aria-label="Duck from the sidechain" title="'+t+'">'+(on?'Side':'Track')+'</button>';}
 function shimBtn(s){var i=SHIM_INTS[shimIdx(s)];return '<button class="shi'+(s.shim>0?'':' off')+'" data-act="shimint" aria-label="Shimmer interval: '+i[1]+' ('+i[0].replace('\u2212','minus ')+' semitones)" title="Shimmer interval: '+i[1]+'. Click for the next">'+i[0]+'</button>';}
 /* the note button on every pre-delay control: on, the pre-delay follows the host tempo as a note */
 function syncBtn(s){var on=preSynced(s);return '<button class="psy" data-act="toggle" data-k="preSync" aria-pressed="'+on+'" aria-label="Sync pre-delay to tempo" title="'+(on?'Synced to tempo: '+esc(preSyncedText(s))+'. Click for milliseconds':'Sync pre-delay to the host tempo')+'">'+ICON.note+'</button>';}

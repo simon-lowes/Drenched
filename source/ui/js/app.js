@@ -10,7 +10,7 @@ var JUCE=(window.__JUCE__&&window.__JUCE__.backend)?window.__JUCE__.backend:null
 /* ---- parameters: UI keys on the left, plugin parameter ids on the right ---- */
 var PID={mix:'mix',pre:'predelay',size:'size',bright:'brightness',el:'earlyLate',dist:'distance',output:'output',freeze:'freeze',bypass:'bypass',
          preSync:'predelaySync',preNote:'predelayNote',xover:'crossover',locut:'wetLowCut',hicut:'wetHighCut',width:'width',duck:'ducking',mono:'monoBelow',
-         living:'living',diff:'diffusion',dens:'density',move:'movement',moveRate:'movementRate',shim:'shimmer',shimInt:'shimmerInterval',morph:'morph',rev:'reverse',gate:'gate',attack:'attack',dLvl:'directLevel',dDel:'directDelay',dCol:'directColour',xfeed:'crossFeed',cpu:'lowCpu',cloud:'cloudSize',lx:'listenerX',sx:'sourceX',
+         living:'living',diff:'diffusion',dens:'density',move:'movement',moveRate:'movementRate',shim:'shimmer',shimInt:'shimmerInterval',duckSc:'duckSidechain',morph:'morph',rev:'reverse',gate:'gate',attack:'attack',dLvl:'directLevel',dDel:'directDelay',dCol:'directColour',xfeed:'crossFeed',cpu:'lowCpu',cloud:'cloudSize',lx:'listenerX',sx:'sourceX',
          cf:'closeFar',g1l:'micGroup1Level',g2l:'micGroup2Level',g3l:'micGroup3Level',g4l:'micGroup4Level',g1m:'micGroup1Mute',g2m:'micGroup2Mute',g3m:'micGroup3Mute',g4m:'micGroup4Mute',
          g1x:'micGroup1Across',g2x:'micGroup2Across',g3x:'micGroup3Across',g4x:'micGroup4Across',g1y:'micGroup1Along',g2y:'micGroup2Along',g3y:'micGroup3Along',g4y:'micGroup4Along',
          g1t:'micGroup1Turn',g2t:'micGroup2Turn',g3t:'micGroup3Turn',g4t:'micGroup4Turn'};
@@ -64,6 +64,7 @@ function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},fro
  if(u.skin&&SKINS.some(function(x){return x.id===u.skin;})){st.skin=u.skin;lastUi.skin=u.skin;}
  if(Array.isArray(u.outputs)&&u.outputs.length)st.outputs=u.outputs.map(function(o){return {name:String(o&&o.name||''),wet:!!(o&&o.wet)};});
  if(u.layout!=null)st.layout=String(u.layout);
+ if(u.sidechain!=null)st.sidechain=String(u.sidechain);
  if(u.spotMoves!=null)st.spotMoves=!!u.spotMoves;
  if(Array.isArray(u.groupOuts))st.groupOuts=u.groupOuts.map(function(x){return x==null?'':String(x);});
  if(u.speakers!=null){st.speakers=parseSpeakers(String(u.speakers));lastUi.speakers=speakersText(st);}
@@ -837,6 +838,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
    // sync turned on from milliseconds starts on the note nearest them at this tempo
    if(tk==='preSync'&&st.preSync>=0.5&&preNoteIdx(st)<1)st.preNote=preNearestNote(st.pre,st.bpm);break;
   case 'note':st.noteOpen=st.noteOpen===v?null:v;break;
+  case 'ducksc':st.duckSc=st.duckSc>0?0:1;st.hint='duckSc';st.note=null;break;
   case 'shimint':st.shimInt=(shimIdx(st)+1)%SHIM_INTS.length;st.hint='shimInt';st.note=null;break;
   case 'adv':st.adv=!st.adv;st.hint=null;st.note=st.adv?'<b>All parameters</b> opens in place, so the space and graph stay in view.':null;break;
   case 'match':st.hint=null;if(JUCE){JUCE.emitEvent('match',{});st.note='<b>Match a room.</b> Choose a recording made in the room you want to match: a voice, a band or a drum kit, with pauses where the sound stops and the room rings on.';}else st.note='<b>Match a room</b> listens to a recording made in a room and sets the decay to match it.';break;

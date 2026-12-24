@@ -96,6 +96,12 @@ juce::AudioProcessor::BusesProperties DrenchedProcessor::busesProperties()
     using W = juce::AudioProcessor;
     const auto loadedAs = juce::PluginHostType::getPluginLoadedAs();
 
+    // What Ducking can follow instead of the main input. Off until the host turns it on (an
+    // Audio Unit's is always on, and silent with nothing routed to it). The standalone app
+    // has nowhere to route one from.
+    if (loadedAs != W::wrapperType_Standalone)
+        buses = buses.withInput ("Sidechain", juce::AudioChannelSet::stereo(), false);
+
     if (loadedAs != W::wrapperType_AudioUnit && loadedAs != W::wrapperType_AudioUnitv3 && loadedAs != W::wrapperType_Standalone)
     {
         for (int slot = 1; slot <= micGroupSlots; ++slot)
@@ -148,6 +154,7 @@ DrenchedProcessor::DrenchedProcessor()
     params.closeFar = raw (ParamIDs::closeFar);
     params.shimmer = raw (ParamIDs::shimmer);
     params.shimmerInterval = raw (ParamIDs::shimmerInterval);
+    params.duckSidechain = raw (ParamIDs::duckSidechain);
     params.morph = raw (ParamIDs::morph);
 
     for (size_t g = 0; g < params.micGroupLevel.size(); ++g)
@@ -2951,6 +2958,12 @@ bool DrenchedProcessor::isBusesLayoutSupported (const BusesLayout& layouts) cons
     if (! channelLayouts::isSupported (out))
         return false;
 
+    // The sidechain is off, mono, stereo or the same as the main input: only its level counts.
+    if (sidechainBus < layouts.inputBuses.size())
+        if (const auto& side = layouts.inputBuses.getReference (sidechainBus);
+            ! side.isDisabled() && side != juce::AudioChannelSet::mono() && side != juce::AudioChannelSet::stereo() && side != in)
+            return false;
+
     // A group output can be off, or any layout the main output could have: the group's
     // reverberation folds onto its speakers (channelLayouts::fold). Ambisonics doesn't fold
     // to speakers or back, so a group output is Ambisonic, of the same order, when the
@@ -3017,6 +3030,12 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
     laneWork.setSize (laneInput.getNumChannels(), laneChunk);
     laneGainNow.fill (0.0f);
     laneOwnGainNow.fill (0.0f);
+
+    duckKey.assign (static_cast<size_t> (laneChunk), 0.0f);
+    sidechain = {};
+
+    if (sidechainConnected())
+        sidechain = { getChannelIndexInProcessBlockBuffer (true, sidechainBus, 0), getChannelCountOfBus (true, sidechainBus) };
 
     for (int slot = 0; slot < micGroupSlots; ++slot)
     {
@@ -3220,6 +3239,7 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
     controls.widthPercent = params.width.load();
     controls.cloudPercent = params.cloudSize.load();
     controls.ducking = params.ducking.load() / 100.0f;
+    controls.duckingKey = params.duckSidechain.load() >= 0.5f ? duckKey.data() : nullptr; // filled a stretch at a time
     controls.monoBelowHz = params.monoBelow.load();
     controls.freeze = params.freeze.load() >= 0.5f;
     controls.crossoverHz = params.crossover.load();
@@ -3282,6 +3302,26 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
         || std::any_of (laneOwnGainNow.begin(), laneOwnGainNow.end(), [] (float g) { return g > 0.0f; })
         || morphTarget > 0.0f || morphGainNow > 0.0f || ambiChannels > 0)
         renderWithLanes (buffer, numSamples, mainChannels, controls, morphTarget);
+    else if (controls.duckingKey != nullptr)
+    {
+        // A stretch at a time, as the sidechain's channels may be ones the output is about
+        // to be written to. The reverb plays the same whatever stretches it is given.
+        const auto span = std::min (mainChannels, static_cast<int> (maxChannels));
+        std::array<float*, maxChannels> at {};
+
+        for (int start = 0; start < numSamples; start += laneChunk)
+        {
+            const auto n = std::min (laneChunk, numSamples - start);
+            fillDuckKey (buffer, start, n);
+
+            for (int c = 0; c < span; ++c)
+                at[static_cast<size_t> (c)] = buffer.getWritePointer (c, start);
+
+            reverb.process (at.data(), static_cast<size_t> (span), static_cast<size_t> (n), controls);
+        }
+
+        clearGroupOutputs (0, numSamples);
+    }
     else
     {
         reverb.process (buffer.getArrayOfWritePointers(), static_cast<size_t> (std::min (mainChannels, static_cast<int> (maxChannels))),
@@ -3299,6 +3339,31 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
 
         while (level > current && ! peak.compare_exchange_weak (current, level, std::memory_order_relaxed))
         {}
+    }
+}
+
+bool DrenchedProcessor::sidechainConnected() const
+{
+    return sidechainBus < getBusCount (true) && getBus (true, sidechainBus)->isEnabled();
+}
+
+juce::String DrenchedProcessor::sidechainState() const
+{
+    return sidechainBus >= getBusCount (true) ? "none" : sidechainConnected() ? "on" : "off";
+}
+
+void DrenchedProcessor::fillDuckKey (const juce::AudioBuffer<float>& buffer, int start, int n) noexcept
+{
+    // The loudest of the sidechain's channels at each sample, as ducking hears the input.
+    const auto last = std::min (sidechain.first + sidechain.channels, buffer.getNumChannels());
+    std::fill_n (duckKey.data(), n, 0.0f);
+
+    for (int c = std::max (0, sidechain.first); sidechain.first >= 0 && c < last; ++c)
+    {
+        const auto* in = buffer.getReadPointer (c, start);
+
+        for (int i = 0; i < n; ++i)
+            duckKey[static_cast<size_t> (i)] = std::max (duckKey[static_cast<size_t> (i)], std::abs (in[i]));
     }
 }
 
@@ -3428,6 +3493,10 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
 
         for (int c = 0; c < channels; ++c)
             laneInput.copyFrom (c, 0, buffer, c, start, n);
+
+        // Every reverb of the stretch ducks by the same key, read before any of them writes.
+        if (controls.duckingKey != nullptr)
+            fillDuckKey (buffer, start, n);
 
         reverb.process (at.data(), static_cast<size_t> (mainSpan), static_cast<size_t> (n), controls);
 

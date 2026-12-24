@@ -61,6 +61,10 @@ namespace ParamIDs
     // which interval (one of shimmerIntervals). 0 % is off.
     inline constexpr auto shimmer = "shimmer";
     inline constexpr auto shimmerInterval = "shimmerInterval";
+
+    // Ducking follows the sidechain input instead of the reverb's own; with nothing
+    // coming in there, nothing ducks.
+    inline constexpr auto duckSidechain = "duckSidechain";
     // Morph: how far the reverberation has moved from the chosen space to the morph space
     // (UiIDs::morphSpace). 0 % plays the chosen space alone, as every earlier session did.
     inline constexpr auto morph = "morph";
@@ -137,7 +141,7 @@ namespace ParamIDs
     inline constexpr bool eqOnByDefault (std::size_t band) noexcept { return band < 6; }
 
     /** Every id, in a fixed order, for code that keeps per-parameter state. */
-    inline constexpr std::array<const char*, 135> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
+    inline constexpr std::array<const char*, 136> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
                                                            predelaySync, crossover, wetLowCut, wetHighCut, width, ducking, monoBelow,
                                                            decay[0], decay[1], decay[2], decay[3], decay[4], decay[5], decay[6], decay[7],
                                                            living, movement, movementRate, reverse, gate, attack, directLevel, directDelay,
@@ -163,7 +167,8 @@ namespace ParamIDs
                                                            micGroupAcross[0], micGroupAlong[0], micGroupTurn[0],
                                                            micGroupAcross[1], micGroupAlong[1], micGroupTurn[1],
                                                            micGroupAcross[2], micGroupAlong[2], micGroupTurn[2],
-                                                           micGroupAcross[3], micGroupAlong[3], micGroupTurn[3] };
+                                                           micGroupAcross[3], micGroupAlong[3], micGroupTurn[3],
+                                                           duckSidechain };
 
     /** The same, as strings. */
     inline const juce::StringArray& all()
@@ -654,6 +659,9 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
         layout.add (std::make_unique<Float> (ParamIDs::micGroupTurnShortNames[g], ParameterID { ParamIDs::micGroupTurn[g], 1 },
                                              ParamIDs::micGroupTurnNames[g], NormalisableRange<float> (-180.0f, 180.0f, 0.1f), 0.0f, degrees));
     }
+
+    // Ducking follows the input until told to follow the sidechain, as it always did.
+    layout.add (std::make_unique<Bool> ("Duck SC", ParameterID { ParamIDs::duckSidechain, 1 }, "Ducking from sidechain", false));
 
     return layout;
 }
