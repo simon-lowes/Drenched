@@ -3,6 +3,7 @@
 #include <Library.h>
 #include <Presets.h>
 #include <ReadyMade.h>
+#include <StartingPreset.h>
 
 #include <drenched/Spaces.h>
 
@@ -103,6 +104,57 @@ TEST_CASE ("A preset loads every setting it keeps in another session", "[presets
 
     CHECK (second->getUiState().getProperty (UiIDs::spaceId).toString() == "modelled-plate");
     CHECK (second->getUiState().getProperty (UiIDs::speakers).toString() == "-3,10;0,0");
+}
+
+TEST_CASE ("A starting preset is kept by its list and name, and gives nothing if it has gone", "[presets][start]")
+{
+    Folder folder;
+    REQUIRE (presets::saveNew (folder.dir, "A: B", settings ("modelled-plate")).existsAsFile());
+    const auto own = presets::all (folder.dir)[0].getFileNameWithoutExtension();
+    const auto shipped = juce::String (readyMade::all().front().name);
+
+    for (const auto& preset : { StartingPreset { own, false }, StartingPreset { shipped, true }, StartingPreset { "ready:x", false }, StartingPreset {} })
+        CHECK (StartingPreset::fromString (preset.toString()) == preset);
+
+    for (const auto* damaged : { "", "own", "Own:x", ":x", "own:" })
+        CHECK_FALSE (StartingPreset::fromString (damaged).settings (folder.dir).isValid());
+
+    CHECK (StartingPreset { own, false }.settings (folder.dir).getProperty (SceneIDs::spaceId).toString() == "modelled-plate");
+    CHECK (StartingPreset { shipped, true }.settings (folder.dir).isValid());
+    CHECK_FALSE (StartingPreset { shipped, false }.settings (folder.dir).isValid());
+    CHECK_FALSE (StartingPreset { own, true }.settings (folder.dir).isValid());
+    CHECK_FALSE (StartingPreset { "../A", false }.settings (folder.dir).isValid());
+
+    put (folder, "Broken", "<DrenchedPreset");
+    CHECK_FALSE (StartingPreset { "Broken", false }.settings (folder.dir).isValid());
+}
+
+TEST_CASE ("An instance made with a starting preset holds it, with nothing to undo", "[presets][start]")
+{
+    testing::Plugin plugin, plain;
+    set (*plugin, ParamIDs::mix, 33.0f);
+    auto wanted = plugin->currentSettings();
+    wanted.setProperty (SceneIDs::spaceId, "modelled-plate", nullptr);
+
+    testing::Plugin made;
+    made->startWith (wanted);
+    CHECK (std::abs (valueOf (*made, ParamIDs::mix) - 33.0f) < 0.01f);
+    CHECK (made->chosenSpaceId() == "modelled-plate");
+    CHECK_FALSE (made->history().canUndo());
+
+    // What a host saves at once is what it opened with.
+    juce::MemoryBlock saved;
+    made->getStateInformation (saved);
+    testing::Plugin loaded;
+    loaded->setStateInformation (saved.getData(), static_cast<int> (saved.getSize()));
+    CHECK (loaded->chosenSpaceId() == "modelled-plate");
+    CHECK (std::abs (valueOf (*loaded, ParamIDs::mix) - 33.0f) < 0.01f);
+
+    // No preset: as Drenched comes.
+    testing::Plugin none;
+    none->startWith ({});
+    CHECK (none->chosenSpaceId() == plain->chosenSpaceId());
+    CHECK (std::abs (valueOf (*none, ParamIDs::mix) - valueOf (*plain, ParamIDs::mix)) < 1.0e-6f);
 }
 
 TEST_CASE ("Loading a preset leaves the session's scenes and the Scene parameter alone", "[presets][scenes]")

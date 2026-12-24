@@ -66,6 +66,8 @@ private:
     void lookChosen (const juce::String& skin) override;
     void tipsSeen() override;
     void prefsChanged (const juce::var& prefs) override;
+    StartingPreset startingPreset() override;
+    void startingPresetChosen (const StartingPreset&) override;
     void openInBrowser (const juce::URL&) override;
     void showFolder (const juce::File&) override;
     void copyToClipboard (const juce::String&) override;

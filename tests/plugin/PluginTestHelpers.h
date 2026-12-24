@@ -98,7 +98,7 @@ namespace testing
     struct Plugin
     {
         Plugin()
-            : processor (onMessageThread ([] { return dynamic_cast<drenched::DrenchedProcessor*> (createPluginFilter()); }))
+            : processor (onMessageThread ([] { return new drenched::DrenchedProcessor(); })) // not createPluginFilter, which opens with the preset this computer's user chose
         {
         }
 

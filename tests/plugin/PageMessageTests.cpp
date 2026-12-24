@@ -727,6 +727,41 @@ TEST_CASE ("The preset messages save, load, rename, update and delete presets, e
         CHECK (static_cast<bool> (last()["failed"]));
     }
 
+    SECTION ("new instances open with a preset, followed when it is renamed and let go when it is deleted")
+    {
+        CHECK (last()["start"].toString().isEmpty());
+        b.send ("params", R"({"mix": 23})");
+        b.send ("presetStart", R"({"name": "Vocal plate", "ready": true, "on": true})");
+        CHECK (last()["startReady"].toString() == "Vocal plate");
+        CHECK (last()["start"].toString().isEmpty());
+        CHECK (near (b.plain (ParamIDs::mix), 23.0f)); // this instance stays as it is
+
+        b.send ("presetSave", R"({"name": "Mine"})");
+        b.send ("presetStart", R"({"name": "Mine", "ready": false, "on": true})");
+        CHECK (last()["start"].toString() == "Mine");
+        CHECK (last()["startReady"].toString().isEmpty());
+
+        for (const auto* gone : { R"({"name": "Gone", "on": true})", R"({"name": "Mine", "ready": true, "on": true})" })
+        {
+            b.send ("presetStart", gone);
+            CHECK (static_cast<bool> (last()["failed"]));
+            CHECK (last()["start"].toString() == "Mine");
+        }
+
+        b.send ("presetRename", R"({"name": "Mine", "to": "Ours"})");
+        CHECK (last()["start"].toString() == "Ours");
+        b.send ("presetSave", R"({"name": "Other"})");
+        b.send ("presetDelete", R"({"name": "Other"})");
+        CHECK (last()["start"].toString() == "Ours");
+        b.send ("presetDelete", R"({"name": "Ours"})");
+        CHECK (last()["start"].toString().isEmpty());
+        CHECK (last()["message"].toString().contains ("as Drenched comes"));
+
+        b.send ("presetStart", R"({"name": "Vocal plate", "ready": true, "on": true})");
+        b.send ("presetStart", R"({"name": "Vocal plate", "ready": true, "on": false})");
+        CHECK (b.window.starting == StartingPreset {});
+    }
+
     SECTION ("a preset that isn't there, or can't be read, changes nothing and says so")
     {
         REQUIRE (b.presetFolder.getChildFile ("Broken.drenchedpreset").replaceWithText ("<DrenchedPreset"));

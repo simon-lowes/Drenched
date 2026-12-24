@@ -1,6 +1,7 @@
 #pragma once
 
 #include "MovedFiles.h"
+#include "StartingPreset.h"
 
 #include <juce_data_structures/juce_data_structures.h>
 
@@ -154,6 +155,20 @@ namespace settings
 
             file.saveIfNeeded();
         }
+    }
+
+    /** The preset new instances open with (StartingPreset.h). */
+    inline StartingPreset loadStartingPreset()
+    {
+        juce::PropertiesFile file (options());
+        return StartingPreset::fromString (file.getValue ("startingPreset"));
+    }
+
+    inline void saveStartingPreset (const StartingPreset& preset)
+    {
+        juce::PropertiesFile file (options());
+        file.setValue ("startingPreset", preset.toString());
+        file.saveIfNeeded();
     }
 
     /** The folder impulse responses were last loaded from, so the file chooser opens there. */

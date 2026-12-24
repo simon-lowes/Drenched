@@ -4209,6 +4209,33 @@ test ('Presets: the ready-made ones are listed by job, load, and can be gone bac
     assert.deepEqual (errors, []);
 });
 
+test ('Presets: new instances can open with one from either list, or as Drenched comes', async () =>
+{
+    await open ('anodised');
+    const list = [{ name: 'My "A"', space: 'Plate' }, { name: 'Bad', problem: 'This preset can\'t be read.' }], ready = [{ group: 'Vocals', name: 'Vocal plate', space: 'Plate' }];
+    await fromPlugin ('presets', { list, ready });
+    await page.evaluate (() => { st.prs = true; st.prsTab = 'own'; window.schedule(); });
+    await drawn();
+    const pressed = () => page.$$eval ('.prs .scl [aria-pressed]', l => l.map (e => e.getAttribute ('aria-pressed')));
+    assert.deepEqual (await pressed(), ['false', 'false']);
+    assert.ok (await page.$eval ('.prs .scr:nth-child(2) [data-act="prsstart"]', e => e.disabled), 'not one that can\'t be read');
+
+    await page.click ('.prs .scr:nth-child(1) [data-act="prsstart"]');
+    assert.deepEqual (await sentAs ('presetStart', 1), [{ name: 'My "A"', ready: false, on: true }]);
+    await fromPlugin ('presets', { list, ready, start: 'My "A"' });
+    await drawn();
+    assert.deepEqual (await pressed(), ['true', 'false']);
+    assert.match (await page.textContent ('.prs .ct'), /New instances open with My "A"\./);
+    await page.click ('.prs .scr:nth-child(1) [data-act="prsstart"]');
+    assert.deepEqual ((await sentAs ('presetStart', 2)).at (-1), { name: 'My "A"', ready: false, on: false });
+
+    await page.click ('.prs [data-act="prstab"][data-v="ready"]');
+    assert.deepEqual (await pressed(), ['false']);
+    await page.click ('.prs [data-act="prsstartready"]');
+    assert.deepEqual ((await sentAs ('presetStart', 3)).at (-1), { name: 'Vocal plate', ready: true, on: true });
+    assert.deepEqual (errors, []);
+});
+
 test ('Presets: a search finds them by name, space or group, in both lists', async () =>
 {
     await open ('anodised');

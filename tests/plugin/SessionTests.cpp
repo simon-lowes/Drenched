@@ -495,6 +495,45 @@ TEST_CASE ("A session loads the same into an instance whose settings were change
     }
 }
 
+TEST_CASE ("A session loads the same into an instance made with a starting preset", "[sessions][start]")
+{
+    // The preset: the mics of the session that has some, with every parameter moved.
+    juce::ValueTree start;
+
+    {
+        testing::Plugin source;
+        load (*source, bytesOf (sessionsDir().getChildFile ("v0.4-rig.session")));
+        start = testing::onMessageThread ([&]
+        {
+            for (auto* param : source->getParameters())
+                param->setValueNotifyingHost (param->getDefaultValue() > 0.5f ? 0.1f : 0.9f);
+
+            return source->currentSettings();
+        });
+    }
+
+    for (const auto& file : savedSessions())
+    {
+        INFO (file.getFileName());
+        const auto session = bytesOf (file);
+        testing::Plugin plain, started;
+        testing::onMessageThread ([&] { started->startWith (start); return 0; });
+        load (*plain, session);
+        load (*started, session);
+
+        const auto a = valuesOf (*plain), b = valuesOf (*started);
+
+        for (const auto& [id, value] : a)
+        {
+            INFO (id);
+            CHECK (std::abs (b.at (id) - value) <= 1.0e-4f * std::max (1.0f, std::abs (value)));
+        }
+
+        // The space, the mics and everything else kept outside the parameters.
+        CHECK (testing::onMessageThread ([&] { return plain->getUiState().isEquivalentTo (started->getUiState()); }));
+    }
+}
+
 TEST_CASE ("Sessions from every released version play the same sound", "[sessions][sound]")
 {
     for (const auto& file : savedSessions())
