@@ -737,6 +737,31 @@ TEST_CASE ("The window's own messages go to the window", "[bridge]")
     REQUIRE (b.window.prefs[1]["hiddenTips"].getArray() != nullptr);
     CHECK (b.window.prefs[1]["hiddenTips"].getArray()->isEmpty());
 
+    // One space starred or not; what is not a space's id never gets through.
+    b.window.prefs.clear();
+    b.send ("prefs", R"({"favourite": {"id": "stpauls-ortf", "on": true, "more": 1}})");
+    b.send ("prefs", R"({"favourite": {"id": "../etc", "on": true}})");
+    b.send ("prefs", R"({"favourite": "stpauls-ortf"})");
+    b.send ("prefs", R"({"favourite": {"on": true}})");
+    REQUIRE (b.window.prefs.size() == 1);
+    CHECK (b.window.prefs[0]["favourite"]["id"].toString() == "stpauls-ortf");
+    CHECK (static_cast<bool> (b.window.prefs[0]["favourite"]["on"]));
+    CHECK (b.window.prefs[0]["favourite"].getDynamicObject()->getProperties().size() == 2);
+
+    const juce::TemporaryFile temporary (".settings");
+    {
+        juce::PropertiesFile one (temporary.getFile(), {});
+        settings::keepFavourite (one, "stpauls-ortf", true);
+        settings::keepFavourite (one, "modelled-hall", true);
+        settings::keepFavourite (one, "stpauls-ortf", true); // starred twice, kept once
+        settings::keepFavourite (one, "a\nb", true);
+        CHECK (settings::loadFavourites (one) == juce::StringArray { "modelled-hall", "stpauls-ortf" });
+        settings::keepFavourite (one, "modelled-hall", false);
+        REQUIRE (one.save());
+    }
+    juce::PropertiesFile again (temporary.getFile(), {});
+    CHECK (settings::loadFavourites (again) == juce::StringArray { "stpauls-ortf" });
+
     juce::String longKey;
     longKey = longKey.paddedRight ('a', 49);
     CHECK (drenched::settings::isTipKey ("act:freeze"));

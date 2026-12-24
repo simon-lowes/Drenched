@@ -64,9 +64,42 @@ namespace settings
             && key.containsOnly ("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:_-");
     }
 
+    /** The most spaces the person can star. */
+    constexpr int maxFavourites = 1000;
+
+    /** A shipped or downloaded space's id: the only thing kept of a starred one. */
+    inline bool isSpaceId (const juce::String& id)
+    {
+        return id.isNotEmpty() && id.length() <= 64 && id.containsOnly ("abcdefghijklmnopqrstuvwxyz0123456789-");
+    }
+
+    inline juce::StringArray loadFavourites (juce::PropertiesFile& file)
+    {
+        juce::StringArray ids;
+
+        for (const auto& id : juce::StringArray::fromLines (file.getValue ("favourites")))
+            if (isSpaceId (id) && ids.size() < maxFavourites)
+                ids.addIfNotAlreadyThere (id);
+
+        return ids;
+    }
+
+    /** Stars a space or takes its star off, leaving every other star as it is. */
+    inline void keepFavourite (juce::PropertiesFile& file, const juce::String& id, bool on)
+    {
+        auto ids = loadFavourites (file);
+        ids.removeString (id);
+
+        if (on && isSpaceId (id) && ids.size() < maxFavourites)
+            ids.add (id);
+
+        file.setValue ("favourites", ids.joinIntoString ("\n"));
+    }
+
     /** The interface's own preferences, kept per computer and never in a session: whether the
         help tags show beside a control (helpTags, on by default), and the tags the person hid one
-        at a time (hiddenTips, the catalogue keys, none by default). The page gets them in its
+        at a time (hiddenTips, the catalogue keys, none by default), and the ids of the spaces they
+        starred (favourites). The page gets them in its
         initialisation data as an object and sends the ones it changes (the prefs event). */
     inline juce::var loadPrefs()
     {
@@ -81,11 +114,19 @@ namespace settings
                 hidden.addIfNotAlreadyThere (key);
 
         o->setProperty ("hiddenTips", hidden);
+
+        juce::Array<juce::var> favourites;
+
+        for (const auto& id : loadFavourites (file))
+            favourites.add (id);
+
+        o->setProperty ("favourites", favourites);
         return juce::var (o.release());
     }
 
     /** Keeps the preferences the page sent: only the keys loadPrefs() knows, helpTags as a
-        boolean and hiddenTips as a list of catalogue keys. */
+        boolean, hiddenTips as a list of catalogue keys, and one space starred or not (favourite,
+        { id, on }), so two open windows never undo each other's stars. */
     inline void savePrefs (const juce::var& prefs)
     {
         if (auto* o = prefs.getDynamicObject())
@@ -105,6 +146,11 @@ namespace settings
 
                 file.setValue ("hiddenTips", keys.joinIntoString ("\n"));
             }
+
+            const auto favourite = o->getProperty ("favourite");
+
+            if (const auto id = favourite["id"].toString(); isSpaceId (id))
+                keepFavourite (file, id, static_cast<bool> (favourite["on"]));
 
             file.saveIfNeeded();
         }
