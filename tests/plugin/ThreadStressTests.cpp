@@ -27,8 +27,14 @@ using namespace drenched;
 
 namespace
 {
+    /** Sets a control anywhere in its range, but an EQ band's gain only from its lowest to
+        0 dB: twelve bands of boost on top of each other make a sound that is right and
+        hundreds of times louder, which would hide one that isn't (see loudestOutput). */
     void set (DrenchedProcessor& p, const juce::String& id, float normalised)
     {
+        if (id.startsWith ("eq") && id.endsWith ("Gain"))
+            normalised *= 0.5f;
+
         if (auto* parameter = p.getState().getParameter (id))
             parameter->setValueNotifyingHost (normalised);
     }
@@ -86,10 +92,10 @@ namespace
         }
     };
 
-    /** Noise at -6 dBFS peak, the input every audio thread here plays. With every control
-        anywhere in its range the reverb can't make that more than about 46 dB louder; a
-        sum gone wrong between threads (garbage, rather than NaN) is far louder still. */
-    constexpr float loudestOutput = 100.0f;
+    /** Noise at -6 dBFS peak, the input every audio thread here plays. With the EQ never
+        boosting (see set), the loudest any run made of it was about 3; a sum gone wrong
+        between threads (garbage, rather than NaN) is far louder than this. */
+    constexpr float loudestOutput = 20.0f;
 
     /** Prepares p at 48 kHz, as a host restarting audio does, then plays it an impulse and
         a second of silence: the room its session asks for, heard from scratch. */
