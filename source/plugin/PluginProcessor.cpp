@@ -2735,6 +2735,33 @@ void DrenchedProcessor::recallScene (int number, bool loadNow)
     applySettings (scene, loadNow);
 }
 
+void DrenchedProcessor::playChange (const SettingsHistory::Change& change)
+{
+    std::vector<juce::AudioProcessorParameter*> moving;
+
+    for (const auto& key : change.keys)
+        if (auto* parameter = state.getParameter (key); parameter != nullptr && SceneIDs::isStored (key))
+            moving.push_back (parameter);
+
+    for (auto* parameter : moving)
+        parameter->beginChangeGesture();
+
+    if (moving.size() == static_cast<size_t> (change.keys.size()))
+    {
+        // Parameters alone, as if the person had moved them.
+        for (const auto& key : change.keys)
+            if (auto* parameter = state.getParameter (key); parameter != nullptr && change.settings.hasProperty (key))
+                parameter->setValueNotifyingHost (parameter->convertTo0to1 (static_cast<float> (static_cast<double> (change.settings.getProperty (key)))));
+    }
+    else
+    {
+        applySettings (SettingsHistory::with (currentSettings(), change), false, &change.keys);
+    }
+
+    for (auto* parameter : moving)
+        parameter->endChangeGesture();
+}
+
 juce::StringArray DrenchedProcessor::playPreset (const juce::ValueTree& settings, bool holdLocked)
 {
     auto cleaned = settings.createCopy();
@@ -2802,7 +2829,7 @@ juce::StringArray DrenchedProcessor::playPreset (const juce::ValueTree& settings
     return held;
 }
 
-void DrenchedProcessor::applySettings (const juce::ValueTree& scene, bool loadNow)
+void DrenchedProcessor::applySettings (const juce::ValueTree& scene, bool loadNow, const juce::StringArray* only)
 {
     {
         const std::lock_guard lock (recordedLock);
@@ -2813,7 +2840,7 @@ void DrenchedProcessor::applySettings (const juce::ValueTree& scene, bool loadNo
     {
         auto* parameter = state.getParameter (id);
 
-        if (! SceneIDs::isStored (id) || parameter == nullptr)
+        if (! SceneIDs::isStored (id) || parameter == nullptr || (only != nullptr && ! only->contains (id)))
             continue;
 
         // A parameter newer than the scene goes to its default, which is how the scene
@@ -4074,6 +4101,8 @@ void DrenchedProcessor::applySession (const juce::ValueTree& session)
 
     if (session.isValid())
         state.replaceState (session);
+
+    settingsHistory.clear(); // its steps belong to the session that was replaced
 
     restoreImpulseResponse (getUiState());
     loadLibrarySpace (chosenSpaceId(), true, chosenSpot (getUiState(), chosenSpaceId()));

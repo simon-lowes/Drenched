@@ -718,10 +718,10 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .s-catalogue .dlk .dlb[aria-pressed="true"],.s-catalogue .dlk .dsd button[aria-pressed="true"]{background:none;color:var(--tx);text-decoration-color:var(--ac)}
 .s-catalogue .dlk .dsd{border:0;border-radius:0;gap:10px;overflow:visible}.s-catalogue .dlk .dsd button+button{border:0}
 .s-catalogue .dg .dg-gho{stroke:var(--tx)}.s-catalogue .dg .gnd{fill:var(--tx)}
-.ca-list{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
-.ca-row{display:grid;grid-template-columns:84px 1fr 72px;align-items:center;gap:10px;height:30px;border-bottom:1px solid var(--ln);font-size:13px}
-.ca-row .nm{display:flex;align-items:center;gap:6px}.ca-row .ro{text-align:right;width:72px;height:22px;padding:0}
-.ca-row.pre{grid-template-columns:84px 1fr 72px 20px}.ca-row .psy{margin:0}
+.ca-list{margin-top:auto;display:grid;grid-template-columns:1fr auto;gap:0 28px}
+.ca-row{display:grid;grid-template-columns:76px minmax(60px,1fr) 62px;align-items:center;gap:8px;height:30px;border-bottom:1px solid var(--ln);font-size:13px}
+.ca-row .nm{display:flex;align-items:center;gap:6px;white-space:nowrap}.ca-row .ro{text-align:right;width:62px;height:22px;padding:0}
+.ca-row.pre{grid-template-columns:76px minmax(60px,1fr) 62px 20px}.ca-row .psy{margin:0}
 .ca-mix{display:flex;align-items:center;gap:14px;margin-top:14px}
 .ca-mix .ro{font-size:22px;width:80px;text-align:left;height:28px;padding:0}
 .ca-mix .ml{display:flex;flex-direction:column}.ca-mix .ml span{font-size:12px;color:var(--tx2);white-space:nowrap}
@@ -958,10 +958,10 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .s-contact .dlk .dsd button[aria-pressed="true"]{background:var(--tx);color:var(--g)}
 .s-contact .dg .gbar{stroke:var(--ac);opacity:.6}
 .co-fad{background:var(--p);border:1px solid var(--ln);overflow:hidden}
-.co-list{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin-top:4px}
-.co-row{display:grid;grid-template-columns:78px 1fr 70px 24px;align-items:center;gap:8px;height:32px;border-bottom:1px solid var(--ln);font-size:12px}
-.co-row .nm{display:flex;align-items:center;gap:6px}.co-row .ro{text-align:right;width:70px;height:22px;padding:0}
-.co-row.pre{grid-template-columns:78px 1fr 70px 20px 24px}.co-row .psy{margin:0}
+.co-list{display:grid;grid-template-columns:1fr auto;gap:0 10px;margin-top:4px}
+.co-row{display:grid;grid-template-columns:74px minmax(58px,1fr) 56px 24px;align-items:center;gap:6px;height:32px;border-bottom:1px solid var(--ln);font-size:12px}
+.co-row .nm{display:flex;align-items:center;gap:5px;white-space:nowrap}.co-row .ro{text-align:right;width:56px;height:22px;padding:0}
+.co-row.pre{grid-template-columns:74px minmax(58px,1fr) 56px 20px 24px}.co-row .psy{margin:0}
 .co-mix{display:flex;align-items:center;gap:14px;margin-top:auto;padding-top:8px}
 .co-mix .ro{font-size:34px;width:120px;text-align:left;height:40px;padding:0;font-weight:300;letter-spacing:-.02em}
 .co-mix .ml{display:flex;flex-direction:column}.co-mix .ml span{font:11px var(--fnum);letter-spacing:.08em;text-transform:uppercase;color:var(--tx2);display:flex;align-items:center;gap:6px}
@@ -1342,6 +1342,10 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .seg.byp button{display:inline-flex;align-items:center;gap:6px}
 .seg.byp button svg{flex:none}
 .seg.byp button[aria-pressed="true"] svg{color:var(--ac)}
+.ca-und{display:inline-flex;gap:10px}.ca-und button{display:inline-flex;padding:4px 2px;border:0;background:none;color:var(--tx2)}
+.seg.und button{padding:0 8px;display:inline-flex;align-items:center}
+.seg.und button[aria-disabled="true"],.ca-und button[aria-disabled="true"],.se-und button[aria-disabled="true"]{cursor:default}
+.seg.und button[aria-disabled="true"] svg,.ca-und button[aria-disabled="true"] svg,.se-und button[aria-disabled="true"] svg{opacity:.35}
 .phi,svg[data-decay]{transition:filter .35s ease-out}
 .screen.bypassed .phi{filter:grayscale(.92) brightness(.6)}
 .screen.bypassed svg[data-decay]{filter:grayscale(1) brightness(.8)}

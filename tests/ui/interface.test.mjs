@@ -3593,6 +3593,64 @@ test ('Presets: saved, loaded, renamed, and replaced or deleted only when asked 
     assert.deepEqual (errors, []);
 });
 
+test ('Undo and Redo sit beside A and B in every look, say what they change, and take the usual keys', async () =>
+{
+    await open ('anodised');
+
+    for (const look of await page.evaluate (() => SKINS.map (s => s.id)))
+        for (const mode of ['studio', 'stage'])
+        {
+            await open (look);
+            await page.evaluate (m => { st.mode = m; }, mode);
+            await fromPlugin ('history', { undo: 'Mix', redo: '', done: '' });
+            await drawn();
+            const at = await page.$$eval ('[data-act="undo"],[data-act="redo"],[data-act="bypass"]', l => l.filter (e => e.getClientRects().length).map (e => { const r = e.getBoundingClientRect(); return { act: e.dataset.act, left: r.left, right: r.right, top: r.top, bottom: r.bottom }; }));
+            assert.deepEqual (at.map (x => x.act), ['undo', 'redo', 'bypass'], look + ' ' + mode);
+
+            for (const r of at)
+                assert.ok (r.left >= 0 && r.right <= 1200 && r.top >= 0 && r.bottom <= 760, look + ' ' + mode + ': ' + JSON.stringify (r));
+
+            // Nothing on the main screen runs off its side.
+            const off = await page.$$eval ('button,input', l => l.filter (e => e.getClientRects().length && e.getBoundingClientRect().right > 1200.5 && !e.closest ('[inert],.brw')).map (e => e.outerHTML.slice (0, 80)));
+            assert.deepEqual (off, [], look + ' ' + mode);
+        }
+
+    await page.goto ('about:blank');
+    await open ('anodised');
+    const count = (name) => page.evaluate (n => window.__sent.filter (([m]) => m === n).length, name);
+    await page.click ('[data-act="undo"]', { force: true });
+    await page.keyboard.press ('Control+z');
+    assert.equal (await count ('undo'), 0, 'nothing to undo');
+
+    await fromPlugin ('history', { undo: 'Mix', redo: '<b>x</b>', done: 'Undone: Size' });
+    await drawn();
+    assert.equal (await page.getAttribute ('[data-act="undo"]', 'aria-label'), 'Undo: Mix');
+    assert.equal (await page.getAttribute ('[data-act="redo"]', 'aria-label'), 'Redo: <b>x</b>');
+    await page.click ('[data-act="undo"]');
+    await page.keyboard.press ('Control+z');
+    assert.equal (await count ('undo'), 2);
+    await page.keyboard.press ('Control+Shift+z');
+    assert.equal (await count ('redo'), 1);
+
+    // In a text field the keys are the field's own.
+    await page.focus ('input[data-type="mix"]');
+    await page.keyboard.press ('Control+z');
+    assert.equal (await count ('undo'), 2);
+
+    // Switching to B is between two pauses, so it is no step.
+    await page.evaluate (() => { st.mix = 77; window.schedule(); });
+    await drawn();
+    await page.click ('[data-act="slot"][data-v="B"]');
+    await page.evaluate (() => { st.mix = 11; window.schedule(); });
+    await drawn();
+    const from = await page.evaluate (() => window.__sent.length);
+    await page.click ('[data-act="slot"][data-v="A"]');
+    await drawn();
+    const sent = (await page.evaluate (n => window.__sent.slice (n), from)).filter (([n]) => /^(params|historyPause)$/.test (n));
+    assert.deepEqual (sent.map (([n, p]) => n === 'params' ? p.mix : p.on), [true, 77, false]);
+    assert.deepEqual (errors, []);
+});
+
 test ('Presets: the ready-made ones are listed by job, load, and can be gone back from', async () =>
 {
     await page.goto ('about:blank'); // the same address again wouldn't load the page afresh

@@ -2,6 +2,7 @@
 
 #include <drenched/SceneNet.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <utility>
@@ -10,6 +11,7 @@
 #include "Presets.h"
 #include "ReadyMade.h"
 #include "Settings.h"
+#include "SettingsHistory.h"
 
 namespace drenched
 {
@@ -79,6 +81,10 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "sceneRename", [] (M& m, V v) { m.onScene ("rename", v); } },
         { "sceneDelete", [] (M& m, V v) { m.onScene ("delete", v); } },
         { "sceneRecall", [] (M& m, V v) { m.onScene ("recall", v); } },
+        // Undo, redo, and a pause while the page switches between A and B, which is no step.
+        { "undo",         [] (M& m, V)   { m.onHistory (false); } },
+        { "redo",         [] (M& m, V)   { m.onHistory (true); } },
+        { "historyPause", [] (M& m, V v) { m.historyPaused = static_cast<bool> (v.getProperty ("on", false)); } },
         // The person's own presets, listed when the page opens them and after each change.
         { "presetsOpen",   [] (M& m, V)   { m.sendPresets(); } },
         { "presetsFolder", [] (M& m, V)   { m.presetFolder.createDirectory(); m.window.showFolder (m.presetFolder); } },
@@ -150,7 +156,19 @@ bool PageMessages::handle (const juce::String& name, const juce::var& payload)
         if (name == each)
         {
             noteStep (name, payload);
+
+            // The messages that change what a scene or preset keeps.
+            static const juce::StringArray changing { "params", "ui", "rig", "spotChoose", "sceneRecall", "presetLoad", "presetReady", "presetBack" };
+
+            if (! changing.contains (name))
+            {
+                handler (*this, payload);
+                return true;
+            }
+
+            const auto before = processor.currentSettings();
             handler (*this, payload);
+            recordChange (name, before);
             return true;
         }
     }
@@ -165,6 +183,121 @@ void PageMessages::onReady (const juce::var&)
     held.releaseAll();
     processor.setEqSolo (WetEqualiser::noSolo);
     window.pageReady();
+
+    historyPaused = false;
+    seen = processor.currentSettings();
+    seenScene = juce::roundToInt (state.getRawParameterValue (ParamIDs::scene)->load());
+    sentHistory = "?";
+    sendHistory();
+}
+
+juce::String PageMessages::nameOfChange (const juce::StringArray& keys) const
+{
+    const auto has = [&keys] (const juce::Identifier& key) { return keys.contains (key.toString()); };
+
+    if (has (SceneIDs::spaceId) || has (SceneIDs::irPath) || has (UiIDs::roomSize))
+        return "Space";
+
+    if (keys.size() == 1)
+        if (const auto* parameter = state.getParameter (keys[0]))
+            return parameter->getName (64);
+
+    const auto all = [&keys] (auto&& is) { return std::all_of (keys.begin(), keys.end(), is); };
+
+    if (all ([] (const juce::String& key) { return key == SettingsHistory::mics.toString() || key == SceneIDs::spots.toString(); }))
+        return "Mics";
+
+    if (all ([] (const juce::String& key) { return key == SceneIDs::speakers.toString(); }))
+        return "Reverb speakers";
+
+    if (has (SceneIDs::morphSpace))
+        return "Morph";
+
+    if (all ([] (const juce::String& key) { return key.startsWith ("decay"); }))
+        return "Decay";
+
+    if (all ([] (const juce::String& key) { return key.startsWith ("eq"); }))
+        return "Wet EQ";
+
+    return "Settings";
+}
+
+void PageMessages::recordChange (const juce::String& message, const juce::ValueTree& before)
+{
+    using Join = SettingsHistory::Join;
+    seen = processor.currentSettings();
+    seenScene = juce::roundToInt (state.getRawParameterValue (ParamIDs::scene)->load());
+
+    if (historyPaused)
+        return;
+
+    // Choosing a space sends its settings, then the space itself.
+    const auto whole = message.startsWith ("preset") || message == "sceneRecall";
+    const auto join = whole ? Join::never : held.any() ? Join::held : message == "ui" ? Join::follows : Join::nearby;
+
+    processor.history().record (before, seen, join, [&] (const juce::StringArray& keys)
+    {
+        return whole ? juce::String (message == "sceneRecall" ? "Scene" : "Preset") : nameOfChange (keys);
+    });
+
+    sendHistory();
+}
+
+void PageMessages::noticeSpace()
+{
+    const auto now = processor.currentSettings();
+    const auto scene = juce::roundToInt (state.getRawParameterValue (ParamIDs::scene)->load());
+    const auto before = std::exchange (seen, now);
+
+    // The host moving the scene parameter is its automation, not something to undo.
+    if (std::exchange (seenScene, scene) == scene && before.isValid() && ! historyPaused)
+    {
+        // The space, and the decay it brought: anything else that moved was the host's doing.
+        SettingsHistory::Change change { {}, now, {} };
+
+        for (const auto& key : SettingsHistory::differences (before, now))
+            if (state.getParameter (key) == nullptr ? key != SettingsHistory::mics.toString() && key != SceneIDs::speakers.toString()
+                                                    : key.startsWith ("decay"))
+                change.keys.add (key);
+
+        if (nameOfChange (change.keys) == "Space")
+            processor.history().record (before, SettingsHistory::with (before, change), SettingsHistory::Join::never,
+                                        [this] (const juce::StringArray& keys) { return nameOfChange (keys); });
+    }
+
+    sendHistory();
+}
+
+void PageMessages::onHistory (bool redo)
+{
+    auto& history = processor.history();
+
+    // Not under a control that is being dragged.
+    if (held.any() || ! (redo ? history.canRedo() : history.canUndo()))
+        return sendHistory();
+
+    const auto change = redo ? history.redo() : history.undo();
+    processor.playChange (change);
+    seen = processor.currentSettings();
+    window.interfaceChanged();
+    sentHistory = {};
+    sendHistory ((redo ? "Redone: " : "Undone: ") + change.label);
+}
+
+void PageMessages::sendHistory (const juce::String& done)
+{
+    const auto& history = processor.history();
+    const auto now = history.undoLabel() + "\n" + history.redoLabel();
+
+    if (done.isEmpty() && now == sentHistory)
+        return;
+
+    sentHistory = now;
+    auto object = std::make_unique<juce::DynamicObject>();
+    object->setProperty ("undo", history.undoLabel());
+    object->setProperty ("redo", history.redoLabel());
+    object->setProperty ("done", done);
+    window.send (PageEvents::history, juce::var (object.release()));
 }
 
 void PageMessages::onParams (const juce::var& payload)
@@ -201,7 +334,12 @@ void PageMessages::onGesture (const juce::var& payload)
         for (const auto& idVar : *array)
         {
             if (begin)
+            {
+                if (! held.any())
+                    processor.history().close(); // each drag is a step of its own
+
                 held.hold (idVar.toString());
+            }
             else
                 held.release (idVar.toString());
         }

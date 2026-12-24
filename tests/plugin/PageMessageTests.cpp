@@ -391,14 +391,136 @@ TEST_CASE ("The scene messages store, rename, delete and recall scenes", "[bridg
     }
 }
 
+TEST_CASE ("Undo and redo take back what the page changed, tell it what is next, and leave the rest alone", "[bridge][history]")
+{
+    Bridge b;
+    Host host (*b.plugin);
+    double time = 0.0;
+    b.plugin->history().now = [&time] { return time; };
+    b.send ("ready");
+
+    const auto offered = [&b] (const char* which)
+    {
+        for (auto message = b.window.sent.rbegin(); message != b.window.sent.rend(); ++message)
+            if (message->first == "history")
+                return message->second[which].toString();
+
+        return juce::String ("never sent");
+    };
+
+    CHECK (offered ("undo").isEmpty());
+    b.send ("undo"); // nothing to undo
+    const auto mix = b.plain (ParamIDs::mix);
+    const auto space = b.ui (UiIDs::spaceId).toString();
+
+    // One drag of Mix, in three messages.
+    b.send ("gesture", R"({"ids": ["mix"], "begin": true})");
+
+    for (const auto* json : { R"({"mix": 60})", R"({"mix": 70})", R"({"mix": 80})" })
+    {
+        b.send ("params", json);
+        time += 2000;
+    }
+
+    b.send ("undo"); // not under the pointer
+    CHECK (near (b.plain (ParamIDs::mix), 80.0f));
+    b.send ("gesture", R"({"ids": ["mix"], "begin": false})");
+    CHECK (offered ("undo") == parameter (b, ParamIDs::mix).getName (64));
+
+    SECTION ("a control goes back in one step, as one change to the host, and nothing else is told")
+    {
+        parameter (b, ParamIDs::size).setValueNotifyingHost (1.0f); // the host's automation
+        const auto automated = b.plain (ParamIDs::size);
+        host.begins.clear();
+        host.ends.clear();
+        b.send ("undo");
+        CHECK (near (b.plain (ParamIDs::mix), mix));
+        CHECK (near (b.plain (ParamIDs::size), automated));
+        CHECK (host.begins[ParamIDs::mix] == 1);
+        CHECK (host.begins.size() == 1);
+        CHECK (host.holdsNothing());
+        CHECK (offered ("undo").isEmpty());
+        CHECK (offered ("done").startsWith ("Undone: "));
+
+        b.send ("redo");
+        CHECK (near (b.plain (ParamIDs::mix), 80.0f));
+        CHECK (offered ("redo").isEmpty());
+    }
+
+    SECTION ("a space comes back with the settings it had")
+    {
+        b.send ("params", R"({"decay500": 9, "predelay": 44})");
+        time += 1;
+        b.send ("ui", R"({"spaceId": "algorithm-plate"})");
+        CHECK (offered ("undo") == "Space");
+        b.send ("undo");
+        CHECK (b.ui (UiIDs::spaceId).toString() == space);
+        CHECK_FALSE (near (b.plain (ParamIDs::predelay), 44.0f));
+        CHECK (near (b.plain (ParamIDs::mix), 80.0f));
+        b.send ("redo");
+        CHECK (b.ui (UiIDs::spaceId).toString() == "algorithm-plate");
+        CHECK (near (b.plain (ParamIDs::predelay), 44.0f));
+    }
+
+    SECTION ("a preset is one step")
+    {
+        b.send ("presetReady", R"({"name": "Gated drums"})");
+        CHECK (offered ("undo") == "Preset");
+        b.send ("undo");
+        CHECK (near (b.plain (ParamIDs::mix), 80.0f));
+        CHECK (near (b.plain (ParamIDs::gate), 0.0f));
+        CHECK (b.ui (UiIDs::spaceId).toString() == space);
+    }
+
+    SECTION ("the look, the locks and switching between A and B are no steps")
+    {
+        const auto was = offered ("undo");
+        b.send ("ui", R"({"locks": "mix", "view": "section"})");
+        b.send ("historyPause", R"({"on": true})");
+        b.send ("params", R"({"mix": 5, "size": 60})");
+        b.send ("historyPause", R"({"on": false})");
+        CHECK (offered ("undo") == was);
+        CHECK (offered ("redo").isEmpty());
+    }
+
+    SECTION ("a space that changes some other way can be undone, one the host's scene brings can't")
+    {
+        time += 5000;
+        b.plugin->getUiState().setProperty (UiIDs::spaceId, "modelled-chapel", nullptr); // as a described room arrives
+        b.messages.noticeSpace();
+        CHECK (offered ("undo") == "Space");
+        b.send ("undo");
+        CHECK (b.ui (UiIDs::spaceId).toString() == space);
+
+        b.plugin->storeScene (3, "Three");
+        b.plugin->getUiState().setProperty (UiIDs::spaceId, "modelled-chapel", nullptr);
+        parameter (b, ParamIDs::scene).setValueNotifyingHost (parameter (b, ParamIDs::scene).convertTo0to1 (3.0f));
+        b.messages.noticeSpace();
+        CHECK_FALSE (offered ("undo") == "Space");
+    }
+
+    SECTION ("loading a session forgets the steps")
+    {
+        juce::MemoryBlock session;
+        b.plugin->getStateInformation (session);
+        b.plugin->setStateInformation (session.getData(), static_cast<int> (session.getSize()));
+        CHECK_FALSE (b.plugin->history().canUndo());
+        b.messages.noticeSpace();
+        CHECK (offered ("undo").isEmpty());
+    }
+}
+
 TEST_CASE ("The preset messages save, load, rename, update and delete presets, each answered with the list", "[bridge][presets]")
 {
     Bridge b;
     const auto last = [&b]
     {
-        REQUIRE_FALSE (b.window.sent.empty());
-        CHECK (b.window.sent.back().first == "presets");
-        return b.window.sent.back().second;
+        for (auto message = b.window.sent.rbegin(); message != b.window.sent.rend(); ++message)
+            if (message->first == "presets")
+                return message->second;
+
+        FAIL ("the list was never sent");
+        return juce::var();
     };
     const auto names = [&last]
     {

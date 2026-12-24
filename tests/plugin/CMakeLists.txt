@@ -14,6 +14,7 @@ add_executable(drenched_plugin_tests
     AmbisonicOutputTests.cpp
     SceneTests.cpp
     PresetTests.cpp
+    SettingsHistoryTests.cpp
     DisplayTests.cpp
     ReportTests.cpp
     DamagedInputTests.cpp

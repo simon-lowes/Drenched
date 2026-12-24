@@ -41,6 +41,8 @@ public:
         held.clear();
     }
 
+    bool any() const noexcept { return ! held.empty(); }
+
     bool isHeld (const juce::String& id) const { return held.count (id) > 0; }
 
 private:

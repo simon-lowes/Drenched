@@ -95,6 +95,8 @@ var HELP={
  'act:next':{n:'Next space',tip:'Loads the space after this one in the list, keeping locked values.'},
  'act:pick':{n:'Choose this space',tip:'Loads this space, keeping any value you have locked as it is.'},
  'act:mode':{n:'View',v:{studio:'Shows the space and its decay graph: the everyday layout.',stage:'Shows large numbers, every lock and a meter per channel, for post.'}},
+ 'act:undo':{n:'Undo',tip:'Takes back the last change made here: a control, space, mic or preset.',more:'Ctrl+Z, or Cmd+Z on a Mac, does the same.'},
+ 'act:redo':{n:'Redo',tip:'Makes the change again that Undo has just taken back for you.',more:'Shift+Ctrl+Z, or Shift+Cmd+Z on a Mac, does the same.'},
  'act:slot':{n:'Snapshot',v:{A:'Switches to snapshot A; the changes you make now go there.',B:'Switches to snapshot B, a copy of A at first, to compare two settings.'}},
  'act:skins':{n:'The look',tip:'Chooses one of twelve looks; every value stays where it is.'},
  'act:view':{n:'Room map',v:{plan:'Looks down on the room from above, with the source and the listener.',section:'Looks across the room from the side, to see its height and depth.'}},

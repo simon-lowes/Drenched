@@ -10,6 +10,7 @@
 #include "Parameters.h"
 #include "RigState.h"
 #include "NewerSpaces.h"
+#include "SettingsHistory.h"
 #include "Spots.h"
 
 #include <drenched/ConvolutionReverb.h>
@@ -310,6 +311,13 @@ public:
         names. Message thread only. */
     juce::StringArray playPreset (const juce::ValueTree& settings, bool holdLocked = true);
 
+    /** What the person has changed in the window, to undo and redo (PageMessages keeps it). */
+    SettingsHistory& history() noexcept { return settingsHistory; }
+
+    /** Plays the change that undoing or redoing gave. Only the parameters it names are
+        touched and told to the host, each as a change of its own. Message thread only. */
+    void playChange (const SettingsHistory::Change& change);
+
     /** The name of the space that settings (a scene or a preset) play. */
     juce::String spaceNameOf (const juce::ValueTree& settings) const;
 
@@ -462,7 +470,8 @@ private:
 
     juce::ValueTree scenes();
     juce::ValueTree findScene (int number);
-    void applySettings (const juce::ValueTree& settings, bool loadNow); // a scene's or a preset's
+    void applySettings (const juce::ValueTree& scene, bool loadNow, const juce::StringArray* only = nullptr); // only: the parameters to set, or all
+    SettingsHistory settingsHistory;
     juce::String spaceName (const juce::String& id, const juce::String& irName, const juce::String& roomName = {}) const;
 
     /** The modelled space a described room of a kind is built on. */
