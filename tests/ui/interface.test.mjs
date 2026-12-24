@@ -4281,6 +4281,55 @@ test ('Presets: new instances can open with one from either list, or as Drenched
     assert.deepEqual (errors, []);
 });
 
+test ('A and B: Presets copies the one in use over the other, and can put it back', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('anodised');
+    const presets = async on => { await page.evaluate (v => { st.prs = v; window.schedule(); }, on); await drawn(); };
+    const slot = async v => { await presets (false); await page.click ('[data-act="slot"][data-v="' + v + '"]'); await drawn(); };
+    const mix = () => page.evaluate (() => st.mix);
+    const copy = '.prs [data-act="abcopy"]', back = '.prs [data-act="abback"]';
+
+    await page.evaluate (() => { st.mix = 20; window.schedule(); });
+    await presets (true);
+    assert.equal (await page.$ (copy), null, 'no B yet, so nothing to copy');
+    await slot ('B');
+    await presets (true);
+    assert.equal (await page.$ (copy), null, 'B starts the same as A');
+
+    await page.evaluate (() => { st.mix = 60; st.bands[0] = 3.3; window.schedule(); });
+    await drawn();
+    assert.equal (await page.textContent (copy), 'Copy B to A');
+    await page.focus (copy);
+    await page.keyboard.press ('Enter');
+    await drawn();
+    assert.equal (await mix(), 60, 'the one in use stays as it is');
+    assert.match (await page.textContent ('.prs .ct'), /^Snapshot A is now the same as B\.$/);
+    assert.equal (await page.$ (copy), null);
+    assert.equal (await page.evaluate (() => document.activeElement.getAttribute ('data-act')), 'abback', 'the keyboard stays on the button');
+
+    // what is copied is a copy: B moves on alone, and can be copied again
+    await page.evaluate (() => { st.bands[0] = 4.4; window.schedule(); });
+    await drawn();
+    assert.equal (await page.textContent (copy), 'Copy B to A');
+    await slot ('A');
+    assert.deepEqual (await page.evaluate (() => [st.mix, st.bands[0]]), [60, 3.3]);
+    await presets (true);
+    assert.equal (await page.$ (back), null, 'a switch settles it');
+
+    await page.evaluate (() => { st.mix = 5; window.schedule(); });
+    await drawn();
+    assert.equal (await page.textContent (copy), 'Copy A to B');
+    await page.click (copy);
+    await drawn();
+    await page.click (back);
+    await drawn();
+    assert.match (await page.textContent ('.prs .ct'), /^Snapshot B is as it was\.$/);
+    await slot ('B');
+    assert.deepEqual (await page.evaluate (() => [st.mix, st.bands[0]]), [60, 4.4]);
+    assert.deepEqual (errors, []);
+});
+
 test ('Presets: a search finds them by name, space or group, in both lists', async () =>
 {
     await open ('anodised');
@@ -4329,7 +4378,7 @@ test ('The Spaces and Presets windows stay on the screen in every look, however 
         await open (look);
         await fromPlugin ('presets', { list: Array.from ({ length: 60 }, (_, i) => ({ name: 'Preset ' + (i + 1), space: 'Hall', problem: '' })), ready: Array.from ({ length: 40 }, (_, i) => ({ name: 'Ready ' + i, group: 'Group ' + (i >> 3), space: 'Hall' })), current: '', message: 'x'.repeat (300), failed: true });
 
-        for (const state of [{ browse: true, tipsHidden: ['mix'] }, { browse: false, prs: true, prsTab: 'own', prsBad: true, prsMsg: 'x'.repeat (300) }, { prsTab: 'ready', prsBack: true }])
+        for (const state of [{ browse: true, tipsHidden: ['mix'] }, { browse: false, prs: true, prsTab: 'own', prsBad: true, prsMsg: 'x'.repeat (300) }, { prsTab: 'ready', prsBack: true, abWas: {}, slots: {} }])
         {
             const box = await page.evaluate (async (state) =>
             {
