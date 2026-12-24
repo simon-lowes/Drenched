@@ -3546,6 +3546,41 @@ test ('Ducking has a button to follow the sidechain, where the host can give one
     assert.deepEqual (errors, []);
 });
 
+test ('Level match sits beside Similar in the Spaces window in every look, and is sent to the plugin', async () =>
+{
+    await open ('anodised');
+    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+    const pressed = () => page.$eval ('[data-act="brwlvl"]', e => e.getAttribute ('aria-pressed'));
+
+    for (const look of looks)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.$eval ('[data-act="browse"]', e => e.click());
+        await drawn();
+        const place = await page.$eval ('[data-act="brwlvl"]', e =>
+        {
+            const box = e.getBoundingClientRect(), row = e.closest ('.brw-top'), around = row.getBoundingClientRect();
+            const search = row.querySelector ('input').getBoundingClientRect();
+            const others = [...row.children].filter (o => o !== e).map (o => o.getBoundingClientRect());
+            return { inside: box.left >= around.left - 0.5 && box.right <= around.right + 0.5,
+                     apart: others.every (o => o.right <= box.left + 0.5 || o.left >= box.right - 0.5),
+                     whole: e.scrollWidth <= e.clientWidth + 1 && box.height <= 40, search: search.width >= 200 };
+        });
+        assert.deepEqual (place, { inside: true, apart: true, whole: true, search: true }, look);
+    }
+
+    assert.equal (await pressed(), 'false');
+    await page.evaluate (() => { window.__sent = []; });
+    await page.click ('[data-act="brwlvl"]');
+    assert.equal (Number ((await sentWith ('params', 'levelMatch')).at (-1).levelMatch), 1);
+    assert.equal (await pressed(), 'true');
+    await fromPlugin ('state', { params: { levelMatch: 0 } });
+    await drawn();
+    assert.equal (await pressed(), 'false');
+    assert.deepEqual (errors, []);
+});
+
 test ('Ducking return has a row in All parameters in every look, and takes seconds', async () =>
 {
     await open ('anodised');

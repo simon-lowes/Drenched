@@ -6,6 +6,7 @@ add_executable(drenched_tests
     PartitionedConvolverTests.cpp
     ImpulseResponseSynthTests.cpp
     ConvolutionReverbTests.cpp
+    LevelMatchTests.cpp
     LivingTailTests.cpp
     ShimmerTests.cpp
     LoadMeterTests.cpp

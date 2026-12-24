@@ -9,6 +9,7 @@ add_library(drenched_engine STATIC
     src/ImpulseResponseSynth.cpp
     src/ConvolutionReverb.cpp
     src/KernelBuilder.cpp
+    src/LevelMatch.cpp
     src/LivingTail.cpp
     src/MicRig.cpp
     src/LoadMeter.cpp

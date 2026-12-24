@@ -1,4 +1,5 @@
 #include "drenched/KernelBuilder.h"
+#include "drenched/LevelMatch.h"
 #include "drenched/LivingTail.h"
 #include "drenched/ConvolutionReverb.h"
 #include "drenched/DirectSound.h"
@@ -242,6 +243,30 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
         resampledSpeakers.clear();
         spatialFrom.reset();
         resampledSpatial.clear();
+    }
+
+    // Every output layout takes its level from this response, so this matches them all. A
+    // room heard through mics is matched as it plays without them: each group lane is a
+    // build of its own, and they keep their balance by all having the same gain.
+    if (wanted.matchLevel)
+    {
+        auto gain = 1.0f;
+
+        if (playsMics (wanted))
+        {
+            auto plain = wanted;
+            plain.mics.clear();
+            gain = levelMatchGain (wanted.recorded != nullptr ? shapeRecordedResponse (resampled, *wanted.recorded, plain)
+                                                              : synthesiseImpulseResponse (plain));
+        }
+        else
+        {
+            gain = levelMatchGain (responses);
+        }
+
+        for (auto& path : responses.paths)
+            for (auto& x : path)
+                x *= gain;
     }
 
     // The tail is fitted to the whole response, so Freeze still holds the

@@ -156,6 +156,7 @@ DrenchedProcessor::DrenchedProcessor()
     params.shimmerInterval = raw (ParamIDs::shimmerInterval);
     params.duckSidechain = raw (ParamIDs::duckSidechain);
     params.duckReturn = raw (ParamIDs::duckReturn);
+    params.levelMatch = raw (ParamIDs::levelMatch);
     params.morph = raw (ParamIDs::morph);
 
     for (size_t g = 0; g < params.micGroupLevel.size(); ++g)
@@ -494,6 +495,7 @@ void DrenchedProcessor::fillSettings (ImpulseResponseRequest& request, double sa
     request.directColourDb = params.directColour.load();
     request.crossFeedPercent = params.crossFeed.load();
     request.latencySamples = wantedLatency (sampleRate);
+    request.matchLevel = params.levelMatch.load() >= 0.5f;
 
     for (size_t band = 0; band < params.decay.size(); ++band)
         request.decaySeconds[band] = params.decay[band].load();

@@ -126,6 +126,10 @@ Modelled spaces are synthesised from a room's size and decay rather than recorde
 
 Along the bottom of the browser are the tools: **Presets...**, **Your own IRs...**, **Describe a room...**, **Capture a space...**, **Reverb speakers...**, **Wet EQ...**, **Waterfall...**, **Scenes...** and **Recording credits...**.
 
+### Level match
+
+Spaces differ in how loud they play music, by up to 15 dB, because some keep far more bass than others. Louder usually sounds better, so that makes a fair choice hard. Turn on **Level match** at the top of the Spaces browser and each plays at about the level of the sound going in. The recorded and modelled spaces then sit within about 1 dB of each other, and the algorithms up to about 3 dB lower. It goes by the room and how you have shaped it, not by what is playing, so it never pumps. It is off to begin with, so your projects sound as they did, and it belongs to the project: presets and scenes leave it as it is. Your own files are matched too.
+
 ### What changes when you change space
 
 The new room brings its own decay curve and pre-delay, and Size goes back to 100%. Everything else stays. To keep yours, use the lock buttons beside the controls (Mix has one in every look; Stage view and the Section, Contact and Folio looks show more). A locked Decay keeps the overall length by scaling the new room's curve to match, and locked Pre-delay and Size keep your values.
@@ -311,7 +315,7 @@ A preset keeps a sound you can load in any project: every setting, the space and
 - A ready-made preset leaves Output, the speaker settings and **Side** as they are, and plays without mics from the Mics window. Your own presets set all of these to what you saved.
 - **Update** replaces what a preset holds with the current settings, and **Delete** removes it. Both ask **Sure?** first. A deleted preset goes to your computer's bin where there is one.
 - Type in a name in the list to rename that preset.
-- Freeze, Bypass and Low CPU aren't kept, and the Scene parameter and the project's scenes stay as they are.
+- Freeze, Bypass, Low CPU and Level match aren't kept, and the Scene parameter and the project's scenes stay as they are.
 - **Show the folder** opens Documents/Drenched/Presets, where each preset is one file. Copy them to back them up, move them to another computer or send them to someone; put a preset file there and it's in the list the next time you open the window.
 - A preset that plays your own impulse response remembers where the file is, but doesn't contain it. If you send one to someone, send them the impulse response as well.
 
@@ -324,7 +328,7 @@ A scene stores every setting, the space and your mics (with the spot they stand 
 - **Store as scene N** saves the current settings. Type in a name field to rename.
 - **Recall** loads it, **Update** overwrites it with the current settings, and **Delete** removes it (the others keep their numbers, so their automation still works).
 - Automate the **Scene** parameter to change rooms on the cut. **Off** leaves the settings alone.
-- Freeze, Bypass and Low CPU are not stored; they stay as they are.
+- Freeze, Bypass, Low CPU and Level match are not stored; they stay as they are.
 - Playing, scenes follow automation within about a twentieth of a second, plus the moment a recorded space or your own file takes to load, the first time; the room plays on as it was until then. A scene whose file can't be found shows it as missing, as a session does, so you can find it in Spaces. An offline bounce changes the scene, room and all, at the point the automation moves, the same in every bounce.
 
 ### Help tags
@@ -403,7 +407,7 @@ Click the **Drenched** name in any look to open **Choose a look**. Every value s
 
 ## A/B, locks, Freeze and Bypass
 
-- **Undo** and **Redo**, beside A and B, take back what you changed in Drenched's window and make it again: controls, the space, mics, presets and scenes, up to 100 steps. One drag is one step. Point at a button to see what it does; when it has nothing to do it is dimmed. Ctrl+Z and Shift+Ctrl+Z do the same (Cmd on a Mac) after you have clicked in the window. An undo changes only what that step changed, so your host's automation is left alone. Freeze, Bypass, Low CPU, locks and the look aren't steps, nor is switching between A and B. The steps last while the plugin is open and aren't saved with the session.
+- **Undo** and **Redo**, beside A and B, take back what you changed in Drenched's window and make it again: controls, the space, mics, presets and scenes, up to 100 steps. One drag is one step. Point at a button to see what it does; when it has nothing to do it is dimmed. Ctrl+Z and Shift+Ctrl+Z do the same (Cmd on a Mac) after you have clicked in the window. An undo changes only what that step changed, so your host's automation is left alone. Freeze, Bypass, Low CPU, Level match, locks and the look aren't steps, nor is switching between A and B. The steps last while the plugin is open and aren't saved with the session.
 - **A** and **B** are two snapshots of every setting and the space. B starts as a copy of A; changes go to whichever is selected, so switch back and forth to compare. Freeze and Bypass are left out. The snapshots are not saved with the session.
 - **Locks** hold a value when you change space or load a preset (see [What changes when you change space](#what-changes-when-you-change-space)). They are saved with the session.
 - **Freeze** holds the tail indefinitely while it's on; a ring breathes around the button while it holds. Crossover sets the frequency below which a frozen room keeps fading. Freeze is not stored in scenes.
@@ -516,6 +520,7 @@ Names as your host shows them. 118 parameters.
 | Direct colour | -12 to +12 dB | 0 dB |
 | Cross-feed | 0 to 100% | 100% |
 | Low CPU | Off, On (not automatable) | Off |
+| Level match | Off, On | Off |
 | Cloud size | 0 to 100% | 100% |
 | Listener position | 50% left to 50% right | Centre |
 | Source position | 50% left to 50% right | Centre |
