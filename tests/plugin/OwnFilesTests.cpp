@@ -2,8 +2,12 @@
 #include "PageTestHelpers.h"
 
 #include <OwnFiles.h>
+#include <PluginProcessor.h>
 
 #include <catch2/catch_test_macros.hpp>
+
+#include <cmath>
+#include <random>
 
 using namespace drenched;
 
@@ -69,4 +73,42 @@ TEST_CASE ("A folder with too many files lists as many as it may and says there 
     const auto listing = ownFiles::list ({ { f.root, "Many" } }, stop);
     CHECK (listing.files.size() == static_cast<size_t> (ownFiles::mostListed));
     CHECK (listing.more);
+}
+
+TEST_CASE ("A file's decay is measured, and measured again once the file changes", "[ownfiles]")
+{
+    Folders f;
+
+    // Noise that falls 60 dB in the seconds given, in as many channels as asked.
+    const auto write = [&f] (int channels, float seconds)
+    {
+        std::mt19937 random (4);
+        std::normal_distribution<float> noise (0.0f, 0.1f);
+        std::vector<std::vector<float>> sound (static_cast<size_t> (channels), std::vector<float> (static_cast<size_t> (72000)));
+
+        for (auto& channel : sound)
+            for (size_t n = 0; n < channel.size(); ++n)
+                channel[n] = noise (random) * std::pow (10.0f, -3.0f * static_cast<float> (n) / (48000.0f * seconds));
+
+        return DrenchedProcessor::writeCapture (sound, 48000.0, f.root);
+    };
+
+    const auto file = write (2, 0.8f);
+    REQUIRE (file.existsAsFile());
+    const auto details = ownFiles::detailsOf (file);
+    CHECK (details.kind == "Stereo");
+    CHECK (std::abs (details.decaySeconds - 0.8f) < 0.08f);
+
+    const auto longer = write (4, 1.2f);
+    CHECK (ownFiles::detailsOf (longer).kind == "True stereo");
+    CHECK (std::abs (ownFiles::detailsOf (longer).decaySeconds - 1.2f) < 0.12f);
+
+    REQUIRE (longer.copyFileTo (file));
+    CHECK (ownFiles::detailsOf (file).kind == "True stereo");
+
+    f.add ("Broken.wav");
+    f.add ("Map.sofa");
+    CHECK (ownFiles::detailsOf (f.root.getChildFile ("Broken.wav")).kind.isEmpty());
+    CHECK (ownFiles::detailsOf (f.root.getChildFile ("Map.sofa")).kind == "SOFA");
+    CHECK (ownFiles::detailsOf (f.root.getChildFile ("Gone.wav")).kind.isEmpty());
 }
