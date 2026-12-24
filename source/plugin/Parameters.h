@@ -275,6 +275,7 @@ namespace SceneIDs
     inline const juce::Identifier spaceId { "spaceId" };
     inline const juce::Identifier irPath { "irPath" };     // when spaceId is "user"
     inline const juce::Identifier irName { "irName" };
+    inline const juce::Identifier irCopy { "irCopy" };     // in a preset: the name of its copy of that file (Presets.h)
     inline const juce::Identifier speakers { "speakers" };
     inline const juce::Identifier spots { "spots" };       // the extra spot chosen in each room, as UiIDs::spots
     // The space Morph moves to, as UiIDs::morphSpace. A scene stored before morphing leaves

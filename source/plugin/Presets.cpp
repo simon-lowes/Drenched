@@ -1,6 +1,8 @@
 #include "Presets.h"
 
+#include "MovedFiles.h"
 #include "Parameters.h"
+#include "Settings.h"
 
 #include <algorithm>
 
@@ -31,6 +33,64 @@ namespace
     juce::File fileFor (const juce::File& folder, const juce::String& name)
     {
         return folder.getChildFile (usableName (name) + extension);
+    }
+
+    bool playsOwnFile (const juce::ValueTree& settings)
+    {
+        return settings.getProperty (SceneIDs::spaceId).toString() == "user";
+    }
+
+    /** The file the settings name, if it is there and may be looked at (see movedFiles::mayOpen). */
+    juce::File namedFile (const juce::ValueTree& settings)
+    {
+        const auto path = settings.getProperty (SceneIDs::irPath).toString();
+
+        if (! juce::File::isAbsolutePath (path) || ! movedFiles::mayOpen (path, settings::loadTrustedShares()))
+            return {};
+
+        const juce::File file (path);
+        return file.existsAsFile() ? file : juce::File();
+    }
+
+    /** The copy a preset in folder says it has, or {}. Only a plain name is looked for, so a
+        preset from someone else can't name a file anywhere but among the copies. */
+    juce::File copyNamed (const juce::File& folder, const juce::ValueTree& settings)
+    {
+        const auto name = settings.getProperty (SceneIDs::irCopy).toString();
+
+        if (name.isEmpty() || name != juce::File::createLegalFileName (name) || name.startsWithChar ('.') || name.startsWithChar ('~') || isDeviceName (name))
+            return {};
+
+        const auto file = folder.getChildFile (copies).getChildFile (name);
+        return file.existsAsFile() ? file : juce::File();
+    }
+
+    /** Keeps a copy of source in folder, or finds the one already there, and returns its name;
+        {} if it can't be written. A file that isn't the same is never written over. */
+    juce::String keepCopy (const juce::File& source, const juce::File& folder)
+    {
+        if (! folder.createDirectory())
+            return {};
+
+        const auto ending = source.getFileExtension();
+        const auto name = usableName (source.getFileNameWithoutExtension());
+
+        for (int number = 1; number <= mostListed; ++number)
+        {
+            const auto file = folder.getChildFile (name + (number > 1 ? " " + juce::String (number) : juce::String()) + ending);
+
+            if (file == source || (file.existsAsFile() && file.getSize() == source.getSize() && file.hasIdenticalContentTo (source)))
+                return file.getFileName();
+
+            if (file.exists())
+                continue;
+
+            // Under another name until it is whole.
+            const juce::TemporaryFile part (file);
+            return source.copyFileTo (part.getFile()) && part.overwriteTargetFileWithTemporary() ? file.getFileName() : juce::String();
+        }
+
+        return {};
     }
 }
 
@@ -140,7 +200,14 @@ juce::ValueTree read (const juce::File& file, juce::String& problem)
         return {};
 
     problem = {};
-    return settings.createCopy();
+    auto found = settings.createCopy();
+
+    if (playsOwnFile (found))
+        if (const auto copy = copyNamed (file.getParentDirectory(), found); copy != juce::File())
+            if (const auto named = namedFile (found); named == juce::File() || named.getSize() != copy.getSize())
+                found.setProperty (SceneIDs::irPath, copy.getFullPathName(), nullptr);
+
+    return found;
 }
 
 juce::File saveNew (const juce::File& folder, const juce::String& name, const juce::ValueTree& settings)
@@ -168,7 +235,15 @@ bool write (const juce::File& file, const juce::ValueTree& settings)
     juce::ValueTree tree (outer);
     tree.setProperty (formatID, format, nullptr);
     tree.setProperty (minReaderID, 1, nullptr);
-    tree.appendChild (settings.createCopy(), nullptr);
+    auto kept = settings.createCopy();
+    kept.removeProperty (SceneIDs::irCopy, nullptr);
+
+    if (playsOwnFile (kept))
+        if (const auto source = namedFile (kept); source != juce::File())
+            if (const auto name = keepCopy (source, file.getSiblingFile (copies)); name.isNotEmpty())
+                kept.setProperty (SceneIDs::irCopy, name, nullptr);
+
+    tree.appendChild (kept, nullptr);
 
     const auto xml = tree.createXml();
 
@@ -177,6 +252,13 @@ bool write (const juce::File& file, const juce::ValueTree& settings)
 
     const auto text = xml->toString();
     return file.replaceWithData (text.toRawUTF8(), text.getNumBytesAsUTF8());
+}
+
+bool lacksCopy (const juce::File& file)
+{
+    juce::String problem;
+    const auto settings = read (file, problem);
+    return settings.isValid() && playsOwnFile (settings) && copyNamed (file.getParentDirectory(), settings) == juce::File();
 }
 
 juce::File rename (const juce::File& folder, const juce::String& from, const juce::String& to, juce::String& problem)
