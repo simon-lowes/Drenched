@@ -347,7 +347,8 @@ void PageMessages::onGesture (const juce::var& payload)
 }
 
 /** A preference the page keeps per computer: only the keys the settings know, helpTags read as a
-    boolean and hiddenTips as a list of catalogue keys (anything else in it dropped), so the page
+    boolean, hiddenTips as a list of catalogue keys (anything else in it dropped) and favourite
+    as a space's id, starred or not, so the page
     can never write anything else into the settings file. */
 void PageMessages::onPrefs (const juce::var& payload)
 {
@@ -368,6 +369,14 @@ void PageMessages::onPrefs (const juce::var& payload)
                     keys.addIfNotAlreadyThere (k);
 
             out->setProperty (key, keys);
+        }
+
+        if (key == "favourite" && settings::isSpaceId (value["id"].toString()))
+        {
+            auto star = std::make_unique<juce::DynamicObject>();
+            star->setProperty ("id", value["id"].toString());
+            star->setProperty ("on", static_cast<bool> (value["on"]));
+            out->setProperty (key, juce::var (star.release()));
         }
     });
 

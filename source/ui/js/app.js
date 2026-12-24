@@ -332,6 +332,8 @@ function fakeSpectrum(){var t=Date.now()/1000,env=0.5+0.5*Math.sin(t*0.9),lv=[];
 st.brwQ='';st.brwKind='all';st.brwSim=null;st.brwCur=0;
 /* the row the keyboard is on, scrolled into view inside the list */
 function brwReveal(){var l=live.querySelector('.brw-list'),r=live.querySelector('.brw-row.key');if(!l||!r)return;var t=r.offsetTop,b=t+r.offsetHeight;if(t<l.scrollTop)l.scrollTop=t;else if(b>l.scrollTop+l.clientHeight)l.scrollTop=b-l.clientHeight;}
+/* stars a space, or takes its star off; only the change is sent, so another open window's stars stay */
+function starSpace(i){var x=SPACES[i];if(!x||!canStar(x))return;var on=!isFav(st,x);st.favs=(st.favs||[]).filter(function(f){return f!==x.id;});if(on)st.favs.push(x.id);if(JUCE)JUCE.emitEvent('prefs',{favourite:{id:x.id,on:on}});}
 function brwFocus(){var q=live.querySelector('#brw-q');if(q)q.focus({preventScroll:true});}
 /* opening starts a fresh search; the kind and the Similar reference stay, so the next of the
    same kind, or the next closest, is one keypress away */
@@ -737,6 +739,7 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
  // Undo and Redo, but in a text field, which has its own; with nothing to undo the key is left for the host
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!(t.matches&&t.matches('input,textarea'))){var zk=e.key.toLowerCase(),hs=zk==='z'?(e.shiftKey?'redo':'undo'):zk==='y'&&!e.shiftKey&&!MAC?'redo':'';
   if(hs&&st[hs]&&JUCE){JUCE.emitEvent(hs,{});e.preventDefault();return;}}
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='d'||e.key==='D')&&st.browse&&t.closest&&t.closest('.brw')){e.preventDefault();var fr=browseResults(st).rows,fc=fr[clamp(st.brwCur||0,0,Math.max(0,fr.length-1))];if(fc&&!e.repeat){starSpace(fc.i);renderLive();brwReveal();}return;}
  if(e.ctrlKey||e.metaKey||e.altKey||!t.matches)return;
  if(rigKey(e))return;
  var pm=t.closest('.pc-menu');if(pm&&(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Home'||e.key==='End')){var pit=Array.prototype.slice.call(pm.querySelectorAll('.pc-i')),pc=pit.indexOf(t),pn=e.key==='Home'?0:e.key==='End'?pit.length-1:clamp(pc+(e.key==='ArrowDown'?1:-1),0,pit.length-1);if(pit[pn])pit[pn].focus({preventScroll:true});e.preventDefault();return;}
@@ -895,6 +898,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'brwkind':st.brwKind=v;st.brwCur=0;break;
   case 'brwsim':st.brwSim=v==='off'?null:+v;st.brwCur=0;break;
   case 'brwmorph':var mx=SPACES[+v];if(mx&&canMorphTo(st,+v)){var was=morphOf(st)===+v;st.morphId=was?'':mx.id;st.note=was?'<b>No morph space.</b> Morph plays the chosen space alone.':'<b>Morphs to '+esc(mx.name)+'.</b> Turn up Morph in All parameters to move there.';}break;
+  case 'brwfav':starSpace(+v);break;
   case 'brwget':if(JUCE)JUCE.emitEvent('spaceGet',{id:v});break;
   case 'brwclear':st.brwQ='';st.brwKind='all';st.brwCur=0;break;
   case 'findir':st.browse=false;st.hint=null;if(JUCE){JUCE.emitEvent('loadIr',{keep:true});st.note='Choose the file this session used. Your decay and other settings stay as they are.';}else st.note='<b>Find</b> opens a file chooser in the plugin.';break;
@@ -971,6 +975,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
  if(closed)return;
  if(a==='browse'&&st.browse){brwFocus();brwReveal();}
  else if(a==='brwsim'||a==='brwclear'||a==='brwmorph'){brwFocus();brwReveal();}
+ else if(a==='brwfav')brwFocus();
  else if(a==='skins'&&st.skins){var sk=live.querySelector('.skins .sk[aria-current="true"]');if(sk)sk.focus({preventScroll:true});}
  else if(a==='capture'&&st.capture){var cf=live.querySelector('.cap .cgo');if(cf)cf.focus({preventScroll:true});}
  else if(a==='describe'&&st.desc){var df=live.querySelector('#desc-q:not([disabled])');if(df)df.focus({preventScroll:true});}
@@ -1053,7 +1058,7 @@ function sendDropped(f,keep){var id=Date.now()%1e9,at=0;dropping=f.name;
    function(){JUCE.emitEvent('dropIr',{stage:'cancel',id:id});dropping=null;errNote=st.note='<b>'+esc(f.name)+'</b> couldn\u2019t be read.';schedule();});})();}
 var init=null;
 try{var d=window.__JUCE__&&window.__JUCE__.initialisationData&&window.__JUCE__.initialisationData.drenched;if(d&&d.length)init=d[0];}catch(_){}
-if(init){setLibrary(init.library);Object.assign(st,{sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});applyFromHost(init);if(init.licence)Object.assign(st.licence,init.licence);if(init.report){Object.assign(st.report,init.report);if(init.report.crash)st.rep=true;}st.bits=+init.bits||64;if(init.prefs&&init.prefs.helpTags===false)st.helpTags=false;if(init.prefs&&Array.isArray(init.prefs.hiddenTips))st.tipsHidden=init.prefs.hiddenTips.filter(function(k){return typeof k==='string'&&HELP[k];});if(init.tipsSeen===false&&!st.rep)openTour(true);}
+if(init){setLibrary(init.library);Object.assign(st,{sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});applyFromHost(init);if(init.licence)Object.assign(st.licence,init.licence);if(init.report){Object.assign(st.report,init.report);if(init.report.crash)st.rep=true;}st.bits=+init.bits||64;if(init.prefs&&init.prefs.helpTags===false)st.helpTags=false;if(init.prefs&&Array.isArray(init.prefs.hiddenTips))st.tipsHidden=init.prefs.hiddenTips.filter(function(k){return typeof k==='string'&&HELP[k];});if(init.prefs&&Array.isArray(init.prefs.favourites))st.favs=init.prefs.favourites.filter(function(k){return typeof k==='string';});if(init.tipsSeen===false&&!st.rep)openTour(true);}
 else{setLibrary(PREVIEW_LIBRARY);Object.assign(st,{bpm:120,sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});}
 try{var hs=(location.hash||'').slice(1);if(SKINS.some(function(x){return x.id===hs;}))st.skin=hs;if(/[?&]tips\b/.test(location.search))openTour(true);}catch(_){}
 Object.assign(lastSent,paramValues(st));Object.assign(lastUi,uiState(st));

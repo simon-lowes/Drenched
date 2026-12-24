@@ -2672,6 +2672,47 @@ test ('Pre-delay syncs to the host tempo from the note button beside it, in ever
     }
 });
 
+test ('Favourites: a starred space is kept by the plugin, filtered to, and starred from the keyboard', async () =>
+{
+    for (const look of ['aperture', 'folio', 'signal', 'contact'])
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.evaluate (() => { st.favs = ['modelled-hall', 'gone-since']; window.__sent = []; });
+        await page.$eval ('[data-act="browse"]', e => e.click());
+        const names = () => page.$$eval ('[data-act="pick"] b', els => els.map (e => e.textContent));
+        const sent = () => page.evaluate (() => window.__sent.filter (([n]) => n === 'prefs').map (([, p]) => p.favourite));
+        const hall = await page.evaluate (() => SPACES.find (s => s.id === 'modelled-hall').name);
+        assert.equal (await page.textContent ('[data-act="brwkind"][data-v="fav"] em'), '1', look);
+
+        // Star another, then show only the stars.
+        const other = await page.evaluate (() => SPACES.findIndex (s => s.id === 'modelled-chapel'));
+        await page.click ('[data-act="brwfav"][data-v="' + other + '"]');
+        assert.equal (await page.getAttribute ('[data-act="brwfav"][data-v="' + other + '"]', 'aria-pressed'), 'true');
+        assert.deepEqual (await sent(), [{ id: 'modelled-chapel', on: true }]);
+        await page.click ('[data-act="brwkind"][data-v="fav"]');
+        assert.equal ((await names()).length, 2, look);
+
+        // The keyboard takes the highlighted one off, from the search field.
+        await page.focus ('#brw-q');
+        await page.keyboard.press ('Control+d');
+        assert.deepEqual ((await sent()).at (-1), { id: 'modelled-hall', on: false });
+        assert.ok (! (await names()).includes (hall));
+        await page.keyboard.press ('Control+d');
+        assert.match (await page.textContent ('.brw-empty'), /Nothing of this kind|No favourites yet/, 'the last star gone');
+        await page.keyboard.press ('Control+d'); // nothing highlighted
+        await page.evaluate (() => { st.favs = []; window.schedule(); });
+        await drawn();
+        assert.match (await page.textContent ('.brw-empty'), /No favourites yet/, look);
+        assert.equal (await page.$$eval ('.brw-kinds button', l => new Set (l.map (e => e.getBoundingClientRect().top)).size), 1, look + ': the kinds on one line');
+        assert.equal ((await sent()).length, 3);
+
+        const box = await page.$eval ('.brw .cbox', e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, over: e.scrollWidth - e.clientWidth }; });
+        assert.ok (box.top >= 0 && box.bottom <= 760 && box.over <= 0, look + JSON.stringify (box));
+        assert.deepEqual (errors, [], look);
+    }
+});
+
 test ('An algorithm picked in Spaces asks the plugin for it, with its own diffusion and density', async () =>
 {
     for (const look of ['aperture', 'folio', 'signal'])

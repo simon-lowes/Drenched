@@ -356,14 +356,15 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .brw .brw-simb{height:36px;max-width:320px;padding:0 14px;border:1px solid var(--ln);border-radius:var(--rad,6px);background:transparent;color:var(--tx);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .brw .brw-simb:hover{border-color:var(--tx2)}
 .brw .brw-simb[aria-pressed="true"]{background:var(--ac);color:var(--onac,#111);border-color:var(--ac)}
-.brw .brw-kinds{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.brw .brw-kinds button{height:26px;padding:0 10px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--tx2);font-size:12px;display:inline-flex;align-items:center;gap:6px}
+.brw .brw-kinds{display:flex;flex-wrap:wrap;gap:4px 1px;margin-top:10px}
+.brw .brw-kinds button{height:26px;padding:0 8px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--tx2);font-size:12px;display:inline-flex;align-items:center;gap:4px}
 .brw .brw-kinds button em{font:11px var(--fnum,var(--fui));font-style:normal;opacity:.8}
 .brw .brw-kinds button:hover{border-color:var(--ln);color:var(--tx)}
 .brw .brw-kinds button[aria-pressed="true"]{background:var(--r);color:var(--tx);border-color:var(--ln)}
+.s-signal .brw .brw-kinds button{font-size:10.5px;padding:0 6px;letter-spacing:0}.s-signal .brw .brw-kinds button em{font-size:10px}
 .brw .brw-hd,.brw .brw-pick{display:grid;grid-template-columns:40px minmax(0,1fr) 64px 84px 47px;gap:0 12px;align-items:center}
 .brw.sim .brw-hd,.brw.sim .brw-pick{grid-template-columns:40px minmax(0,1fr) 200px 64px 84px 47px}
-.brw .brw-hd{margin:12px -8px 0;padding:0 40px 6px 8px;border-bottom:1px solid var(--ln);color:var(--tx2);font-size:11px}
+.brw .brw-hd{margin:12px -8px 0;padding:0 88px 6px 8px;border-bottom:1px solid var(--ln);color:var(--tx2);font-size:11px}
 .brw .brw-hd span:first-child{grid-column:1/3}
 .brw .brw-hd span:nth-child(n+2){text-align:right}.brw.sim .brw-hd span:nth-child(2){text-align:left}
 .brw .brw-list{position:relative;height:420px;flex:0 1 auto;min-height:160px;overflow-y:scroll;margin:0 -8px;padding:4px 0}
@@ -387,6 +388,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .brw .brw-sim{width:26px;height:26px;border:0;border-radius:var(--rad,6px);background:transparent;color:var(--tx2);font:16px/1 var(--fui);opacity:.45;flex:none;padding:0}
 .brw .brw-row:hover .brw-sim,.brw .brw-sim:focus-visible{opacity:1}.brw .brw-sim:hover{background:var(--p);color:var(--ac)}
 .brw .brw-mor{display:inline-flex;align-items:center;justify-content:center}.brw .brw-mor[aria-pressed="true"]{opacity:1;color:var(--ac)}
+.brw .brw-fav{display:inline-flex;align-items:center;justify-content:center}.brw .brw-fav path{fill:none}.brw .brw-fav[aria-pressed="true"]{opacity:1;color:var(--ac)}.brw .brw-fav[aria-pressed="true"] path{fill:currentColor}
 .brw .brw-mor-gap{width:26px;flex:none}
 .brw.has-new .brw-list{height:300px}
 .brw .brw-new{max-height:118px;overflow-y:auto;margin:0 -8px;padding:6px 0 4px;border-top:1px solid var(--ln)}
