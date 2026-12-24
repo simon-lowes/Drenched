@@ -3670,6 +3670,64 @@ test ('Ducking focus has a row in All parameters in every look', async () =>
     assert.deepEqual (errors, []);
 });
 
+test ('Gate syncs to the host tempo from the note button in its row, in every look', async () =>
+{
+    await open ('anodised');
+    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+
+    for (const look of looks)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await fromPlugin ('state', { params: { gate: 140, gateNote: 0 }, ui: { bpm: 120 } });
+        await page.click ('[data-act="adv"]');
+        await drawn();
+        const field = (await visible ('input[data-fid="ro-gate"]'))[0];
+        await field.scrollIntoViewIfNeeded();
+        const button = (await visible ('[data-act="gatesync"]'))[0];
+        assert.ok (button, look + ': no note button beside Gate');
+        await page.evaluate (() => { window.__sent = []; });
+        await button.click();
+        await drawn();
+        assert.equal ((await sentWith ('params', 'gateNote')).at (-1).gateNote, 6, look + ': 1/16 is nearest 140 ms');
+        assert.equal (await shown ('ro-gate'), '1/16', look);
+
+        const place = await page.evaluate (() =>
+        {
+            const box = e => e.getBoundingClientRect();
+            const input = [...document.querySelectorAll ('input[data-fid="ro-gate"]')].find (e => box (e).width > 0);
+            const row = input.closest ('.row'), panel = box (input.closest ('.adv')), note = box (row.querySelector ('.gsy')), label = row.firstElementChild;
+            const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+            return { row: inside (box (row), panel), button: inside (note, panel) && note.left >= box (input).right - 0.5, whole: label.scrollWidth <= label.clientWidth + 1 && input.scrollWidth <= input.clientWidth + 1 };
+        });
+        assert.deepEqual (place, { row: true, button: true, whole: true }, look);
+
+        for (const [typed, note, ms] of [['1/8 dotted', 11, 140], ['500 ms', 12, 140], ['off', 0, 0]])
+        {
+            const got = await page.evaluate (text =>
+            {
+                const e = document.querySelector ('input[data-type="gate"]');
+                e.value = text;
+                e.dispatchEvent (new Event ('change', { bubbles: true }));
+                return [st.gateNote, st.gate];
+            }, typed);
+            assert.deepEqual (got, [note, ms], look + ': ' + typed);
+        }
+
+        // From off, it starts on a quarter note, and off again it is as it was.
+        await (await visible ('[data-act="gatesync"]'))[0].click();
+        await drawn();
+        assert.equal (await shown ('ro-gate'), '1/4', look);
+        await fromPlugin ('tempo', { bpm: 90 });
+        await drawn();
+        assert.match (await page.locator ('.gsy').first().getAttribute ('title'), /667 ms at 90 BPM/, look);
+        await (await visible ('[data-act="gatesync"]'))[0].click();
+        await drawn();
+        assert.equal (await shown ('ro-gate'), 'Off', look);
+        assert.deepEqual (errors, [], look);
+    }
+});
+
 test ('Shimmer has a row in All parameters in every look, with an interval button beside its amount', async () =>
 {
     await open ('anodised');
@@ -3701,26 +3759,26 @@ test ('Shimmer has a row in All parameters in every look, with an interval butto
     await page.evaluate (() => { window.__sent = []; });
     const field = (await visible ('input[data-fid="ro-shim"]'))[0];
     assert.equal (await shown ('ro-shim'), 'Off');
-    assert.ok (await page.$eval ('.adv .shi', e => e.classList.contains ('off')), 'dimmed while shimmer is off');
+    assert.ok (await page.$eval ('.adv [data-act="shimint"]', e => e.classList.contains ('off')), 'dimmed while shimmer is off');
     await field.fill ('35');
     await page.keyboard.press ('Enter');
     assert.equal ((await sentWith ('params', 'shimmer')).at (-1).shimmer, 35);
-    assert.equal (await page.$eval ('.adv .shi', e => e.textContent), '+12');
+    assert.equal (await page.$eval ('.adv [data-act="shimint"]', e => e.textContent), '+12');
     await drawn();
-    await page.click ('.adv .shi');
+    await page.click ('.adv [data-act="shimint"]');
     assert.equal ((await sentWith ('params', 'shimmerInterval')).at (-1).shimmerInterval, 4);
     await drawn();
-    assert.deepEqual (await page.$eval ('.adv .shi', e => [e.textContent, e.getAttribute ('aria-label'), e.classList.contains ('off')]),
+    assert.deepEqual (await page.$eval ('.adv [data-act="shimint"]', e => [e.textContent, e.getAttribute ('aria-label'), e.classList.contains ('off')]),
                       ['+19', 'Shimmer interval: Octave and fifth up (+19 semitones)', false]);
 
     // From the host, a choice the page shows as it is; the last steps round to the first.
     await fromPlugin ('state', { params: { shimmerInterval: 5 } });
     await drawn();
-    assert.equal (await page.$eval ('.adv .shi', e => e.textContent), '+24');
-    await page.click ('.adv .shi');
+    assert.equal (await page.$eval ('.adv [data-act="shimint"]', e => e.textContent), '+24');
+    await page.click ('.adv [data-act="shimint"]');
     assert.equal ((await sentWith ('params', 'shimmerInterval')).at (-1).shimmerInterval, 0);
     await drawn();
-    assert.equal (await page.$eval ('.adv .shi', e => e.getAttribute ('aria-label')), 'Shimmer interval: Octave down (minus 12 semitones)');
+    assert.equal (await page.$eval ('.adv [data-act="shimint"]', e => e.getAttribute ('aria-label')), 'Shimmer interval: Octave down (minus 12 semitones)');
     assert.deepEqual (errors, []);
 });
 

@@ -10,7 +10,7 @@ var JUCE=(window.__JUCE__&&window.__JUCE__.backend)?window.__JUCE__.backend:null
 /* ---- parameters: UI keys on the left, plugin parameter ids on the right ---- */
 var PID={mix:'mix',pre:'predelay',size:'size',bright:'brightness',el:'earlyLate',dist:'distance',output:'output',freeze:'freeze',bypass:'bypass',
          preSync:'predelaySync',preNote:'predelayNote',xover:'crossover',locut:'wetLowCut',hicut:'wetHighCut',width:'width',duck:'ducking',mono:'monoBelow',
-         living:'living',diff:'diffusion',dens:'density',move:'movement',moveRate:'movementRate',shim:'shimmer',shimInt:'shimmerInterval',duckSc:'duckSidechain',duckRet:'duckReturn',duckFoc:'duckFocus',lvl:'levelMatch',morph:'morph',rev:'reverse',gate:'gate',attack:'attack',dLvl:'directLevel',dDel:'directDelay',dCol:'directColour',xfeed:'crossFeed',cpu:'lowCpu',cloud:'cloudSize',lx:'listenerX',sx:'sourceX',
+         living:'living',diff:'diffusion',dens:'density',move:'movement',moveRate:'movementRate',shim:'shimmer',shimInt:'shimmerInterval',duckSc:'duckSidechain',duckRet:'duckReturn',duckFoc:'duckFocus',gateNote:'gateNote',lvl:'levelMatch',morph:'morph',rev:'reverse',gate:'gate',attack:'attack',dLvl:'directLevel',dDel:'directDelay',dCol:'directColour',xfeed:'crossFeed',cpu:'lowCpu',cloud:'cloudSize',lx:'listenerX',sx:'sourceX',
          cf:'closeFar',g1l:'micGroup1Level',g2l:'micGroup2Level',g3l:'micGroup3Level',g4l:'micGroup4Level',g1m:'micGroup1Mute',g2m:'micGroup2Mute',g3m:'micGroup3Mute',g4m:'micGroup4Mute',
          g1x:'micGroup1Across',g2x:'micGroup2Across',g3x:'micGroup3Across',g4x:'micGroup4Across',g1y:'micGroup1Along',g2y:'micGroup2Along',g3y:'micGroup3Along',g4y:'micGroup4Along',
          g1t:'micGroup1Turn',g2t:'micGroup2Turn',g3t:'micGroup3Turn',g4t:'micGroup4Turn'};
@@ -77,7 +77,7 @@ function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},fro
    two seconds. The held peaks and the lamps are kept in the state, so a redraw shows them too. */
 function heldPeak(k,v,now){var h=st.mh[k];if(!h||v>=h.v){st.mh[k]={v:v,t:now};return v;}var over=now-h.t-1200;if(over>0){h.v-=over*0.024;h.t=now-1200;if(h.v<=v){h.v=v;h.t=now;}}return h.v;}
 /* the host's tempo changed: a synced pre-delay shows its new length */
-function onTempo(m){if(!m)return;var b=+m.bpm||0;if(b===st.bpm)return;st.bpm=b;if(preSynced(st))schedule();}
+function onTempo(m){if(!m)return;var b=+m.bpm||0;if(b===st.bpm)return;st.bpm=b;if(preSynced(st)||gateSynced(st))schedule();}
 function onMeters(m){if(!m)return;if(m.cpu)updateLoad(m.cpu);if(m.inL==null)return;st.inL=+m.inL;st.inR=+m.inR;st.outL=+m.outL;st.outR=+m.outR;
  var now=Date.now(),map={inL:st.inL,inR:st.inR,outL:st.outL,outR:st.outR},held={};
  for(var k in map){held[k]=heldPeak(k,map[k],now);if(map[k]>=-0.05)st.clip[k.slice(0,-1)]=now;}
@@ -252,7 +252,7 @@ st.wf=false;var ana=null,anaStale=false,dispOpen=false,specCur=[],previewTimer=0
 for(var sb=0;sb<31;sb++)specCur.push(-100);
 var SPEC_FALL=1.5; /* dB per tick at 25 Hz, so a bar takes about two seconds to fall away */
 /* the parameters whose change rebuilds the response, so a new analysis is on its way */
-var REBUILD={lx:1,sx:1,size:1,dist:1,el:1,living:1,diff:1,dens:1,rev:1,gate:1,attack:1,dLvl:1,dDel:1,dCol:1,xfeed:1,cpu:1};
+var REBUILD={lx:1,sx:1,size:1,dist:1,el:1,living:1,diff:1,dens:1,rev:1,gate:1,gateNote:1,attack:1,dLvl:1,dDel:1,dCol:1,xfeed:1,cpu:1};
 function rebuilds(id){var k=keyOf(id);return BAND_ID.indexOf(id)>=0||RBAND_ID.indexOf(id)>=0||id===LINK_ID||!!(k&&REBUILD[k]);}
 function wfHTML(){if(!JUCE){var sig=st.sp+'|'+curBands(st).join(',');if(!ana||ana.sig!==sig){ana=fakeAnalysis(st);ana.sig=sig;}}
  var rt=ana?ana.rt60:null,cells='';for(var i=0;i<8;i++){var v=rt?+rt[i]:0,ok=v>0;cells+='<div'+(ok?'':' class="na" title="Not measurable in this response"')+' aria-label="'+BAND_NAMES[i]+', '+(ok?v.toFixed(2)+' seconds':'not measurable')+'"><b>'+(ok?v.toFixed(2):'\u2013')+'</b><span>'+BAND_NAMES[i]+'</span></div>';}
@@ -626,7 +626,7 @@ function announce(){if(st.note!==saidNote){saidNote=st.note;if(st.note)say(plain
    The drawing is handed a view of the state whose numbers run from the old values to the new;
    the state itself, and what the host is told, change at once. A drag cuts it short, and
    reduced motion skips it. The old photograph lies over the new for a moment and fades. ---- */
-var tw=null,TW_KEYS=['bands','rbands'].concat(Object.keys(P).filter(function(k){return P[k].max>1&&!/^eq\d+[so]$/.test(k)&&k!=='preNote'&&k!=='shimInt';}));
+var tw=null,TW_KEYS=['bands','rbands'].concat(Object.keys(P).filter(function(k){return P[k].max>1&&!/^eq\d+[so]$/.test(k)&&k!=='preNote'&&k!=='gateNote'&&k!=='shimInt';}));
 function reduced(){return !!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);}
 function twSnap(){var o={};TW_KEYS.forEach(function(k){var x=st[k];o[k]=Array.isArray(x)?x.slice():x;});return o;}
 function twStart(from){if(reduced()||drag)return;
@@ -827,6 +827,8 @@ function onChange(e){var t=e.target;
  if((ty==='lx'||ty==='sx')&&/cent/i.test(raw)){setParam(st,ty,50);st.note=null;renderLive();sync();return;}
  // synced, the pre-delay takes a note ("1/8 dotted", "1/4T"), or milliseconds as the note nearest them
  if(ty==='pre'&&preSynced(st)){var tn=typedNote(raw);if(tn<0&&nums.length)tn=preNearestNote(nums[nums.length-1]*typedScale('pre',raw,nums[nums.length-1]),st.bpm);if(tn>=0){st.preNote=tn;st.hint='preNote';}st.note=null;renderLive();sync();return;}
+ // so does the gate, and Off is off
+ if(ty==='gate'&&gateSynced(st)){var gn=typedNote(raw);if(gn<1&&nums.length)gn=preNearestNote(nums[nums.length-1]*typedScale('gate',raw,nums[nums.length-1]),st.bpm);if(/off/i.test(raw)){st.gateNote=0;st.gate=0;st.hint='gate';}else if(gn>=1){st.gateNote=gn;st.hint='gateNote';}st.note=null;renderLive();sync();return;}
  if(!nums.length){if(/off/i.test(raw)&&P[ty]&&(P[ty].min===0||ty==='dLvl'))setParam(st,ty,P[ty].min);st.note=null;renderLive();sync();return;}var v=nums[nums.length-1];v*=typedScale(ty,raw,v);
  if(ty==='band'){var i=+t.getAttribute('data-i');curBands(st)[i]=clamp(v,0.1,20);st.lastBand=i;st.hint='decay';}
  else if(ty==='dist'){st.dist=Math.round(distFromM(st,v));st.hint='dist';}
@@ -918,6 +920,8 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
    if(tk==='preSync'&&st.preSync>=0.5&&preNoteIdx(st)<1)st.preNote=preNearestNote(st.pre,st.bpm);break;
   case 'note':st.noteOpen=st.noteOpen===v?null:v;break;
   case 'brwlvl':st.lvl=st.lvl>0?0:1;st.hint='lvl';st.note=null;break;
+  // on, it starts on the note nearest the gate there was, or a quarter note when it was off
+  case 'gatesync':st.gateNote=gateSynced(st)?0:st.gate>0?preNearestNote(st.gate,st.bpm):12;st.hint=gateSynced(st)?'gateNote':'gate';st.note=null;break;
   case 'ducksc':st.duckSc=st.duckSc>0?0:1;st.hint='duckSc';st.note=null;break;
   case 'shimint':st.shimInt=(shimIdx(st)+1)%SHIM_INTS.length;st.hint='shimInt';st.note=null;break;
   case 'adv':st.adv=!st.adv;st.hint=null;st.note=st.adv?'<b>All parameters</b> opens in place, so the space and graph stay in view.':null;break;

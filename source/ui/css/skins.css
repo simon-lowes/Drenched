@@ -85,6 +85,7 @@ body{font:14px system-ui,sans-serif;color:#eee}
 .psy[aria-pressed="true"]{color:var(--ac);border-color:var(--ac);opacity:1}
 .shi{flex:none;min-width:30px;height:16px;line-height:14px;margin:0 0 0 4px;padding:0 4px;border-radius:var(--rad);border:1px solid var(--ln);background:transparent;color:var(--num,var(--tx));font:11px var(--fnum,inherit);font-variant-numeric:tabular-nums;vertical-align:middle;cursor:pointer}
 .shi.off{color:var(--tx2);opacity:.75}.shi:hover{opacity:1}
+.shi.gsy{line-height:0;padding:0 4px}.shi.gsy[aria-pressed="true"]{color:var(--ac);border-color:var(--ac)}.shi.gsy svg{height:11px;vertical-align:middle}
 .shi.dsc{font-family:var(--fui,inherit)}
 .shi.mph{max-width:92px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:var(--fui,inherit);font-variant-numeric:normal}
 /* The decay link: one curve for both sides, or a side to edit while the other shows faintly.

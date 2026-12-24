@@ -25,7 +25,7 @@ namespace
             REQUIRE (file.replaceWithText ("x"));
         }
 
-        juce::File root = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("drenched-own-files", {}, false);
+        juce::File root = testing::ownTempFile ("drenched-own-files");
     };
 
     juce::StringArray shown (const ownFiles::Listing& listing)

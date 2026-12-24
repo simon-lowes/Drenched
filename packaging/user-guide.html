@@ -346,6 +346,9 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 <p>1/64, 1/32T, 1/32, 1/16T, 1/32D, 1/16, 1/8T, 1/16D, 1/8, 1/4T, 1/8D, 1/4, 1/2T, 1/4D, 1/2</p>
 <p>T is a triplet (two thirds of the note) and D dotted (one and a half times it). Sync starts on the note nearest the milliseconds you had, and you can type a note into the value (“1/8”, “1/8 dotted”, “1/8.”, “1/4T”, “1/16 triplet”), or milliseconds to get the note nearest them. Hover over the value to see how long the note is at the current tempo. It follows tempo changes as the song plays, and in an offline bounce; a synced pre-delay can be up to 2 seconds, longer than the 250 ms you can set by hand. Click the note button again to go back to the milliseconds you had.</p>
 <p>With no tempo from the host (some standalone uses), Pre-delay plays the milliseconds set. Sessions from before note values, saved with sync on, show “≈1/64” and play as they did: the milliseconds rounded to the nearest 64th note. Turn the control to choose a note.</p>
+<h2 id="gate-in-time-with-the-song">Gate in time with the song</h2>
+<p>The <strong>note button</strong> beside <strong>Gate</strong>, in All parameters, does the same for the gate: it lasts a note at your host’s tempo, from 1/64 to 1/2, and never more than 2 seconds. Use it for a gated drum room that stops on the beat. With <strong>Reverse</strong> on as well, the swell lasts exactly that note.</p>
+<p>It starts on the note nearest the gate you had, or 1/4 if Gate was off. Type a note into the value to change it, or Off to turn the gate off. A new tempo rebuilds the room, so a tempo that slides is followed in small steps. With no tempo from the host, Gate plays the milliseconds set.</p>
 <h2 id="all-parameters">All parameters</h2>
 <p>Click <strong>All parameters</strong> (or <strong>More</strong>) to open every control in place, with the space and graph still in view. The panel also has a <strong>Look</strong> button for the skin picker. Its last row, Early pattern, only reports that the early reflections are as captured; while an algorithm plays, that row is Density instead.</p>
 <p><strong>Room and position</strong></p>
@@ -454,7 +457,7 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 </tr>
 <tr class="even">
 <td>Gate</td>
-<td>Cuts the room off after this long, like a gated drum room. The living tail rests while it’s on</td>
+<td>Cuts the room off after this long, like a gated drum room. The living tail rests while it’s on. The note button beside it sets it as a note (see <a href="#gate-in-time-with-the-song">Gate in time with the song</a>)</td>
 <td>Off to 2000 ms</td>
 <td>Off</td>
 </tr>
@@ -857,7 +860,7 @@ session with mics placed needs this version of Drenched or later.</li>
 <p>If Drenched crashes, it saves a short crash report. The next time it opens, it offers to send it: say what you were doing if you remember, and press <strong>Send crash report</strong>, or <strong>Don’t send</strong> to throw it away. Nothing is sent unless you press Send.</p>
 <p>Without an internet connection, <strong>Copy instead</strong> copies the whole report: paste it into an email to whoever sent you Drenched, with the session, any IR file you loaded, and a screenshot or recording if you can.</p>
 <h1 id="parameter-reference">Parameter reference</h1>
-<p>Names as your host shows them. 139 parameters.</p>
+<p>Names as your host shows them. 140 parameters.</p>
 <table>
 <thead>
 <tr class="header">
@@ -1148,16 +1151,21 @@ session with mics placed needs this version of Drenched or later.</li>
 <td>250 ms</td>
 </tr>
 <tr class="odd">
+<td>Gate note</td>
+<td>In ms (the Gate set), then 1/64 to 1/2 with triplets and dotted notes, as for Pre-delay note</td>
+<td>In ms</td>
+</tr>
+<tr class="even">
 <td>Ducking focus</td>
 <td>0 to 100% (0 ducks the whole reverb)</td>
 <td>0%</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Shimmer interval</td>
 <td>Octave down, Fourth up, Fifth up, Octave up, Octave and fifth up, Two octaves up</td>
 <td>Octave up</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Morph</td>
 <td>0 to 100% (0 is the chosen space alone; heard only with a morph space chosen)</td>
 <td>0%</td>

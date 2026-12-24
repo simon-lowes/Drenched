@@ -186,6 +186,12 @@ T is a triplet (two thirds of the note) and D dotted (one and a half times it). 
 
 With no tempo from the host (some standalone uses), Pre-delay plays the milliseconds set. Sessions from before note values, saved with sync on, show "≈1/64" and play as they did: the milliseconds rounded to the nearest 64th note. Turn the control to choose a note.
 
+### Gate in time with the song
+
+The **note button** beside **Gate**, in All parameters, does the same for the gate: it lasts a note at your host's tempo, from 1/64 to 1/2, and never more than 2 seconds. Use it for a gated drum room that stops on the beat. With **Reverse** on as well, the swell lasts exactly that note.
+
+It starts on the note nearest the gate you had, or 1/4 if Gate was off. Type a note into the value to change it, or Off to turn the gate off. A new tempo rebuilds the room, so a tempo that slides is followed in small steps. With no tempo from the host, Gate plays the milliseconds set.
+
 ### All parameters
 
 Click **All parameters** (or **More**) to open every control in place, with the space and graph still in view. The panel also has a **Look** button for the skin picker. Its last row, Early pattern, only reports that the early reflections are as captured; while an algorithm plays, that row is Density instead.
@@ -217,7 +223,7 @@ In the **Section** look, the plan is a room map: drag R1 (you) up and down for D
 | Control | What it does | Range | Default |
 | --- | --- | --- | --- |
 | Reverse | Plays the room backwards, so it swells into each sound | On, Off | Off |
-| Gate | Cuts the room off after this long, like a gated drum room. The living tail rests while it's on | Off to 2000 ms | Off |
+| Gate | Cuts the room off after this long, like a gated drum room. The living tail rests while it's on. The note button beside it sets it as a note (see [Gate in time with the song](#gate-in-time-with-the-song)) | Off to 2000 ms | Off |
 | Attack | Fades the room in over this long, so it blooms behind the sound | Off to 500 ms | Off |
 | Pre-delay sync | Locks Pre-delay to the host tempo as a note value (the note button beside Pre-delay does the same; see Pre-delay in time with the song) | On, Off | Off |
 
@@ -496,7 +502,7 @@ IR file you loaded, and a screenshot or recording if you can.
 
 ## Parameter reference
 
-Names as your host shows them. 139 parameters.
+Names as your host shows them. 140 parameters.
 
 | Parameter | Range | Default |
 | --- | --- | --- |
@@ -556,6 +562,7 @@ Names as your host shows them. 139 parameters.
 | Shimmer | 0 to 100% (0 is off) | 0% |
 | Ducking from sidechain | On, Off | Off |
 | Ducking return | 50 to 2000 ms | 250 ms |
+| Gate note | In ms (the Gate set), then 1/64 to 1/2 with triplets and dotted notes, as for Pre-delay note | In ms |
 | Ducking focus | 0 to 100% (0 ducks the whole reverb) | 0% |
 | Shimmer interval | Octave down, Fourth up, Fifth up, Octave up, Octave and fifth up, Two octaves up | Octave up |
 | Morph | 0 to 100% (0 is the chosen space alone; heard only with a morph space chosen) | 0% |

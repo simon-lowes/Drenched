@@ -1,3 +1,5 @@
+#include "PluginTestHelpers.h"
+
 #include <CrashReports.h>
 
 #include <catch2/catch_test_macros.hpp>
@@ -31,7 +33,7 @@ namespace
 {
     juce::File emptyFolder (const char* name)
     {
-        auto folder = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile (name, {}, false);
+        auto folder = testing::ownTempFile (name);
         REQUIRE (folder.createDirectory());
         return folder;
     }

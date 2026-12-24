@@ -79,7 +79,7 @@ namespace
             file.deleteFile();
         }
 
-        juce::File file = juce::File::getSpecialLocation (juce::File::tempDirectory).getNonexistentChildFile ("drenched-page", ".licence", false);
+        juce::File file = testing::ownTempFile ("drenched-page", ".licence");
         std::unique_ptr<LicenceManager> manager;
     };
 
@@ -99,12 +99,9 @@ namespace
         OfflineLicence licence;
         ParameterWatch watch;
         testing::FakeWindow window;
-        juce::File importFolder = juce::File::getSpecialLocation (juce::File::tempDirectory)
-                                      .getNonexistentChildFile ("drenched-page-drops", {}, false).getChildFile ("Imported");
-        juce::File crashFolder = juce::File::getSpecialLocation (juce::File::tempDirectory)
-                                     .getNonexistentChildFile ("drenched-page-crashes", {}, false).getChildFile ("Crash reports");
-        juce::File presetFolder = juce::File::getSpecialLocation (juce::File::tempDirectory)
-                                      .getNonexistentChildFile ("drenched-page-presets", {}, false).getChildFile ("Presets");
+        juce::File importFolder = testing::ownTempFile ("drenched-page-drops").getChildFile ("Imported");
+        juce::File crashFolder = testing::ownTempFile ("drenched-page-crashes").getChildFile ("Crash reports");
+        juce::File presetFolder = testing::ownTempFile ("drenched-page-presets").getChildFile ("Presets");
         // The relay, answering 200 to everything; what it was sent is kept.
         std::shared_ptr<juce::StringArray> posted = std::make_shared<juce::StringArray>();
         std::shared_ptr<std::atomic<int>> relayStatus = std::make_shared<std::atomic<int>> (200);
