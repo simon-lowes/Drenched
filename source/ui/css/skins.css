@@ -389,6 +389,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .brw .brw-hd{margin:12px -8px 0;padding:0 88px 6px 8px;border-bottom:1px solid var(--ln);color:var(--tx2);font-size:11px}
 .brw .brw-hd span:first-child{grid-column:1/3}
 .brw .brw-hd span:nth-child(n+2){text-align:right}.brw.sim .brw-hd span:nth-child(2){text-align:left}
+.brw .brw-hd button{padding:0;border:0;border-radius:3px;background:transparent;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;white-space:nowrap;cursor:pointer}.brw .brw-hd button:hover{color:var(--tx);text-decoration:underline;text-underline-offset:2px}.brw .brw-hd button[aria-pressed="true"]{color:var(--ac)}.brw .brw-hd i{font-style:normal;margin-left:3px}.brw .brw-hd button:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
 .brw .brw-list{position:relative;height:420px;flex:0 1 auto;min-height:160px;overflow-y:scroll;margin:0 -8px;padding:4px 0}
 .brw .brw-list::-webkit-scrollbar{width:8px}.brw .brw-list::-webkit-scrollbar-thumb{background:var(--ln);border-radius:4px}.brw .brw-list::-webkit-scrollbar-track{background:transparent}
 .brw .brw-row{display:flex;align-items:center;gap:2px;padding:0 4px 0 8px;border-radius:var(--rad,6px)}

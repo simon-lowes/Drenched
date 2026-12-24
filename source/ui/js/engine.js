@@ -752,11 +752,18 @@ function similarWhy(a,b){var out=[],r=Math.log(decayOf(b.bands)/decayOf(a.bands)
  if(at>=0.12)out.push((at<0.4?'a little ':'')+(t<0?'darker':'brighter'));
  if(av>=0.5)out.push((av<1.5?'':'much ')+(v>0?'bigger':'smaller'));
  var s=out.length?out.join(', '):'much the same';return s.charAt(0).toUpperCase()+s.slice(1);}
-/* the rows the browser shows: the search and the kind applied, in library order, or by
-   distance from the reference space when Similar is on, the reference itself left out */
+/* the headings that order the list, and what each goes by */
+var BRW_SORTS={rt:function(sp){return decayOf(sp.bands);},vol:cubic};
+/* a heading: up (shortest or smallest first), then down, then library order again */
+function brwSortNext(now,k){return now===k?k+'-':now===k+'-'?'':k;}
+function brwSortBtn(s,k,l,up,down){var on=(s.brwSort||'').replace('-','')===k,dn=s.brwSort===k+'-';
+ return '<button data-act="brwsort" data-v="'+k+'" aria-pressed="'+on+'" aria-label="Order by '+l+(on?', '+(dn?down:up)+' first':'')+'" title="'+(on?(dn?'Back to the usual order':down.charAt(0).toUpperCase()+down.slice(1)+' first'):up.charAt(0).toUpperCase()+up.slice(1)+' first')+'">'+l+(on?'<i>'+(dn?'\u25BE':'\u25B4')+'</i>':'')+'</button>';}
+/* the rows the browser shows: the search and the kind applied, in library order or by a
+   heading's, or by distance from the reference space when Similar is on, the reference itself left out */
 function browseResults(s){var q=(s.brwQ||'').trim(),kind=s.brwKind||'all',ref=s.brwSim!=null&&SPACES[s.brwSim]?SPACES[s.brwSim]:null,rows=[],counts={};
  SPACES.forEach(function(sp,i){if(ref&&i===s.brwSim)return;if(q&&!brwMatch(sp,q))return;rows.push({i:i,sp:sp,k:brwKind(sp),d:ref?spaceDistance(ref,sp):0});});
  if(ref)rows.sort(function(a,b){return a.d-b.d;});
+ else{var by=BRW_SORTS[(s.brwSort||'').replace('-','')],way=/-$/.test(s.brwSort||'')?-1:1;if(by)rows.sort(function(a,b){return way*(by(a.sp)-by(b.sp))||a.i-b.i;});}
  rows.forEach(function(r){counts[r.k]=(counts[r.k]||0)+1;if(isFav(s,r.sp))counts.fav=(counts.fav||0)+1;});counts.all=rows.length;
  return {rows:kind==='all'?rows:rows.filter(function(r){return kind==='fav'?isFav(s,r.sp):r.k===kind;}),counts:counts,ref:ref};}
 /* decay by band at a glance: eight bars on a log scale from 0.25 s to 16 s, so a dark room
@@ -796,7 +803,7 @@ function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur
  return '<div class="cap brw'+(R.ref?' sim':'')+(newerList(s).length?' has-new':'')+'" role="dialog" aria-modal="true" aria-labelledby="brw-h" tabindex="-1" data-fid="dlg-brw"><div class="cbox"><div class="chd"><h2 id="brw-h">Spaces</h2><span class="brw-n">'+SPACES.length+' to choose from. Type to search, the arrow keys move, Enter picks, and Shift with Enter lists the ones that sound like the highlighted space.</span><button class="cx" data-act="browse" aria-label="Close">Close</button></div>'+
   '<div class="brw-top"><input id="brw-q" data-fid="brw-q" type="text" value="'+esc(q)+'" placeholder="Search by name, place, kind or microphone" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search the spaces" aria-autocomplete="list" aria-expanded="true" aria-controls="brw-list"'+(n?' aria-activedescendant="brw-r'+cur+'"':'')+'>'+simb+'<button class="brw-simb" data-act="brwlvl" aria-pressed="'+(s.lvl>0)+'" title="Plays every space about equally loud, to compare them fairly">Level match</button></div>'+
   '<div class="brw-kinds" role="group" aria-label="Kind">'+chips+'</div>'+
-  '<div class="brw-hd" aria-hidden="true"><span>'+(R.ref?'Closest first':'Space')+'</span>'+(R.ref?'<span>Next to '+esc(R.ref.name)+'</span>':'')+'<span>RT60</span><span>Volume</span><span>By band</span></div>'+
+  '<div class="brw-hd"'+(R.ref?' aria-hidden="true"':'')+'><span>'+(R.ref?'Closest first':'Space')+'</span>'+(R.ref?'<span>Next to '+esc(R.ref.name)+'</span><span>RT60</span><span>Volume</span>':'<span>'+brwSortBtn(s,'rt','RT60','shortest','longest')+'</span><span>'+brwSortBtn(s,'vol','Volume','smallest','biggest')+'</span>')+'<span>By band</span></div>'+
   '<div class="brw-list" id="brw-list" role="listbox" aria-label="Spaces">'+rows+'</div>'+
   newerHTML(s)+
   '<div class="brw-tools">'+tools+'</div></div></div>';}
