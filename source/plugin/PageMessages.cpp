@@ -700,7 +700,7 @@ void PageMessages::loadOwnIr (const juce::String& id)
     before is of no more use to it. */
 void PageMessages::measureOwnIrs (const juce::var& ids)
 {
-    constexpr int mostAtOnce = 300; // as many as the page shows
+    constexpr int mostAtOnce = ownFiles::mostListed; // all of them, when the page sorts by length
     const auto* wanted = ids.getArray();
 
     if (wanted == nullptr || lister == nullptr)

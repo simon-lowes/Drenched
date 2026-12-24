@@ -122,6 +122,9 @@ var P={
  duckRet:{l:'Ducking return',min:50,max:2000,st:1,log:1},
  gateNote:{l:'Gate',min:1,max:15,st:1},
  deEss:{l:'De-ess',min:0,max:100,st:1},
+ echo:{l:'Echo',min:0,max:100,st:1},
+ echoT:{l:'Echo time',min:30,max:2000,st:1,log:1},
+ echoNote:{l:'Echo time',min:1,max:15,st:1},
  duckFoc:{l:'Ducking focus',min:0,max:100,st:1},
  duckSc:{l:'Ducking from sidechain',min:0,max:1,st:1},
  lvl:{l:'Level match',min:0,max:1,st:1},
@@ -159,7 +162,7 @@ function eqUsed(s){var n=0;for(var i=0;i<EQ_N;i++)if(eqActive(s,i))n++;return n;
 /* the bands on the graph, in order of frequency; and the first band waiting to be added */
 function eqShown(s){var out=[];for(var i=0;i<EQ_N;i++)if(eqOn(s,i))out.push(i);return out.sort(function(a,b){return s['eq'+(a+1)+'f']-s['eq'+(b+1)+'f'];});}
 function eqFree(s){for(var i=0;i<EQ_N;i++)if(!eqOn(s,i))return i;return -1;}
-var DEEP=['lx','sx','output','preSync','rev','gate','attack','dLvl','dDel','dCol','xover','living','move','moveRate','shim','morph','locut','hicut','width','cloud','xfeed','duck','duckRet','duckFoc','deEss','mono','cpu'];
+var DEEP=['lx','sx','output','preSync','rev','gate','attack','dLvl','dDel','dCol','xover','living','move','moveRate','shim','morph','locut','hicut','width','cloud','xfeed','duck','duckRet','duckFoc','deEss','echo','echoT','mono','cpu'];
 var TOGGLES=['preSync','rev','cpu'];
 var MAIN=['decay','pre','size','bright','el','dist'];
 /* Pre-delay synced to the host tempo plays a note value: the same table as tempoSync::notes in
@@ -170,9 +173,11 @@ var PRE_NOTES=[['Nearest 1/64',0],['1/64',1/64],['1/32T',1/48],['1/32',1/32],['1
 var PRE_LONGEST=2000;
 function preSynced(s){return s.preSync>=0.5;}
 /* the control a value key drives: synced, the pre-delay control turns through note values */
-function vk(s,k){return k==='pre'&&preSynced(s)?'preNote':k==='gate'&&gateSynced(s)?'gateNote':k;}
+function vk(s,k){return k==='pre'&&preSynced(s)?'preNote':k==='gate'&&gateSynced(s)?'gateNote':k==='echoT'&&echoSynced(s)?'echoNote':k;}
 /* Gate as a note value: 0 is its own milliseconds, the rest the same notes as the pre-delay's */
 function gateSynced(s){return s.gateNote>=0.5;}
+/* and so is the time between echoes */
+function echoSynced(s){return s.echoNote>=0.5;}
 function preNoteIdx(s){return clamp(Math.round(+s.preNote||0),0,PRE_NOTES.length-1);}
 function preNoteName(i,short){var n=PRE_NOTES[clamp(Math.round(i),0,PRE_NOTES.length-1)][0];return short&&i<1?'\u22481/64':n;}
 /* what a synced pre-delay plays at the host tempo, in ms, as the plugin works it out; null
@@ -188,7 +193,9 @@ function typedNote(raw){var k=String(raw).toLowerCase().replace(/[\s\u00a0]+/g,'
  for(var i=1;i<PRE_NOTES.length;i++)if(PRE_NOTES[i][0].toLowerCase()===k)return i;return /nearest|~|\u2248/.test(k)?0:-1;}
 /* the synced pre-delay's length in words, for the hint and screen readers */
 function preSyncedText(s){var ms=preSyncedMs(s);return ms==null?'no tempo from the host, so it plays '+Math.round(s.pre)+' ms':Math.round(ms)+' ms at '+(+(+s.bpm).toFixed(2))+' BPM';}
-function gateSyncedText(s){var b=+s.bpm,ok=b>1&&b<10000;return ok?Math.round(Math.min(240000/b*PRE_NOTES[clamp(Math.round(s.gateNote),1,PRE_NOTES.length-1)][1],PRE_LONGEST))+' ms at '+(+b.toFixed(2))+' BPM':'no tempo from the host, so it '+(s.gate>0?'lasts '+Math.round(s.gate)+' ms':'is off');}
+function noteText(s,i){var b=+s.bpm;return b>1&&b<10000?Math.round(Math.min(240000/b*PRE_NOTES[clamp(Math.round(i),1,PRE_NOTES.length-1)][1],PRE_LONGEST))+' ms at '+(+b.toFixed(2))+' BPM':'';}
+function echoSyncedText(s){return noteText(s,s.echoNote)||'no tempo from the host, so it is '+Math.round(s.echoT)+' ms';}
+function gateSyncedText(s){return noteText(s,s.gateNote)||'no tempo from the host, so it '+(s.gate>0?'lasts '+Math.round(s.gate)+' ms':'is off');}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function lerp(a,b,t){return a+(b-a)*t;}
 function f1(n){return (Math.round(n*10)/10).toFixed(1);}
@@ -208,7 +215,7 @@ function ghostBands(s){return s.link?null:s.side==='R'?s.bands:s.rbands;}
 function sideName(s){return s.side==='R'?'Right':'Left';}
 /* the aria label of a point or a typed band value, with its side while unlinked */
 function bandLabel(s,i){return (s.link?'':sideName(s)+' ')+(s.link?'Decay':'decay')+' at '+FREQ[i]+'Hz';}
-function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,g1x:0,g2x:0,g3x:0,g4x:0,g1y:0,g2y:0,g3y:0,g4y:0,g1t:0,g2t:0,g3t:0,g4t:0,xover:320,locut:80,hicut:14000,width:100,duck:0,duckSc:0,duckRet:250,duckFoc:0,deEss:0,gateNote:0,lvl:0,sidechain:'none',mono:0,living:0,move:20,moveRate:0.7,shim:0,shimInt:3,morph:0,morphId:'',rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
+function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,g1x:0,g2x:0,g3x:0,g4x:0,g1y:0,g2y:0,g3y:0,g4y:0,g1t:0,g2t:0,g3t:0,g4t:0,xover:320,locut:80,hicut:14000,width:100,duck:0,duckSc:0,duckRet:250,duckFoc:0,deEss:0,echo:0,echoT:375,echoNote:11,gateNote:0,lvl:0,sidechain:'none',mono:0,living:0,move:20,moveRate:0.7,shim:0,shimInt:3,morph:0,morphId:'',rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,adv:false,browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
 var st=newState();
 function spOf(s){return SPACES[s.sp];}
 function getV(s,k){return k==='decay'?decayOf(curBands(s)):s[k];}
@@ -259,13 +266,13 @@ function dbSigned(v){return (v>0?'+':v<0?'\u2212':'')+Math.abs(v).toFixed(1)+TS+
 function fmt(s,k,v){if(v==null){k=vk(s,k);v=getV(s,k);}
  if(/^eq\d+[fgqso]$/.test(k)){var ek=k.charAt(k.length-1);return ek==='f'?hzText(v):ek==='g'?dbSigned(v):ek==='s'?EQ_SHAPES[clamp(Math.round(v),0,2)]:ek==='o'?(v>=0.5?'On':'Off'):v.toFixed(2);}
  switch(k){
- case 'mix':return Math.round(v)+'%';case 'decay':return f1(v)+TS+'s';case 'pre':return Math.round(v)+TS+'ms';case 'preNote':case 'gateNote':return preNoteName(v,true);case 'size':return Math.round(v)+'%';
+ case 'mix':return Math.round(v)+'%';case 'decay':return f1(v)+TS+'s';case 'pre':return Math.round(v)+TS+'ms';case 'preNote':case 'gateNote':case 'echoNote':return preNoteName(v,true);case 'size':return Math.round(v)+'%';
  case 'bright':return dbSigned(v);case 'el':return (100-Math.round(v))+' / '+Math.round(v);
  case 'dist':var old=s.dist;s.dist=v;var m=distM(s);s.dist=old;return f1(m)+TS+'m';
  case 'output':return dbSigned(v);case 'preSync':case 'rev':case 'cpu':return v>=0.5?'On':'Off';
  case 'xover':case 'locut':return Math.round(v)+TS+'Hz';case 'hicut':return (v/1000).toFixed(1)+TS+'kHz';
  case 'lx':case 'sx':var off=Math.round((v-50)*2);return off===0?'Centre':Math.abs(off)+'% '+(off<0?'left':'right');case 'width':case 'cloud':case 'xfeed':return Math.round(v)+'%';case 'duck':return v>0?Math.round(v)+'%':'Off';case 'mono':return v>0?Math.round(v)+TS+'Hz':'Off';
- case 'living':case 'deEss':return v>0?Math.round(v)+'%':'Off';case 'diff':case 'dens':case 'duckFoc':return Math.round(v)+'%';case 'move':return v>0?Math.round(v)+'%':'Still';case 'shim':return v>0?Math.round(v)+'%':'Off';case 'morph':return v>0?Math.round(v)+'%':'Off';case 'shimInt':return shimName(v);case 'duckRet':return Math.round(v)+TS+'ms';case 'duckSc':return v?'Sidechain':'This track';case 'lvl':return v?'On':'Off';
+ case 'living':case 'deEss':case 'echo':return v>0?Math.round(v)+'%':'Off';case 'diff':case 'dens':case 'duckFoc':return Math.round(v)+'%';case 'move':return v>0?Math.round(v)+'%':'Still';case 'shim':return v>0?Math.round(v)+'%':'Off';case 'morph':return v>0?Math.round(v)+'%':'Off';case 'shimInt':return shimName(v);case 'duckRet':case 'echoT':return Math.round(v)+TS+'ms';case 'duckSc':return v?'Sidechain':'This track';case 'lvl':return v?'On':'Off';
  case 'moveRate':return (v<1?v.toFixed(2):v.toFixed(1))+TS+'Hz';case 'gate':case 'attack':return v>0?Math.round(v)+TS+'ms':'Off';
  case 'dLvl':return v<=-60?'Off':dbSigned(v);case 'dDel':return f1(v)+TS+'ms';
  case 'dCol':return dbSigned(v);
@@ -289,13 +296,13 @@ function knobSVG(v01,size,sysId){var c=size/2,r=size/2-4,a0=135,a1=135+270*clamp
  if(sysId==='anodised'){var rb=rv*0.72;s+='<circle class="k-knurl" cx="'+c+'" cy="'+c+'" r="'+(rb-2).toFixed(1)+'"/><circle class="k-cap" cx="'+c+'" cy="'+c+'" r="'+(rb*0.74).toFixed(1)+'"/><path class="k-spec" d="'+arcD(c,rb-0.8,195,290)+'"/>';}
  var i0=sysId==='catalogue'?0.78:sysId==='anodised'?0.3:0.32,i1=sysId==='catalogue'?0.8:0.64;
  s+='<line class="k-ptr" x1="'+(c+Math.cos(pa)*rv*i0).toFixed(1)+'" y1="'+(c+Math.sin(pa)*rv*i0).toFixed(1)+'" x2="'+(c+Math.cos(pa)*rv*i1).toFixed(1)+'" y2="'+(c+Math.sin(pa)*rv*i1).toFixed(1)+'"/>';return s+'</svg>';}
-function ariaFor(s,k){k=vk(s,k);var p=P[k];return 'role="slider" tabindex="0" aria-label="'+p.l+'" aria-valuemin="'+p.min+'" aria-valuemax="'+p.max+'" aria-valuenow="'+(+clamp(getV(s,k),p.min,p.max).toFixed(2))+'" aria-valuetext="'+esc(fmt(s,k)+(k==='preNote'?', '+preSyncedText(s):k==='gateNote'?', '+gateSyncedText(s):''))+'"';}
+function ariaFor(s,k){k=vk(s,k);var p=P[k];return 'role="slider" tabindex="0" aria-label="'+p.l+'" aria-valuemin="'+p.min+'" aria-valuemax="'+p.max+'" aria-valuenow="'+(+clamp(getV(s,k),p.min,p.max).toFixed(2))+'" aria-valuetext="'+esc(fmt(s,k)+(k==='preNote'?', '+preSyncedText(s):k==='echoNote'?', '+echoSyncedText(s):k==='gateNote'?', '+gateSyncedText(s):''))+'"';}
 /* the slider of a block that also holds the value field and a lock: a slider's children are
    presentational, so it lies over the block as a sibling of them, and the block takes the drag */
 function knobHit(s,k){return '<div class="kn-hit" data-knob="'+k+'" data-fid="kn-'+k+'" '+ariaFor(s,k)+'></div>';}
 function knobEl(s,k,size,sysId){return '<div class="kn" data-knob="'+k+'" data-fid="kn-'+k+'" '+ariaFor(s,k)+'>'+knobSVG(to01(vk(s,k),getV(s,vk(s,k))),size,sysId)+'</div>';}
 function slideEl(s,k){var n=(clamp(to01(vk(s,k),getV(s,vk(s,k))),0,1)*100).toFixed(1);return '<div class="sl" data-knob="'+k+'" data-h="1" data-fid="kn-'+k+'" '+ariaFor(s,k)+'><div class="sl-t"></div><div class="sl-f" style="width:'+n+'%"></div><div class="sl-d" style="left:'+n+'%"></div></div>';}
-function roEl(s,k,cls){return '<input class="ro '+(cls||'')+'" data-type="'+k+'" data-fid="ro-'+k+'" value="'+esc(fmt(s,k))+'" aria-label="'+P[k].l+' value" spellcheck="false">'+(k==='pre'?syncBtn(s):k==='shim'?shimBtn(s):k==='duck'?duckBtn(s):k==='gate'?gateBtn(s):k==='morph'?morphBtn(s):'');}
+function roEl(s,k,cls){return '<input class="ro '+(cls||'')+'" data-type="'+k+'" data-fid="ro-'+k+'" value="'+esc(fmt(s,k))+'" aria-label="'+P[k].l+' value" spellcheck="false">'+(k==='pre'?syncBtn(s):k==='shim'?shimBtn(s):k==='duck'?duckBtn(s):k==='gate'?gateBtn(s):k==='echoT'?echoBtn(s):k==='morph'?morphBtn(s):'');}
 /* shimmer's interval, beside its amount: each press steps to the next, as the plugin's choice lists them */
 var SHIM_INTS=[['\u221212','Octave down'],['+5','Fourth up'],['+7','Fifth up'],['+12','Octave up'],['+19','Octave and fifth up'],['+24','Two octaves up']];
 function shimIdx(s){return clamp(Math.round(+s.shimInt),0,SHIM_INTS.length-1);}
@@ -315,6 +322,7 @@ function shimBtn(s){var i=SHIM_INTS[shimIdx(s)];return '<button class="shi'+(s.s
 /* the note button on every pre-delay control: on, the pre-delay follows the host tempo as a note */
 function syncBtn(s){var on=preSynced(s);return '<button class="psy" data-act="toggle" data-k="preSync" aria-pressed="'+on+'" aria-label="Sync pre-delay to tempo" title="'+(on?'Synced to tempo: '+esc(preSyncedText(s))+'. Click for milliseconds':'Sync pre-delay to the host tempo')+'">'+ICON.note+'</button>';}
 /* and on Gate */
+function echoBtn(s){var on=echoSynced(s);return '<button class="shi gsy'+(on?'':' off')+'" data-act="echosync" aria-pressed="'+on+'" aria-label="Sync echo to tempo" title="'+(on?'Synced to tempo: '+esc(echoSyncedText(s))+'. Click for milliseconds':'Sync echo to the host tempo')+'">'+ICON.note+'</button>';}
 function gateBtn(s){var on=gateSynced(s);return '<button class="shi gsy'+(on?'':' off')+'" data-act="gatesync" aria-pressed="'+on+'" aria-label="Sync gate to tempo" title="'+(on?'Synced to tempo: '+esc(gateSyncedText(s))+'. Click for milliseconds':'Sync gate to the host tempo')+'">'+ICON.note+'</button>';}
 function ovrEl(s,k){return isOver(s,k)?'<span class="ovr" title="Changed from the captured space" aria-label="changed from captured"></span>':'';}
 var ICON={undo:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 2.5 2.5 5.5l3 3"/><path d="M2.5 5.5h7a4 4 0 0 1 0 8H6"/></svg>',redo:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.5 2.5 3 3-3 3"/><path d="M13.5 5.5h-7a4 4 0 0 0 0 8H10"/></svg>',note:'<svg width="11" height="13" viewBox="0 0 11 13" fill="currentColor" aria-hidden="true"><ellipse cx="3.4" cy="10.4" rx="2.9" ry="2.1" transform="rotate(-20 3.4 10.4)"/><path d="M5.5 10V1h1.2c.3 1.7 1.4 2.6 2.6 3.4.9.6 1.2 1.8.9 3-.4-1.3-1.5-2.2-3.5-2.4V10z"/></svg>',power:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 1.8v5.6"/><path d="M4.6 3.9a5.4 5.4 0 1 0 6.8 0"/></svg>',lockOn:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>',
@@ -642,10 +650,11 @@ function helpKey(p){if(!p||p.band!=null||p.eq!=null)return null;
 /* whether a button that stands for a state is on, from the state the page draws */
 function helpOn(s,p){var a=p.act,k=p.k;if(!a)return TOGGLES.indexOf(k)>=0?s[k]>=0.5:null;
  if(a==='toggle')return k&&P[k]?s[k]>=0.5:null;if(a==='lock')return !!(k&&s.locks[k]);if(a==='bypass')return s.bypass;if(a==='freeze')return s.freeze;
- if(a==='gatesync')return gateSynced(s);if(a==='adv')return s.adv;if(a==='dlink')return s.link;if(a==='helptags')return s.helpTags!==false;return null;}
+ if(a==='gatesync')return gateSynced(s);if(a==='echosync')return echoSynced(s);if(a==='adv')return s.adv;if(a==='dlink')return s.link;if(a==='helptags')return s.helpTags!==false;return null;}
 function helpFor(s,p){var key=helpKey(p);if(!key)return null;var h=HELP[key],k=p.k,on=helpOn(s,p),name,val='',cap='',more=h.more||'';
  if(key.indexOf('act:')!==0){name=k==='decay'&&!s.link?sideName(s)+' decay':P[k].l;
   if(k==='preNote'||(k==='pre'&&preSynced(s))){h=HELP.preNote;more=h.more||'';name='Pre-delay';val=preNoteName(preNoteIdx(s));cap=', '+preSyncedText(s);}
+  else if(k==='echoNote'||(k==='echoT'&&echoSynced(s))){h=HELP.echoNote;more=h.more||'';name='Echo time';val=preNoteName(s.echoNote);cap=', '+echoSyncedText(s);}
   else if(k==='gateNote'||(k==='gate'&&gateSynced(s))){h=HELP.gateNote;more=h.more||'';name='Gate';val=preNoteName(s.gateNote);cap=', '+gateSyncedText(s);}
   else{val=fmt(s,k);var nv=natV(s,k);if(nv!=null)cap=isOver(s,k)?', captured '+fmt(s,k,nv):', as captured';}
   if(k==='decay'&&!s.link)more=(more?more+' ':'')+'The other side shows faintly.';}

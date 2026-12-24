@@ -552,6 +552,55 @@ TEST_CASE ("Gate as a note lasts that note at the host tempo, to the millisecond
     CHECK (gateMs (300.0f, 99, 120.0) == 1000.0f); // past the last note is the last note
 }
 
+TEST_CASE ("Echoes as a note last that note at the tempo", "[plugin][host][echo]")
+{
+    using tempoSync::echoMs;
+    constexpr auto nan = std::numeric_limits<double>::quiet_NaN();
+    CHECK (echoMs (300.0f, 0, 120.0) == 300.0f);
+    CHECK (echoMs (300.0f, 11, 120.0) == 375.0f); // 1/8 dotted
+    CHECK (std::abs (echoMs (300.0f, 12, 97.3) - 616.6495f) < 0.001f); // to the sample, not the millisecond
+    CHECK (echoMs (300.0f, 15, 20.0) == tempoSync::longestMs);
+    CHECK (echoMs (300.0f, 99, 120.0) == 1000.0f);
+    CHECK (echoMs (300.0f, 12, std::nullopt) == 300.0f);
+    CHECK (echoMs (300.0f, 12, nan) == 300.0f);
+    CHECK (echoMs (300.0f, 12, 0.0) == 300.0f);
+
+    struct Head final : juce::AudioPlayHead
+    {
+        double bpm = 120.0;
+
+        juce::Optional<PositionInfo> getPosition() const override
+        {
+            PositionInfo info;
+            info.setBpm (bpm);
+            return info;
+        }
+    };
+
+    // Heard through the plugin: a note at the tempo plays as its milliseconds do.
+    const auto render = [] (double bpm, float amount, float ms, float note)
+    {
+        Head head;
+        head.bpm = bpm;
+        testing::Plugin p;
+        p->setPlayHead (&head);
+        testing::onMessageThread ([&] { p->setNonRealtime (true); });
+        setParameter (*p, ParamIDs::mix, 100.0f);
+        setParameter (*p, ParamIDs::echo, amount);
+        setParameter (*p, ParamIDs::echoTime, ms);
+        setParameter (*p, ParamIDs::echoNote, note);
+        prepare (*p, 48000.0, 512);
+        std::vector<float> input (72000, 0.0f);
+        input[3000] = 1.0f;
+        return play (*p, input, [] (int) { return 512; });
+    };
+
+    const auto noted = render (150.0, 100.0f, 100.0f, 12.0f); // 1/4 at 150 is 400 ms
+    CHECK (noted == render (120.0, 100.0f, 400.0f, 0.0f));
+    CHECK (noted != render (120.0, 100.0f, 100.0f, 0.0f));
+    CHECK (noted != render (150.0, 0.0f, 100.0f, 12.0f));
+}
+
 TEST_CASE ("A bounce with Gate as a note plays as those milliseconds do, from its start", "[plugin][host][gate]")
 {
     struct Head final : juce::AudioPlayHead
@@ -704,7 +753,8 @@ TEST_CASE ("Hosts are told a tail long enough for every room to die away", "[plu
         longest.push_back ({ id, 20.0f });
 
     const std::vector<Room> rooms { { nullptr, {} }, { nullptr, { { ParamIDs::living, 100.0f }, { ParamIDs::predelay, 250.0f } } },
-                                    { "modelled-hall", {} }, { "modelled-hall", longest } };
+                                    { "modelled-hall", {} }, { "modelled-hall", longest },
+                                    { "modelled-hall", { { ParamIDs::echo, 60.0f }, { ParamIDs::echoTime, 700.0f }, { ParamIDs::predelay, 250.0f } } } };
 
     for (const auto& room : rooms)
     {

@@ -1315,7 +1315,9 @@ TEST_CASE ("A control that isn't a number keeps the last one that was", "[reverb
         [] (ReverbControls& c) { c.eq[2].gainDb = inf; },    [] (ReverbControls& c) { c.eq[3].q = nan; },
         [] (ReverbControls& c) { c.speakerLevelDb[0] = nan; }, [] (ReverbControls& c) { c.speakerDelayMs[1] = inf; },
         [] (ReverbControls& c) { c.wetLevel = nan; },       [] (ReverbControls& c) { c.duckingFocus = inf; },
-        [] (ReverbControls& c) { c.deEss = nan; });
+        [] (ReverbControls& c) { c.deEss = nan; },
+        [] (ReverbControls& c) { c.echo = nan; },
+        [] (ReverbControls& c) { c.echoMs = nan; });
 
     ReverbControls good;
     good.mix = 0.5f;
