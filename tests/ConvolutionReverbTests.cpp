@@ -566,6 +566,41 @@ TEST_CASE ("Soloing an EQ band mutes the dry sound and keeps only that band's re
     REQUIRE (render (0.5f, WetEqualiser::noSolo) == render (0.5f, WetEqualiser::noSolo));
 }
 
+TEST_CASE ("Reverb only plays all of the reverberation and none of the dry sound", "[reverb]")
+{
+    const auto render = [] (float mix, bool wetOnly)
+    {
+        ConvolutionReverb reverb;
+        reverb.prepare (48000.0);
+        reverb.submit (std::make_unique<ReverbKernel> (synthesiseImpulseResponse (hall (48000.0))));
+
+        auto l = testing::noise (48000, 21), r = testing::noise (48000, 22);
+        ReverbControls c;
+        c.mix = mix;
+        c.wetOnly = wetOnly;
+        run (reverb, l, r, c);
+        return l;
+    };
+
+    const auto wet = render (1.0f, false);
+    REQUIRE (energy (wet, 24000) > 0.0);
+
+    // Dry, or nearly, it plays the reverb as loud as an equal mix would; past that, as loud
+    // as the mix has it, and wet already it changes nothing.
+    for (const auto mix : { 0.0f, 0.3f, 0.5f, 0.8f, 1.0f })
+    {
+        const auto alone = render (mix, true);
+        const auto gain = std::sin (std::max (mix, 0.5f) * 1.57079632679f);
+        float worst = 0.0f;
+
+        for (std::size_t n = 0; n < wet.size(); ++n)
+            worst = std::max (worst, std::abs (alone[n] - gain * wet[n]));
+
+        INFO ("mix " << mix);
+        CHECK (worst < 1.0e-5f);
+    }
+}
+
 TEST_CASE ("The audio path never allocates, including kernel swaps", "[reverb][realtime]")
 {
     ConvolutionReverb reverb;

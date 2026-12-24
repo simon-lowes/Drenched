@@ -930,6 +930,7 @@ const ReverbControls& ConvolutionReverb::finiteControls (const ReverbControls& a
     // Only a real band is a solo: anything else would mute the dry and solo nothing.
     kept.soloBand = asked.soloBand >= 0 && asked.soloBand < static_cast<int> (WetEqualiser::numBands)
                         ? asked.soloBand : WetEqualiser::noSolo;
+    kept.wetOnly = asked.wetOnly;
 
     for (std::size_t k = 0; k < maxChannels; ++k)
     {
@@ -955,9 +956,9 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
 
     auto mix = equalPowerMix (c.mix);
 
-    // Soloing an EQ band listens to the reverberation alone, and loud enough
-    // to hear however dry the mix was set.
-    if (c.soloBand != WetEqualiser::noSolo)
+    // Soloing an EQ band, or the whole reverberation, listens to it without the dry
+    // sound, and loud enough to hear however dry the mix was set.
+    if (c.soloBand != WetEqualiser::noSolo || c.wetOnly)
     {
         mix.dry = 0.0f;
         mix.wet = std::max (mix.wet, equalPowerMix (0.5f).wet);

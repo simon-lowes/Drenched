@@ -3687,6 +3687,55 @@ test ('Ducking focus has a row in All parameters in every look', async () =>
     assert.deepEqual (errors, []);
 });
 
+test ('Reverb only is beside Mix in every look and mode, and in All parameters', async () =>
+{
+    await open ('anodised');
+    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+    const said = () => page.evaluate (() => window.__sent.filter (([m]) => m === 'wetOnly').map (([, p]) => p.on));
+    const button = () => page.evaluate (() =>
+    {
+        const all = [...document.querySelectorAll ('[data-act="wetonly"]')], b = all[0];
+        if (! b) return null;
+        b.scrollIntoView ({ block: 'nearest' });
+        const r = b.getBoundingClientRect(), top = document.elementFromPoint (r.left + r.width / 2, r.top + r.height / 2);
+        return { count: all.length, on: b.getAttribute ('aria-pressed'), reached: b.contains (top), inside: r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight };
+    });
+
+    for (const look of looks)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        for (const mode of ['studio', 'adv', 'stage'])
+        {
+            const at = look + ', ' + mode;
+            await page.evaluate (m => { st.mode = m === 'stage' ? 'stage' : 'studio'; st.adv = m === 'adv'; window.schedule(); }, mode);
+            await drawn();
+            assert.deepEqual (await button(), { count: 1, on: 'false', reached: true, inside: true }, at);
+            await page.click ('[data-act="wetonly"]');
+            assert.equal ((await button()).on, 'true', at);
+            // On the main screen it stands beside Mix's lock, both of them on Mix's line.
+            if (mode === 'studio')
+                assert.ok (await page.evaluate (() =>
+                {
+                    const [w, l] = ['[data-act="wetonly"]', '[data-act="lock"][data-k="mix"]'].map (q => document.querySelector (q).getBoundingClientRect());
+                    const gap = l.left - w.right;
+                    return gap >= 0 && gap <= 20 && Math.abs ((l.top + l.bottom) - (w.top + w.bottom)) < 4;
+                }), at + ': beside the lock');
+            await page.click ('[data-act="wetonly"]');
+        }
+        assert.deepEqual (await said(), [true, false, true, false, true, false], look);
+    }
+
+    // It stays on from the main screen into All parameters.
+    await page.evaluate (() => { st.mode = 'studio'; st.adv = false; window.__sent = []; window.schedule(); });
+    await drawn();
+    await page.click ('[data-act="wetonly"]');
+    await page.evaluate (() => { st.adv = true; window.schedule(); });
+    await drawn();
+    assert.deepEqual ([(await button()).on, await said()], ['true', [true]]);
+    assert.deepEqual (errors, []);
+});
+
 test ('All parameters shows one group at a time, whole, in every look', async () =>
 {
     await open ('anodised');
@@ -3720,7 +3769,7 @@ test ('All parameters shows one group at a time, whole, in every look', async ()
                 const inside = b => b.left >= panel.left - 0.5 && b.right <= panel.right + 0.5 && b.top >= panel.top - 0.5 && b.bottom <= panel.bottom + 0.5;
                 return { rows: a.querySelectorAll ('.row').length, top: a.scrollTop,
                          out: [...a.querySelectorAll ('.row, .ph button')].filter (e => ! inside (box (e))).map (e => e.textContent),
-                         pressed: [...a.querySelectorAll ('.ph-g [aria-pressed="true"]')].map (e => e.textContent.toLowerCase()) };
+                         pressed: [...a.querySelectorAll ('.ph-g [data-v][aria-pressed="true"]')].map (e => e.textContent.toLowerCase()) };
             });
             sum += seen.rows;
             assert.deepEqual ([seen.top, seen.out, seen.pressed], [0, [], [group]], look + ', ' + group);
