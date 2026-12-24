@@ -25,7 +25,7 @@ namespace
         if (stem == "CON" || stem == "PRN" || stem == "AUX" || stem == "NUL")
             return true;
 
-        return stem.length() == 4 && (stem.startsWith ("COM") || stem.startsWith ("LPT")) && juce::CharacterFunctions::isDigit (stem[3]);
+        return stem.length() == 4 && (stem.startsWith ("COM") || stem.startsWith ("LPT")) && juce::String::fromUTF8 ("0123456789\xc2\xb9\xc2\xb2\xc2\xb3").containsChar (stem[3]); // superscript 1 to 3 count too
     }
 
     juce::File fileFor (const juce::File& folder, const juce::String& name)
@@ -58,7 +58,11 @@ juce::String usableName (const juce::String& wanted)
     if (name.isEmpty())
         return "Preset";
 
-    return isDeviceName (name) ? name + " preset" : name;
+    // Whatever follows the first dot, it's what comes before it that names the device.
+    if (isDeviceName (name))
+        return name.upToFirstOccurrenceOf (".", false, false).trimEnd() + " preset" + name.fromFirstOccurrenceOf (".", true, false);
+
+    return name;
 }
 
 juce::Array<juce::File> all (const juce::File& folder)

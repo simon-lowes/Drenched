@@ -174,6 +174,7 @@ TEST_CASE ("A preset's name can't leave its folder or be one the system refuses"
 
     CHECK (presets::usableName ("Hall 1/2") == "Hall 1-2");
     CHECK (presets::usableName ("CON") == "CON preset");
+    CHECK (presets::usableName ("lpt1.x") == "lpt1 preset.x"); // checked here as only Windows refuses the file
     CHECK (presets::usableName ("Concert") == "Concert");
     CHECK (presets::usableName (juce::String::repeatedString (juce::String::fromUTF8 ("\xf0\x9f\x8f\x9b"), 64)).getNumBytesAsUTF8() <= 200);
 
