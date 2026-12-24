@@ -84,6 +84,7 @@ struct ImpulseResponseRequest
     // still plays without them, so the room sounds as it always has.
     std::shared_ptr<const RecordedResponse> spatial {};
     LoadedLevel loadedLevel = LoadedLevel::sessionRate; // how loud it plays, by the session it is in
+    bool matchLevel = false; // plays music as loud as every other space (see LevelMatch.h)
 
     // Virtual microphones (see VirtualMic). With any, a modelled room is heard
     // through them instead of the main pair, and so is a recorded room that has

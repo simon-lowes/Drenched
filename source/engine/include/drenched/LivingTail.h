@@ -212,6 +212,11 @@ private:
     Allocates; run it off the audio thread. */
 LivingTailDesign designLivingTail (const ImpulseResponseRequest& request, const ImpulseResponseSet& responses);
 
+/** What a design's tail plays for a click into each input, as the reverb feeds it: from
+    left and right to left and right, `length` samples long. Movement and shimmer off.
+    Allocates; any thread but the audio thread. */
+ImpulseResponseSet livingTailResponse (const LivingTailDesign& design, std::size_t length);
+
 /** Hands part of the late reverberation over to the living tail: the
     response's late part (from the mixing time, fully by twice it) is turned
     down by the cosine of the blend, and the returned level, its sine, is how

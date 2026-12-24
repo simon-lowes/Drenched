@@ -1,4 +1,5 @@
 #include "drenched/KernelBuilder.h"
+#include "drenched/LevelMatch.h"
 #include "drenched/LivingTail.h"
 #include "drenched/ConvolutionReverb.h"
 #include "drenched/DirectSound.h"
@@ -244,9 +245,33 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
         resampledSpatial.clear();
     }
 
+    // Every output layout takes its level from this response, so this matches them all. A
+    // room heard through mics is matched as it plays without them: each group lane is a
+    // build of its own, and they keep their balance by all having the same gain.
+    if (wanted.matchLevel)
+    {
+        auto gain = 1.0f;
+
+        if (playsMics (wanted))
+        {
+            auto plain = wanted;
+            plain.mics.clear();
+            gain = levelMatchGain (wanted.recorded != nullptr ? shapeRecordedResponse (resampled, *wanted.recorded, plain)
+                                                              : synthesiseImpulseResponse (plain));
+        }
+        else
+        {
+            gain = levelMatchGain (responses);
+        }
+
+        for (auto& path : responses.paths)
+            for (auto& x : path)
+                x *= gain;
+    }
+
     // The tail is fitted to the whole response, so Freeze still holds the
     // room when the response is gated or reversed.
-    const auto tail = designLivingTail (wanted, responses);
+    auto tail = designLivingTail (wanted, responses);
 
     // An algorithm hands its whole late field to the living tail, and the kernel keeps
     // only the early reflections, so it costs little to play. Before the direct sound
@@ -261,6 +286,25 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
     {
         shown = responses;
         applyLivingBlend (responses, 100.0f, mixingTimeSeconds (wanted));
+
+        // The tail has the late field's level but not its exact colour, so what an
+        // algorithm plays is matched, not the response it was designed from.
+        if (wanted.matchLevel && tail.valid)
+        {
+            auto played = livingTailResponse (tail, std::min (shown->length(), static_cast<std::size_t> (4.0 * wanted.sampleRate)));
+
+            for (std::size_t p = 0; p < played.paths.size(); ++p)
+                for (std::size_t n = 0; n < std::min (played.length(), responses.length()); ++n)
+                    played.paths[p][n] += responses.paths[p][n];
+
+            const auto gain = levelMatchGain (played);
+            tail.outputGain *= gain;
+
+            for (auto* set : { &responses, &*shown })
+                for (auto& path : set->paths)
+                    for (auto& x : path)
+                        x *= gain;
+        }
     }
 
     applyDirect (responses, wanted);

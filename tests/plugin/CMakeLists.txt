@@ -14,6 +14,7 @@ add_executable(drenched_plugin_tests
     AmbisonicOutputTests.cpp
     SceneTests.cpp
     ExportedIrTests.cpp
+    LevelMatchPluginTests.cpp
     OwnFilesTests.cpp
     PresetTests.cpp
     SettingsHistoryTests.cpp
