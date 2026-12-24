@@ -10,7 +10,11 @@ namespace drenched
 
     A preset holds what a scene holds (SceneIDs, and DrenchedProcessor::currentSettings) and
     goes by its file's name, so one renamed or copied in the Finder or Explorer is renamed or
-    copied here. A file may come from anyone, so reading one takes nothing on trust. */
+    copied here. A file may come from anyone, so reading one takes nothing on trust.
+
+    One that plays the person's own impulse response has a copy of that file beside it, in
+    the folder copies, so the whole folder can be moved to another computer or sent. A copy
+    stays when its preset goes, since a project may have been saved playing it. */
 namespace presets
 {
     inline constexpr const char* extension = ".drenchedpreset";
@@ -19,6 +23,9 @@ namespace presets
         which version is needed to read it. A setting added later needs no new version: a
         preset without it plays its default. */
     inline constexpr int format = 1;
+
+    /** The folder, inside the presets' own, of the impulse responses they play. */
+    inline constexpr const char* copies = "Impulse responses";
 
     inline constexpr int longestName = 64;
     inline constexpr int mostListed = 2000;
@@ -35,15 +42,22 @@ namespace presets
         rather than making a path from the name, so no name reaches a file outside it. */
     juce::File find (const juce::File& folder, const juce::String& name);
 
-    /** The settings the file holds. Invalid if it can't be read, with why in problem. */
+    /** The settings the file holds. Invalid if it can't be read, with why in problem. They
+        name the impulse response where it was, or the preset's copy if it isn't there now
+        or has become another file. */
     juce::ValueTree read (const juce::File& file, juce::String& problem);
 
     /** Saves settings as a new preset, numbered if the name is taken ("Hall 2"), and returns
         its file, or {} if it couldn't be written. */
     juce::File saveNew (const juce::File& folder, const juce::String& name, const juce::ValueTree& settings);
 
-    /** Writes settings to file, replacing it only once they are written in full. */
+    /** Writes settings to file, replacing it only once they are written in full, and copies
+        the impulse response they play beside it. Without room for the copy, the preset is
+        still written (see lacksCopy). */
     bool write (const juce::File& file, const juce::ValueTree& settings);
+
+    /** Whether the preset plays an impulse response of the person's own but has no copy of it. */
+    bool lacksCopy (const juce::File& file);
 
     /** Renames a preset. Returns its file now, or {} with why in problem: a name another
         preset has is refused, never written over. */

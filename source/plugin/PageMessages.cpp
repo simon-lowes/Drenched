@@ -771,6 +771,15 @@ void PageMessages::loadPreset (const juce::ValueTree& settings, const juce::Stri
     sendPresets (name + " loaded." + (held.isEmpty() ? juce::String() : " Locked and held: " + held.joinIntoString (", ") + "."));
 }
 
+namespace
+{
+    /** Added to what is said of a preset just saved. */
+    juce::String withoutCopy (const juce::File& preset)
+    {
+        return presets::lacksCopy (preset) ? " Its impulse response couldn't be copied into the presets folder, so it plays only on this computer." : "";
+    }
+}
+
 void PageMessages::onPreset (const juce::String& action, const juce::var& payload)
 {
     const auto name = payload.getProperty ("name", "").toString();
@@ -785,7 +794,7 @@ void PageMessages::onPreset (const juce::String& action, const juce::var& payloa
 
         presetChosen = file.getFileNameWithoutExtension();
         readyChosen = {};
-        return sendPresets ("Saved as " + presetChosen + ".");
+        return sendPresets ("Saved as " + presetChosen + "." + withoutCopy (file));
     }
 
     if (action == "ready")
@@ -848,7 +857,7 @@ void PageMessages::onPreset (const juce::String& action, const juce::var& payloa
 
         presetChosen = found;
         readyChosen = {};
-        return sendPresets (found + " now holds the current settings.");
+        return sendPresets (found + " now holds the current settings." + withoutCopy (file));
     }
 
     if (action == "load")

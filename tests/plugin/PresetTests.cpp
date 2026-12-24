@@ -106,6 +106,76 @@ TEST_CASE ("A preset loads every setting it keeps in another session", "[presets
     CHECK (second->getUiState().getProperty (UiIDs::speakers).toString() == "-3,10;0,0");
 }
 
+TEST_CASE ("A preset of one's own impulse response keeps a copy, and plays it when the file has moved or changed", "[presets]")
+{
+    Folder folder;
+    const auto elsewhere = folder.parent.getChildFile ("elsewhere");
+    REQUIRE (elsewhere.createDirectory());
+    const auto file = elsewhere.getChildFile ("My hall.wav");
+    REQUIRE (file.replaceWithText ("one hall"));
+    const auto copies = folder.dir.getChildFile (presets::copies);
+    const auto played = [] (const juce::File& preset) { juce::String problem; return presets::read (preset, problem).getProperty (SceneIDs::irPath).toString(); };
+    auto own = settings ("user");
+    own.setProperty (SceneIDs::irPath, file.getFullPathName(), nullptr);
+
+    const auto first = presets::saveNew (folder.dir, "First", own);
+    REQUIRE (first.existsAsFile());
+    CHECK (copies.getChildFile ("My hall.wav").loadFileAsString() == "one hall");
+    CHECK (played (first) == file.getFullPathName()); // the original, while it is there
+    CHECK_FALSE (presets::lacksCopy (first));
+    CHECK (names (folder.dir) == juce::StringArray { "First" });
+
+    // The same file again needs no second copy; another of the same name gets one.
+    REQUIRE (presets::write (first, own));
+    CHECK (copies.getNumberOfChildFiles (juce::File::findFiles) == 1);
+    REQUIRE (file.replaceWithText ("another hall"));
+    const auto second = presets::saveNew (folder.dir, "Second", own);
+    CHECK (copies.getChildFile ("My hall 2.wav").loadFileAsString() == "another hall");
+    CHECK (played (second) == file.getFullPathName());
+    CHECK (played (first) == copies.getChildFile ("My hall.wav").getFullPathName());
+
+    // The folder on another computer, where the original never was.
+    const auto moved = folder.parent.getChildFile ("Moved");
+    REQUIRE (folder.dir.copyDirectoryTo (moved));
+    REQUIRE (file.deleteFile());
+    CHECK (juce::File (played (moved.getChildFile (second.getFileName()))) == moved.getChildFile (presets::copies).getChildFile ("My hall 2.wav"));
+
+    // Saved again while it plays the copy, it is its own copy.
+    auto fromCopy = settings ("user");
+    fromCopy.setProperty (SceneIDs::irPath, copies.getChildFile ("My hall 2.wav").getFullPathName(), nullptr);
+    const auto third = presets::saveNew (folder.dir, "Third", fromCopy);
+    CHECK (copies.getNumberOfChildFiles (juce::File::findFiles) == 2);
+    CHECK_FALSE (presets::lacksCopy (third));
+
+    // Nothing to copy, or nowhere to put it: saved all the same, and known.
+    CHECK (presets::lacksCopy (presets::saveNew (folder.dir, "Fourth", own)));
+    CHECK_FALSE (presets::lacksCopy (presets::saveNew (folder.dir, "Fifth", settings())));
+    REQUIRE (file.replaceWithText ("one hall"));
+    REQUIRE (copies.deleteRecursively());
+    REQUIRE (copies.replaceWithText ("a file in its place"));
+    const auto sixth = presets::saveNew (folder.dir, "Sixth", own);
+    CHECK (presets::lacksCopy (sixth));
+    CHECK (played (sixth) == file.getFullPathName());
+}
+
+TEST_CASE ("A preset can't name a copy outside its folder", "[presets]")
+{
+    Folder folder;
+    REQUIRE (folder.dir.getChildFile (presets::copies).createDirectory());
+    REQUIRE (folder.parent.getChildFile ("secret.wav").replaceWithText ("secret"));
+    REQUIRE (folder.dir.getChildFile ("beside.wav").replaceWithText ("beside"));
+
+    for (const auto& name : { juce::String ("../beside.wav"), juce::String ("..\\beside.wav"), juce::String ("../../secret.wav"), juce::String (".."), juce::String ("."),
+                              folder.parent.getChildFile ("secret.wav").getFullPathName(), juce::String ("//host/share/x.wav"), juce::String ("gone.wav") })
+    {
+        INFO (name);
+        const auto file = put (folder, "Theirs", "<DrenchedPreset format=\"1\"><scene spaceId=\"user\" irPath=\"/nowhere/x.wav\" irCopy=\"" + name + "\"/></DrenchedPreset>");
+        juce::String problem;
+        CHECK (presets::read (file, problem).getProperty (SceneIDs::irPath).toString() == "/nowhere/x.wav");
+        CHECK (presets::lacksCopy (file));
+    }
+}
+
 TEST_CASE ("A starting preset is kept by its list and name, and gives nothing if it has gone", "[presets][start]")
 {
     Folder folder;
