@@ -4,6 +4,7 @@
 #include "drenched/FocusedDucker.h"
 #include "drenched/Glide.h"
 #include "drenched/ImpulseResponseSynth.h"
+#include "drenched/InputDrive.h"
 #include "drenched/InputEcho.h"
 #include "drenched/LivingTail.h"
 #include "drenched/PartitionedConvolver.h"
@@ -92,6 +93,7 @@ struct ReverbControls
     std::array<const float*, 2> duckingKeySides {}; // the same sound's two sides, for duckingFocus; without them it hears duckingKey
     float duckingFocus = 0.0f;         // 0 the whole reverberation ducks .. 1 only where the sound it follows is (see FocusedDucker)
     float deEss = 0.0f;                // 0 .. 1: how far sharp sounds are softened on their way into the reverberation (see DeEsser)
+    float drive = 0.0f;                // 0 .. 1: how hard the sound is driven on its way into the reverberation (see InputDrive)
     float echo = 0.0f;                 // 0 .. 1: how much the sound repeats on its way into the reverberation (see InputEcho)
     float echoMs = 375.0f;             // 5 .. 2000: the time from one repeat to the next
     float outputGain = 1.0f;     // linear
@@ -295,6 +297,7 @@ private:
     WetEqualiser equaliser;
     FocusedDucker focusedDucker;
     DeEsser deEsser;
+    InputDrive inputDrive;
     InputEcho inputEcho;
     SpectrumTap wetTap;
     ReverbCloud cloud;

@@ -42,6 +42,7 @@ var HELP={
  echo:{tip:'Repeats the sound on its way into the reverb, like a delay before it.',more:'The dry sound plays once. Higher keeps the repeats going for longer.'},
  echoT:{tip:'Sets how long after the sound each repeat of it reaches the reverb.'},
  echoNote:{tip:'Picks the note between one repeat and the next, at your host tempo.'},
+ drive:{tip:'Warms and thickens what goes into the reverb, up to a gritty edge.',more:'The dry sound stays clean, and the level stays about the same.'},
  deEss:{tip:'Softens sharp s sounds and cymbals before they reach the reverb.',more:'The dry sound keeps them; only what the room rings with is smoother.'},
  duckFoc:{tip:'Keeps ducking to the pitches of the sound it is making room for.',more:'At 0 the whole tail drops; at 100 only the part that would cover a voice does.'},
  lvl:{tip:'Plays every space about equally loud, so you can compare them fairly.',more:'Off, each plays at the level it always had.'},

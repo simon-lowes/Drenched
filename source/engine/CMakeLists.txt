@@ -22,6 +22,7 @@ add_library(drenched_engine STATIC
     src/SpeakerTrim.cpp
     src/WetEqualiser.cpp
     src/DeEsser.cpp
+    src/InputDrive.cpp
     src/InputEcho.cpp
     src/FocusedDucker.cpp
     src/ResponseAnalysis.cpp

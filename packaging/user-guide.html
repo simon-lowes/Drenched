@@ -272,7 +272,7 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 <h2 id="your-own-impulse-responses">Your own impulse responses</h2>
 <p>Choose <strong>Your own IRs…</strong> in the browser. It lists the impulse response files in a folder of yours, and in the folders inside it: <strong>Choose a folder…</strong> once, and Drenched remembers it on this computer. Files you captured or dropped on the window are listed too. Search by file or folder name, then click a file to play it; the arrow keys move through the list and Enter plays. Beside each file is how long it rings at about 1 kHz, measured from the sound, and whether it is mono, stereo, true stereo or B-format; these fill in as you look. <strong>By length</strong> lists the shortest first: Drenched measures every file found, which takes a while the first time for a big folder, then puts them in order; a file it can’t measure comes last. Click the star at the end of a file (or press Ctrl+D on it, Cmd+D on a Mac) to keep it, and <strong>Favourites</strong> to see only those. A star belongs to the file where it is: move or rename the file and it needs starring
 again. <strong>Undo</strong> brings back the space and settings you had. Up to 3,000 files are listed.</p>
-<p>To take the reverb you have shaped elsewhere, choose <strong>Stereo</strong> or <strong>True stereo</strong> beside <strong>Save the reverb you hear as a file</strong>. Drenched writes it as a 32-bit WAV impulse response in Documents/Drenched/Exports, at your project’s sample rate, for a sampler, another convolution reverb or someone without Drenched. Stereo opens almost anywhere; true stereo has four channels (left to left, left to right, right to left, right to right) and keeps how each side of the sound reaches both speakers. The file holds the reverb alone, pre-delay included, up to 30 seconds. Mix, Output, Ducking, De-ess and Freeze are left out, echoes are kept, and movement is caught as it is at one moment. A recorded space’s credit is written in the file’s details: give it if you share the file.</p>
+<p>To take the reverb you have shaped elsewhere, choose <strong>Stereo</strong> or <strong>True stereo</strong> beside <strong>Save the reverb you hear as a file</strong>. Drenched writes it as a 32-bit WAV impulse response in Documents/Drenched/Exports, at your project’s sample rate, for a sampler, another convolution reverb or someone without Drenched. Stereo opens almost anywhere; true stereo has four channels (left to left, left to right, right to left, right to right) and keeps how each side of the sound reaches both speakers. The file holds the reverb alone, pre-delay included, up to 30 seconds. Mix, Output, Ducking, De-ess, Drive and Freeze are left out, echoes are kept, and movement is caught as it is at one moment. A recorded space’s credit is written in the file’s details: give it if you share the file.</p>
 <p>To play one file from somewhere else, choose <strong>Load a file…</strong> there, or drop the file anywhere on the window. Drenched reads WAV, AIFF, FLAC, SOFA and .amb files: mono, stereo, true stereo (four channels), surround up to 9.1.6, or B-format.</p>
 <ul>
 <li>The file is resampled to the session rate and its decay is measured into the graph, so you can reshape it, and use Size, like any other space. It plays at the same level at any session rate, the level it has at its own. Anything past 30 seconds is cut.</li>
@@ -597,24 +597,30 @@ again. <strong>Undo</strong> brings back the space and settings you had. Up to 3
 <td>Off</td>
 </tr>
 <tr class="odd">
+<td>Drive</td>
+<td>How hard the sound is driven on its way into the reverb (see <a href="#warmth-and-grit">Warmth and grit</a>)</td>
+<td>Off to 100%</td>
+<td>Off</td>
+</tr>
+<tr class="even">
 <td>Echo</td>
 <td>Repeats the sound on its way into the reverb (see <a href="#echoes-into-the-reverb">Echoes into the reverb</a>)</td>
 <td>Off to 100%</td>
 <td>Off</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Echo time</td>
 <td>The time from one repeat to the next: a note at your host’s tempo, or milliseconds with the note button beside it off</td>
 <td>1/64 to 1/2, or 30 to 2000 ms</td>
 <td>1/8D</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Output</td>
 <td>Trims the plug-in’s output</td>
 <td>-24 to +12 dB</td>
 <td>0 dB</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Low CPU</td>
 <td>See <a href="#low-cpu-and-latency">Low CPU and latency</a></td>
 <td>On, Off</td>
@@ -635,6 +641,9 @@ again. <strong>Undo</strong> brings back the space and settings you had. Up to 3
 <h2 id="softening-sharp-sounds">Softening sharp sounds</h2>
 <p>A bright “s” or a cymbal can splash into a plate or a hall and ring on as a hiss. Turn up <strong>De-ess</strong> and Drenched turns the top of those moments down on their way into the reverb. The dry sound is never touched, so the voice itself stays as bright as it was.</p>
 <p>It goes by how sharp a sound is and not how loud, so there is no threshold to set. Try 50% on a lead vocal. It works on every space, and on the mics from the Mics window. A reverb <a href="#your-own-impulse-responses">saved as a file</a> leaves it out, because it follows the sound going in.</p>
+<h2 id="warmth-and-grit">Warmth and grit</h2>
+<p>Turn up <strong>Drive</strong> and the sound is pushed into a soft curve on its way into the reverb, like a tape machine or a chamber’s amplifier worked hard. The room rings with a thicker, warmer sound, and at the top of the range a gritty one. The dry sound stays clean.</p>
+<p>An ordinary level stays about as loud however far you turn it. Quiet sounds come up and loud ones are held down, so the reverb of a drum kit or a vocal also gets steadier. Try 30% for warmth and 70% or more for an effect. It comes after <strong>De-ess</strong> and before <strong>Echo</strong>, and a reverb <a href="#your-own-impulse-responses">saved as a file</a> leaves it out.</p>
 <h2 id="echoes-into-the-reverb">Echoes into the reverb</h2>
 <p>Turn up <strong>Echo</strong> and the sound repeats on its way into the reverb, as if you had put a delay in front of it. You hear the room answer again and again, each time quieter and a little darker, while the dry sound plays once. Higher keeps the repeats going for longer; they always die out.</p>
 <p><strong>Echo time</strong> starts on a dotted eighth note at your host’s tempo. Type another note into the value, or press the <strong>note button</strong> beside it for milliseconds. With no tempo from the host, it plays the milliseconds set, 375 ms to begin with. For short, clear repeats, choose a dry space or a short decay; for a long wash, a hall.</p>
@@ -892,7 +901,7 @@ session with mics placed needs this version of Drenched or later.</li>
 <p>If Drenched crashes, it saves a short crash report. The next time it opens, it offers to send it: say what you were doing if you remember, and press <strong>Send crash report</strong>, or <strong>Don’t send</strong> to throw it away. Nothing is sent unless you press Send.</p>
 <p>Without an internet connection, <strong>Copy instead</strong> copies the whole report: paste it into an email to whoever sent you Drenched, with the session, any IR file you loaded, and a screenshot or recording if you can.</p>
 <h1 id="parameter-reference">Parameter reference</h1>
-<p>Names as your host shows them. 144 parameters.</p>
+<p>Names as your host shows them. 145 parameters.</p>
 <table>
 <thead>
 <tr class="header">
@@ -1188,36 +1197,41 @@ session with mics placed needs this version of Drenched or later.</li>
 <td>0%</td>
 </tr>
 <tr class="even">
-<td>Echo</td>
+<td>Drive</td>
 <td>0 to 100% (0 is off)</td>
 <td>0%</td>
 </tr>
 <tr class="odd">
+<td>Echo</td>
+<td>0 to 100% (0 is off)</td>
+<td>0%</td>
+</tr>
+<tr class="even">
 <td>Echo time</td>
 <td>30 to 2000 ms</td>
 <td>375 ms</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Echo note</td>
 <td>In ms (the Echo time set), then 1/64 to 1/2 with triplets and dotted notes, as for Pre-delay note</td>
 <td>1/8D</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Gate note</td>
 <td>In ms (the Gate set), then 1/64 to 1/2 with triplets and dotted notes, as for Pre-delay note</td>
 <td>In ms</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Ducking focus</td>
 <td>0 to 100% (0 ducks the whole reverb)</td>
 <td>0%</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Shimmer interval</td>
 <td>Octave down, Fourth up, Fifth up, Octave up, Octave and fifth up, Two octaves up</td>
 <td>Octave up</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Morph</td>
 <td>0 to 100% (0 is the chosen space alone; heard only with a morph space chosen)</td>
 <td>0%</td>
