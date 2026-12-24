@@ -322,7 +322,7 @@ The response you are hearing, measured: **Energy over time** (a ridge per moment
 A preset keeps a sound you can load in any project: every setting, the space and your mics (with the spot they stand at). Open **Presets** from the Spaces window's tools.
 
 - **Save new** saves the current settings. Type a name first, or leave it empty to use the space's name. If the name is taken, the new one is numbered, so saving never replaces a preset.
-- **Yours** lists your own presets, and **Ready-made** the ones Drenched comes with: starting points for vocals, drums, instruments, orchestra and choir, film and dialogue, and effects. A ready-made one can't be changed; load it, adjust it and save it as your own.
+- **Yours** lists your own presets, and **Ready-made** the ones Drenched comes with: starting points for vocals, drums, instruments, orchestra and choir, film and dialogue, and effects. Those named after a note, or **in time**, follow your host's tempo. A ready-made one can't be changed; load it, adjust it and save it as your own.
 - **Load** plays it. The preset last loaded or saved is marked in the list. **Go back** returns to the settings you had just before the last one you loaded.
 - Anything you have [locked](#ab-locks-freeze-and-bypass) keeps its value. If Drenched is on a send, set Mix to 100% and lock it, and presets won't touch it.
 - A ready-made preset leaves Output, the speaker settings and **Side** as they are, and plays without mics from the Mics window. Your own presets set all of these to what you saved.
