@@ -345,6 +345,7 @@ void ConvolutionReverb::prepare (double newSampleRate, const SpeakerLayout& inpu
     livingTail.prepare (sampleRate);
     speakerTrim.prepare (sampleRate, numOut);
     equaliser.prepare (sampleRate);
+    focusedDucker.prepare (sampleRate);
     cloud.prepare (sampleRate, inputLayout, outputLayout);
 
     if (current != nullptr)
@@ -363,6 +364,7 @@ void ConvolutionReverb::reset() noexcept DRENCHED_NONBLOCKING
     tailFade = 0;
     duckEnvelope = 0.0f;
     duckGain = 1.0f; // nothing heard yet, so nothing ducked
+    focusedDucker.reset();
     firstBlock = true;
 
     std::fill (dryLines.begin(), dryLines.end(), 0.0f);
@@ -778,6 +780,37 @@ void ConvolutionReverb::runKernels (std::size_t n) noexcept
     }
 }
 
+void ConvolutionReverb::duckFocused (const ReverbControls& asked, std::size_t offset, std::size_t n, float depthDb) noexcept
+{
+    const float* sideA = nullptr;
+    const float* sideB = nullptr;
+
+    if (asked.duckingKey != nullptr)
+    {
+        const auto both = asked.duckingKeySides[0] != nullptr && asked.duckingKeySides[1] != nullptr;
+        sideA = (both ? asked.duckingKeySides[0] : asked.duckingKey) + offset;
+        sideB = both ? asked.duckingKeySides[1] + offset : nullptr;
+    }
+    else if (depthDb > 0.0f)
+    {
+        // Every other input on each side, so that left and right are heard apart.
+        for (std::size_t side = 0; side < 2; ++side)
+        {
+            auto* sum = tmpPtr[4 + side];
+            std::fill_n (sum, n, 0.0f);
+
+            for (std::size_t in = side; in < numIn; in += 2)
+                for (std::size_t i = 0; i < n; ++i)
+                    sum[i] += dry[in * chunkSize + i];
+        }
+
+        sideA = tmpPtr[4];
+        sideB = numIn > 1 ? tmpPtr[5] : nullptr;
+    }
+
+    focusedDucker.process (tmpPtr[3], sideA, sideB, depthDb, wetPtr.data(), wetOutput, numOut, n);
+}
+
 void ConvolutionReverb::delayDry (std::size_t wanted, std::size_t n) noexcept
 {
     // Every input is written to its line, so a new delay always has history.
@@ -840,6 +873,10 @@ void ConvolutionReverb::process (float* left, float* right, std::size_t numSampl
         float* channels[] { left + offset, monoCopy.data() };
         auto part = c;
         part.duckingKey = c.duckingKey != nullptr ? c.duckingKey + offset : nullptr;
+
+        for (auto& side : part.duckingKeySides)
+            side = side != nullptr ? side + offset : nullptr;
+
         process (channels, 2, n, part);
     }
 }
@@ -866,6 +903,7 @@ const ReverbControls& ConvolutionReverb::finiteControls (const ReverbControls& a
     keep (asked.monoBelowHz, kept.monoBelowHz);
     keep (asked.ducking, kept.ducking);
     keep (asked.duckingReturnMs, kept.duckingReturnMs);
+    keep (asked.duckingFocus, kept.duckingFocus);
     keep (asked.outputGain, kept.outputGain);
     kept.freeze = asked.freeze;
     keep (asked.crossoverHz, kept.crossoverHz);
@@ -923,13 +961,18 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
     mix.wet *= std::clamp (c.wetLevel, 0.0f, 1.0f);
     const auto targetDelay = static_cast<float> (std::clamp (static_cast<double> (c.predelayMs) * 0.001, 0.0, maxPredelaySeconds) * sampleRate);
     const auto width = std::clamp (c.widthPercent, 0.0f, 200.0f) / 100.0f;
-    const auto duckDepthDb = 24.0f * std::clamp (c.ducking, 0.0f, 1.0f);
+    // Some of the ducking may be only where the sound it follows is; the rest is of everything.
+    const auto duckFocus = std::clamp (c.duckingFocus, 0.0f, 1.0f);
+    const auto wholeDepthDb = 24.0f * std::clamp (c.ducking, 0.0f, 1.0f);
+    const auto duckDepthDb = wholeDepthDb * (1.0f - duckFocus);
 
     if (const auto returnMs = std::clamp (c.duckingReturnMs, 50.0f, 2000.0f); returnMs < releaseMs || returnMs > releaseMs)
     {
         releaseMs = returnMs;
         releaseCoef = onePole (sampleRate, static_cast<double> (returnMs) * 0.001);
     }
+
+    focusedDucker.setBallistics (attackCoef, releaseCoef);
 
     if (firstBlock)
     {
@@ -1268,6 +1311,7 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
         auto* dryGains = tmpPtr[0];
         auto* wetGains = tmpPtr[1];
         auto* outGains = tmpPtr[2];
+        auto* levels = tmpPtr[3];
 
         for (std::size_t i = 0; i < n; ++i)
         {
@@ -1285,6 +1329,7 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
                     level = std::max (level, std::abs (dry[in * chunkSize + i]));
             }
 
+            levels[i] = level;
             const auto coef = level > duckEnvelope ? attackCoef : releaseCoef;
             duckEnvelope = level + coef * (duckEnvelope - level);
 
@@ -1292,8 +1337,7 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
 
             if (duckDepthDb > 0.0f)
             {
-                const auto levelDb = 20.0f * std::log10 (std::max (duckEnvelope, 1.0e-6f));
-                const auto amount = std::clamp ((levelDb + 40.0f) / 40.0f, 0.0f, 1.0f);
+                const auto amount = FocusedDucker::amountFor (duckEnvelope);
                 duckTarget = std::pow (10.0f, -duckDepthDb * amount / 20.0f);
             }
 
@@ -1307,6 +1351,7 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
             outGains[i] = outGain;
         }
 
+        duckFocused (controls, offset, n, wholeDepthDb * duckFocus);
         delayDry (kernelLatency, n);
 
         for (std::size_t k = 0; k < numOut; ++k)

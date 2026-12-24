@@ -564,6 +564,7 @@ private:
         Setting duckSidechain;
         Setting duckReturn;
         Setting levelMatch;
+        Setting duckFocus;
         Setting morph;
         std::array<Setting, micGroupSlots> micGroupLevel {}, micGroupMute {};
         std::array<Setting, micGroupSlots> micGroupAcross {}, micGroupAlong {}, micGroupTurn {};
@@ -705,7 +706,8 @@ private:
     static constexpr int laneChunk = 2048;                     // the most samples the lanes take at a time
 
     // The sidechain's channels in the block (written in prepareToPlay), and its level through
-    // a stretch, which every reverb ducks by.
+    // a stretch, which every reverb ducks by, with its left and right (or every other
+    // channel) as they are, for ducking only the frequencies it has.
     struct Sidechain
     {
         int first = -1, channels = 0;
@@ -713,6 +715,7 @@ private:
 
     Sidechain sidechain;
     std::vector<float> duckKey;
+    std::array<std::vector<float>, 2> duckSides;
     bool sidechainConnected() const;
     void fillDuckKey (const juce::AudioBuffer<float>& buffer, int start, int n) noexcept;
     rig::Ack rigAck;                                           // the last rig message's outcome (message thread)

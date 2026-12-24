@@ -157,6 +157,7 @@ DrenchedProcessor::DrenchedProcessor()
     params.duckSidechain = raw (ParamIDs::duckSidechain);
     params.duckReturn = raw (ParamIDs::duckReturn);
     params.levelMatch = raw (ParamIDs::levelMatch);
+    params.duckFocus = raw (ParamIDs::duckFocus);
     params.morph = raw (ParamIDs::morph);
 
     for (size_t g = 0; g < params.micGroupLevel.size(); ++g)
@@ -3150,6 +3151,9 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
     laneOwnGainNow.fill (0.0f);
 
     duckKey.assign (static_cast<size_t> (laneChunk), 0.0f);
+
+    for (auto& side : duckSides)
+        side.assign (static_cast<size_t> (laneChunk), 0.0f);
     sidechain = {};
 
     if (sidechainConnected())
@@ -3358,7 +3362,9 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
     controls.cloudPercent = params.cloudSize.load();
     controls.ducking = params.ducking.load() / 100.0f;
     controls.duckingReturnMs = params.duckReturn.load();
+    controls.duckingFocus = params.duckFocus.load() / 100.0f;
     controls.duckingKey = params.duckSidechain.load() >= 0.5f ? duckKey.data() : nullptr; // filled a stretch at a time
+    controls.duckingKeySides = { duckSides[0].data(), duckSides[1].data() };              // and so are these, heard only with it
     controls.monoBelowHz = params.monoBelow.load();
     controls.freeze = params.freeze.load() >= 0.5f;
     controls.crossoverHz = params.crossover.load();
@@ -3477,12 +3483,19 @@ void DrenchedProcessor::fillDuckKey (const juce::AudioBuffer<float>& buffer, int
     const auto last = std::min (sidechain.first + sidechain.channels, buffer.getNumChannels());
     std::fill_n (duckKey.data(), n, 0.0f);
 
+    for (auto& side : duckSides)
+        std::fill_n (side.data(), n, 0.0f);
+
     for (int c = std::max (0, sidechain.first); sidechain.first >= 0 && c < last; ++c)
     {
         const auto* in = buffer.getReadPointer (c, start);
+        auto& side = duckSides[static_cast<size_t> ((c - sidechain.first) % 2)];
 
         for (int i = 0; i < n; ++i)
+        {
             duckKey[static_cast<size_t> (i)] = std::max (duckKey[static_cast<size_t> (i)], std::abs (in[i]));
+            side[static_cast<size_t> (i)] += in[i];
+        }
     }
 }
 

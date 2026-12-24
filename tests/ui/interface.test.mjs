@@ -3636,6 +3636,40 @@ test ('Ducking return has a row in All parameters in every look, and takes secon
     assert.deepEqual (errors, []);
 });
 
+test ('Ducking focus has a row in All parameters in every look', async () =>
+{
+    await open ('anodised');
+    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+
+    for (const look of looks)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.click ('[data-act="adv"]');
+        await drawn();
+        const field = (await visible ('input[data-fid="ro-duckFoc"]'))[0];
+        assert.ok (field, look + ': the Ducking focus value field');
+        await field.scrollIntoViewIfNeeded();
+        const place = await page.evaluate (() =>
+        {
+            const box = e => e.getBoundingClientRect();
+            const input = [...document.querySelectorAll ('input[data-fid="ro-duckFoc"]')].find (e => box (e).width > 0);
+            const panel = box (input.closest ('.adv')), row = box (input.closest ('.row')), label = input.closest ('.row').firstElementChild;
+            const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+            return { row: inside (row, panel), whole: label.scrollWidth <= label.clientWidth + 1 && input.scrollWidth <= input.clientWidth + 1, label: label.textContent };
+        });
+        assert.deepEqual (place, { row: true, whole: true, label: 'Ducking focus' }, look);
+    }
+
+    await page.evaluate (() => { window.__sent = []; });
+    assert.match (await shown ('ro-duckFoc'), /^0%$/);
+    const field = (await visible ('input[data-fid="ro-duckFoc"]'))[0];
+    await field.fill ('75');
+    await page.keyboard.press ('Enter');
+    assert.equal ((await sentWith ('params', 'duckFocus')).at (-1).duckFocus, 75);
+    assert.deepEqual (errors, []);
+});
+
 test ('Shimmer has a row in All parameters in every look, with an interval button beside its amount', async () =>
 {
     await open ('anodised');

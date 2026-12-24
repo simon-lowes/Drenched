@@ -138,7 +138,8 @@
     {"id": "micGroup4Turn", "kind": "float", "min": -180.0, "max": 180.0, "step": 0.1, "default": 0.0},
     {"id": "duckSidechain", "kind": "bool", "min": 0.0, "max": 1.0, "step": 1.0, "default": 0.0},
     {"id": "duckReturn", "kind": "float", "min": 50.0, "max": 2000.0, "step": 1.0, "default": 250.0},
-    {"id": "levelMatch", "kind": "bool", "min": 0.0, "max": 1.0, "step": 1.0, "default": 0.0}
+    {"id": "levelMatch", "kind": "bool", "min": 0.0, "max": 1.0, "step": 1.0, "default": 0.0},
+    {"id": "duckFocus", "kind": "float", "min": 0.0, "max": 100.0, "step": 1.0, "default": 0.0}
   ],
   "toPlugin": ["ready", "params", "gesture", "ui", "rig", "loadIr", "dropIr", "match", "describe", "describePhoto", "displays", "eqSolo", "sceneStore", "sceneRename", "sceneDelete", "sceneRecall", "undo", "redo", "historyPause", "irsOpen", "irsFolder", "irsLoad", "irsMeasure", "irsSave", "presetsOpen", "presetsFolder", "presetSave", "presetUpdate", "presetLoad", "presetReady", "presetBack", "presetRename", "presetDelete", "startCapture", "cancelCapture", "licenceOpen", "licenceActivate", "licenceCode", "licenceDeactivate", "licencePage", "copyText", "copyReport", "reportOpen", "reportSend", "reportDismissCrash", "spots", "spotChoose", "spotDownload", "newer", "spaceGet", "pasteText", "tipsSeen", "prefs"],
   "toPage": ["state", "meters", "capture", "licence", "matched", "analysis", "spectrum", "pasted", "dropFailed", "report", "described", "tempo", "spots", "newer", "library", "presets", "irs", "irsDetails", "history"],
