@@ -1,5 +1,6 @@
 #pragma once
 
+#include "OwnFiles.h"
 #include "DroppedFile.h"
 #include "HeldControls.h"
 #include "ParameterWatch.h"
@@ -34,6 +35,7 @@ namespace PageEvents
     inline const juce::Identifier newer { "newer" };
     inline const juce::Identifier library { "library" };
     inline const juce::Identifier presets { "presets" };
+    inline const juce::Identifier ownIrs { "irs" };
     inline const juce::Identifier history { "history" };
 
     /** Every one, for the record the interface tests check the page against. */
@@ -42,7 +44,7 @@ namespace PageEvents
         return { state.toString(), meters.toString(), capture.toString(), licence.toString(), matched.toString(),
                  analysis.toString(), spectrum.toString(), pasted.toString(), dropFailed.toString(), report.toString(),
                  described.toString(), tempo.toString(), spots.toString(), newer.toString(),
-                 library.toString(), presets.toString(), history.toString() };
+                 library.toString(), presets.toString(), ownIrs.toString(), history.toString() };
     }
 }
 
@@ -80,6 +82,12 @@ public:
         /** Opens the file chooser for an impulse response (keep: a session's missing file). */
         virtual void chooseImpulseResponse (bool keepSettings) = 0;
 
+        /** The folder of their own impulse responses the person chose, or {}. */
+        virtual juce::File ownIrFolder() = 0;
+
+        /** Opens the chooser for that folder; PageMessages::ownIrFolderChosen follows. */
+        virtual void chooseOwnIrFolder() = 0;
+
         /** Opens the file chooser for a recording to match a room from. */
         virtual void chooseRecordingToMatch() = 0;
 
@@ -110,6 +118,11 @@ public:
         presets are (Presets.h). */
     PageMessages (DrenchedProcessor&, LicenceManager&, ReportSender&, ParameterWatch&, Window&,
                   juce::File importFolder, juce::File crashFolder, juce::File presetFolder);
+
+    ~PageMessages() { stopListing->store (true); }
+
+    /** The person chose another folder of their own impulse responses: lists it. */
+    void ownIrFolderChosen();
 
     /** Every event name the page may send, which the window listens for. */
     static juce::StringArray names();
@@ -165,6 +178,9 @@ private:
     void onPreset (const juce::String& action, const juce::var&);
     void loadPreset (const juce::ValueTree& settings, const juce::String& name, bool ready);
     void sendPresets (const juce::String& message = {}, bool failed = false);
+    void listOwnIrs();
+    void sendOwnIrs();
+    void loadOwnIr (const juce::String& id);
     void onPasteText (const juce::var&);
     void onReportSend (const juce::var&);
     void noteStep (const juce::String& name, const juce::var&);
@@ -182,6 +198,11 @@ private:
     juce::String presetChosen; // the preset last loaded or saved in this window
     juce::String readyChosen;  // or the ready-made one (ReadyMade.h)
     juce::ValueTree beforePreset; // the settings the last preset loaded replaced
+    ownFiles::Listing ownIrs; // as last read from the disk
+    bool ownIrsRead = false;
+    int ownIrsAsked = 0; // so only the last reading asked for is kept
+    std::shared_ptr<std::atomic<bool>> stopListing = std::make_shared<std::atomic<bool>> (false);
+    std::unique_ptr<juce::ThreadPool> lister; // made when first wanted
     juce::String spotsRoom; // the room whose spots the page has open, if any
     int sentSpotsVersion = -1;
     bool newerWanted = false; // the page shows the spaces published since this build

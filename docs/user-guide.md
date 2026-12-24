@@ -124,7 +124,7 @@ Modelled spaces are synthesised from a room's size and decay rather than recorde
 - Keys: arrows move, Enter picks, Shift+Enter lists the spaces like the highlighted one.
 - **New spaces**: recorded spaces published after your copy of Drenched are listed under the list, free, with their size and a **Download** button; no update to install. Once one arrives it joins the list like any other, is credited under Recording credits and plays offline from then on. Opening Spaces looks for them once a day (it fetches only the list, and sends nothing about you). A session that uses one you haven't got fetches it by itself, and plays it when it arrives.
 
-Along the bottom of the browser are the tools: **Presets...**, **Load your own IR...**, **Describe a room...**, **Capture a space...**, **Reverb speakers...**, **Wet EQ...**, **Waterfall...**, **Scenes...** and **Recording credits...**.
+Along the bottom of the browser are the tools: **Presets...**, **Your own IRs...**, **Describe a room...**, **Capture a space...**, **Reverb speakers...**, **Wet EQ...**, **Waterfall...**, **Scenes...** and **Recording credits...**.
 
 ### What changes when you change space
 
@@ -144,7 +144,9 @@ Three rooms were recorded from several places or with several microphone setups:
 
 ### Your own impulse responses
 
-Choose **Load your own IR...** in the browser, or drop a file anywhere on the window. Drenched reads WAV, AIFF, FLAC, SOFA and .amb files: mono, stereo, true stereo (four channels), surround up to 9.1.6, or B-format.
+Choose **Your own IRs...** in the browser. It lists the impulse response files in a folder of yours, and in the folders inside it: **Choose a folder...** once, and Drenched remembers it on this computer. Files you captured or dropped on the window are listed too. Search by file or folder name, then click a file to play it; the arrow keys move through the list and Enter plays. **Undo** brings back the space and settings you had. Up to 3,000 files are listed.
+
+To play one file from somewhere else, choose **Load a file...** there, or drop the file anywhere on the window. Drenched reads WAV, AIFF, FLAC, SOFA and .amb files: mono, stereo, true stereo (four channels), surround up to 9.1.6, or B-format.
 
 - The file is resampled to the session rate and its decay is measured into the graph, so you can reshape it, and use Size, like any other space. It plays at the same level at any session rate, the level it has at its own. Anything past 30 seconds is cut.
 - **B-format** (first-order ambisonics) is recognised by its metadata, the .amb type, or "AmbiX", "B-format" or "FuMa" in the name. Higher-order AmbiX plays at first order. Your mics play at the spot it was captured (see Mics). Any other four-channel file is true stereo.

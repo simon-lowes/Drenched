@@ -49,7 +49,8 @@ function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},fro
  if('scenes' in u)setScenes(u.scenes);
  if(p.scene!=null){var sn=Math.round(+p.scene);if(sceneSeen&&sn!==st.scene&&sn>0&&sceneOf(sn)){st.hint=null;settle=true;st.note='<b>'+esc(sceneOf(sn).name)+'</b> recalled: scene '+sn+', '+esc(sceneOf(sn).space)+'.';}st.scene=isFinite(sn)?sn:0;sceneSeen=true;}
  if(u.irEvent!=null){var ev=+u.irEvent;if(irEvent!==null&&ev!==irEvent){st.hint=null;settle=true;
-   st.note=u.irError?'<b>That file didn\u2019t load.</b> '+esc(u.irError):'<b>'+esc(SPACES[USER]?SPACES[USER].name:'Your IR')+'</b> loaded. The graph shows its measured decay; drag a band to reshape it.';if(u.irError)errNote=st.note;}
+   st.note=u.irError?'<b>That file didn\u2019t load.</b> '+esc(u.irError):'<b>'+esc(SPACES[USER]?SPACES[USER].name:'Your IR')+'</b> loaded. The graph shows its measured decay; drag a band to reshape it.';if(u.irError)errNote=st.note;
+   st.irsBad=!!u.irError;st.irsMsg=u.irError?String(u.irError):(SPACES[USER]?SPACES[USER].name+' is playing.':'');if(u.irError&&st.irsCur===st.irsAsked)st.irsCur=st.irsWas;}
   irEvent=ev;}
  // a value that isn't a number arrives as null, which + would read as 0
  for(var id in p){if(p[id]==null)continue;var v=+p[id];if(!isFinite(v))continue;lastSent[id]=v;var bi=BAND_ID.indexOf(id);if(bi>=0){st.bands[bi]=v;continue;}
@@ -382,6 +383,23 @@ function presetSave(){var n=st.prsName.trim().slice(0,64);st.prsName='';st.prsTa
 function presetRename(n,to){to=to.trim().slice(0,64);if(!to||to===n)return;var x=presetIn(st.presets,n),y=presetIn(st.presets,to);
  if(y&&y!==x){st.prsMsg='There is already a preset called '+y.name+'.';st.prsBad=true;return;}
  presetAct('Rename',n,to);if(JUCE&&x)x.name=to;}
+/* ---- the person's own impulse responses: a folder of them, searched and played from a list ---- */
+st.irs=false;st.irsList=[];st.irsFolder='';st.irsMissing=false;st.irsReading=true;st.irsMore=false;st.irsCur='';st.irsWas='';st.irsAsked='';st.irsQ='';st.irsMsg='';st.irsBad=false;
+var IRS_SHOWN=300;
+function onIrs(m){if(!m||typeof m!=='object')return;st.irsList=(Array.isArray(m.list)?m.list:[]).map(function(x){return {id:String(x&&x.id||''),name:String(x&&x.name||''),group:String(x&&x.group||'')};}).filter(function(x){return x.id&&x.name;});
+ st.irsFolder=String(m.folder||'');st.irsMissing=!!m.missing;st.irsReading=!!m.reading;st.irsMore=!!m.more;st.irsCur=String(m.current||'');if(st.irs)renderLive();}
+function irsFound(){var w=st.irsQ.toLowerCase().split(/\s+/).filter(Boolean);return st.irsList.filter(function(x){var t=(x.name+' '+x.group).toLowerCase();return w.every(function(y){return t.indexOf(y)>=0;});});}
+function irsLoad(id){st.irsWas=st.irsCur;st.irsCur=st.irsAsked=id;st.irsBad=false;st.irsMsg='Loading\u2026';if(JUCE)JUCE.emitEvent('irsLoad',{id:id});}
+function irsHTML(){var found=irsFound(),last=null,on=st.sp===USER,rows=found.slice(0,IRS_SHOWN).map(function(x){var h=x.group!==last?'<h3>'+esc(x.group)+'</h3>':'';last=x.group;
+  return h+'<button class="irr" data-act="irsload" data-v="'+esc(x.id)+'" data-fid="irs-'+esc(x.id)+'" aria-current="'+(on&&x.id===st.irsCur)+'" title="'+esc(x.name)+'">'+esc(x.name)+'</button>';}).join('');
+ var none=!JUCE?'Your files are listed inside the plugin.':st.irsReading?'Looking through your files\u2026':st.irsQ.trim()&&st.irsList.length?'Nothing matches \u201c'+esc(st.irsQ.trim())+'\u201d.':'No impulse responses here yet. Choose the folder yours are in, or load a single file.';
+ var said=st.irsMsg?esc(st.irsMsg):st.irsMissing?'That folder isn\u2019t there now. Connect its disk, or choose another.':found.length>IRS_SHOWN?'The first '+IRS_SHOWN+' of '+found.length+(st.irsMore?' or more':'')+'. Search to narrow them down.':st.irsMore?'There are too many to list them all. Choose a folder with fewer.':found.length?found.length+(found.length===1?' file':' files'):'';
+ return '<div class="cap scn irs" role="dialog" aria-modal="true" aria-labelledby="irs-h" tabindex="-1" data-fid="dlg-irs"><div class="cbox"><div class="chd"><h2 id="irs-h">Your own IRs</h2><button class="cx" data-act="irs" aria-label="Close">Close</button></div>'+
+  '<p>Impulse response files of your own: WAV, AIFF, FLAC, SOFA or .amb. Click one to play it. Its measured decay goes on the graph, and Undo brings back what you had.</p>'+
+  '<div class="prs-new"><input id="irs-q" data-fid="irs-q" type="text" autocomplete="off" spellcheck="false" aria-label="Search your files" placeholder="Search by file or folder name" value="'+esc(st.irsQ)+'"></div>'+
+  (rows?'<div class="scl">'+rows+'</div>':'<p class="sce">'+none+'</p>')+
+  '<div class="irf" title="'+esc(st.irsFolder)+'">'+(st.irsFolder?'Folder: '+esc(st.irsFolder):'No folder chosen')+'</div>'+
+  '<div class="cft"><button class="lsm" data-act="irsfolder">'+(st.irsFolder?'Change folder\u2026':'Choose a folder\u2026')+'</button><button class="lsm" data-act="loadir">Load a file\u2026</button><span class="ct'+(st.irsBad?' err':'')+'" role="status">'+said+'</span></div></div></div>';}
 function presetsHTML(){var rows=st.presets.map(function(x,i){var nm=esc(x.name),bad=!!x.problem,ask=function(attr,l,label,sure){var on=st.prsAsk===attr.slice(10,-1)+':'+x.name;
    return '<button class="lsm'+(on?' ask':'')+'" '+attr+' data-v="'+nm+'" aria-label="'+(on?sure:label)+'">'+(on?'Sure?':l)+'</button>';};
   return '<div class="scr" aria-current="'+(x.name===st.prsCur)+'"><input data-fid="prs-'+i+'" data-prs="'+nm+'" aria-label="Preset '+nm+', name" maxlength="64" spellcheck="false" title="'+nm+'" value="'+nm+'"><span class="scs" title="'+esc(bad?x.problem:x.space)+'">'+esc(bad?x.problem:x.space)+'</span>'+
@@ -543,16 +561,16 @@ function fitText(){var sc=live.querySelector('.screen');if(!sc)return;
   var fs=parseFloat(getComputedStyle(t).fontSize),min=fs*0.6;while(over(box,f[2])&&fs>min){fs*=0.93;t.style.fontSize=fs.toFixed(2)+'px';t.setAttribute('data-fitted','');}});});
  sc.querySelectorAll(SPILL).forEach(function(c){c.classList.toggle('spill',c.scrollHeight>c.clientHeight+1);});}
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',function(){fitText();});
-function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,fid=af?af.getAttribute('data-fid'):null,bl=live.querySelector('.brw-list'),blt=bl?bl.scrollTop:0;
+function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,fid=af?af.getAttribute('data-fid'):null,bl=live.querySelector('.brw-list,.scl'),blt=bl?bl.scrollTop:0;
  var text=!!af&&af.matches('input,textarea'),v=text?af.value:'',s0=text?af.selectionStart:0,s1=text?af.selectionEnd:0,all=text&&s0===0&&s1===v.length,typed=text&&af!==committed&&v!==af.defaultValue?af:null;
- resetIds();var html=screenHTML(st.skin,viewState());if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.prs)html=html.slice(0,-6)+presetsHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';html=uniqueFids(html);
+ resetIds();var html=screenHTML(st.skin,viewState());if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.prs)html=html.slice(0,-6)+presetsHTML()+'</div>';if(st.irs)html=html.slice(0,-6)+irsHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';html=uniqueFids(html);
  var t=document.createElement('template');t.innerHTML=html;morphKids(live,t.content,typed);
  var kept=!!af&&live.contains(af);
  if(kept&&typed){if(af.value!==v){af.value=v;af.setSelectionRange(s0,s1);}}
  else if(kept&&text&&(af.value!==af.defaultValue||af.value!==v)){af.value=af.defaultValue;if(all)af.select();else af.selectionStart=af.selectionEnd=af.value.length;}
  var sc=live.firstElementChild;if(sc)sc.classList.toggle('held',!!drag);
  landmarks();describeControls();fitText();fit();syncDisplays();cutNote();menuFit();tourFit();tagFit();noteTimer();
- if(blt){var bl2=live.querySelector('.brw-list');if(bl2&&bl2.scrollTop!==blt)bl2.scrollTop=blt;}
+ if(blt){var bl2=live.querySelector('.brw-list,.scl');if(bl2&&bl2.scrollTop!==blt)bl2.scrollTop=blt;}
  var dl=topDialog();modal(dl);
  if(fid&&!kept){var n=live.querySelector('[data-fid="'+fid+'"]');if(n&&!n.closest('[inert]')){n.focus({preventScroll:true});if(n.matches('input,textarea'))n.selectionStart=n.selectionEnd=n.value.length;}}
  // A dialog keeps the keyboard even when the control that had it is redrawn away.
@@ -575,7 +593,7 @@ function menuFit(){var pm=live.querySelector('.pc-menu');if(!pm)return;var sc=li
 var noteShown=null,noteAt=0,noteT=0;
 function noteTimer(){if(st.note===noteShown)return;noteShown=st.note;noteAt=Date.now();clearTimeout(noteT);
  if(st.note)noteT=setTimeout(function(){if(st.note===noteShown&&!st.noteOpen){st.note=null;renderLive();}},st.note===errNote?15000:9000);}
-function dialogOpen(){return !!(st.mics||st.skins||st.browse||st.capture||st.desc||st.lic||st.rep||st.credits||st.spk||st.scn||st.prs||st.eq||st.wf||st.tour!=null);}
+function dialogOpen(){return !!(st.mics||st.skins||st.browse||st.capture||st.desc||st.lic||st.rep||st.credits||st.spk||st.scn||st.prs||st.irs||st.eq||st.wf||st.tour!=null);}
 function topDialog(){var sc=live.firstElementChild,d=null;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling)if(c.getAttribute('role')==='dialog')d=c;return d;}
 function modal(d){var sc=live.firstElementChild;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling){var bg=!!d&&c!==d;if(bg!==c.hasAttribute('inert')){if(bg)c.setAttribute('inert','');else c.removeAttribute('inert');}}}
 function tabStops(d){return Array.prototype.filter.call(d.querySelectorAll('button,input,textarea,[tabindex]'),function(x){return !x.disabled&&x.getAttribute('tabindex')!=='-1'&&!x.closest('[inert]')&&x.getClientRects().length>0;});}
@@ -735,7 +753,7 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
  if(e.key==='Escape'&&st.noteOpen&&!dialogOpen()){st.noteOpen=null;e.preventDefault();renderLive();return;}
  if(st.tour!=null&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!(t.matches&&t.matches('input,textarea'))){if(e.key==='ArrowRight')tourNext();else tourBack();e.preventDefault();renderLive();sync();syncUi();return;}
  if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!dialogOpen()&&!(t.matches&&t.matches('input,textarea'))){openTour(false);e.preventDefault();renderLive();return;}
- if(e.key==='Escape'&&dialogOpen()){if(st.tour!=null)closeTour();else if(st.skins||st.browse){st.skins=false;st.browse=false;}else if(st.wf)st.wf=false;else if(st.mics)st.mics=false;else if(st.eq)st.eq=false;else if(st.prs)st.prs=false;else if(st.scn)st.scn=false;else if(st.spk)st.spk=false;else if(st.credits)st.credits=false;else if(st.rep)st.rep=false;else if(st.lic)st.lic=false;else if(st.desc)st.desc=false;else st.capture=false;e.preventDefault();renderLive();return;}
+ if(e.key==='Escape'&&dialogOpen()){if(st.tour!=null)closeTour();else if(st.skins||st.browse){st.skins=false;st.browse=false;}else if(st.wf)st.wf=false;else if(st.mics)st.mics=false;else if(st.eq)st.eq=false;else if(st.prs)st.prs=false;else if(st.irs)st.irs=false;else if(st.scn)st.scn=false;else if(st.spk)st.spk=false;else if(st.credits)st.credits=false;else if(st.rep)st.rep=false;else if(st.lic)st.lic=false;else if(st.desc)st.desc=false;else st.capture=false;e.preventDefault();renderLive();return;}
  // Undo and Redo, but in a text field, which has its own; with nothing to undo the key is left for the host
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!(t.matches&&t.matches('input,textarea'))){var zk=e.key.toLowerCase(),hs=zk==='z'?(e.shiftKey?'redo':'undo'):zk==='y'&&!e.shiftKey&&!MAC?'redo':'';
   if(hs&&st[hs]&&JUCE){JUCE.emitEvent(hs,{});e.preventDefault();return;}}
@@ -743,6 +761,7 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
  if(e.ctrlKey||e.metaKey||e.altKey||!t.matches)return;
  if(rigKey(e))return;
  var pm=t.closest('.pc-menu');if(pm&&(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Home'||e.key==='End')){var pit=Array.prototype.slice.call(pm.querySelectorAll('.pc-i')),pc=pit.indexOf(t),pn=e.key==='Home'?0:e.key==='End'?pit.length-1:clamp(pc+(e.key==='ArrowDown'?1:-1),0,pit.length-1);if(pit[pn])pit[pn].focus({preventScroll:true});e.preventDefault();return;}
+ if(st.irs&&(e.key==='ArrowDown'||e.key==='ArrowUp')&&(t.id==='irs-q'||t.matches('.irr'))){var ir=Array.prototype.slice.call(live.querySelectorAll('.irr')),ii=ir.indexOf(t)+(e.key==='ArrowDown'?1:-1),to=ii<0?live.querySelector('#irs-q'):ir[Math.min(ii,ir.length-1)];if(to&&!(t.id==='irs-q'&&e.key==='ArrowUp'))to.focus();e.preventDefault();return;}
  var bw=st.browse&&t.closest&&t.closest('.brw');
  if(bw){var R=browseResults(st),n=R.rows.length,bc=clamp(st.brwCur||0,0,Math.max(0,n-1)),mv={ArrowDown:1,ArrowUp:-1,PageDown:8,PageUp:-8}[e.key];
   if(mv){if(n){st.brwCur=clamp(bc+mv,0,n-1);renderLive();brwReveal();}e.preventDefault();return;}
@@ -808,7 +827,8 @@ function onChange(e){var t=e.target;
 live.addEventListener('change',function(e){committed=e.target;try{onChange(e);}finally{committed=null;}});
 live.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-in');if(st.tag&&e.target.matches('input.ro')){st.tagVal=true;renderLive();}if(k==='licKey'||k==='licCode'||k==='repText'||k==='repMail'||k==='prsName')st[k]=e.target.value;
  if(k==='descWords'){st.descWords=e.target.value;clearTimeout(descT);descT=setTimeout(descPreview,250);var go=live.querySelector('[data-act="describego"]');if(go)go.disabled=!e.target.value.trim()||!!st.descBusy;}
- if(e.target.id==='brw-q'){var ss=e.target.selectionStart;st.brwQ=e.target.value;st.brwCur=0;renderLive();var q=live.querySelector('#brw-q');if(q&&q!==e.target){q.focus({preventScroll:true});q.selectionStart=q.selectionEnd=ss;}brwReveal();}});
+ if(e.target.id==='brw-q'){var ss=e.target.selectionStart;st.brwQ=e.target.value;st.brwCur=0;renderLive();var q=live.querySelector('#brw-q');if(q&&q!==e.target){q.focus({preventScroll:true});q.selectionStart=q.selectionEnd=ss;}brwReveal();}
+ if(e.target.id==='irs-q'){var is=e.target.selectionStart;st.irsQ=e.target.value;var il=live.querySelector('.irs .scl');if(il)il.scrollTop=0;renderLive();var iq=live.querySelector('#irs-q');if(iq&&iq!==e.target){iq.focus({preventScroll:true});iq.selectionStart=iq.selectionEnd=is;}}});
 /* ---- the hint line: the control under the pointer, or the one with the keyboard. A note left
    by an action shows first; moving on to another control once it has been read puts it away. ---- */
 var peekHov=null,peekFoc=null;
@@ -902,7 +922,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'brwget':if(JUCE)JUCE.emitEvent('spaceGet',{id:v});break;
   case 'brwclear':st.brwQ='';st.brwKind='all';st.brwCur=0;break;
   case 'findir':st.browse=false;st.hint=null;if(JUCE){JUCE.emitEvent('loadIr',{keep:true});st.note='Choose the file this session used. Your decay and other settings stay as they are.';}else st.note='<b>Find</b> opens a file chooser in the plugin.';break;
-  case 'loadir':st.browse=false;st.hint=null;if(JUCE){JUCE.emitEvent('loadIr',{});st.note='Choose a WAV, AIFF, FLAC or SOFA impulse response: mono, stereo, true stereo, surround up to 9.1.6, or B-format.';}else st.note='<b>Load your own IR</b> opens a file chooser in the plugin.';break;
+  case 'loadir':st.browse=false;st.irs=false;st.hint=null;if(JUCE){JUCE.emitEvent('loadIr',{});st.note='Choose a WAV, AIFF, FLAC or SOFA impulse response: mono, stereo, true stereo, surround up to 9.1.6, or B-format.';}else st.note='<b>Load your own IR</b> opens a file chooser in the plugin.';break;
   case 'credits':st.credits=!st.credits;st.browse=false;st.hint=null;break;
   case 'loadclear':st.loadOver=0;st.loadNear=0;st.loadLog=[];st.note='The CPU warning is cleared. Nothing was changed for you.';break;
   case 'report':st.rep=!st.rep;st.browse=false;st.hint=null;if(st.rep){st.report.message='';st.report.state='idle';if(JUCE)JUCE.emitEvent('reportOpen',{});}break;
@@ -913,6 +933,9 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'speakers':st.spk=!st.spk;st.browse=false;st.hint=null;break;
   case 'spkreset':st.speakers=[];break;
   case 'scenes':st.scn=!st.scn;st.browse=false;st.hint=null;break;
+  case 'irs':st.irs=!st.irs;st.browse=false;st.hint=null;st.irsQ='';st.irsMsg='';st.irsBad=false;if(st.irs&&JUCE)JUCE.emitEvent('irsOpen',{});break;
+  case 'irsload':irsLoad(v);break;
+  case 'irsfolder':st.irsMsg='';st.irsBad=false;if(JUCE)JUCE.emitEvent('irsFolder',{});else st.irsMsg='The folder chooser opens inside the plugin.';break;
   case 'presets':st.prs=!st.prs;st.browse=false;st.hint=null;st.prsMsg='';st.prsBad=false;st.prsAsk='';if(st.prs&&JUCE)JUCE.emitEvent('presetsOpen',{});break;
   case 'prssave':presetSave();break;
   case 'prsload':presetAct('Load',v);break;
@@ -976,6 +999,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
  if(a==='browse'&&st.browse){brwFocus();brwReveal();}
  else if(a==='brwsim'||a==='brwclear'||a==='brwmorph'){brwFocus();brwReveal();}
  else if(a==='brwfav')brwFocus();
+ else if(a==='irs'&&st.irs){var iq0=live.querySelector('#irs-q');if(iq0)iq0.focus({preventScroll:true});}
  else if(a==='skins'&&st.skins){var sk=live.querySelector('.skins .sk[aria-current="true"]');if(sk)sk.focus({preventScroll:true});}
  else if(a==='capture'&&st.capture){var cf=live.querySelector('.cap .cgo');if(cf)cf.focus({preventScroll:true});}
  else if(a==='describe'&&st.desc){var df=live.querySelector('#desc-q:not([disabled])');if(df)df.focus({preventScroll:true});}
@@ -1032,7 +1056,7 @@ function dropFiles(fs){var f=null,photo=null;for(var i=0;i<fs.length&&!f;i++){if
  if(!f&&photo){dropPhoto(photo);return;}
  if(!f)errNote=st.note='<b>'+esc(fs[0].name)+'</b> isn\u2019t an impulse response Drenched can load. Drop a WAV, AIFF, FLAC or SOFA file, or a photograph of a room.';
  else if(dropping)errNote=st.note='Still reading <b>'+esc(dropping)+'</b>. Drop the next file once it has loaded.';
- else if(f.size>DROP_MAX)errNote=st.note='<b>'+esc(f.name)+'</b> is too large to drop. Use <b>Load your own IR</b> instead.';
+ else if(f.size>DROP_MAX)errNote=st.note='<b>'+esc(f.name)+'</b> is too large to drop. Use <b>Your own IRs</b> in Spaces instead.';
  else if(!JUCE)st.note='Dropping a file loads it in the plugin.';
  else sendDropped(f,!!(spOf(st)&&spOf(st).missing));
  schedule();}
@@ -1047,7 +1071,7 @@ function dropPhoto(f){var n=f.name.replace(/\.[^.]+$/,'');
    JUCE.emitEvent('describePhoto',{name:n,rgb:base64(rgb)});},
   function(){st.descBusy=null;errNote=st.note='<b>'+esc(f.name)+'</b> couldn\u2019t be read as a picture. Drenched reads JPEG, PNG and GIF.';schedule();});}
 function onDropFailed(m){dropping=null;st.hint=null;var n='<b>'+esc(m&&m.name||'The file')+'</b>';
- errNote=st.note=m&&m.large?n+' is too large to drop here. Use <b>Load your own IR</b> instead.':n+' didn\u2019t reach the plugin whole. Drop it again.';schedule();}
+ errNote=st.note=m&&m.large?n+' is too large to drop here. Use <b>Your own IRs</b> in Spaces instead.':n+' didn\u2019t reach the plugin whole. Drop it again.';schedule();}
 function base64(bytes){var s='';for(var i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s);}
 /* A session whose file is missing keeps its settings when a file is dropped, as Find does. */
 function sendDropped(f,keep){var id=Date.now()%1e9,at=0;dropping=f.name;
@@ -1063,7 +1087,7 @@ else{setLibrary(PREVIEW_LIBRARY);Object.assign(st,{bpm:120,sp:0,bands:SPACES[0].
 try{var hs=(location.hash||'').slice(1);if(SKINS.some(function(x){return x.id===hs;}))st.skin=hs;if(/[?&]tips\b/.test(location.search))openTour(true);}catch(_){}
 Object.assign(lastSent,paramValues(st));Object.assign(lastUi,uiState(st));
 renderLive();
-if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('history',onHistory);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('library',onLibrary);JUCE.addEventListener('presets',onPresets);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
+if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('history',onHistory);JUCE.addEventListener('irs',onIrs);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('library',onLibrary);JUCE.addEventListener('presets',onPresets);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
  // after a reload the plugin has forgotten which displays were open, so it is told again
  dispOpen=false;syncDisplays();}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);

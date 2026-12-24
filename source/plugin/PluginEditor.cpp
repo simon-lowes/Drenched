@@ -341,7 +341,7 @@ void DrenchedEditor::chooseImpulseResponse (bool keep)
     // starts from the file's own decay.
     choosing = true;
     chooser = std::make_unique<juce::FileChooser> (keep ? "Find this session's impulse response" : "Load an impulse response",
-                                                   settings::loadIrFolder(), "*.wav;*.wave;*.amb;*.aif;*.aiff;*.flac;*.sofa");
+                                                   settings::loadIrFolder(), ownFiles::wildcard);
 
     chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
                           [this, keep] (const juce::FileChooser& fc)
@@ -357,6 +357,36 @@ void DrenchedEditor::chooseImpulseResponse (bool keep)
                               settings::saveIrFolder (file.getParentDirectory());
                               settings::trustShareOf (file);
                               processor.loadImpulseResponseAsync (file, keep);
+                          });
+}
+
+juce::File DrenchedEditor::ownIrFolder()
+{
+    return settings::loadIrLibrary();
+}
+
+void DrenchedEditor::chooseOwnIrFolder()
+{
+    if (choosing)
+        return;
+
+    const auto last = settings::loadIrLibrary();
+    choosing = true;
+    chooser = std::make_unique<juce::FileChooser> ("Choose the folder your impulse responses are in",
+                                                   last.isDirectory() ? last : settings::loadIrFolder());
+
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories,
+                          [this] (const juce::FileChooser& fc)
+                          {
+                              const auto folder = fc.getResult();
+                              choosing = false;
+
+                              if (! folder.isDirectory())
+                                  return; // cancelled
+
+                              settings::saveIrLibrary (folder);
+                              settings::trustShareOf (folder);
+                              messages.ownIrFolderChosen();
                           });
 }
 

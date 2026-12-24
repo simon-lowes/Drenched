@@ -59,6 +59,8 @@ private:
     void captureChanged() override;
     void displaysOpened (bool open) override;
     void chooseImpulseResponse (bool keepSettings) override;
+    juce::File ownIrFolder() override;
+    void chooseOwnIrFolder() override;
     void chooseRecordingToMatch() override;
     void choosePhoto() override;
     void lookChosen (const juce::String& skin) override;

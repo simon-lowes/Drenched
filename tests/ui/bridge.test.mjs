@@ -74,6 +74,7 @@ async function open (look)
                                        outputs: [{ name: 'L', wet: true }, { name: 'R', wet: true }, { name: 'C', wet: true }] } });
     await fromPlugin ('licence', { state: 'trial', name: '', licence: '', daysLeft: 9, machine: 'ABC-DEF', page: 'https://example.invalid/activate',
                                    busy: false, message: '', error: false, testKey: false });
+    await fromPlugin ('irs', { list: [{ id: 'a1', name: 'Hall.wav', group: 'Mine' }], folder: '/Mine', missing: false, reading: false, more: false, current: '' });
     await fromPlugin ('history', { undo: 'Mix', redo: 'Space', done: '' });
     await fromPlugin ('presets', { list: [{ name: 'Big hall', space: 'Hall', problem: '' }, { name: 'Broken', space: '', problem: 'This preset can\'t be read.' }], ready: [{ name: 'Vocal plate', group: 'Vocals', space: 'Plate' }], back: true, current: 'Big hall', message: '', failed: false });
     await page.evaluate (() => window.__frame());

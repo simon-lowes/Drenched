@@ -86,6 +86,10 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "redo",         [] (M& m, V)   { m.onHistory (true); } },
         { "historyPause", [] (M& m, V v) { m.historyPaused = static_cast<bool> (v.getProperty ("on", false)); } },
         // The person's own presets, listed when the page opens them and after each change.
+        // The person's own impulse responses, a folder of them listed and played from the page.
+        { "irsOpen",   [] (M& m, V)   { m.listOwnIrs(); } },
+        { "irsFolder", [] (M& m, V)   { m.window.chooseOwnIrFolder(); } },
+        { "irsLoad",   [] (M& m, V v) { m.loadOwnIr (v.getProperty ("id", "").toString()); } },
         { "presetsOpen",   [] (M& m, V)   { m.sendPresets(); } },
         { "presetsFolder", [] (M& m, V)   { m.presetFolder.createDirectory(); m.window.showFolder (m.presetFolder); } },
         { "presetSave",    [] (M& m, V v) { m.onPreset ("save", v); } },
@@ -527,6 +531,84 @@ void PageMessages::sendPresets (const juce::String& message, bool failed)
     object->setProperty ("message", message);
     object->setProperty ("failed", failed);
     window.send (PageEvents::presets, juce::var (object.release()));
+}
+
+void PageMessages::ownIrFolderChosen()
+{
+    ownIrsRead = false;
+    listOwnIrs();
+}
+
+void PageMessages::listOwnIrs()
+{
+    sendOwnIrs(); // what it had, at once
+
+    if (lister == nullptr)
+        lister = std::make_unique<juce::ThreadPool> (juce::ThreadPoolOptions{}.withThreadName ("Drenched files").withNumberOfThreads (1));
+
+    // An earlier reading still under way is of no more use.
+    stopListing->store (true);
+    stopListing = std::make_shared<std::atomic<bool>> (false);
+
+    const auto chosen = window.ownIrFolder();
+    std::vector<ownFiles::Folder> folders;
+
+    if (chosen != juce::File())
+        folders.push_back ({ chosen, chosen.getFileName().isNotEmpty() ? chosen.getFileName() : chosen.getFullPathName() });
+
+    folders.push_back ({ settings::capturesFolder(), "Captured with Drenched" });
+    folders.push_back ({ importFolder, "Dropped on Drenched" });
+
+    lister->addJob ([this, folders, stop = stopListing, asked = ++ownIrsAsked, guard = std::weak_ptr<int> (alive)]
+    {
+        auto found = ownFiles::list (folders, *stop);
+
+        if (stop->load())
+            return;
+
+        juce::MessageManager::callAsync ([this, asked, guard, found = std::move (found)]() mutable
+        {
+            if (guard.expired() || asked != ownIrsAsked)
+                return;
+
+            ownIrs = std::move (found);
+            ownIrsRead = true;
+            sendOwnIrs();
+        });
+    });
+}
+
+void PageMessages::sendOwnIrs()
+{
+    juce::Array<juce::var> list;
+
+    for (const auto& entry : ownIrs.files)
+    {
+        auto row = std::make_unique<juce::DynamicObject>();
+        row->setProperty ("id", ownFiles::idOf (entry.file));
+        row->setProperty ("name", entry.file.getFileName());
+        row->setProperty ("group", entry.group);
+        list.add (juce::var (row.release()));
+    }
+
+    const auto chosen = window.ownIrFolder();
+    const auto playing = processor.getUiState().getProperty (UiIDs::irPath).toString();
+    auto object = std::make_unique<juce::DynamicObject>();
+    object->setProperty ("list", list);
+    object->setProperty ("folder", chosen == juce::File() ? juce::String() : chosen.getFullPathName());
+    object->setProperty ("missing", ownIrsRead && chosen != juce::File() && ! chosen.isDirectory());
+    object->setProperty ("reading", ! ownIrsRead);
+    object->setProperty ("more", ownIrs.more);
+    object->setProperty ("current", juce::File::isAbsolutePath (playing) ? ownFiles::idOf (juce::File (playing)) : juce::String());
+    window.send (PageEvents::ownIrs, juce::var (object.release()));
+}
+
+void PageMessages::loadOwnIr (const juce::String& id)
+{
+    // Only a file that was listed: the page can't name any other.
+    for (const auto& entry : ownIrs.files)
+        if (ownFiles::idOf (entry.file) == id)
+            return processor.loadImpulseResponseAsync (entry.file);
 }
 
 void PageMessages::loadPreset (const juce::ValueTree& settings, const juce::String& name, bool ready)
