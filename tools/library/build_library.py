@@ -195,6 +195,18 @@ def ok5 (name, md5):
     return zenodo (18622201, "measurements.zip", f"measurements/{name}.sofa", md5)
 
 
+# The ancient theatre of Tyndaris, Sicily (Politecnico di Torino, CC BY 4.0): single
+# files, an omni at 1.2 m in the seats, an omnidirectional source in the orchestra.
+def tyndaris (name, md5):
+    return f"{ZENODO}7928804/files/{name}/content#{md5}"
+
+
+# IOT-SRIR (TU Ilmenau, CC BY 4.0, in its files too): a hallway, its open door and the
+# yard outside, measured every 20 or 50 cm along a line with six omnis around a seventh.
+def ilmenau (name, md5):
+    return zenodo (24275634, "TUIL-Kirchhoff-West-Indoor-Outdoor-2024.zip", f"{name}.sofa", md5)
+
+
 # WDR broadcast studios (TH Köln, CC BY 4.0): the stereo microphone responses.
 def wdr (name, md5):
     return zenodo (3930833, "miro_wav_format_data.zip", f"miro_wav_format_data/WDR_MIC.zip!{name}", md5)
@@ -410,6 +422,23 @@ SOURCES = {
                               "quieten": True, "seconds": 2.0},
     "otakaari-washroom": {"probe": ok5 ("toilet_second_floor", "9820b0f23631d4ca2d4a940a6dcd4f2c"), "source": 0,
                           "quieten": True, "seconds": 2.6},
+
+    # The ancient theatre of Tyndaris: two seats of the front row about 9 m apart, the
+    # source 16.7 and 16.2 m away in the orchestra. Facing the stage, R6 is on the left.
+    "tyndaris-theatre": {"stereo": [tyndaris ("S1_R6_dodecahedron.wav", "70937eaa3c7c7189d204c5c7831bb6f7"),
+                                    tyndaris ("S1_R9_dodecahedron.wav", "0b1c39ce0b0dc86d41f960fbdea37d11")],
+                         "quieten": (1.5, 2.7), "seconds": 1.3},
+
+    # The hallway of TU Ilmenau's Kirchhoff building, the loudspeaker inside each time:
+    # the centre omnis of two positions a metre apart, side by side 3 m from it (facing
+    # it, y 2.20 is on the left), and one behind the other 2.7 and 3.7 m outside the open
+    # door, out of its sight.
+    "ilmenau-hallway": {"omnis": [ilmenau ("02_K-West-Indoor-Outdoor_0.95X_2.20Y", "e592ed1def9d9fec8845abc978ce72eb"),
+                                  ilmenau ("00_K-West-Indoor-Outdoor_0.95X_3.20Y", "4bd2f231fbbb7d5f3962e77ee7c1bf31")],
+                        "source": 0, "receiver": 6, "quieten": (2.5, 2.9), "seconds": 2.9},
+    "ilmenau-doorway": {"omnis": [ilmenau ("25_K-West-Indoor-Outdoor_0.95X_-2.70Y", "98a0fba9c9af52a52e57c05fe6963172"),
+                                  ilmenau ("27_K-West-Indoor-Outdoor_0.95X_-3.70Y", "ff102131f7809d23404953c0e10f5f42")],
+                        "source": 0, "receiver": 6, "quieten": (2.5, 2.9), "seconds": 2.9},
 }
 
 
@@ -583,6 +612,34 @@ def stereo_from (paths, source_dir):
         centre = signals[2] * 10 ** (-3 / 20)
         left, right = left + centre, right + centre
     return [left, right], rates[0]
+
+
+def omni_pair (paths, source, receiver):
+    """Left and right from one microphone (receiver) of two SOFA files, the direct
+    sound of the later one moved to meet the earlier one's (within 5 ms) and both
+    brought to one level, so the source stays in the middle however far each stood."""
+    import h5py
+
+    signals, rates = [], []
+    for path in paths:
+        with h5py.File (path, "r") as sofa:
+            rates.append (int (sofa["Data.SamplingRate"][0]))
+            signals.append (np.asarray (sofa["Data.IR"][source, receiver], dtype=np.float64))
+    if len (set (rates)) != 1:
+        sys.exit ("mixed sample rates in one space")
+    rate, n = rates[0], min (len (s) for s in signals)
+    signals = [s[:n] for s in signals]
+    onsets = [int (np.argmax (np.abs (s) > 0.3 * np.max (np.abs (s)))) for s in signals]
+    first = max (0, min (onsets) - rate // 200)
+    early = [s[first:first + rate // 40] for s in signals]
+    size = 2 * len (early[0])
+    match = np.fft.irfft (np.fft.rfft (early[1], size) * np.conj (np.fft.rfft (early[0], size)), size)
+    reach = rate // 200
+    lag = int (np.argmax (np.concatenate ([match[-reach:], match[:reach + 1]]))) - reach
+    later = 1 if lag > 0 else 0
+    signals[later] = np.concatenate ([signals[later][abs (lag):], np.zeros (abs (lag))])
+    level = [np.sqrt (np.sum (s[first:first + rate // 2] ** 2)) for s in signals]
+    return [signals[0], signals[1] * level[0] / level[1]], rate
 
 
 def first_order (path, recipe):
@@ -839,9 +896,9 @@ def follow_pressure (wxyz, rate, frame=1024):
     return [w, *result]
 
 
-def outlast_noise (wxyz, rate, frame=4096):
+def outlast_noise (wxyz, rate, frame=4096, quiet=(2.8, 3.4)):
     """The channels with each third octave's decay carried on below the background noise.
-    W gives the noise (2.8-3.4 s after the direct sound) and, while it stays 8 dB
+    W gives the noise ("quiet": from and to, in seconds after the direct sound) and, while it stays 8 dB
     above it, the decay, fitted as a straight line in dB. From where that ends, all four
     channels are turned down alike, to the share of the energy the line accounts for, so
     the room is untouched above the noise and the noise dies away at the room's own rate.
@@ -851,7 +908,7 @@ def outlast_noise (wxyz, rate, frame=4096):
     starts = np.arange (0, n + frame, hop)
     seconds = hop / rate
     onset = (int (np.argmax (np.abs (w) > 0.3 * np.max (np.abs (w)))) + frame // 2) // hop + 1
-    first, last = onset + int (0.05 / seconds), onset + int (3.4 / seconds)
+    first, last = onset + int (0.05 / seconds), onset + int (quiet[1] / seconds)
 
     def frames (signal):
         padded = np.pad (signal, (frame, 2 * frame))
@@ -863,7 +920,7 @@ def outlast_noise (wxyz, rate, frame=4096):
     low = np.minimum ((np.arange (bins) * 2 ** (-1 / 6)).astype (int), bins - 1)
     high = np.maximum (np.minimum (bins, (np.arange (bins) * 2 ** (1 / 6)).astype (int) + 1), low + 1)
     energy = (summed[:, high] - summed[:, low]) / (high - low)
-    noise = np.mean (energy[onset + int (2.8 / seconds):last], axis=0) + 1e-30
+    noise = np.mean (energy[onset + int (quiet[0] / seconds):last], axis=0) + 1e-30
     level = 10 * np.log10 (np.maximum (energy - noise, 1e-30))
     smooth = 10 * np.log10 (np.stack ([np.convolve (e, np.ones (3) / 3, mode="same") for e in energy.T], axis=1) + 1e-30)
     slope, start, ends = np.zeros (bins), np.zeros (bins), np.zeros (bins, dtype=int)
@@ -924,6 +981,13 @@ def build (space_id, recipe, source_dir):
     trimmed = False
     if "stereo" in recipe:
         channels, rate = stereo_from (recipe["stereo"], source_dir)
+        if "quieten" in recipe: # spaced microphones, so each by its own noise
+            channels = [outlast_noise ([c], rate, quiet=recipe["quieten"])[0] for c in channels]
+            trimmed = True
+    elif "omnis" in recipe:
+        channels, rate = omni_pair ([local (source_dir, url) for url in recipe["omnis"]], recipe["source"], recipe["receiver"])
+        channels = [outlast_noise ([c], rate, quiet=recipe["quieten"])[0] for c in channels]
+        trimmed = True
     elif "left" in recipe:
         (ll, lr), rate = stereo_from (recipe["left"], source_dir)
         (rl, rr), other = stereo_from (recipe["right"], source_dir)
