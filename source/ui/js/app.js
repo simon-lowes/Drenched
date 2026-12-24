@@ -942,6 +942,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
    else{st.link=true;st.side='L';st.note='<b>Linked.</b> Both sides decay at the left curve again.';}break;
   case 'dside':st.side=v==='R'?'R':'L';st.hint=null;st.note='<b>'+sideName(st)+' side.</b> The graph, its points and the values now edit the '+sideName(st).toLowerCase()+' decay; the '+(st.side==='R'?'left':'right')+' shows faintly.';break;
   case 'lock':var lk=b.getAttribute('data-k');st.locks[lk]=!st.locks[lk];st.hint=null;st.note=(st.locks[lk]?'<b>Locked.</b> ':'<b>Unlocked.</b> ')+P[lk].l+(st.locks[lk]?' now holds when you change space.':' follows each space again.');break;
+  case 'advgroup':st.advGroup=v;live.querySelectorAll('.adv').forEach(function(e){e.scrollTop=0;});break;
   case 'view':st.view=v;break;
   case 'browse':if(st.browse)st.browse=false;else openBrowser();break;
   case 'brwkind':st.brwKind=v;st.brwCur=0;break;

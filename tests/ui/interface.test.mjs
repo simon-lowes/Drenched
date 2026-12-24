@@ -3687,6 +3687,66 @@ test ('Ducking focus has a row in All parameters in every look', async () =>
     assert.deepEqual (errors, []);
 });
 
+test ('All parameters shows one group at a time, whole, in every look', async () =>
+{
+    await open ('anodised');
+    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+
+    // Every row is in one group, and only one: a parameter left out would be reached by All alone.
+    const [rows, grouped] = await page.evaluate (() => [[...MAIN, ...DEEP, 'dens'].sort(), Object.values (ADV_GROUPS).flat().sort()]);
+    assert.deepEqual (grouped, rows);
+
+    for (const look of looks)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.click ('[data-act="adv"]');
+        await drawn();
+        const all = await page.$$eval ('.adv .row', e => e.length);
+        assert.equal (all, rows.length, look + ': All is what opens');
+        assert.ok (await page.$eval ('.adv .ph', e => Math.abs (e.querySelector ('.lbl').getBoundingClientRect().top - e.querySelector ('.ph-r').getBoundingClientRect().top) < 12),
+                   look + ': the title and its buttons share a line');
+        // From the foot of the list, a group starts at its top.
+        await page.$eval ('.adv', e => { e.scrollTop = 1000; });
+
+        let sum = 0;
+        for (const group of await page.evaluate (() => Object.keys (ADV_GROUPS)))
+        {
+            await page.$eval ('.adv [data-v="' + group + '"]', e => e.click());
+            await drawn();
+            const seen = await page.$eval ('.adv', a =>
+            {
+                const box = e => e.getBoundingClientRect(), panel = box (a);
+                const inside = b => b.left >= panel.left - 0.5 && b.right <= panel.right + 0.5 && b.top >= panel.top - 0.5 && b.bottom <= panel.bottom + 0.5;
+                return { rows: a.querySelectorAll ('.row').length, top: a.scrollTop,
+                         out: [...a.querySelectorAll ('.row, .ph button')].filter (e => ! inside (box (e))).map (e => e.textContent),
+                         pressed: [...a.querySelectorAll ('.ph-g [aria-pressed="true"]')].map (e => e.textContent.toLowerCase()) };
+            });
+            sum += seen.rows;
+            assert.deepEqual ([seen.top, seen.out, seen.pressed], [0, [], [group]], look + ', ' + group);
+        }
+        assert.equal (sum, all, look);
+    }
+
+    // It is kept while the panel is closed and opened, and All brings the rest back.
+    await page.click ('.adv [data-act="adv"]');
+    await page.click ('[data-act="adv"]');
+    await drawn();
+    assert.equal (await page.$$eval ('.adv .row', e => e.length), 10);
+    await page.click ('.adv [data-v="all"]');
+    await drawn();
+    assert.equal (await page.$$eval ('.adv .row', e => e.length), rows.length);
+
+    // An algorithm's Diffusion and Density are in Tail, where Living tail and Early pattern were.
+    await page.evaluate (() => { st.sp = SPACES.findIndex (x => x.algorithm); window.schedule(); });
+    await drawn();
+    await page.click ('.adv [data-v="tail"]');
+    await drawn();
+    const labels = await page.$$eval ('.adv .row > span:first-child', e => e.map (x => x.textContent));
+    assert.ok (labels.includes ('Diffusion') && labels.includes ('Density') && labels.length === 7, labels.join());
+    assert.deepEqual (errors, []);
+});
+
 test ('De-ess has a row in All parameters in every look', async () =>
 {
     await open ('anodised');
