@@ -347,6 +347,7 @@ void ConvolutionReverb::prepare (double newSampleRate, const SpeakerLayout& inpu
     equaliser.prepare (sampleRate);
     focusedDucker.prepare (sampleRate);
     deEsser.prepare (sampleRate);
+    inputEcho.prepare (sampleRate);
     cloud.prepare (sampleRate, inputLayout, outputLayout);
 
     if (current != nullptr)
@@ -367,6 +368,7 @@ void ConvolutionReverb::reset() noexcept DRENCHED_NONBLOCKING
     duckGain = 1.0f; // nothing heard yet, so nothing ducked
     focusedDucker.reset();
     deEsser.reset();
+    inputEcho.reset();
     firstBlock = true;
 
     std::fill (dryLines.begin(), dryLines.end(), 0.0f);
@@ -907,6 +909,8 @@ const ReverbControls& ConvolutionReverb::finiteControls (const ReverbControls& a
     keep (asked.duckingReturnMs, kept.duckingReturnMs);
     keep (asked.duckingFocus, kept.duckingFocus);
     keep (asked.deEss, kept.deEss);
+    keep (asked.echo, kept.echo);
+    keep (asked.echoMs, kept.echoMs);
     keep (asked.outputGain, kept.outputGain);
     kept.freeze = asked.freeze;
     keep (asked.crossoverHz, kept.crossoverHz);
@@ -1067,6 +1071,7 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
         }
 
         deEsser.process (wetInL.data(), wetInR.data(), c.deEss, n);
+        inputEcho.process (wetInL.data(), wetInR.data(), c.echo, c.echoMs, n);
 
         for (std::size_t s = 0; s < n; ++s)
         {
@@ -1404,7 +1409,7 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
     }
 
     tail.store (frozen ? std::numeric_limits<double>::infinity()
-                       : wetSeconds + static_cast<double> (heardDelay) / sampleRate + static_cast<double> (speakerDelay) / 1000.0,
+                       : wetSeconds + inputEcho.ringSeconds() + static_cast<double> (heardDelay) / sampleRate + static_cast<double> (speakerDelay) / 1000.0,
                 std::memory_order_relaxed);
 }
 

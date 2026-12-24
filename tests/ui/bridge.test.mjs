@@ -382,7 +382,8 @@ test ('Every field, given any value, sends only values in range, and its ends in
     const at = (sent, end) => Object.entries (sent).some (([id, v]) => params.has (id) && near (v, params.get (id)[end]));
     let ends = 0;
 
-    const fields = await eachControl ('field', [{ adv: true }, { mode: 'stage', adv: true }, { spk: true }, { scn: true }, { prs: true, prsTab: 'own' }, { lic: true, licOff: true }], async (look, state, c) =>
+    // Echo time starts as a note, which has no number at its ends: it is typed in as milliseconds.
+    const fields = await eachControl ('field', [{ adv: true, echoNote: 0 }, { mode: 'stage', adv: true, echoNote: 0 }, { spk: true }, { scn: true }, { prs: true, prsTab: 'own' }, { lic: true, licOff: true }], async (look, state, c) =>
     {
         // A field takes what was typed when it changes, and redraws there and then.
         const typed = await page.evaluate ((i) =>

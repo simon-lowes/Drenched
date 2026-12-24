@@ -3762,6 +3762,73 @@ test ('Gate syncs to the host tempo from the note button in its row, in every lo
     }
 });
 
+test ('Echo and its time have rows in All parameters in every look, the time as a note or milliseconds', async () =>
+{
+    await open ('anodised');
+    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+
+    for (const look of looks)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await fromPlugin ('state', { params: { echo: 0, echoTime: 375, echoNote: 11 }, ui: { bpm: 120 } });
+        await page.click ('[data-act="adv"]');
+        await drawn();
+
+        for (const [key, text] of [['echo', 'Echo'], ['echoT', 'Echo time']])
+        {
+            const field = (await visible (`input[data-fid="ro-${key}"]`))[0];
+            assert.ok (field, look + ': the ' + text + ' value field');
+            await field.scrollIntoViewIfNeeded();
+            const place = await page.evaluate (id =>
+            {
+                const box = e => e.getBoundingClientRect();
+                const input = [...document.querySelectorAll (`input[data-fid="ro-${id}"]`)].find (e => box (e).width > 0);
+                const row = input.closest ('.row'), panel = box (input.closest ('.adv')), label = row.firstElementChild, note = row.querySelector ('.gsy');
+                const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+                return { row: inside (box (row), panel), button: ! note || (inside (box (note), panel) && box (note).left >= box (input).right - 0.5),
+                         whole: label.scrollWidth <= label.clientWidth + 1 && input.scrollWidth <= input.clientWidth + 1, label: label.textContent };
+            }, key);
+            assert.deepEqual (place, { row: true, button: true, whole: true, label: text }, look);
+        }
+
+        assert.equal (await shown ('ro-echo'), 'Off', look);
+        assert.equal (await shown ('ro-echoT'), '1/8D', look);
+
+        for (const [typed, note, ms] of [['1/4', 12, 375], ['250 ms', 9, 375], ['0.5 s', 12, 375], ['off', 12, 375]])
+        {
+            const got = await page.evaluate (text =>
+            {
+                const e = document.querySelector ('input[data-type="echoT"]');
+                e.value = text;
+                e.dispatchEvent (new Event ('change', { bubbles: true }));
+                return [st.echoNote, st.echoT];
+            }, typed);
+            assert.deepEqual (got, [note, ms], look + ': ' + typed);
+        }
+
+        await fromPlugin ('tempo', { bpm: 90 });
+        await drawn();
+        const button = (await visible ('[data-act="echosync"]'))[0];
+        assert.match (await button.getAttribute ('title'), /667 ms at 90 BPM/, look);
+        await page.evaluate (() => { window.__sent = []; });
+        await button.click();
+        await drawn();
+        assert.equal ((await sentWith ('params', 'echoNote')).at (-1).echoNote, 0, look);
+        assert.match (await shown ('ro-echoT'), /^375\sms$/, look);
+        await (await visible ('[data-act="echosync"]'))[0].click();
+        await drawn();
+        assert.equal (await shown ('ro-echoT'), '1/8', look + ': 1/8 is nearest 375 ms at 90 BPM');
+        assert.deepEqual (errors, [], look);
+    }
+
+    await page.evaluate (() => { window.__sent = []; });
+    const field = (await visible ('input[data-fid="ro-echo"]'))[0];
+    await field.fill ('40');
+    await page.keyboard.press ('Enter');
+    assert.equal ((await sentWith ('params', 'echo')).at (-1).echo, 40);
+});
+
 test ('Shimmer has a row in All parameters in every look, with an interval button beside its amount', async () =>
 {
     await open ('anodised');

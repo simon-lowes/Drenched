@@ -81,6 +81,13 @@ namespace ParamIDs
     // reverb; the dry sound is left alone (DeEsser.h). 0 % is off, as it always played.
     inline constexpr auto deEss = "deEss";
 
+    // Repeats of the sound on its way into the reverb (InputEcho.h). 0 % is none, as it always
+    // played. The time is a note at the host's tempo; the note's first choice, or a host with
+    // no tempo, plays the milliseconds set.
+    inline constexpr auto echo = "echo";
+    inline constexpr auto echoTime = "echoTime";
+    inline constexpr auto echoNote = "echoNote";
+
     /** Every space plays music equally loud (drenched/LevelMatch.h). Belongs to the project:
         a preset leaves it as it is. */
     inline constexpr auto levelMatch = "levelMatch";
@@ -160,7 +167,7 @@ namespace ParamIDs
     inline constexpr bool eqOnByDefault (std::size_t band) noexcept { return band < 6; }
 
     /** Every id, in a fixed order, for code that keeps per-parameter state. */
-    inline constexpr std::array<const char*, 141> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
+    inline constexpr std::array<const char*, 144> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
                                                            predelaySync, crossover, wetLowCut, wetHighCut, width, ducking, monoBelow,
                                                            decay[0], decay[1], decay[2], decay[3], decay[4], decay[5], decay[6], decay[7],
                                                            living, movement, movementRate, reverse, gate, attack, directLevel, directDelay,
@@ -187,7 +194,8 @@ namespace ParamIDs
                                                            micGroupAcross[1], micGroupAlong[1], micGroupTurn[1],
                                                            micGroupAcross[2], micGroupAlong[2], micGroupTurn[2],
                                                            micGroupAcross[3], micGroupAlong[3], micGroupTurn[3],
-                                                           duckSidechain, duckReturn, levelMatch, duckFocus, gateNote, deEss };
+                                                           duckSidechain, duckReturn, levelMatch, duckFocus, gateNote, deEss,
+                                                           echo, echoTime, echoNote };
 
     /** The same, as strings. */
     inline const juce::StringArray& all()
@@ -701,6 +709,15 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
 
     layout.add (std::make_unique<Float> ("De-ess", ParameterID { ParamIDs::deEss, 1 }, "De-ess",
                                          NormalisableRange<float> (0.0f, 100.0f, 1.0f), 0.0f, percent));
+
+    layout.add (std::make_unique<Float> ("Echo", ParameterID { ParamIDs::echo, 1 }, "Echo",
+                                         NormalisableRange<float> (0.0f, 100.0f, 1.0f), 0.0f, percent));
+    layout.add (std::make_unique<Float> ("EchoTime", ParameterID { ParamIDs::echoTime, 1 }, "Echo time",
+                                         logRange (30.0f, 2000.0f, 1.0f), 375.0f, millis));
+
+    // Silent until Echo is turned up, so it can start on the note echoes are most used at.
+    layout.add (std::make_unique<Choice> ("EchoNote", ParameterID { ParamIDs::echoNote, 1 }, "Echo note", gateNames,
+                                          gateNames.indexOf ("1/8D")));
 
     return layout;
 }

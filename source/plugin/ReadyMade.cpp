@@ -44,7 +44,7 @@ namespace
         return voice;
     }
 
-    /** The place of a note in Pre-delay note and Gate note, by its name. The milliseconds
+    /** The place of a note in Pre-delay note, Gate note and Echo note, by its name. The milliseconds
         beside it, the same note at 120 BPM, play where the host gives no tempo. */
     float note (const char* name)
     {
@@ -72,6 +72,9 @@ const std::vector<ReadyMade>& all()
           { { id::mix, 28.0f }, { id::predelay, 40.0f }, { id::wetLowCut, 150.0f }, { id::ducking, 60.0f }, { id::duckReturn, 400.0f }, { id::duckFocus, 100.0f } } },
         { "Vocals", "Vocal hall in time", "algorithm-hall", 0.9f,
           { { id::mix, 20.0f }, { id::predelay, 62.0f }, { id::predelaySync, 1.0f }, { id::predelayNote, note ("1/32") }, { id::wetLowCut, 180.0f }, { id::wetHighCut, 9000.0f } } },
+        { "Vocals", "Vocal echoes, a dotted eighth", "algorithm-plate", 0.8f,
+          { { id::mix, 18.0f }, { id::wetLowCut, 200.0f }, { id::wetHighCut, 8000.0f }, { id::deEss, 50.0f },
+            { id::echo, 45.0f }, { id::echoTime, 375.0f }, { id::echoNote, note ("1/8D") } } },
         { "Vocals", "Close and intimate", "elveden-smoking-room", 0.8f,
           { { id::mix, 14.0f }, { id::predelay, 5.0f }, { id::wetLowCut, 150.0f } } },
         { "Vocals", "Backing vocals, set back", "algorithm-chamber", 1.0f,
@@ -93,6 +96,9 @@ const std::vector<ReadyMade>& all()
         { "Instruments", "Acoustic guitar in a studio", "maida-vale-5", 1.2f, { { id::mix, 20.0f }, { id::wetLowCut, 100.0f } } },
         { "Instruments", "Electric guitar in a big room", "aachen-lecture", 1.0f,
           { { id::mix, 20.0f }, { id::wetLowCut, 120.0f }, { id::wetHighCut, 8000.0f } } },
+        { "Instruments", "Guitar echoes, a quarter note", "algorithm-hall", 0.8f,
+          { { id::mix, 24.0f }, { id::wetLowCut, 180.0f }, { id::wetHighCut, 7000.0f },
+            { id::echo, 55.0f }, { id::echoTime, 500.0f }, { id::echoNote, note ("1/4") } } },
         { "Instruments", "String section", "arvedi-auditorium", 1.0f, { { id::mix, 28.0f }, { id::predelay, 15.0f } } },
         { "Instruments", "Wide synth pad", "modelled-hall", 1.6f,
           { { id::mix, 40.0f }, { id::wetLowCut, 150.0f }, { id::width, 150.0f }, { id::living, 50.0f }, { id::movement, 40.0f } } },

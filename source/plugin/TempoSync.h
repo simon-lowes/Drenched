@@ -8,7 +8,7 @@
 namespace drenched
 {
 
-/** Pre-delay and Gate locked to the host tempo, as a note value. The interface keeps the same table
+/** Pre-delay, Gate and Echo locked to the host tempo, as a note value. The interface keeps the same table
     (PRE_NOTES in source/ui/js/engine.js); keep the two in step. */
 namespace tempoSync
 {
@@ -93,6 +93,19 @@ namespace tempoSync
 
         const auto length = 4.0 * 60000.0 / *tempo * notes[static_cast<size_t> (std::min (note, numNotes - 1))].wholeNotes;
         return std::clamp (static_cast<float> (std::round (length)), 1.0f, longestMs);
+    }
+
+    /** The time between echoes, in ms. Choice 0 of its note is the milliseconds set, and so is
+        any note with no usable tempo. Nothing is built for it, so a note is played exactly. */
+    inline float echoMs (float requestedMs, int note, std::optional<double> bpm) noexcept
+    {
+        const auto tempo = usableTempo (bpm);
+
+        if (note <= 0 || ! tempo.has_value())
+            return requestedMs;
+
+        const auto length = 4.0 * 60000.0 / *tempo * notes[static_cast<size_t> (std::min (note, numNotes - 1))].wholeNotes;
+        return std::min (static_cast<float> (length), longestMs);
     }
 }
 
