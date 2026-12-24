@@ -21,6 +21,7 @@ add_executable(drenched_tests
     SpeakerTrimTests.cpp
     WetEqualiserTests.cpp
     DeEsserTests.cpp
+    InputDriveTests.cpp
     InputEchoTests.cpp
     FocusedDuckerTests.cpp
     SmoothChangeTests.cpp

@@ -81,6 +81,10 @@ namespace ParamIDs
     // reverb; the dry sound is left alone (DeEsser.h). 0 % is off, as it always played.
     inline constexpr auto deEss = "deEss";
 
+    // How hard the sound is driven into a soft curve on its way into the reverb; the dry sound
+    // is left alone (InputDrive.h). 0 % is off, as it always played.
+    inline constexpr auto drive = "drive";
+
     // Repeats of the sound on its way into the reverb (InputEcho.h). 0 % is none, as it always
     // played. The time is a note at the host's tempo; the note's first choice, or a host with
     // no tempo, plays the milliseconds set.
@@ -167,7 +171,7 @@ namespace ParamIDs
     inline constexpr bool eqOnByDefault (std::size_t band) noexcept { return band < 6; }
 
     /** Every id, in a fixed order, for code that keeps per-parameter state. */
-    inline constexpr std::array<const char*, 144> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
+    inline constexpr std::array<const char*, 145> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
                                                            predelaySync, crossover, wetLowCut, wetHighCut, width, ducking, monoBelow,
                                                            decay[0], decay[1], decay[2], decay[3], decay[4], decay[5], decay[6], decay[7],
                                                            living, movement, movementRate, reverse, gate, attack, directLevel, directDelay,
@@ -195,7 +199,7 @@ namespace ParamIDs
                                                            micGroupAcross[2], micGroupAlong[2], micGroupTurn[2],
                                                            micGroupAcross[3], micGroupAlong[3], micGroupTurn[3],
                                                            duckSidechain, duckReturn, levelMatch, duckFocus, gateNote, deEss,
-                                                           echo, echoTime, echoNote };
+                                                           echo, echoTime, echoNote, drive };
 
     /** The same, as strings. */
     inline const juce::StringArray& all()
@@ -718,6 +722,9 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
     // Silent until Echo is turned up, so it can start on the note echoes are most used at.
     layout.add (std::make_unique<Choice> ("EchoNote", ParameterID { ParamIDs::echoNote, 1 }, "Echo note", gateNames,
                                           gateNames.indexOf ("1/8D")));
+
+    layout.add (std::make_unique<Float> ("Drive", ParameterID { ParamIDs::drive, 1 }, "Drive",
+                                         NormalisableRange<float> (0.0f, 100.0f, 1.0f), 0.0f, percent));
 
     return layout;
 }

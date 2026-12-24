@@ -160,6 +160,7 @@ DrenchedProcessor::DrenchedProcessor()
     params.duckFocus = raw (ParamIDs::duckFocus);
     params.gateNote = raw (ParamIDs::gateNote);
     params.deEss = raw (ParamIDs::deEss);
+    params.drive = raw (ParamIDs::drive);
     params.echo = raw (ParamIDs::echo);
     params.echoTime = raw (ParamIDs::echoTime);
     params.echoNote = raw (ParamIDs::echoNote);
@@ -3383,6 +3384,7 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
     controls.duckingReturnMs = params.duckReturn.load();
     controls.duckingFocus = params.duckFocus.load() / 100.0f;
     controls.deEss = params.deEss.load() / 100.0f;
+    controls.drive = params.drive.load() / 100.0f;
     controls.echo = params.echo.load() / 100.0f;
     controls.echoMs = tempoSync::echoMs (params.echoTime.load(), static_cast<int> (std::lround (params.echoNote.load())), hostTempoBpm());
     controls.duckingKey = params.duckSidechain.load() >= 0.5f ? duckKey.data() : nullptr; // filled a stretch at a time

@@ -90,6 +90,8 @@ const std::vector<ReadyMade>& all()
         { "Drums", "Gated snare, a quarter note", "algorithm-plate", 1.5f,
           { { id::mix, 32.0f }, { id::wetLowCut, 200.0f }, { id::gate, 500.0f }, { id::gateNote, note ("1/4") } } },
         { "Drums", "Drums in a stairwell", "york-stairwell", 0.7f, { { id::mix, 22.0f }, { id::wetLowCut, 120.0f } } },
+        { "Drums", "Crushed drum room", "anu-studio-wood", 0.8f,
+          { { id::mix, 26.0f }, { id::wetLowCut, 90.0f }, { id::wetHighCut, 7000.0f }, { id::drive, 75.0f } } },
         { "Drums", "Air on the overheads", "algorithm-ambience", 1.0f, { { id::mix, 20.0f }, { id::wetLowCut, 150.0f } } },
 
         { "Instruments", "Grand piano in a hall", "stpauls-ortf", 0.9f, { { id::mix, 18.0f }, { id::predelay, 20.0f } } },
@@ -99,6 +101,8 @@ const std::vector<ReadyMade>& all()
         { "Instruments", "Guitar echoes, a quarter note", "algorithm-hall", 0.8f,
           { { id::mix, 24.0f }, { id::wetLowCut, 180.0f }, { id::wetHighCut, 7000.0f },
             { id::echo, 55.0f }, { id::echoTime, 500.0f }, { id::echoNote, note ("1/4") } } },
+        { "Instruments", "Electric piano in a warm chamber", "algorithm-chamber", 1.0f,
+          { { id::mix, 22.0f }, { id::wetLowCut, 150.0f }, { id::wetHighCut, 7000.0f }, { id::drive, 35.0f } } },
         { "Instruments", "String section", "arvedi-auditorium", 1.0f, { { id::mix, 28.0f }, { id::predelay, 15.0f } } },
         { "Instruments", "Wide synth pad", "modelled-hall", 1.6f,
           { { id::mix, 40.0f }, { id::wetLowCut, 150.0f }, { id::width, 150.0f }, { id::living, 50.0f }, { id::movement, 40.0f } } },

@@ -577,6 +577,7 @@ private:
         Setting duckFocus;
         Setting gateNote;
         Setting deEss;
+        Setting drive;
         Setting echo, echoTime, echoNote;
         Setting morph;
         std::array<Setting, micGroupSlots> micGroupLevel {}, micGroupMute {};

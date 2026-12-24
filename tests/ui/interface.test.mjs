@@ -3826,7 +3826,7 @@ test ('All parameters shows one group at a time, whole, in every look', async ()
     await page.click ('.adv [data-act="adv"]');
     await page.click ('[data-act="adv"]');
     await drawn();
-    assert.equal (await page.$$eval ('.adv .row', e => e.length), 10);
+    assert.equal (await page.$$eval ('.adv .row', e => e.length), await page.evaluate (() => ADV_GROUPS[st.advGroup].length));
     await page.click ('.adv [data-v="all"]');
     await drawn();
     assert.equal (await page.$$eval ('.adv .row', e => e.length), rows.length);
@@ -3872,6 +3872,40 @@ test ('De-ess has a row in All parameters in every look', async () =>
     await field.fill ('75');
     await page.keyboard.press ('Enter');
     assert.equal ((await sentWith ('params', 'deEss')).at (-1).deEss, 75);
+    assert.deepEqual (errors, []);
+});
+
+test ('Drive has a row in All parameters in every look', async () =>
+{
+    await open ('anodised');
+    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+
+    for (const look of looks)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.click ('[data-act="adv"]');
+        await drawn();
+        const field = (await visible ('input[data-fid="ro-drive"]'))[0];
+        assert.ok (field, look + ': the Drive value field');
+        await field.scrollIntoViewIfNeeded();
+        const place = await page.evaluate (() =>
+        {
+            const box = e => e.getBoundingClientRect();
+            const input = [...document.querySelectorAll ('input[data-fid="ro-drive"]')].find (e => box (e).width > 0);
+            const panel = box (input.closest ('.adv')), row = box (input.closest ('.row')), label = input.closest ('.row').firstElementChild;
+            const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+            return { row: inside (row, panel), whole: label.scrollWidth <= label.clientWidth + 1 && input.scrollWidth <= input.clientWidth + 1, label: label.textContent };
+        });
+        assert.deepEqual (place, { row: true, whole: true, label: 'Drive' }, look);
+    }
+
+    await page.evaluate (() => { window.__sent = []; });
+    assert.match (await shown ('ro-drive'), /^Off$/);
+    const field = (await visible ('input[data-fid="ro-drive"]'))[0];
+    await field.fill ('75');
+    await page.keyboard.press ('Enter');
+    assert.equal ((await sentWith ('params', 'drive')).at (-1).drive, 75);
     assert.deepEqual (errors, []);
 });
 
