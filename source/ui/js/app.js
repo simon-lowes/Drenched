@@ -424,6 +424,12 @@ function irsHTML(){var found=irsFound(),left=irsUnknown(found),flat=st.irsSort&&
   '<div class="irf" title="'+esc(st.irsFolder)+'">'+(st.irsFolder?'Folder: '+esc(st.irsFolder):'No folder chosen')+'</div>'+
   '<div class="cft irx"><span>Save the reverb you hear as a file</span><button class="lsm" data-act="irssave" data-v="stereo"'+(st.irsSaving?' disabled':'')+'>Stereo</button><button class="lsm" data-act="irssave" data-v="true"'+(st.irsSaving?' disabled':'')+'>True stereo</button></div>'+
   '<div class="cft"><button class="lsm" data-act="irsfolder">'+(st.irsFolder?'Change folder\u2026':'Choose a folder\u2026')+'</button><button class="lsm" data-act="loadir">Load a file\u2026</button><span class="ct'+(st.irsBad?' err':'')+'" role="status">'+said+'</span></div></div></div>';}
+/* A and B: copies the snapshot in use over the other, which then can be put back until
+   either changes again or the next switch between them. Nothing to copy until they differ */
+function abOther(){return st.slot==='A'?'B':'A';}
+function abDiffer(){var o=st.slots[abOther()];return !!o&&JSON.stringify(o)!==JSON.stringify(snap(st));}
+function abBtn(){var o=abOther();return abDiffer()?'<button class="lsm" data-act="abcopy" data-fid="ab" title="Make snapshot '+o+' the same as '+st.slot+', the one in use">Copy '+st.slot+' to '+o+'</button>':
+ st.abWas?'<button class="lsm" data-act="abback" data-fid="ab">Put '+o+' back</button>':'';}
 /* whether a preset matches the search: every word is in its name, its space or its group */
 function prsFound(x){var t=(x.name+' '+(x.space||'')+' '+(x.group||'')).toLowerCase();return st.prsQ.toLowerCase().split(/\s+/).every(function(w){return t.indexOf(w)>=0;});}
 function presetsHTML(){var rows=st.presets.map(function(x,i){if(!prsFound(x))return '';var nm=esc(x.name),bad=!!x.problem,ask=function(attr,l,label,sure){var on=st.prsAsk===attr.slice(10,-1)+':'+x.name;
@@ -439,7 +445,7 @@ function presetsHTML(){var rows=st.presets.map(function(x,i){if(!prsFound(x))ret
   '<div class="prs-new"><input data-fid="prs-name" data-in="prsName" type="text" maxlength="64" autocomplete="off" spellcheck="false" aria-label="Name for the new preset" placeholder="'+esc(spOf(st).name)+'" value="'+esc(st.prsName)+'"><button class="cgo" data-act="prssave">Save new</button></div>'+
   '<div class="prs-find"><div class="seg" role="radiogroup" aria-label="Which presets">'+tab('own','Yours')+tab('ready','Ready-made')+'</div><input id="prs-q" data-fid="prs-q" type="text" autocomplete="off" spellcheck="false" aria-label="Search the presets" placeholder="Search by name or space" value="'+esc(st.prsQ)+'"></div>'+
   (q&&!many(own?'own':'ready')&&(st.presets.length||st.prsReady.length)?'<p class="sce">Nothing here matches \u201c'+esc(q)+'\u201d.'+(many(own?'ready':'own')?' There are matches in '+(own?'Ready-made':'Yours')+'.':'')+'</p>':own?rows?'<div class="scl">'+rows+'</div>':'<p class="sce">No presets yet. Set up a sound you like, then save it.</p>':ready?'<div class="scl rdy">'+ready+'</div>':'<p class="sce">The ready-made presets are listed inside the plugin.</p>')+
-  '<div class="cft">'+(st.prsBack?'<button class="lsm" data-act="prsback">Go back</button>':'')+'<button class="lsm" data-act="prsfolder">Show the folder</button><span class="ct'+(st.prsBad?' err':'')+'" role="status">'+(st.prsMsg?esc(st.prsMsg):st.prsStart||st.prsStartReady?'New instances open with '+esc(st.prsStart||st.prsStartReady)+'.':'Copy the files to back them up or send them to someone.')+'</span></div></div></div>';}
+  '<div class="cft">'+(st.prsBack?'<button class="lsm" data-act="prsback">Go back</button>':'')+abBtn()+'<button class="lsm" data-act="prsfolder">Show the folder</button><span class="ct'+(st.prsBad?' err':'')+'" role="status">'+(st.prsMsg?esc(st.prsMsg):st.prsStart||st.prsStartReady?'New instances open with '+esc(st.prsStart||st.prsStartReady)+'.':'Copy the files to back them up or send them to someone.')+'</span></div></div></div>';}
 
 /* ---- the licence: a trial, then activation online or with a code made on another device ---- */
 st.lic=false;st.licOff=false;st.licKey='';st.licCode='';
@@ -929,7 +935,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
  var a=b.getAttribute('data-act'),v=b.getAttribute('data-v'),wasOpen=dialogOpen(),from=refOf(b),before=twSnap();if(a!=='browse'&&a!=='pick'&&a!=='helptags'&&a!=='tipsshow'&&a.indexOf('brw')!==0)st.browse=false;if(a!=='posmenu')st.posOpen=false;clearTimeout(tagT);var was=st.tag;st.tag=null;
  if(rigAct(a,v)){}else switch(a){
   case 'mode':st.mode=v;st.note=v==='stage'?'<b>Stage view</b> for post: large numerals, channel meters and locks, on the same tokens.':'<b>Studio view</b>: the space and its decay lead.';st.hint=null;break;
-  case 'slot':if(v!==st.slot){st.slots[st.slot]=snap(st);var nx=st.slots[v]||snap(st);Object.keys(nx).forEach(function(k){st[k]=Array.isArray(nx[k])?nx[k].slice():nx[k];});st.slot=v;st.hint=null;st.note='<b>Snapshot '+v+'.</b> Changes now go to '+v+'. Switch back to compare.';
+  case 'slot':if(v!==st.slot){st.slots[st.slot]=snap(st);var nx=st.slots[v]||snap(st);Object.keys(nx).forEach(function(k){st[k]=Array.isArray(nx[k])?nx[k].slice():nx[k];});st.slot=v;st.abWas=null;st.hint=null;st.note='<b>Snapshot '+v+'.</b> Changes now go to '+v+'. Switch back to compare; Presets can copy '+v+' over '+(v==='A'?'B':'A')+'.';
    // switching back undoes it, so it is no step of its own for Undo
    if(JUCE)JUCE.emitEvent('historyPause',{on:true});sync();syncUi();if(JUCE)JUCE.emitEvent('historyPause',{on:false});}break;
   case 'undo':case 'redo':if(st[a]&&JUCE)JUCE.emitEvent(a,{});break;
@@ -989,6 +995,8 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'prsload':presetAct('Load',v);break;
   case 'prsready':presetAct('Ready',v);break;
   case 'prsstart':case 'prsstartready':presetStart(v,a==='prsstartready');break;
+  case 'abcopy':var ao=abOther();st.abWas=st.slots[ao];st.slots[ao]=snap(st);st.prsAsk='';st.prsBad=false;st.prsMsg='Snapshot '+ao+' is now the same as '+st.slot+'.';break;
+  case 'abback':if(st.abWas){st.slots[abOther()]=st.abWas;st.abWas=null;st.prsAsk='';st.prsBad=false;st.prsMsg='Snapshot '+abOther()+' is as it was.';}break;
   case 'prsback':presetAct('Back','');break;
   case 'prstab':st.prsTab=v;st.prsAsk='';break;
   case 'prsupdate':case 'prsdelete':if(st.prsAsk!==a+':'+v){st.prsAsk=a+':'+v;break;}presetAct(a==='prsupdate'?'Update':'Delete',v);break;
