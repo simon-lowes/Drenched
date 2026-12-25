@@ -13,8 +13,8 @@ out, and so is anything made for or taken from another reverb product.
   (any bare concrete or industrial space, listed as industrial), `outdoor`
   (open to the sky) or `underground` (a tunnel, mine, cave, kiln or buried
   hall). `pic` names the room's own picture, `source/ui/spaces/rooms/sp-<pic>.jpg`
-  (an AI impression of that room, or for the Salzburg spaces a photograph of
-  it; see NOTICE.md), shown over the kind's
+  (an AI impression of that room, or for the Salzburg and Chatham spaces a
+  photograph of it; see NOTICE.md), shown over the kind's
   picture. `fixedSize` keeps the size given
   instead of the measured one (the real dimensions, or a shoebox of the
   volume the source publishes). The `id` is saved in sessions: never change or
@@ -52,7 +52,9 @@ Motus, TH Köln and RSoANU files, and St Paul's Hall's B-format ones, come from 
 Zenodo records: the script
 reads only the files it needs out of each zip, using HTTP range requests (TH Köln's
 are single files, fetched whole), and checks each against the MD5 sum recorded
-when it was first fetched. The TH Köln spheres are SOFA files, read with h5py.
+when it was first fetched. The TH Köln spheres are SOFA files, read with h5py. The
+Chatham Historic Dockyard ones are read the same way, out of the zip on Google Drive
+that the Sonic Palimpsest library's page links to.
 
 What the script does to each kind of source:
 
@@ -153,11 +155,36 @@ What the script does to each kind of source:
   one set-up although their first reflections differ, and bursts 1 and 3 at the far
   end. Tunnel: bursts 2 and 3. A bursting balloon is duller than a loudspeaker's sweep
   (8 dB down at 4 kHz, measured in the crypt and the hall, which have both), so its
-  colour is taken out (`BURST_COLOUR`), and what else was heard after a burst (a piece
+  colour is taken out (`AIRCHIVE_BURST`), and what else was heard after a burst (a piece
   of the balloon landing) is turned down to the reverberation around it
   (`without_strays`). Middle and side each go through `outlast_noise`. The sizes are
   estimated from the photographs that come with the recordings. The makes of the
   recorder and the loudspeaker are never named.
+- Sonic Palimpsest (Chatham Historic Dockyard; published after a release, in
+  `newer.json`): stereo files, so there is no spatial original. The library's page also
+  offers a set made for another reverb product, which is not used and was never fetched.
+  The ropery, the yarn store and the covered slip were measured with sweeps. The ropery's
+  stereo is its makers' own decode of a first-order microphone, and as the file ends
+  mid-tail, its end is faded. (At the yarn store and the slip the two sides of that
+  decode are partly opposite in the late reverberation, so there the pair of omnis or of
+  cardioids is used.) The slip's files were faded out by their makers from 1.5 to 2 s on,
+  while its low notes still rang: the hiss over 15 kHz shows how far they were turned
+  down, so the fade is undone (`without_fade`) before the tail is carried on
+  (`outlast_noise`). The house, the shelter and the ships were measured with bursts,
+  whose colour is taken out (`PALIMPSEST_CARDIOIDS`, `PALIMPSEST_OMNIS`, measured
+  against the library's other recordings); a burst has next to nothing under 100 Hz, so
+  the decay there is the one at 100 Hz (`lowest`). In the ships only the omnis were
+  used, and their recorder's limiter held the start of each burst down. How far is
+  worked out from the decay after it (`without_limiter`), so the direct sound and first
+  reflections may be a few dB out: done to the omnis in the house and the shelter,
+  it brings their first 100 ms to within about 3 dB of the cardioids, which heard the
+  same bursts cleanly. The house's two sets of files give the same bursts different
+  names. The omnis' names are used, because the photographs agree with them, but the
+  cardioids' sound. The two bursts in each of the destroyer's messes, and those at the
+  shelter's front and rear, make true stereo. The slip's length and width are the
+  Dockyard's own figures and the submarine's width is estimated from its published beam; the
+  other sizes are estimated from the photographs that come with the recordings. The
+  makes of the microphones are never named.
 - TH Köln (Audimax and classroom): each loudspeaker measured at 2702 points on a
   rigid sphere 8.75 cm in radius, one point at a time. A constant and a dipole
   fitted over the points give the first order, equalised for the rigid sphere as
@@ -234,6 +261,7 @@ What the script does to each kind of source:
 | Ancient Theatre of Tyndaris, Sicily (published after a release: `newer.json`) | Arianna Astolfi, Elena Bo and Louena Shtrepi, Politecnico di Torino: [Acoustic measurements in the ancient open-air theatre of Tyndaris](https://zenodo.org/records/7928804) (Astolfi, Bo, Aletta and Shtrepi, "Measurements of Acoustical Parameters in the Ancient Open-Air Theatre of Tyndaris (Sicily, Italy)", Applied Sciences 10(16), 5680, 2020). Changes: mono responses from two seats combined into stereo, each third octave's decay carried on below the background noise at its own rate, cut after the tail, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | University Hallway and Outside the Hallway Door, Ilmenau (published after a release: `newer.json`) | Paul Popp, Lukas Treybig, Georg Stolz, Johannes Fried, Florian Klein and Stephan Werner, Technische Universität Ilmenau: [IOT-SRIR: A Dataset of Spatial Room Impulse Responses Across an Indoor-Outdoor Transition](https://zenodo.org/records/24275634) (2026). Changes: one omni of the array at two positions combined into stereo, lined up in time and level, each third octave's decay carried on below the background noise at its own rate, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Salzburg Cathedral Crypt (main room, side room, entrance), Frohnburg Palace Hall (near, far end) and Scharfling Railway Tunnel (published after a release: `newer.json`) | Noh Seung Ju: [AIRCHIVE IR library](https://zenodo.org/records/23091674) (2026), https://doi.org/10.5281/zenodo.23066420. The crypt was measured and recorded with kind permission of the Dom zu Salzburg. Changes: the recorder's coincident stereo pair made wider (the difference of its two sides raised by 9 dB), two sources of a room combined into a true-stereo file at one level of reverberation, a balloon's colour and the stray sounds after its burst taken out, each third octave's decay carried on below the background noise at its own rate, cut after the tail, level normalised. Their pictures are photographs from the same collection, cropped and toned. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Chatham Historic Dockyard: Ropery, Tarred Yarn Store, Covered Slip (ground floor, upper floor near and far), HMS Cavalier (rear and front mess), HM Submarine Ocelot (front, rear), Commissioner's House (landing, drawing room, billiard room, cellar) and Air Raid Shelter (centre, ends) (published after a release: `newer.json`) | Sonic Palimpsest team, University of Kent: [Sonic Palimpsest Impulse Response library](https://research.kent.ac.uk/sonic-palimpsest/impulse-responses/) (2022). Changes: a burst's colour taken out, stray sounds after it turned down, what the recorder's limiter held down in the ships given back, the makers' fade undone at the slip, two sources of a room combined into a true-stereo file at one level of reverberation, each third octave's decay carried on below the background noise at its own rate, cut after the tail, level normalised; each space's own changes are listed in the plugin. Their pictures are photographs from the same library, cropped, enlarged and toned, but the submarine's is by another author (see NOTICE.md). | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Maida Vale Studio 4 and Studio 5, London | Gavin Kearney, Helena Daffern, Patrick Cairns, Anthony Hunt, Ben Lee, Jacob Cooper, Panos Tsagkarakis, Tomasz Rudzki and Daniel Johnston, University of York, with BBC R&D: [BBC Maida Vale impulse response dataset](https://zenodo.org/records/10020866) (Kearney et al., "Measuring the Acoustical Properties of the BBC Maida Vale Recording Studios for Virtual Reality", Acoustics 4(3), 2022). Changes: first order taken from third-order Ambisonic responses, turned to face the source and decoded to a pair of virtual supercardioids, silence after the tail removed, level normalised. | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
 ## Extra captured spots (spots.json)
