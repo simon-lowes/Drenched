@@ -24,7 +24,8 @@ namespace drenched
     understood one way must always be understood that way (see SplitFileTests.cpp).
       LL LR RL RR   true stereo, a file from each side's source to each side's microphone;
       W X Y Z       B-format, taken as FuMa, or as AmbiX if the rest of the name says so;
-      L R           stereo or, when each is a stereo file, true stereo;
+      L R           stereo or, when each is a stereo file, true stereo; when each is a
+                    surround or B-format recording, a source on that side heard in all of it;
       L R C LFE...  surround, any speakers that include the left and right;
       1 2 3...      the channels of one file, in that order. */
 namespace splitFiles
@@ -86,6 +87,7 @@ namespace splitFiles
         std::unique_ptr<juce::AudioFormatReader> reader; // null if it can't be read
         std::optional<AmbisonicFormat> bFormat;          // when it is a B-format recording
         SpeakerLayout speakers;                          // whose channels a surround set has; empty for anything else
+        int sources = 1;                                 // 2 for a whole recording like that of a source on the left, then one on the right
     };
 
     /** Opens it, or says why it can't be read. Reads the disk: not on the message thread. */

@@ -728,6 +728,10 @@ test ('Capture a space asks only for what the way it is recorded needs, and each
         await openCapture (where, method);
         const shown = await captureShown();
         assert.deepEqual ([shown.rows, shown.buttons], [rows, buttons], where + ' ' + method);
+
+        // A recorder can have more than two microphones, a track can't.
+        const hints = await page.$$eval ('.cpt .cr small', (notes) => notes.map (n => n.textContent).join (' '));
+        assert.equal (hints.includes ('true surround'), where === 'away' && method === 'sweep', where + ' ' + method + ': ' + hints);
     }
 
     // A clap's recording is asked for as one.
@@ -3539,9 +3543,9 @@ test ('Your own IRs: a folder of files is searched, played from the list and sho
         const asked = await sent ('irsMeasure');
         assert.equal (asked.length, 1, look);
         assert.deepEqual ([asked[0].ids.length, asked[0].ids[0]], [300, 'f0'], look);
-        await fromPlugin ('irsDetails', { list: [{ id: 'f0', decay: 2.34, kind: 'True stereo' }, { id: 'f1', decay: 0, kind: 'SOFA' }, { id: 'f2', decay: 0, kind: '' }] });
+        await fromPlugin ('irsDetails', { list: [{ id: 'f0', decay: 2.34, kind: 'True surround' }, { id: 'f1', decay: 0, kind: 'SOFA' }, { id: 'f2', decay: 0, kind: '' }] });
         await drawn();
-        assert.deepEqual (await page.$$eval ('.ird', l => l.slice (0, 4).map (e => e.textContent)), ['2.3 s, True stereo', 'SOFA', 'Can\u2019t be read', ''], look);
+        assert.deepEqual (await page.$$eval ('.ird', l => l.slice (0, 4).map (e => e.textContent)), ['2.3 s, True surround', 'SOFA', 'Can\u2019t be read', ''], look);
 
         // Starred with the mouse, shown alone, and taken off with the keyboard.
         await page.click ('.irv[data-v="f1"]');
@@ -4234,6 +4238,33 @@ test ('Mics: in a recorded room captured in B-format every mic stands at the spo
     // The Spaces window marks such rooms, and finds them.
     assert.deepEqual (await page.evaluate (() => browseResults ({ brwQ: 'spot mics', brwKind: 'all' }).rows.map (r => r.sp.id)), ['edinburgh-tunnel']);
     assert.deepEqual (errors, []);
+});
+
+test ('A loaded impulse response says what it is, and whether it has a source on each side', async () =>
+{
+    const longest = { ch: 32, layout: '9.1.6', trueSurround: true, rate: 192000 };
+
+    // The two looks that show it have room for the longest.
+    for (const [look, where] of [['contact', '.co-meta b'], ['folio', '.fo-col p']])
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        const says = ir => page.evaluate (x => { setUserSpace ({ name: 'Hall', rate: 48000, ...x }); return SPACES[USER].rec; }, ir);
+        assert.equal (await says ({ ch: 1 }), 'Mono file, 48000 Hz');
+        assert.equal (await says ({ ch: 2 }), 'Stereo file, 48000 Hz');
+        assert.equal (await says ({ ch: 4 }), 'True-stereo file, 48000 Hz');
+        assert.equal (await says ({ ch: 4, bformat: true }), 'B-format file, 48000 Hz');
+        assert.equal (await says ({ ch: 8, bformat: true, trueSurround: true }), 'True-stereo B-format file, 48000 Hz');
+        assert.equal (await says ({ ch: 6, layout: '5.1' }), '5.1 surround file, 48000 Hz');
+        assert.equal (await says ({ ch: 12, layout: '5.1', trueSurround: true }), 'True 5.1 surround file, 48000 Hz');
+        assert.equal (await says (longest), 'True 9.1.6 surround file, 192000 Hz');
+
+        await page.evaluate (() => { st.sp = USER; window.schedule(); });
+        await drawn();
+        const shown = await page.$$eval (where, l => l.map (e => ({ text: e.textContent.toLowerCase(), whole: e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1 })).find (x => x.text.includes ('surround file')));
+        assert.ok (shown !== undefined && shown.text.includes ('true 9.1.6 surround file, 192000 hz') && shown.whole, look + ': ' + JSON.stringify (shown));
+        assert.deepEqual (errors, [], look);
+    }
 });
 
 test ('Mics: your own B-format file is a captured spot; your stereo file keeps its main pair', async () =>

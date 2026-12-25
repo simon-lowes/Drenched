@@ -50,9 +50,11 @@ SpatialResponseSet spreadResponses (const ImpulseResponseSet& stereo, const Spea
     recording lacks) gets what spreadResponses() would give it from `stereo`,
     the recording's fold-down. LFE outputs stay silent.
 
-    The recording is one source, so both inputs feed every speaker; cross-feed
-    below 100 % turns each input down in the speakers on the other side, its
-    own speakers making up the level. The total energy matches `stereo`, as
+    A recording of one source feeds both inputs to every speaker. One of a source
+    on each side has twice the channels, the left source's then the right's, and
+    each input plays its own source's. Either way, cross-feed below 100 % turns
+    each input down in the speakers on the other side, its own speakers making up
+    the level. The total energy matches `stereo`, as
     spreadResponses() does. Allocates; run it off the audio thread. */
 SpatialResponseSet placeSpeakerResponses (const std::vector<std::vector<float>>& channels, const SpeakerLayout& recorded,
                                           const ImpulseResponseSet& stereo, const SpeakerLayout& outputs,

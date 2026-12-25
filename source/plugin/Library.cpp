@@ -13,7 +13,7 @@ namespace drenched
 std::shared_ptr<const RecordedResponse> prepareFromReader (juce::AudioFormatReader& reader, const juce::String& name,
                                                            const juce::String& displayName, juce::String& error,
                                                            std::optional<AmbisonicFormat> bFormat, bool spotCapture,
-                                                           const SpeakerLayout& speakers)
+                                                           const SpeakerLayout& speakers, int sources)
 {
     constexpr double maxSeconds = 31.0; // the engine keeps 30 s once the silence is trimmed
 
@@ -29,9 +29,15 @@ std::shared_ptr<const RecordedResponse> prepareFromReader (juce::AudioFormatRead
     const auto length = static_cast<int> (std::min<juce::int64> (reader.lengthInSamples,
                                                                    static_cast<juce::int64> (maxSeconds * reader.sampleRate)));
 
-    if (channels < 1 || channels > 16 || length <= 0)
+    if (channels < 1 || length <= 0)
     {
         error = displayName + " has no audio in it.";
+        return nullptr;
+    }
+
+    if (channels > sources * static_cast<int> (maxChannels))
+    {
+        error = displayName + " has " + juce::String (channels) + " channels. One impulse response can have up to " + juce::String (maxChannels) + ".";
         return nullptr;
     }
 
@@ -61,7 +67,7 @@ std::shared_ptr<const RecordedResponse> prepareFromReader (juce::AudioFormatRead
             return prepareSpotCapture (audio, reader.sampleRate, name.toStdString());
 
         if (bFormat.has_value())
-            return prepareAmbisonicResponse (audio, reader.sampleRate, name.toStdString(), *bFormat);
+            return prepareAmbisonicResponse (audio, reader.sampleRate, name.toStdString(), *bFormat, sources);
 
         const auto layout = ! speakers.empty()                               ? speakers
                           : channels == 1 || channels == 2 || channels == 4 ? SpeakerLayout {}

@@ -578,6 +578,24 @@ namespace
     {
         return juce::String (reader.numChannels) + (reader.numChannels == 1 ? " channel" : " channels");
     }
+
+    /** What a file's channels are for, when there are more than two: directions, for a B-format
+        recording, or else speakers. Neither when nothing says. */
+    struct Whose
+    {
+        std::optional<AmbisonicFormat> bFormat;
+        SpeakerLayout speakers;
+    };
+
+    Whose whoseChannels (const juce::File& file, juce::AudioFormatReader& reader)
+    {
+        const auto channels = static_cast<int> (reader.numChannels);
+
+        if (const auto bFormat = channelLayouts::bFormatOf (file, reader.metadataValues, channels))
+            return { bFormat, {} };
+
+        return { {}, channelLayouts::fileLayout (reader.getChannelLayout(), channels) };
+    }
 }
 
 //==============================================================================
@@ -984,7 +1002,7 @@ Opened open (const juce::File& path, juce::String& error)
         }
 
         // One channel for each microphone, speaker or component. A left and a right can be a
-        // stereo file each as well, and numbered files whatever they all are.
+        // recording of any kind each as well, and numbered files whatever they all are.
         const auto kind = name->reading.kind;
         const auto alike = kind == Kind::sides || kind == Kind::numbered;
         const auto wanted = kind == Kind::surround ? name->reading.speakers[n].size() : size_t { 1 };
@@ -996,10 +1014,9 @@ Opened open (const juce::File& path, juce::String& error)
             return opened;
         }
 
-        if (kind == Kind::sides ? reader->numChannels > 2 : ! alike && reader->numChannels != wanted)
+        if (! alike && reader->numChannels != wanted)
         {
-            error = file.getFileName() + " has " + channelsOf (*reader) + ". By its name it should have "
-                  + (kind == Kind::sides ? "one or two." : wanted == 1 ? "one." : "two.");
+            error = file.getFileName() + " has " + channelsOf (*reader) + ". By its name it should have " + (wanted == 1 ? "one." : "two.");
             return opened;
         }
 
@@ -1007,10 +1024,38 @@ Opened open (const juce::File& path, juce::String& error)
         readers.push_back (std::move (reader));
     }
 
-    if (channels > maxChannels)
+    // A left and a right of more than two channels are each the room as every microphone
+    // heard a source on that side.
+    const auto sources = name->reading.kind == Kind::sides && channels > 4 ? 2 : 1;
+
+    if (channels > static_cast<juce::uint32> (sources) * maxChannels)
     {
-        error = "Together the files have " + juce::String (channels) + " channels. One impulse response can have up to " + juce::String (maxChannels) + ".";
+        error = "Together the files have " + juce::String (channels) + " channels. One impulse response can have up to " + juce::String (maxChannels)
+              + (sources == 2 ? " for each side." : ".");
         return opened;
+    }
+
+    if (sources == 2)
+    {
+        const auto left = whoseChannels (files[name->reading.order[0]], *readers[0]);
+        const auto right = whoseChannels (files[name->reading.order[1]], *readers[1]);
+
+        if (left.speakers != right.speakers || left.bFormat != right.bFormat)
+        {
+            error = "The channels of " + inWords (path.getFileName()) + " aren't for the same speakers or directions, so they don't belong together.";
+            return opened;
+        }
+
+        if (left.speakers.empty() && ! left.bFormat.has_value())
+        {
+            error = inWords (path.getFileName()) + " have " + channelsOf (*readers.front()) + " each, and nothing says which speakers or directions those are for. "
+                    "If they are B-format, put AmbiX or FuMa in their names.";
+            return opened;
+        }
+
+        opened.speakers = left.speakers;
+        opened.bFormat = left.bFormat;
+        opened.sources = sources;
     }
 
     if (name->reading.kind == Kind::bFormat || (name->reading.kind == Kind::numbered && (channels == 4 || channels == 9 || channels == 16)))

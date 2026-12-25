@@ -83,7 +83,8 @@ namespace channelLayouts
         file's own channel layout when it has one (a WAV channel mask), or else
         the WAV order for its channel count (L R C LFE, back left and right,
         side left and right, then the heights). Empty when there is no telling.
-        Only used for counts other than 1, 2 and 4. */
+        Not for a file of 1, 2 or 4 channels by itself, which is mono, stereo or
+        true stereo. */
     inline SpeakerLayout fileLayout (const juce::AudioChannelSet& fromFile, int numChannels)
     {
         using T = juce::AudioChannelSet;
@@ -111,6 +112,7 @@ namespace channelLayouts
             switch (numChannels)
             {
                 case 3:  set = T::createLCR(); break;
+                case 4:  set = T::quadraphonic(); break;
                 case 5:  set = T::create5point0(); break;
                 case 6:  set = T::create5point1(); break;
                 case 7:  set = with ({ T::left, T::right, T::centre, T::leftSurround, T::rightSurround, T::leftSurroundSide, T::rightSurroundSide }); break;

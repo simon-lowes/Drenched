@@ -18,10 +18,10 @@ namespace recordedCapture
 
     struct Result
     {
-        /** The space, as impulse responses that load like any other; none when it was
-            stopped or there is an error. There are two when no one file can say what the
-            microphones heard of each speaker: the left one's, then the right's. */
-        juce::Array<juce::File> files;
+        /** The space, as an impulse response that loads like any other; {} when it was
+            stopped or there is an error. More than two microphones that heard a speaker on
+            each side make a set of two files (see SplitFiles.h), "Nave {L,R}.wav". */
+        juce::File file;
 
         juce::String remark; // what could be better about it
         juce::String error;

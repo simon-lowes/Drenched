@@ -3,6 +3,7 @@
 #include <ChannelLayouts.h>
 #include <Library.h>
 #include <RecordedCapture.h>
+#include <SplitFiles.h>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -163,7 +164,7 @@ TEST_CASE ("The sweep to play elsewhere is a WAV file any player takes", "[captu
     CHECK (error.isNotEmpty());
 }
 
-TEST_CASE ("A recording of the sweep becomes files that load as it was made", "[capture][sweepfile]")
+TEST_CASE ("A recording of the sweep becomes an impulse response that loads as it was made", "[capture][sweepfile]")
 {
     struct Case
     {
@@ -180,7 +181,9 @@ TEST_CASE ("A recording of the sweep becomes files that load as it was made", "[
         { "Pair from two speakers", { { { 100, 0.3f }, { 160, 0.2f } }, { { 170, 0.15f }, { 110, 0.25f } } }, { { 0, 1, 2, 3 } } },
         { "Quad", { { { 100, 0.3f }, { 160, 0.2f }, { 300, 0.1f }, { 340, 0.12f } } }, { { 0, 1, -1, 2, 3 } } },
         { "Three from two speakers", { { { 100, 0.3f }, { 160, 0.2f }, { 130, 0.25f } }, { { 170, 0.15f }, { 110, 0.28f }, { 140, 0.22f } } }, { { 0, 1, 2 }, { 3, 4, 5 } } },
+        { "Quad from two speakers", { { { 100, 0.3f }, { 160, 0.2f }, { 300, 0.1f }, { 340, 0.12f } }, { { 170, 0.15f }, { 110, 0.28f }, { 350, 0.13f }, { 310, 0.09f } } }, { { 0, 1, -1, 2, 3 }, { 4, 5, -1, 6, 7 } } },
         { "Nave AmbiX", { { { 100, 0.3f }, { 100, 0.05f }, { 100, -0.002f }, { 100, 0.2f } } }, { { 0, 1, 2, 3 } }, true },
+        { "Nave AmbiX from two speakers", { { { 100, 0.3f }, { 100, 0.05f }, { 100, -0.002f }, { 100, 0.2f } }, { { 120, 0.25f }, { 120, -0.06f }, { 120, 0.003f }, { 120, 0.18f } } }, { { 0, 1, 2, 3 }, { 4, 5, 6, 7 } }, true },
     }));
 
     const Scratch scratch;
@@ -194,16 +197,28 @@ TEST_CASE ("A recording of the sweep becomes files that load as it was made", "[
     CHECK (result.error.isEmpty());
     INFO (result.remark);
     CHECK (result.remark.isEmpty());
-    REQUIRE (result.files.size() == static_cast<int> (made.files.size()));
+    REQUIRE (result.file != juce::File());
+    CHECK (result.file.getParentDirectory() == folder);
+    CHECK (result.file.getFileName().startsWith (juce::String (made.name) + " 20"));
+
+    const auto files = splitFiles::filesAt (result.file);
+    REQUIRE (files.size() == made.files.size());
+    CHECK (folder.getNumberOfChildFiles (juce::File::findFilesAndDirectories) == static_cast<int> (files.size()));
+
+    // Two go by one name, the left speaker's first.
+    if (files.size() == 2)
+    {
+        const auto name = splitFiles::stemOf (result.file.getFileName());
+        CHECK (files[0].getFileName() == name + " L.wav");
+        CHECK (files[1].getFileName() == name + " R.wav");
+    }
 
     const auto microphones = made.paths[0].size();
+    Channels all;
 
-    for (std::size_t f = 0; f < made.files.size(); ++f)
+    for (std::size_t f = 0; f < files.size(); ++f)
     {
-        const auto file = result.files[static_cast<int> (f)];
-        CHECK (file.getParentDirectory() == folder);
-        CHECK (file.getFileName().startsWith (juce::String (made.name) + (made.files.size() == 1 ? " 20" : f == 0 ? " left speaker 20" : " right speaker 20")));
-
+        const auto file = files[f];
         const auto reader = open (file);
         const auto channels = samplesOf (*reader);
         REQUIRE (channels.size() == made.files[f].size());
@@ -229,7 +244,9 @@ TEST_CASE ("A recording of the sweep becomes files that load as it was made", "[
             CHECK_THAT (direct.gain / first.gain, WithinAbs (path.gain / firstPath.gain, 0.01));
         }
 
-        // It loads for what it is, and says so in the file rather than only in its name.
+        all.insert (all.end(), channels.begin(), channels.end());
+
+        // Each loads for what it is, and says so in the file rather than only in its name.
         const auto plain = file.getSiblingFile ("plain.wav");
         REQUIRE (file.copyFileTo (plain));
         const auto format = channelLayouts::bFormatOf (plain, open (plain)->metadataValues, static_cast<int> (channels.size()));
@@ -248,6 +265,32 @@ TEST_CASE ("A recording of the sweep becomes files that load as it was made", "[
             // The empty centre stays empty, and the others keep their places and levels.
             for (std::size_t c = 0; c < channels.size(); ++c)
                 CHECK_THAT (directOf (loaded->speakers[c]).gain / directOf (loaded->speakers[0]).gain, WithinAbs (directOf (channels[c]).gain / first.gain, 0.001));
+        }
+    }
+
+    // And so does the whole: with a speaker on each side, what every microphone heard of each,
+    // as early and as loud against the other as it was in the room.
+    juce::String error;
+    const auto whole = DrenchedProcessor::readImpulseResponse (result.file, error);
+    INFO (error);
+    REQUIRE (whole != nullptr);
+    CHECK (whole->channels == static_cast<int> (all.size()));
+    CHECK (whole->isTrueSurround() == (files.size() == 2));
+    CHECK (whole->ambisonic == made.bFormat);
+
+    if (files.size() == 2)
+    {
+        REQUIRE (whole->speakers.size() == all.size());
+
+        for (std::size_t c = 0; c < all.size(); ++c)
+        {
+            INFO ("channel " << c);
+            const auto played = directOf (whole->speakers[c]), firstPlayed = directOf (whole->speakers[0]);
+            const auto was = directOf (all[c]), firstWas = directOf (all[0]);
+            CHECK_THAT (played.gain / firstPlayed.gain, WithinAbs (was.gain / firstWas.gain, 0.001));
+
+            if (std::abs (was.gain) > 0.01f)
+                CHECK (played.delay + firstWas.delay == firstPlayed.delay + was.delay);
         }
     }
 }
@@ -289,10 +332,10 @@ TEST_CASE ("A clap recorded elsewhere loads too", "[capture][sweepfile]")
 
     const auto result = workOut (write (scratch.folder.getChildFile ("Nave clap.wav"), room, static_cast<double> (rate)), true, folder);
     INFO (result.error);
-    REQUIRE (result.files.size() == 1);
+    REQUIRE (result.file.existsAsFile());
     CHECK (result.remark.isEmpty());
 
-    const auto reader = open (result.files[0]);
+    const auto reader = open (result.file);
     CHECK (reader->sampleRate == static_cast<double> (rate));
     REQUIRE (reader->numChannels == 2);
     CHECK (reader->lengthInSamples == static_cast<juce::int64> (30 * rate)); // the rest of the recording is only silence
@@ -324,8 +367,8 @@ TEST_CASE ("On a Mac a phone's own kind of recording is read, chosen or dropped"
         CAPTURE (isDropped);
         const auto result = recordedCapture::workOut (phone, isDropped ? &bytes : nullptr, false, scratch.folder.getChildFile ("Captures"), [] (double) { return true; });
         INFO (result.error);
-        REQUIRE (result.files.size() == 1);
-        const auto channels = samplesOf (*open (result.files[0]));
+        REQUIRE (result.file.existsAsFile());
+        const auto channels = samplesOf (*open (result.file));
         REQUIRE (channels.size() == 2);
         CHECK_THAT (std::abs (directOf (channels[1]).gain / directOf (channels[0]).gain), WithinAbs (0.5, 0.1));
         CHECK_THAT (static_cast<double> (directOf (channels[1]).delay) - static_cast<double> (directOf (channels[0]).delay), WithinAbs (300.0, 3.0));
@@ -343,7 +386,7 @@ TEST_CASE ("What is wrong with a recording is said in words, and nothing is save
     {
         INFO (result.error);
         CHECK (result.error.contains (words));
-        CHECK (result.files.isEmpty());
+        CHECK (result.file == juce::File());
         CHECK (folder.getNumberOfChildFiles (juce::File::findFilesAndDirectories) == 0);
     };
 

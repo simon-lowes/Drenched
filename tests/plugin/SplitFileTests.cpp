@@ -6,6 +6,7 @@
 #include <MovedFiles.h>
 #include <RecordingCache.h>
 #include <SplitFiles.h>
+#include <WholeFile.h>
 
 #include <catch2/catch_test_macros.hpp>
 
@@ -101,6 +102,37 @@ namespace
         INFO (error);
         REQUIRE (response != nullptr);
         return response;
+    }
+
+    /** Writes both files of a set, each half of the channels. */
+    void writePair (const juce::File& path, const Sound& sound, const juce::AudioChannelSet& layout = {})
+    {
+        const auto files = splitFiles::filesOf (path);
+        REQUIRE (files.size() == 2);
+        const auto middle = sound.begin() + static_cast<std::ptrdiff_t> (sound.size() / 2);
+        write (files[0], Sound (sound.begin(), middle), 48000.0, layout);
+        write (files[1], Sound (middle, sound.end()), 48000.0, layout);
+    }
+
+    /** What is in files, all their channels one after the other. */
+    Sound soundOf (const std::vector<juce::File>& files)
+    {
+        Sound sound;
+
+        for (const auto& file : files)
+        {
+            juce::AudioFormatManager formats;
+            formats.registerBasicFormats();
+            const std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file.createInputStream()));
+            REQUIRE (reader != nullptr);
+            juce::AudioBuffer<float> buffer (static_cast<int> (reader->numChannels), static_cast<int> (reader->lengthInSamples));
+            REQUIRE (reader->read (buffer.getArrayOfWritePointers(), buffer.getNumChannels(), 0, buffer.getNumSamples()));
+
+            for (int c = 0; c < buffer.getNumChannels(); ++c)
+                sound.emplace_back (buffer.getReadPointer (c), buffer.getReadPointer (c) + buffer.getNumSamples());
+        }
+
+        return sound;
     }
 
     juce::String errorOf (const juce::File& path)
@@ -718,6 +750,215 @@ TEST_CASE ("A set plays exactly as one file with all of its channels does", "[sp
     }
 }
 
+TEST_CASE ("A left and a right that are each a whole recording are the room from a source on each side", "[split][truesurround]")
+{
+    using T = juce::AudioChannelSet;
+    const Folder folder;
+
+    struct Pair
+    {
+        const char* name;       // of the set
+        size_t microphones;     // in each file
+        T layout;               // that the files have
+        const char* speakers;   // what they are for,
+        std::optional<AmbisonicFormat> bFormat {}; // or in which directions
+    };
+
+    for (const auto& pair : { Pair { "Trio {L,R}.wav", 3, {}, "3.0" },
+                              Pair { "Quad {Left,Right}.wav", 4, {}, "4.0" },
+                              Pair { "Five {L,R}.flac", 5, {}, "5.0" },
+                              Pair { "Hall {FR,FL}.wav", 6, T::create5point1(), "5.1" },
+                              Pair { "Barn {L,R}.wav", 12, {}, "7.1.4" },
+                              Pair { "Nave AmbiX {L,R}.wav", 4, {}, "", AmbisonicFormat::ambiX },
+                              Pair { "Nave B-format {L,R}.wav", 4, {}, "", AmbisonicFormat::fuMa },
+                              Pair { "Aisle {L,R}.amb", 4, {}, "", AmbisonicFormat::fuMa },
+                              Pair { "Crypt AmbiX {L,R}.wav", 9, {}, "", AmbisonicFormat::ambiX } })
+    {
+        INFO (pair.name);
+        const auto path = folder / pair.name;
+        writePair (path, room (2 * pair.microphones, 12000), pair.layout);
+        juce::String error;
+        const auto opened = splitFiles::open (path, error);
+        CHECK (error.isEmpty());
+        REQUIRE (opened.reader != nullptr);
+        CHECK (opened.sources == 2);
+        CHECK (opened.bFormat == pair.bFormat);
+        CHECK (channelLayouts::nameOf (opened.speakers) == (pair.bFormat.has_value() ? "0.0" : pair.speakers));
+
+        // The left source first, whichever is named first.
+        auto files = splitFiles::filesOf (path);
+
+        if (path.getFileName().contains ("FR,"))
+            std::swap (files[0], files[1]);
+
+        const auto all = soundOf (files);
+        REQUIRE (all.size() == 2 * pair.microphones);
+        const auto set = read (path);
+        CHECK (set->isTrueSurround());
+        CHECK (set->channels == static_cast<int> (all.size()));
+        checkSame (*set, pair.bFormat.has_value() ? *prepareAmbisonicResponse (all, 48000.0, "", *pair.bFormat, 2)
+                                                  : *prepareRecordedResponse (all, 48000.0, "", opened.speakers));
+
+        // Either file on its own is the recording it was: one source, or true stereo.
+        for (const auto& file : files)
+        {
+            const auto alone = read (file);
+            CHECK (alone->channels == static_cast<int> (pair.microphones));
+            CHECK_FALSE (alone->isTrueSurround());
+            CHECK (splitFiles::open (file, error).sources == 1);
+        }
+    }
+
+    SECTION ("told by the files' details as well as their names")
+    {
+        const auto sound = room (8, 12000);
+
+        for (const auto format : { AmbisonicFormat::ambiX, AmbisonicFormat::ambiXN3D, AmbisonicFormat::fuMa })
+        {
+            const auto path = folder / "Stage {L,R}.wav";
+            const auto files = splitFiles::filesOf (path);
+            REQUIRE (wholeFile::write (files[0], DrenchedProcessor::waveFile (Sound (sound.begin(), sound.begin() + 4), 48000.0, {}, format)));
+            REQUIRE (wholeFile::write (files[1], DrenchedProcessor::waveFile (Sound (sound.begin() + 4, sound.end()), 48000.0, {}, format)));
+            juce::String error;
+            const auto opened = splitFiles::open (path, error);
+            CHECK (opened.bFormat == format);
+            CHECK (opened.sources == 2);
+        }
+    }
+
+    SECTION ("a left and a right in the list are still one row, whatever each has")
+    {
+        writePair (folder / "Vault {L,R}.wav", room (12, 64));
+        const auto listed = splitFiles::gather (folder.all ({ "Vault L.wav", "Vault R.wav" }));
+        REQUIRE (listed.size() == 1);
+        CHECK (listed[0] == folder / "Vault {L,R}.wav");
+    }
+}
+
+TEST_CASE ("Each side of the sound plays as every microphone heard the source on that side", "[split][truesurround][plugin][messageloop]")
+{
+    DRENCHED_NEEDS_MESSAGE_LOOP();
+    using T = juce::AudioChannelSet;
+    const Folder folder;
+
+    for (const auto& [name, output] : { std::pair { "Hall {L,R}.wav", T::create5point1() }, std::pair { "Nave AmbiX {L,R}.wav", T::ambisonic (1) } })
+    {
+        INFO (name);
+        const auto path = folder / name;
+        const auto channels = static_cast<size_t> (output.size());
+        writePair (path, room (2 * channels, 12000));
+
+        testing::Plugin plugin;
+        auto& p = *plugin;
+        juce::AudioProcessor::BusesLayout layout;
+        layout.inputBuses.add (T::stereo());
+        layout.inputBuses.add (T::disabled());
+        layout.outputBuses.add (output);
+
+        while (layout.outputBuses.size() < p.getBusCount (false))
+            layout.outputBuses.add (T::disabled());
+
+        REQUIRE (p.setBusesLayout (layout));
+        p.prepareToPlay (48000.0, 512);
+
+        const auto files = splitFiles::filesOf (path);
+        p.loadChosenFilesAsync ({ files[1], files[0] }, false);
+        const auto called = splitFiles::nameOf (path);
+        REQUIRE (testing::pumpUntil ([&] { const auto recording = p.playingRecording(); return recording != nullptr && juce::String (recording->name) == called; }, 30000));
+
+        const auto info = p.impulseResponseInfo();
+        CHECK (static_cast<bool> (info["trueSurround"]));
+        CHECK (static_cast<int> (info["ch"]) == static_cast<int> (2 * channels));
+        CHECK (info["layout"].toString() == (output == T::create5point1() ? "5.1" : ""));
+        CHECK (static_cast<bool> (info["bformat"]) == (output.getAmbisonicOrder() == 1));
+
+        // The room alone, at once and unfiltered.
+        for (const auto& [id, value] : { std::pair { ParamIDs::mix, 100.0f }, std::pair { ParamIDs::predelay, 0.0f },
+                                         std::pair { ParamIDs::wetLowCut, 20.0f }, std::pair { ParamIDs::wetHighCut, 20000.0f } })
+        {
+            auto* const parameter = p.getState().getParameter (id);
+            parameter->setValueNotifyingHost (parameter->convertTo0to1 (value));
+        }
+
+        testing::pumpFor (200);
+        REQUIRE (testing::builderIdle (p));
+
+        juce::AudioBuffer<float> buffer (static_cast<int> (std::max<size_t> (2, channels)), 512);
+        juce::MidiBuffer midi;
+
+        const auto play = [&] (std::optional<int> input, int samples)
+        {
+            Sound out (channels);
+
+            for (int start = 0; start < samples; start += 512)
+            {
+                buffer.clear();
+
+                if (start == 0 && input.has_value())
+                    buffer.setSample (*input, 0, 1.0f);
+
+                p.processBlock (buffer, midi);
+
+                for (size_t c = 0; c < channels; ++c)
+                    out[c].insert (out[c].end(), buffer.getReadPointer (static_cast<int> (c)), buffer.getReadPointer (static_cast<int> (c)) + 512);
+            }
+
+            return out;
+        };
+
+        play ({}, 48000); // the room moves in
+        const auto recording = p.playingRecording();
+        REQUIRE (recording->speakers.size() == 2 * channels);
+
+        // How alike what is heard is to a channel of the recording, 1 being the same but for the level.
+        const auto alike = [&] (const std::vector<float>& heard, size_t channel)
+        {
+            const auto& was = recording->speakers[channel];
+            const auto latency = static_cast<size_t> (p.getLatencySamples());
+            double best = 0.0, energy = 0.0;
+
+            for (const auto x : was)
+                energy += static_cast<double> (x) * x;
+
+            // The silence before the direct sound isn't played.
+            for (size_t lead = 0; lead <= 48; ++lead)
+            {
+                double both = 0.0, played = 0.0;
+
+                for (size_t n = lead; n < was.size() && n - lead + latency < heard.size(); ++n)
+                {
+                    const auto x = static_cast<double> (heard[n - lead + latency]);
+                    both += x * was[n];
+                    played += x * x;
+                }
+
+                best = std::max (best, played > 0.0 ? both / std::sqrt (energy * played) : 0.0);
+            }
+
+            return best;
+        };
+
+        for (int input = 0; input < 2; ++input)
+        {
+            const auto heard = play (input, 48000);
+
+            for (size_t c = 0; c < channels; ++c)
+            {
+                INFO ("input " << input << ", channel " << c);
+                const auto source = static_cast<size_t> (input) * channels;
+
+                if (output.getTypeOfChannel (static_cast<int> (c)) == T::LFE) // plays no reverberation
+                    continue;
+
+                CHECK (alike (heard[c], source + c) > 0.9);
+                CHECK (alike (heard[c], (channels - source) + c) < 0.2);
+            }
+        }
+
+        p.releaseResources();
+    }
+}
+
 TEST_CASE ("A set whose files don't fit together says which doesn't", "[split]")
 {
     const Folder folder;
@@ -738,10 +979,6 @@ TEST_CASE ("A set whose files don't fit together says which doesn't", "[split]")
 
     SECTION ("more channels than its name says")
     {
-        write (folder / "Hall L.wav", room (4));
-        write (folder / "Hall R.wav", room (4));
-        CHECK (errorOf (folder / "Hall {L,R}.wav") == "Hall L.wav has 4 channels. By its name it should have one or two.");
-
         for (const auto* name : { "Hall LL.wav", "Hall LR.wav", "Hall RL.wav", "Hall RR.wav" })
             write (folder / name, room (juce::String (name).contains ("RL") ? 2 : 1));
 
@@ -752,8 +989,31 @@ TEST_CASE ("A set whose files don't fit together says which doesn't", "[split]")
         CHECK (errorOf (folder / "Barn {LR,LsRs}.wav") == "Barn LsRs.wav has 1 channel. By its name it should have two.");
     }
 
+    SECTION ("a recording each, but nothing says of what, or not the same")
+    {
+        writePair (folder / "Hall {L,R}.wav", room (18, 64));
+        CHECK (errorOf (folder / "Hall {L,R}.wav") == "Hall L.wav and Hall R.wav have 9 channels each, and nothing says which speakers or directions those are for. "
+                                                      "If they are B-format, put AmbiX or FuMa in their names.");
+
+        const juce::String apart ("The channels of Barn L.wav and Barn R.wav aren't for the same speakers or directions, so they don't belong together.");
+        auto sides = juce::AudioChannelSet::createLCR();
+        sides.addChannel (juce::AudioChannelSet::leftSurroundSide);
+        sides.addChannel (juce::AudioChannelSet::rightSurroundSide);
+        write (folder / "Barn L.wav", room (5, 64), 48000.0, juce::AudioChannelSet::create5point0());
+        write (folder / "Barn R.wav", room (5, 64), 48000.0, sides);
+        CHECK (errorOf (folder / "Barn {L,R}.wav") == apart);
+
+        write (folder / "Barn L.wav", room (4, 64));
+        REQUIRE (wholeFile::write (folder / "Barn R.wav", DrenchedProcessor::waveFile (room (4, 64), 48000.0, {}, AmbisonicFormat::ambiX)));
+        CHECK (errorOf (folder / "Barn {L,R}.wav") == apart);
+    }
+
     SECTION ("more channels than an impulse response can have")
     {
+        writePair (folder / "Hall {L,R}.wav", room (40, 64));
+        CHECK (errorOf (folder / "Hall {L,R}.wav") == "Together the files have 40 channels. One impulse response can have up to 16 for each side.");
+        CHECK (errorOf (folder / "Hall L.wav") == "Hall L.wav has 20 channels. One impulse response can have up to 16.");
+
         write (folder / "Hall 1.wav", room (6, 64));
         write (folder / "Hall 2.wav", room (6, 64));
         write (folder / "Hall 3.wav", room (6, 64));

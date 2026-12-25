@@ -553,10 +553,55 @@ std::array<float, 2> foldDownGains (const Speaker& speaker) noexcept
     return { level * std::cos (angle), level * std::sin (angle) };
 }
 
+ImpulseResponseSet foldDown (const std::vector<std::vector<float>>& channels, const SpeakerLayout& layout, double sampleRate)
+{
+    using P = ImpulseResponseSet::Path;
+    ImpulseResponseSet stereo;
+    stereo.sampleRate = sampleRate;
+
+    if (layout.empty() || channels.size() < layout.size())
+        return stereo;
+
+    auto length = channels[0].size();
+
+    for (const auto& c : channels)
+        length = std::min (length, c.size());
+
+    for (std::size_t source = 0; source < std::min<std::size_t> (2, channels.size() / layout.size()); ++source)
+    {
+        std::vector<float> left (length, 0.0f), right (length, 0.0f);
+
+        for (std::size_t k = 0; k < layout.size(); ++k)
+        {
+            const auto [toLeft, toRight] = foldDownGains (layout[k]);
+            const auto& c = channels[source * layout.size() + k];
+
+            for (std::size_t n = 0; n < length; ++n)
+            {
+                left[n] += toLeft * c[n];
+                right[n] += toRight * c[n];
+            }
+        }
+
+        // The left source's, and the right input's too until a source of its own takes its place.
+        if (source == 0)
+        {
+            stereo.paths[P::leftToLeft] = left;
+            stereo.paths[P::leftToRight] = right;
+        }
+
+        stereo.paths[P::rightToLeft] = std::move (left);
+        stereo.paths[P::rightToRight] = std::move (right);
+    }
+
+    return stereo;
+}
+
 namespace
 {
 
-/** prepareRecordedResponse(), or with `ambisonic` the same for four AmbiX channels. */
+/** prepareRecordedResponse(), or with `ambisonic` the same for four AmbiX channels, or
+    eight for a source on each side. */
 std::shared_ptr<RecordedResponse> prepare (const std::vector<std::vector<float>>& channels, double sampleRate, std::string name,
                                            const SpeakerLayout& layout, bool ambisonic)
 {
@@ -564,8 +609,9 @@ std::shared_ptr<RecordedResponse> prepare (const std::vector<std::vector<float>>
 
     const auto count = channels.size();
     const auto surround = ! ambisonic && count != 1 && count != 2 && (count != 4 || ! layout.empty());
+    const auto trueSurround = surround && count == 2 * layout.size();
 
-    if (count == 0 || count > maxChannels || (surround && layout.size() != count))
+    if (count == 0 || count > (trueSurround ? 2 : 1) * maxChannels || (surround && ! trueSurround && layout.size() != count))
         throw std::invalid_argument ("Drenched loads mono, stereo, four-channel (true stereo) and surround impulse responses "
                                      "up to 9.1.6. It can't tell which speaker each of this file's "
                                      + std::to_string (count) + " channels is for.");
@@ -642,26 +688,12 @@ std::shared_ptr<RecordedResponse> prepare (const std::vector<std::vector<float>>
     }
     else if (surround)
     {
-        std::vector<float> left (length, 0.0f), right (length, 0.0f);
+        set = foldDown (channels, layout, sampleRate);
 
         for (std::size_t c = 0; c < count; ++c)
-        {
-            const auto [toLeft, toRight] = foldDownGains (layout[c]);
-
-            for (std::size_t n = 0; n < length; ++n)
-            {
-                left[n] += toLeft * channels[c][n];
-                right[n] += toRight * channels[c][n];
-            }
-
             recorded->speakers.push_back (source (c));
-        }
 
         recorded->layout = layout;
-        set.paths[P::leftToLeft] = left;
-        set.paths[P::rightToLeft] = std::move (left);
-        set.paths[P::leftToRight] = right;
-        set.paths[P::rightToRight] = std::move (right);
     }
     else if (count == 1)
     {
@@ -749,12 +781,25 @@ std::shared_ptr<const RecordedResponse> prepareRecordedResponse (const std::vect
 std::shared_ptr<const RecordedResponse> prepareAmbisonicResponse (const std::vector<std::vector<float>>& channels,
                                                                   double sampleRate,
                                                                   std::string name,
-                                                                  AmbisonicFormat format)
+                                                                  AmbisonicFormat format,
+                                                                  int sources)
 {
-    if (channels.size() > maxChannels)
+    using Channels = std::vector<std::vector<float>>;
+    const auto middle = channels.begin() + static_cast<std::ptrdiff_t> (channels.size() / 2);
+
+    if (channels.size() > (sources == 2 ? 2 : 1) * maxChannels)
         throw std::invalid_argument ("Drenched loads B-format impulse responses with up to 16 channels.");
 
-    auto recorded = prepare (toAmbiX (channels, format), sampleRate, std::move (name), {}, true);
+    if (sources == 2 && channels.size() % 2 != 0)
+        throw std::invalid_argument ("A B-format recording of two speakers needs as many channels for one as for the other.");
+
+    auto ambiX = sources == 2 ? toAmbiX (Channels (channels.begin(), middle), format) : toAmbiX (channels, format);
+
+    if (sources == 2)
+        for (auto& channel : toAmbiX (Channels (middle, channels.end()), format))
+            ambiX.push_back (std::move (channel));
+
+    auto recorded = prepare (ambiX, sampleRate, std::move (name), {}, true);
     recorded->channels = static_cast<int> (channels.size());
     return recorded;
 }

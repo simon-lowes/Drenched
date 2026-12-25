@@ -34,7 +34,8 @@ struct RecordedResponse
     RoomAnalysis room;
 
     // A surround recording keeps its own channels too, one per speaker, trimmed
-    // and scaled like `responses` (which holds their fold-down to stereo).
+    // and scaled like `responses` (which holds their fold-down to stereo). One of a
+    // source on each side has them twice: the left source's, then the right's.
     SpeakerLayout layout;
     std::vector<std::vector<float>> speakers;
 
@@ -44,6 +45,9 @@ struct RecordedResponse
     bool ambisonic = false;
 
     bool isSurround() const noexcept { return ! speakers.empty(); }
+
+    /** True surround: a source on each side, with channels of its own in `speakers`. */
+    bool isTrueSurround() const noexcept { return isSurround() && speakers.size() == 2 * (ambisonic ? 4 : layout.size()); }
 };
 
 /** Turns decoded audio into a RecordedResponse.
@@ -58,7 +62,9 @@ struct RecordedResponse
     for surround playback (see placeSpeakerResponses()), and folded down to
     stereo as a stereo capture for everything else: front channels panned
     between left and right, the rest 3 dB down on their side, the LFE left
-    out.
+    out. Twice as many channels as `layout` has speakers (up to 32) are true surround:
+    a source on the left captured in all of them, then one on the right. Those fold
+    down to true stereo.
 
     Silence before the direct sound is trimmed (keeping 1 ms), as is the
     noise floor the recording ends in, and the level is normalised like the
@@ -76,12 +82,14 @@ std::shared_ptr<const RecordedResponse> prepareRecordedResponse (const std::vect
     usual channel orders (see AmbisonicFormat); higher-order AmbiX files are
     heard at first order. `responses` is a stereo pair of virtual microphones
     (see ambisonicStereoAzimuth); surround layouts decode the four channels
-    to their own speakers. Throws std::invalid_argument like
-    prepareRecordedResponse(). */
+    to their own speakers. With two `sources`, `channels` has a recording of one
+    on the left, then as many channels of one on the right, and `responses` is true
+    stereo. Throws std::invalid_argument like prepareRecordedResponse(). */
 std::shared_ptr<const RecordedResponse> prepareAmbisonicResponse (const std::vector<std::vector<float>>& channels,
                                                                   double sampleRate,
                                                                   std::string name,
-                                                                  AmbisonicFormat format);
+                                                                  AmbisonicFormat format,
+                                                                  int sources = 1);
 
 /** A recorded room's B-format capture for its spot mics (ImpulseResponseRequest::spatial):
     four AmbiX channels (W, Y, Z, X) for a room recorded with one source, or eight for a
@@ -96,6 +104,11 @@ std::shared_ptr<const RecordedResponse> prepareSpotCapture (const std::vector<st
 /** How a surround channel at this speaker folds down to stereo: its gains
     into the left and right. */
 std::array<float, 2> foldDownGains (const Speaker& speaker) noexcept;
+
+/** A surround recording's channels folded down to stereo: into both inputs alike or, with
+    twice as many channels as speakers, the left source's into the left input and the right
+    source's into the right. */
+ImpulseResponseSet foldDown (const std::vector<std::vector<float>>& channels, const SpeakerLayout& layout, double sampleRate);
 
 /** Converts a recorded response's paths to another sample rate. */
 ImpulseResponseSet resampleResponses (const ImpulseResponseSet& responses, double newRate);

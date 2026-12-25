@@ -229,6 +229,9 @@ SpatialResponseSet placeSpeakerResponses (const std::vector<std::vector<float>>&
     constexpr double nearDegrees = 20.0;
     const auto count = std::min (channels.size(), recorded.size());
 
+    // One source, or one on each side whose channels follow each other.
+    const auto sources = count > 0 && channels.size() >= 2 * count ? std::size_t { 2 } : std::size_t { 1 };
+
     const auto directionOf = [] (const Speaker& s)
     {
         constexpr auto radians = std::numbers::pi / 180.0;
@@ -288,8 +291,11 @@ SpatialResponseSet placeSpeakerResponses (const std::vector<std::vector<float>>&
 
     SpatialResponseSet spread;
 
+    // `stereo` can have the cross-feed in it already, which is only applied below. One
+    // source's inputs add up to what it was without; a source on each side is folded down
+    // again instead.
     if (missing)
-        spread = spreadResponses (stereo, outputs, mixingTime);
+        spread = spreadResponses (sources == 2 ? foldDown (channels, recorded, stereo.sampleRate) : stereo, outputs, mixingTime);
 
     SpatialResponseSet out;
     out.sampleRate = stereo.sampleRate;
@@ -301,27 +307,32 @@ SpatialResponseSet placeSpeakerResponses (const std::vector<std::vector<float>>&
     if (missing)
         length = std::max (length, spread.length());
 
-    for (std::size_t k = 0; k < outputs.size(); ++k)
+    for (std::size_t s = 0; s < sources; ++s)
     {
-        std::vector<float> path (length, 0.0f);
-
-        if (! outputs[k].lfe && plays[k].empty())
+        for (std::size_t k = 0; k < outputs.size(); ++k)
         {
-            // Both sources share the speaker's fill-in: the recording is one source.
-            const auto& a = spread.paths[0][k];
-            const auto& b = spread.paths[1][k];
+            std::vector<float> path (length, 0.0f);
 
-            for (std::size_t n = 0; n < std::min (a.size(), b.size()); ++n)
-                path[n] = std::numbers::sqrt2_v<float> / 2.0f * (a[n] + b[n]);
+            if (! outputs[k].lfe && plays[k].empty())
+            {
+                // The speaker's fill-in: one source's is the same for both inputs.
+                const auto& a = spread.paths[sources == 2 ? s : 0][k];
+                const auto& b = spread.paths[sources == 2 ? s : 1][k];
+
+                for (std::size_t n = 0; n < std::min (a.size(), b.size()); ++n)
+                    path[n] = std::numbers::sqrt2_v<float> / 2.0f * (a[n] + b[n]);
+            }
+
+            for (const auto c : plays[k])
+                for (std::size_t n = 0; n < channels[s * count + c].size(); ++n)
+                    path[n] += channels[s * count + c][n];
+
+            out.paths[s].push_back (std::move (path));
         }
-
-        for (const auto c : plays[k])
-            for (std::size_t n = 0; n < channels[c].size(); ++n)
-                path[n] += channels[c][n];
-
-        out.paths[0].push_back (path);
-        out.paths[1].push_back (std::move (path));
     }
+
+    if (sources == 1)
+        out.paths[1] = out.paths[0];
 
     // Cross-feed: each input quieter on the other side, louder on its own, so
     // its total stays the same.
