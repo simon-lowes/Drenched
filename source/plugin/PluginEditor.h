@@ -46,7 +46,7 @@ public:
 
 private:
     juce::WebBrowserComponent::Options makeOptions();
-    static std::optional<juce::WebBrowserComponent::Resource> getResource (const juce::String& url);
+    std::optional<juce::WebBrowserComponent::Resource> getResource (const juce::String& url) const;
 
     juce::var parameterValues (bool onlyChanged);
     juce::var uiValues();
@@ -64,6 +64,7 @@ private:
     void chooseRecordingToMatch() override;
     void chooseRecordingToCapture (bool clap) override;
     void choosePhoto() override;
+    void chooseOwnPicture() override;
     void lookChosen (const juce::String& skin) override;
     void tipsSeen() override;
     void prefsChanged (const juce::var& prefs) override;

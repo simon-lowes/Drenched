@@ -16,6 +16,7 @@ add_executable(drenched_plugin_tests
     ExportedIrTests.cpp
     LevelMatchPluginTests.cpp
     OwnFilesTests.cpp
+    OwnPictureTests.cpp
     PresetTests.cpp
     SettingsHistoryTests.cpp
     DisplayTests.cpp

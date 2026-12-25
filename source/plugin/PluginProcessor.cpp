@@ -4,6 +4,7 @@
 #include "Settings.h"
 #include "ChannelLayouts.h"
 #include "MovedFiles.h"
+#include "Photo.h"
 #include "RecordedCapture.h"
 #include "RecordingCache.h"
 #include "SplitFiles.h"
@@ -2206,58 +2207,9 @@ void DrenchedProcessor::describePhotoAsync (const juce::File& file, std::functio
 {
     lookAtPhotoAsync (file.getFileNameWithoutExtension(), [file]
     {
-        if (! file.existsAsFile())
-            throw std::runtime_error ("the file isn't there");
-
-        constexpr auto cantRead = "Drenched reads JPEG, PNG and GIF pictures, and this isn't one it can read";
-        constexpr juce::int64 largestFile = 256 * 1024 * 1024;
-        juce::MemoryBlock bytes;
-
-        if (file.getSize() > largestFile || ! file.loadFileAsData (bytes))
-            throw std::runtime_error (cantRead);
-
-        // The header first: a decoder holds every pixel at once and may not say when it
-        // can't get the memory (JUCE's PNG reader then writes through a null pointer), so
-        // a picture that says it is enormous, even in a file of a few bytes, is not decoded.
-        const auto header = readPictureHeader (static_cast<const std::uint8_t*> (bytes.getData()), bytes.getSize());
-
-        if (! pictureCanBeRead (header))
-            throw std::runtime_error (cantRead);
-
-        auto image = juce::ImageFileFormat::loadFrom (bytes.getData(), bytes.getSize());
-
-        if (! image.isValid())
-            throw std::runtime_error (cantRead);
-
-        // Halved (each new pixel the mean of four) until it is a sensible size, then every
-        // pixel counted into the model's 224 x 224.
-        while (image.getWidth() > 2048 || image.getHeight() > 2048)
-            image = image.rescaled (std::max (1, image.getWidth() / 2), std::max (1, image.getHeight() / 2), juce::Graphics::highResamplingQuality);
-
-        const juce::Image::BitmapData bitmap (image, juce::Image::BitmapData::readOnly);
-        std::vector<std::uint8_t> rgb (static_cast<std::size_t> (bitmap.width) * static_cast<std::size_t> (bitmap.height) * 3);
-
-        for (int y = 0; y < bitmap.height; ++y)
-        {
-            auto* out = rgb.data() + static_cast<std::size_t> (y) * static_cast<std::size_t> (bitmap.width) * 3;
-
-            for (int x = 0; x < bitmap.width; ++x)
-            {
-                const auto colour = bitmap.getPixelColour (x, y);
-                out[3 * x] = colour.getRed();
-                out[3 * x + 1] = colour.getGreen();
-                out[3 * x + 2] = colour.getBlue();
-            }
-        }
-
-        // Upright, as the camera saw it: decoders give the rows as stored, and a phone stores
-        // a portrait photograph on its side with an EXIF orientation saying so.
-        auto width = bitmap.width, height = bitmap.height;
-
-        if (header.orientation != 1)
-            rgb = orientPicture (rgb.data(), width, height, header.orientation);
-
-        return scaleForSceneNet (rgb.data(), width, height, 3, width * 3);
+        // A sensible size first, then every pixel counted into the model's 224 x 224.
+        const auto photo = Photo::read (file, 2048);
+        return scaleForSceneNet (photo.rgb.data(), photo.width, photo.height, 3, photo.width * 3);
     }, std::move (done));
 }
 
@@ -2939,6 +2891,15 @@ juce::String DrenchedProcessor::bugReportDetails()
         lines.add ("Reverb restarted after a fault: " + juce::String (restarts) + (restarts == 1 ? " time" : " times"));
 
     return lines.joinIntoString ("\n");
+}
+
+juce::File DrenchedProcessor::playingOwnFile()
+{
+    if (chosenSpaceId() != "user")
+        return {};
+
+    const std::lock_guard lock (recordedLock);
+    return recorded != nullptr && ! recordedMissing && juce::File::isAbsolutePath (recordedPath) ? juce::File (recordedPath) : juce::File();
 }
 
 juce::var DrenchedProcessor::impulseResponseInfo()

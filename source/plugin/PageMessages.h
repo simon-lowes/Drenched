@@ -105,6 +105,10 @@ public:
         /** Opens the file chooser for a photograph to describe a room from. */
         virtual void choosePhoto() = 0;
 
+        /** Opens the file chooser for a picture of an impulse response of the person's own;
+            PageMessages::ownPictureChosen follows. */
+        virtual void chooseOwnPicture() = 0;
+
         /** A look was chosen: new windows open in it. */
         virtual void lookChosen (const juce::String& skin) = 0;
 
@@ -144,10 +148,32 @@ public:
         stopListing->store (true);
         stopMeasuring->store (true);
         stopExport.store (true);
+        pictureAsked->fetch_add (1);
+
+        // However long one takes to read: a thread ended by force could take the host with it.
+        if (painter != nullptr)
+            painter->removeAllJobs (true, -1);
     }
 
     /** The person chose another folder of their own impulse responses: lists it. */
     void ownIrFolderChosen();
+
+    /** The person chose a picture for the impulse response the window was asked for one for:
+        keeps a copy beside it (see OwnPicture.h). */
+    void ownPictureChosen (const juce::File& picture);
+
+    /** Looks for the picture beside the person's own impulse response when another one plays than
+        when it last looked, or (again) whenever it may have a new one. The window hears of it by
+        interfaceChanged(), and calls this whenever the interface state has changed. */
+    void noticePicture (bool again = false);
+
+    /** What the page is told of the impulse response that plays (impulseResponseInfo()), with
+        what it needs to show its picture and to ask for another: its id, and the picture's
+        address, name and whether it is that one's own. */
+    juce::var withPicture (juce::var impulseResponse);
+
+    /** The JPEG file at the address the page was given for the picture; null for any other. */
+    const juce::MemoryBlock* pictureAt (const juce::String& path) const;
 
     /** Every event name the page may send, which the window listens for. */
     static juce::StringArray names();
@@ -227,6 +253,10 @@ private:
     void measureOwnIrs (const juce::var& ids);
     void saveAsIr (bool trueStereo);
     void savedAsIr (const juce::String& message, bool failed);
+    void onPicture (const juce::var&);
+    void keepPicture (const juce::File& impulseResponse, const juce::MemoryBlock& jpeg);
+    void pictureSaid (const juce::String& message, bool failed);
+    void inBackground (std::function<void()> job);
     void onPasteText (const juce::var&);
     void onReportSend (const juce::var&);
     void noteStep (const juce::String& name, const juce::var&);
@@ -255,7 +285,25 @@ private:
     std::unique_ptr<ExportedIr> exporting; // the reverb being saved as a file, if one is
     juce::String exportSaid;               // how the last one went, until the page has it
     bool exportFailed = false;
-    std::unique_ptr<juce::ThreadPool> lister; // made when first wanted; last, so its jobs end before what they use
+
+    /** The picture of the person's own impulse response that the page shows. */
+    struct Picture
+    {
+        juce::File of;    // the impulse response
+        juce::File file;  // {} when it has none
+        juce::Time changed;
+        juce::int64 bytes = 0;
+        bool own = false; // it has the impulse response's name
+        juce::MemoryBlock jpeg; // as the page shows it
+        juce::String address;   // where the page finds that: another for every picture
+    };
+
+    std::shared_ptr<const Picture> picture = std::make_shared<Picture>();
+    int pictureEvent = -1; // UiIDs::irEvent when it was last looked for
+    std::shared_ptr<std::atomic<int>> pictureAsked = std::make_shared<std::atomic<int>> (0); // so only the last look for it counts
+    juce::File pictureFor; // the impulse response the window was asked for a picture of
+    std::unique_ptr<juce::ThreadPool> lister;  // these two are made when first wanted; last, so
+    std::unique_ptr<juce::ThreadPool> painter; // their jobs end before what they use
     juce::String spotsRoom; // the room whose spots the page has open, if any
     int sentSpotsVersion = -1;
     bool newerWanted = false; // the page shows the spaces published since this build

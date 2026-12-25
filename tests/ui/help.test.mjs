@@ -25,7 +25,7 @@ const P = sandbox.P;
 // Buttons that only ever sit in a window (a dialog): the strip and the tag never describe those,
 // so they need no sentence. A new data-act goes in the catalogue as act:<name>, or here.
 const WINDOW_ONLY = new Set (['abback', 'abcopy', 'brwclear', 'brwfav', 'brwkind', 'brwsort', 'brwsim', 'capload', 'capopt', 'capsave', 'capstart', 'capstop', 'capture', 'credits', 'eqreset',
-    'findir', 'liccode', 'liccopy', 'licgo', 'licoff', 'licoffline', 'licpage', 'licpaste', 'loadir', 'irs', 'irsload', 'irsfolder', 'irssave', 'irsfav', 'irsfavs', 'irssort', 'brwlvl', 'note', 'repcopy', 'repdismiss',
+    'findir', 'liccode', 'liccopy', 'licgo', 'licoff', 'licoffline', 'licpage', 'licpaste', 'loadir', 'irs', 'irsload', 'irsfolder', 'irssave', 'irsfav', 'irsfavs', 'irspic', 'irspicoff', 'irssort', 'brwlvl', 'note', 'repcopy', 'repdismiss',
     'presets', 'prsdelete', 'prsfolder', 'prsback', 'prsload', 'prsready', 'prssave', 'prsstart', 'prsstartready', 'prstab', 'prsupdate', 'repsend', 'repshow', 'scdelete', 'scenes', 'screcall', 'scstore', 'scupdate', 'skin', 'speakers', 'spkmute', 'spkreset', 'spksolo', 'tips', 'tourback',
     'tournext', 'tourskip', 'micadd', 'grpadd', 'micpick', 'micsolo', 'micinvert', 'micremove', 'grpremove', 'grpout', 'spotget', 'rigundo',
     'taghide', 'tagshow', 'tipsshow']);
