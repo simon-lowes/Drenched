@@ -13,10 +13,11 @@ out, and so is anything made for or taken from another reverb product.
   (any bare concrete or industrial space, listed as industrial), `outdoor`
   (open to the sky) or `underground` (a tunnel, mine, cave, kiln or buried
   hall). `pic` names the room's own picture, `source/ui/spaces/rooms/sp-<pic>.jpg`
-  (an AI impression of that room, or for the Salzburg and Chatham spaces a
-  photograph of it; see NOTICE.md), shown over the kind's
-  picture. `fixedSize` keeps the size given
-  instead of the measured one (the real dimensions, or a shoebox of the
+  (an AI impression of that room, or a photograph of it where NOTICE.md lists
+  one), shown over the kind's picture. Pictures are dark, because words lie on
+  them: a mean of about 40 to 80 of 255, and next to nothing over 166 (0.65), the
+  lightest the interface's tests read its words over. `fixedSize` keeps the size
+  given instead of the measured one (the real dimensions, or a shoebox of the
   volume the source publishes). The `id` is saved in sessions: never change or
   reuse one.
 - `ir/<id>.flac`: the response, 24-bit, at 44.1 or 48 kHz. Two channels are one
@@ -27,7 +28,7 @@ out, and so is anything made for or taken from another reverb product.
   with W scaled to the pressure the others are measured against; eight channels,
   the left source's four then the right's, for a space recorded with a source on
   each side. The plugin stands the Mics window's mics there, turned and patterned
-  as asked, and tells the interface (`spatial`). About 17 MB for the twenty-four such
+  as asked, and tells the interface (`spatial`). About 16 MB for the twenty-five such
   spaces.
 
 ## Rebuilding
