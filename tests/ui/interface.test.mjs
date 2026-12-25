@@ -5177,6 +5177,57 @@ test ('Mics: the window fits and reads in every look', async () =>
     }
 });
 
+test ('Every drop-down is drawn in its look\'s own colours, and so is its list', async () =>
+{
+    // Left to the system, a drop-down in the web view on Linux is the desktop's own light button, with a
+    // dark look's light words on it. No browser here does that, so what is held is that none is left to it.
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.evaluate (() => { st.sp = SPACES.findIndex (x => ! x.recorded && ! x.algorithm && x.kind === 'hall'); });
+        await page.$eval ('[data-act="mics"]', e => e.click());
+        await page.$eval ('.rmd [data-act="micadd"]', e => e.click());
+        await drawn();
+
+        const found = () => page.evaluate (() =>
+        {
+            const rgb = v => v.match (/[\d.]+/g).map (Number), solid = c => c.length < 4 || c[3] === 1;
+            const lum = c => { const [r, g, b] = c.map (x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+            const reads = (e, back) => { const [a, b] = [lum (rgb (getComputedStyle (e).color).slice (0, 3)), lum (back.slice (0, 3))]; return (Math.max (a, b) + 0.05) / (Math.min (a, b) + 0.05) >= 4.5; };
+
+            return [...document.querySelectorAll ('select')].map (e =>
+            {
+                const s = getComputedStyle (e), back = rgb (s.backgroundColor), name = e.getAttribute ('aria-label') || e.closest ('label').firstChild.textContent.trim(), wrong = [];
+
+                if (s.appearance !== 'none')
+                    wrong.push ('left to the system');
+
+                if (! solid (back) || ! reads (e, back))
+                    wrong.push ('faint words');
+
+                if ((s.backgroundImage.match (/gradient/g) || []).length !== 2 || parseFloat (s.paddingRight) < 16)
+                    wrong.push ('no arrow, or no room for it');
+
+                for (const o of e.options)
+                    if (! solid (rgb (getComputedStyle (o).backgroundColor)) || (! o.disabled && ! reads (o, rgb (getComputedStyle (o).backgroundColor))))
+                        wrong.push ('faint in its list: ' + o.textContent);
+
+                return name + ': ' + (wrong.join (', ') || 'fine');
+            });
+        });
+
+        const mics = await found();
+        assert.equal (mics.length, 5, look);
+        assert.deepEqual (mics.filter (x => ! x.endsWith (': fine')), [], look);
+
+        await page.evaluate (() => { st.mics = false; st.browse = true; window.schedule(); });
+        await drawn();
+        assert.deepEqual (await found(), ['Test sound: fine'], look);
+        assert.deepEqual (errors, [], look);
+    }
+});
+
 test ('Morph has a row in All parameters in every look, and its space is chosen in Spaces', async () =>
 {
     await open ('anodised');

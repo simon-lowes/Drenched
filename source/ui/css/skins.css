@@ -48,9 +48,16 @@ body{font:14px system-ui,sans-serif;color:#eee}
 .sys{font-family:var(--fui);color:var(--tx);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
 .sys *{box-sizing:border-box}
 .sys button{font-family:inherit;cursor:pointer;color:inherit}
+/* A drop-down draws itself, its arrow two small triangles in the look's quieter ink. Left to the
+   system, the web view on Linux puts the desktop's own light button behind a dark look's light words. */
+.sys select{-webkit-appearance:none;appearance:none;margin:0;padding:0 21px 0 8px;border:1px solid var(--ln);border-radius:var(--rad,6px);color:var(--tx);cursor:pointer;
+ background:linear-gradient(45deg,transparent 50%,var(--tx2) 50%) right 11px center/4px 4px no-repeat,linear-gradient(-45deg,transparent 50%,var(--tx2) 50%) right 7px center/4px 4px no-repeat,var(--g)}
+.sys select:hover{border-color:var(--tx2)}
+.sys select:disabled{opacity:.5;cursor:default;border-color:var(--ln)}
+.sys option{background:var(--g);color:var(--tx)}
 /* The focus ring is two-tone: the look's focus colour, and inside it a band of its ground, so it
    shows on a photograph as well as on the look's own panels. */
-.sys button:focus-visible,.sys input:focus-visible,.sys [tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:2px;box-shadow:0 0 0 2px var(--g)}
+.sys button:focus-visible,.sys input:focus-visible,.sys select:focus-visible,.sys [tabindex]:focus-visible{outline:2px solid var(--focus);outline-offset:2px;box-shadow:0 0 0 2px var(--g)}
 /* a window takes the keyboard itself when no control in it has it; it is not a control */
 .sys [role="dialog"]:focus{outline:none;box-shadow:none}
 /* read by screen readers, not shown */
@@ -341,8 +348,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .rmd .rg-none{margin:10px 12px;color:var(--tx2);font-size:12px}
 .rmd .rg-h{display:flex;align-items:center;gap:6px;padding:6px 10px 4px}
 .rmd .rg-h b{font-size:13px}.rmd .rg-h small{color:var(--tx2);font-size:11.5px;margin-right:auto}
-.rmd select{height:26px;border:1px solid var(--ln);border-radius:var(--rad,6px);background:var(--g);color:var(--tx);font:12px var(--fui);padding:0 4px}
-.rmd select:disabled{opacity:.5}
+.rmd select{height:26px;padding:0 18px 0 6px;font:12px var(--fui)}
 .rmd .rg-h .ro{width:66px;height:26px;font-size:12px;text-align:center;border-color:var(--ln)}
 .rmd .rg-tg,.rmd .rg-x{width:26px;height:26px;padding:0;border:1px solid var(--ln);border-radius:var(--rad,6px);background:transparent;color:var(--tx2);font:600 12px var(--fui)}
 .rmd .rg-tg[aria-pressed="true"]{background:var(--ac);border-color:var(--ac);color:var(--onac,#111)}
@@ -408,7 +414,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .brw .brw-simb:hover{border-color:var(--tx2)}
 .brw .brw-simb[aria-pressed="true"]{background:var(--ac);color:var(--onac,#111);border-color:var(--ac)}
 .brw .brw-snd{display:flex;align-items:center;gap:8px;color:var(--tx2);font-size:12px;white-space:nowrap}
-.brw .brw-snd select{height:36px;border:1px solid var(--ln);border-radius:var(--rad,6px);background:var(--g);color:var(--tx);font:12.5px var(--fui);padding:0 8px}
+.brw .brw-snd select{height:36px;font:12.5px var(--fui)}
 .brw .brw-kinds{display:flex;flex-wrap:wrap;gap:4px 1px;margin-top:10px}
 .brw .brw-kinds button{height:26px;padding:0 5px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--tx2);font-size:12px;display:inline-flex;align-items:center;gap:3px}
 .brw .brw-kinds button em{font:11px var(--fnum,var(--fui));font-style:normal;opacity:.8}
