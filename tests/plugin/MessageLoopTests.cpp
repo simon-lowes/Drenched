@@ -833,10 +833,10 @@ TEST_CASE ("A recording made with the saved sweep becomes a space, and plays", "
         INFO (status()["message"].toString());
         CHECK (status()["loaded"] == juce::var (true));
         CHECK (status()["remark"].toString().isNotEmpty());
-        REQUIRE (testing::pumpUntil ([&] { return p.getUiState().getProperty (UiIDs::irName).toString().startsWith ("Street 20"); }));
+        REQUIRE (testing::pumpUntil ([&] { return playingName (p).startsWith ("Street 20"); }));
         newest();
 
-        // What was said about it is gone once something else is captured.
+        // What was said about it is gone once something else is captured, and it plays on.
         p.useRecordingAsync (dir.getChildFile ("gone.wav"), true);
         CHECK (status()["remark"].toString().isEmpty());
         REQUIRE (testing::pumpUntil (done, 60000));
@@ -844,6 +844,7 @@ TEST_CASE ("A recording made with the saved sweep becomes a space, and plays", "
         CHECK (status()["message"].toString().contains ("gone.wav"));
         CHECK (status()["loaded"] == juce::var (false));
         settle (p);
+        CHECK (p.getUiState().getProperty (UiIDs::irName).toString().startsWith ("Street 20"));
         CHECK (playingName (p).startsWith ("Street 20"));
     }
 
