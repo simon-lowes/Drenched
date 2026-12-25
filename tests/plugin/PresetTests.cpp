@@ -158,6 +158,76 @@ TEST_CASE ("A preset of one's own impulse response keeps a copy, and plays it wh
     CHECK (played (sixth) == file.getFullPathName());
 }
 
+TEST_CASE ("A preset from someone else doesn't play one's own impulse response of the same name", "[presets]")
+{
+    Folder theirs, own;
+    const auto save = [] (const Folder& folder, const juce::String& hall)
+    {
+        const auto file = folder.parent.getChildFile ("Hall.wav");
+        REQUIRE (folder.parent.createDirectory());
+        REQUIRE (file.replaceWithText (hall));
+        auto playing = settings ("user");
+        playing.setProperty (SceneIDs::irPath, file.getFullPathName(), nullptr);
+        return presets::saveNew (folder.dir, "Song", playing);
+    };
+
+    const auto mine = save (own, "my hall");
+    const auto sent = save (theirs, "their hall, a longer one").loadFileAsString();
+    REQUIRE (theirs.parent.deleteRecursively()); // on another computer
+
+    // Both name a copy called Hall.wav, and only one is here.
+    juce::String problem;
+    const auto added = presets::add (own.dir, "Song", sent, problem);
+    REQUIRE (added.getFileNameWithoutExtension() == "Song 2");
+    const auto read = presets::read (added, problem);
+    REQUIRE (read.getProperty (SceneIDs::irCopy).toString() == "Hall.wav");
+    CHECK (static_cast<int> (read.getProperty (SceneIDs::irBytes)) == 24);
+    CHECK (read.getProperty (SceneIDs::irPath).toString() == theirs.parent.getChildFile ("Hall.wav").getFullPathName());
+    CHECK (DrenchedProcessor::missingFileOf (read) == "Hall.wav");
+    CHECK (presets::lacksCopy (added));
+    CHECK (DrenchedProcessor::missingFileOf (presets::read (mine, problem)).isEmpty());
+
+    // Theirs arrives, and is kept beside one's own when the preset is saved with it.
+    const auto arrived = own.parent.getChildFile ("Hall (1).wav");
+    REQUIRE (arrived.replaceWithText ("their hall, a longer one"));
+    auto playing = read.createCopy();
+    playing.setProperty (SceneIDs::irPath, arrived.getFullPathName(), nullptr);
+    CHECK (DrenchedProcessor::missingFileOf (playing).isEmpty());
+    REQUIRE (presets::write (added, playing));
+    REQUIRE (arrived.deleteFile());
+    CHECK (juce::File (presets::read (added, problem).getProperty (SceneIDs::irPath).toString()).loadFileAsString() == "their hall, a longer one");
+    CHECK (own.dir.getChildFile (presets::copies).getChildFile ("Hall.wav").loadFileAsString() == "my hall");
+}
+
+TEST_CASE ("A preset from elsewhere is added as it is, once, and never over another", "[presets]")
+{
+    Folder folder;
+    const auto text = [] (const juce::String& space) { return "<DrenchedPreset format=\"1\"><scene spaceId=\"" + space + "\" later=\"kept\"/></DrenchedPreset>"; };
+    juce::String problem;
+
+    const auto first = presets::add (folder.dir, "Theirs", text ("modelled-hall"), problem);
+    REQUIRE (first.existsAsFile());
+    CHECK (first.loadFileAsString() == text ("modelled-hall")); // what this version doesn't know is kept
+    CHECK (presets::add (folder.dir, "Theirs", text ("modelled-hall"), problem) == first);
+    for (int again = 0; again < 2; ++again)
+        CHECK (presets::add (folder.dir, "Theirs", text ("modelled-plate"), problem).getFileNameWithoutExtension() == "Theirs 2");
+
+    CHECK (first.loadFileAsString() == text ("modelled-hall"));
+    CHECK (presets::add (folder.dir, "../../Out", text ("modelled-hall"), problem).getParentDirectory() == folder.dir);
+    CHECK (presets::all (folder.dir).size() == 3);
+
+    for (const auto& bad : { juce::String(), juce::String ("not a preset"), juce::String ("<other/>"), juce::String ("<!DOCTYPE x>") + text ("modelled-hall"),
+                             juce::String ("<DrenchedPreset minReader=\"99\"><scene spaceId=\"modelled-hall\"/></DrenchedPreset>"),
+                             text ("modelled-hall") + juce::String::repeatedString (" ", static_cast<int> (presets::largestFile)) })
+    {
+        problem = {};
+        CHECK (presets::add (folder.dir, "Bad", bad, problem) == juce::File());
+        CHECK (problem.isNotEmpty());
+    }
+
+    CHECK (presets::all (folder.dir).size() == 3);
+}
+
 TEST_CASE ("A preset can't name a copy outside its folder", "[presets]")
 {
     Folder folder;
@@ -276,6 +346,12 @@ TEST_CASE ("Saving a preset never writes over another", "[presets]")
     CHECK (presets::saveNew (folder.dir, longest, settings()).getFileNameWithoutExtension() == longest);
     CHECK (presets::saveNew (folder.dir, longest, settings()).getFileNameWithoutExtension() == longest.dropLastCharacters (2) + " 2");
     CHECK (names (folder.dir).size() == 5);
+
+    // A name's bytes count too: a system takes 255 of them, and each of these characters is four.
+    const auto wide = juce::String::repeatedString (juce::String::fromUTF8 ("\xf0\x9f\x8f\x9b"), presets::longestName);
+    CHECK (presets::saveNew (folder.dir, wide, settings()).existsAsFile());
+    CHECK (presets::saveNew (folder.dir, wide, settings()).getFileNameWithoutExtension().endsWith (" 2"));
+    CHECK (names (folder.dir).size() == 7);
 }
 
 TEST_CASE ("A preset's name can't leave its folder or be one the system refuses", "[presets]")
@@ -343,6 +419,7 @@ TEST_CASE ("A damaged, newer or hostile preset file is refused", "[presets]")
         { "entities", "<!DOCTYPE x [<!ENTITY a \"aaaa\">]>" + good },
         { "nested", "<DrenchedPreset>" + juce::String::repeatedString ("<scene>", 100000) },
         { "too large", good + juce::String::repeatedString (" ", static_cast<int> (presets::largestFile)) },
+        { "endless path", good.replace ("mix=\"50\"", "irPath=\"" + juce::String::repeatedString ("/a", 20000) + "\"") },
     };
 
     for (const auto& [name, text] : refused)

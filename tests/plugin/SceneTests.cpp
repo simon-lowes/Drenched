@@ -1,6 +1,7 @@
 #include "PluginTestHelpers.h"
 
 #include <Library.h>
+#include <Presets.h>
 #include <RecordingCache.h>
 
 #include <catch2/catch_test_macros.hpp>
@@ -732,5 +733,118 @@ TEST_CASE ("A scene whose file can't be read plays it as missing in a bounce too
     CHECK (info["name"].toString() == "gone");
 
     testing::onMessageThread ([&] { p.releaseResources(); });
+    dir.deleteRecursively();
+}
+
+TEST_CASE ("Settings naming a file by another system's path are missing it, not playing the file before", "[scenes][presets]")
+{
+    const auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile ("drenched-scene-elsewhere");
+    dir.deleteRecursively();
+    const auto plate = writePlate (dir);
+#if JUCE_WINDOWS
+    const juce::String elsewhere ("/Users/them/IRs/Their hall.wav");
+#else
+    const juce::String elsewhere ("C:\\Users\\Them\\IRs\\Their hall.wav");
+#endif
+
+    testing::Plugin plugin;
+    auto& p = *plugin;
+
+    testing::onMessageThread ([&]
+    {
+        juce::String error;
+        auto loaded = DrenchedProcessor::readImpulseResponse (plate, error);
+        REQUIRE (loaded != nullptr);
+        p.getUiState().setProperty (UiIDs::irPath, plate.getFullPathName(), nullptr);
+        chooseSpace (p, "user");
+        p.sceneImpulseResponseRead (plate, std::move (loaded), error);
+        REQUIRE (p.impulseResponseInfo()["name"].toString() == "plate");
+
+        auto theirs = p.currentSettings();
+        theirs.setProperty (SceneIDs::irPath, elsewhere, nullptr);
+        theirs.setProperty (SceneIDs::irName, "Their hall", nullptr);
+        CHECK (DrenchedProcessor::missingFileOf (theirs) == "Their hall.wav");
+        p.playPreset (theirs);
+
+        const auto info = p.impulseResponseInfo();
+        CHECK (static_cast<bool> (info["missing"]));
+        CHECK (info["name"].toString() == "Their hall");
+
+        // Said as it is for a file missing here, or the page takes it for one that loaded.
+        CHECK (p.getUiState().getProperty (UiIDs::irError).toString() == "Drenched can't find Their hall.wav.");
+    });
+
+    dir.deleteRecursively();
+}
+
+TEST_CASE ("Another file of the name that settings play isn't taken for theirs, until theirs is there", "[scenes][presets]")
+{
+    RecordingCache::shared().clear();
+    const auto dir = testing::ownTempFile ("drenched-scene-same-name");
+    const auto plate = writePlate (dir);
+    const auto theirSize = plate.getSize() + 2;
+    juce::MemoryBlock session;
+    juce::File preset;
+
+    testing::Plugin plugin;
+    auto& p = *plugin;
+    const auto missing = [] (DrenchedProcessor& which) { return static_cast<bool> (which.impulseResponseInfo()["missing"]); };
+    const auto events = [&p] { return static_cast<int> (p.getUiState().getProperty (UiIDs::irEvent, 0)); };
+
+    testing::onMessageThread ([&]
+    {
+        juce::String error;
+        auto loaded = DrenchedProcessor::readImpulseResponse (plate, error);
+        REQUIRE (loaded != nullptr);
+        p.getUiState().setProperty (UiIDs::irPath, plate.getFullPathName(), nullptr);
+        chooseSpace (p, "user");
+        p.sceneImpulseResponseRead (plate, std::move (loaded), error);
+        REQUIRE_FALSE (missing (p));
+
+        // Someone else's preset, saved with a plate.wav of its own.
+        auto theirs = p.currentSettings();
+        CHECK_FALSE (theirs.hasProperty (SceneIDs::irBytes));
+        theirs.setProperty (SceneIDs::irBytes, theirSize, nullptr);
+        CHECK (DrenchedProcessor::missingFileOf (theirs) == "plate.wav");
+        const auto before = events();
+        p.playPreset (theirs);
+        CHECK (missing (p));
+        CHECK (events() == before + 1);
+        CHECK (p.getUiState().getProperty (UiIDs::irError).toString() == "Drenched can't find plate.wav.");
+
+        // Which stays known, and is said once, through Undo, a scene, a preset and the session.
+        p.playPreset (p.currentSettings());
+        CHECK (missing (p));
+        CHECK (events() == before + 1);
+        REQUIRE (p.storeScene (0, "Theirs") == 1);
+        p.recallScene (1, true);
+        CHECK (missing (p));
+        preset = presets::saveNew (dir, "Theirs", p.currentSettings());
+        CHECK (DrenchedProcessor::missingFileOf (presets::read (preset, error)) == "plate.wav");
+        session = saved (p);
+
+        testing::Plugin opened;
+        opened->setStateInformation (session.getData(), static_cast<int> (session.getSize()));
+        CHECK (missing (*opened));
+    });
+
+    REQUIRE (plate.appendData ("\0\0", 2)); // theirs has arrived
+    REQUIRE (plate.getSize() == theirSize);
+
+    testing::onMessageThread ([&]
+    {
+        juce::String error;
+        CHECK (DrenchedProcessor::missingFileOf (presets::read (preset, error)).isEmpty());
+        p.recallScene (1, true);
+        CHECK_FALSE (missing (p));
+        CHECK_FALSE (p.getUiState().hasProperty (UiIDs::irBytes));
+        CHECK (p.impulseResponseInfo()["name"].toString() == "plate");
+
+        testing::Plugin opened;
+        opened->setStateInformation (session.getData(), static_cast<int> (session.getSize()));
+        CHECK_FALSE (missing (*opened));
+        CHECK_FALSE (opened->getUiState().hasProperty (UiIDs::irBytes));
+    });
+
     dir.deleteRecursively();
 }

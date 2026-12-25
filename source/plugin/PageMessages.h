@@ -30,6 +30,7 @@ namespace PageEvents
     inline const juce::Identifier spectrum { "spectrum" };
     inline const juce::Identifier pasted { "pasted" };
     inline const juce::Identifier dropFailed { "dropFailed" };
+    inline const juce::Identifier dropRead { "dropRead" };
     inline const juce::Identifier report { "report" };
     inline const juce::Identifier described { "described" };
     inline const juce::Identifier tempo { "tempo" };
@@ -45,7 +46,7 @@ namespace PageEvents
     inline juce::StringArray all()
     {
         return { state.toString(), meters.toString(), capture.toString(), licence.toString(), matched.toString(),
-                 analysis.toString(), spectrum.toString(), pasted.toString(), dropFailed.toString(), report.toString(),
+                 analysis.toString(), spectrum.toString(), pasted.toString(), dropFailed.toString(), dropRead.toString(), report.toString(),
                  described.toString(), tempo.toString(), spots.toString(), newer.toString(),
                  library.toString(), presets.toString(), ownIrs.toString(), ownIrDetails.toString(), history.toString() };
     }
@@ -176,6 +177,7 @@ public:
 private:
     void onHistory (bool redo);
     void recordChange (const juce::String& message, const juce::ValueTree& before);
+    void recordSpace (bool ofPreset);
     juce::String nameOfChange (const juce::StringArray& keys) const;
     void sendHistory (const juce::String& done = {});
     void onReady (const juce::var&);
@@ -188,8 +190,18 @@ private:
     void onDescribePhoto (const juce::var&);
     void onScene (const juce::String& action, const juce::var&);
     void onPreset (const juce::String& action, const juce::var&);
-    void loadPreset (const juce::ValueTree& settings, const juce::String& name, bool ready);
-    void sendPresets (const juce::String& message = {}, bool failed = false);
+    void loadPreset (const juce::ValueTree& settings, const juce::String& name, bool ready, bool added = false);
+    void addPresets (const juce::var& files);
+
+    /** The impulse response file a loaded preset plays that isn't on this computer: its name,
+        the name of the sender's copy of it, and its size (0 if the preset doesn't say). */
+    struct MissingFile
+    {
+        juce::String name, copy;
+        juce::int64 bytes;
+    };
+
+    void sendPresets (const juce::String& message = {}, bool failed = false, const MissingFile& missing = {});
     void listOwnIrs();
     void sendOwnIrs();
     void loadOwnIr (const juce::String& id);
@@ -232,11 +244,13 @@ private:
 
     HeldControls held { state };
     juce::ValueTree seen;      // the settings when the history last looked
+    bool presetJustAdded = false; // the last step was a preset dropped on the window, whose file may follow
     int seenScene = 0;
     bool historyPaused = false; // A and B being switched, which switching back undoes
     juce::String sentHistory { "\n" }; // what Undo and Redo last said: at first, nothing to do
     DroppedFile dropped;
-    std::shared_ptr<int> alive = std::make_shared<int> (0); // guards what the photo analysis hands back
+    juce::String droppedInPlaceOf; // the missing file it stands in for, if it keeps the settings
+    std::shared_ptr<int> alive = std::make_shared<int> (0); // guards what is handed back later, once the window may have closed
     bool settingInterface = false;
     juce::String lastStep;
 

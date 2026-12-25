@@ -219,9 +219,13 @@ public:
     void loadImpulseResponseAsync (const juce::File& file, bool keepSettings = false);
 
     /** The same for a file dropped on the interface, which arrives as its name and bytes:
-        keeps a copy in folder (see keepImportedFile) and loads that. Message thread only. */
-    void importImpulseResponseAsync (const juce::String& fileName, juce::MemoryBlock data, bool keepSettings,
-                                     const juce::File& folder);
+        keeps a copy in folder (see keepImportedFile) and loads that. One dropped in place of
+        a missing file, given by the path the settings name it by, keeps the settings, and
+        plays only if they still name that path once it has been read. Then calls `done` with
+        why it can't be used ({} if it can) and whether it plays. Message thread only. */
+    void importImpulseResponseAsync (const juce::String& fileName, juce::MemoryBlock data,
+                                     std::optional<juce::String> inPlaceOf, const juce::File& folder,
+                                     std::function<void (const juce::String& error, bool plays)> done = {});
 
     /** Keeps a dropped file's bytes in folder under its name: the file already there when it
         holds the same bytes, so dropping a file again adds no copy, otherwise a new file,
@@ -327,6 +331,11 @@ public:
 
     /** The name of the space that settings (a scene or a preset) play. */
     juce::String spaceNameOf (const juce::ValueTree& settings) const;
+
+    /** The name of the impulse response file that settings play, if it can't be found on this
+        computer, where they name it or anywhere it may have moved to, or only another file of
+        its name can; otherwise {}. */
+    static juce::String missingFileOf (const juce::ValueTree& settings);
 
     /** Recalls the scene the scene parameter has moved to, if it has moved since the last
         recall or session load. Called by the timer; public for tests. Message thread. */

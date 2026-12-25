@@ -51,7 +51,7 @@ function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},fro
  if('room' in u)recompose(function(){setDescribedSpace(u.room);});
  if('scenes' in u)setScenes(u.scenes);
  if(p.scene!=null){var sn=Math.round(+p.scene);if(sceneSeen&&sn!==st.scene&&sn>0&&sceneOf(sn)){st.hint=null;settle=true;st.note='<b>'+esc(sceneOf(sn).name)+'</b> recalled: scene '+sn+', '+esc(sceneOf(sn).space)+'.';}st.scene=isFinite(sn)?sn:0;sceneSeen=true;}
- if(u.irEvent!=null){var ev=+u.irEvent;if(irEvent!==null&&ev!==irEvent){st.hint=null;settle=true;
+ if(u.irEvent!=null){var ev=+u.irEvent;if(irEvent!==null&&ev!==irEvent&&!(u.irError&&dropPair)){st.hint=null;settle=true;
    st.note=u.irError?'<b>That file didn\u2019t load.</b> '+esc(u.irError):'<b>'+esc(SPACES[USER]?SPACES[USER].name:'Your IR')+'</b> loaded. The graph shows its measured decay; drag a band to reshape it.';if(u.irError)errNote=st.note;
    st.irsBad=!!u.irError;st.irsMsg=u.irError?String(u.irError):(SPACES[USER]?SPACES[USER].name+' is playing.':'');if(u.irError&&st.irsCur===st.irsAsked)st.irsCur=st.irsWas;}
   irEvent=ev;}
@@ -366,12 +366,23 @@ function scenesHTML(){var rows=st.scenes.map(function(x){var cur=x.number===st.s
   '<div class="cft"><button class="cgo" data-act="scstore"'+(next?'':' disabled')+'>'+(next?'Store as scene '+next:'All 32 scenes are used')+'</button><span class="ct">Saved with the session. Scene Off leaves the settings alone.</span></div></div></div>';}
 
 /* ---- presets: the same settings as a scene, each in a file of its own, for any session ---- */
-st.prs=false;st.presets=[];st.prsCur='';st.prsMsg='';st.prsBad=false;st.prsName='';st.prsQ='';st.prsAsk='';st.prsLocal={};st.prsReady=[];st.prsCurReady='';st.prsBack=false;st.prsStart='';st.prsStartReady='';st.prsTab='';st.undo='';st.redo='';
+st.prs=false;st.presets=[];st.prsCur='';st.prsMsg='';st.prsBad=false;st.prsName='';st.prsQ='';st.prsAsk='';st.prsLocal={};st.prsReady=[];st.prsCurReady='';st.prsBack=false;st.prsStart='';st.prsStartReady='';st.prsTab='';st.prsLost=null;st.undo='';st.redo='';
 function onHistory(m){if(!m||typeof m!=='object')return;st.undo=String(m.undo||'');st.redo=String(m.redo||'');if(m.done){st.hint=null;st.note='<b>'+esc(m.done)+'.</b>';}schedule();}
 function onPresets(m){if(!m||typeof m!=='object')return;st.presets=(Array.isArray(m.list)?m.list:[]).map(function(x){return {name:String(x&&x.name||''),space:String(x&&x.space||''),problem:String(x&&x.problem||'')};}).filter(function(x){return x.name;});
  if(Array.isArray(m.ready))st.prsReady=m.ready.map(function(x){return {name:String(x&&x.name||''),group:String(x&&x.group||''),space:String(x&&x.space||'')};});
  st.prsCurReady=String(m.currentReady||'');st.prsStart=String(m.start||'');st.prsStartReady=String(m.startReady||'');st.prsBack=!!m.back;if(!st.prsTab)st.prsTab=st.presets.length||!st.prsReady.length?'own':'ready';
- st.prsCur=String(m.current||'');st.prsMsg=String(m.message||'');st.prsBad=!!m.failed;st.prsAsk='';if(st.prs)renderLive();}
+ st.prsCur=String(m.current||'');st.prsMsg=String(m.message||'');st.prsBad=!!m.failed;st.prsAsk='';
+ /* how to know the impulse response it lacks: the name of the sender's copy, or its own, and its size */
+ var names=[m.missingCopy,m.missing].filter(Boolean).map(nameKey);st.prsLost=names.length?{names:names,bytes:+m.missingBytes||0}:null;
+ var w=dropWith,f=w&&lostAmong(w.irs);dropWith=null;
+ if(w&&w.many&&w.irs.length)st.prsMsg+=' An impulse response is only used when it is dropped with one preset.';
+ if(f&&!dropping&&f.size<=DROP_MAX){sendDropped(f,true);st.prsMsg=st.prsCur+' is in your presets. Reading '+f.name+'\u2026';dropPair=true;}
+ if(st.prs)renderLive();}
+/* The dropped file that the preset lacks, if one is: best by name and size, then by size under
+   any name (a download is often renamed), then by name. */
+function lostAmong(fs){var l=st.prsLost,best=null,least=9;if(l)fs.forEach(function(f){var n=l.names.indexOf(nameKey(f.name)),same=l.bytes>0&&f.size===l.bytes,rank=same?(n<0?1:0):n<0?9:2+n;if(rank<least){least=rank;best=f;}});return best;}
+/* A Mac may give an accent as a character of its own. */
+function nameKey(n){n=String(n);return (n.normalize?n.normalize('NFC'):n).toLowerCase();}
 function presetIn(list,n){n=n.toLowerCase();for(var i=0;i<list.length;i++)if(list[i].name.toLowerCase()===n)return list[i];return null;}
 /* Without the plugin (a browser preview) presets are kept on the page, and gone when it closes. */
 function presetLocal(act,n,to){var l=st.presets.slice(),cur=st.prsCur,msg='',x=presetIn(l,n);
@@ -1102,19 +1113,35 @@ var PREVIEW_LIBRARY=[
 ];
 /* ---- files dropped on the window: an impulse response goes to the plugin in pieces, which
    keeps a copy and loads it. Nothing dropped may open in place of the interface. ---- */
-var DROP_TYPES=/\.(wav|wave|amb|aif|aiff|flac|sofa)$/i,DROP_PHOTO=/\.(jpe?g|png|gif|webp|bmp)$/i,DROP_MAX=512*1024*1024,DROP_PIECE=3*1024*1024,dropping=null,dropDepth=0,dropVeil=document.getElementById('drop');
+var DROP_TYPES=/\.(wav|wave|amb|aif|aiff|flac|sofa)$/i,DROP_PRESET=/\.drenchedpreset$/i,DROP_PHOTO=/\.(jpe?g|png|gif|webp|bmp)$/i,DROP_MAX=512*1024*1024,DROP_PIECE=3*1024*1024,dropping=null,dropDepth=0,dropVeil=document.getElementById('drop');
 function hasFiles(e){var t=e.dataTransfer&&e.dataTransfer.types;return !!t&&Array.prototype.indexOf.call(t,'Files')>=0;}
 function showDrop(on){if(dropVeil)dropVeil.classList.toggle('on',on);}
 document.addEventListener('dragenter',function(e){e.preventDefault();if(!hasFiles(e))return;dropDepth++;showDrop(true);});
 document.addEventListener('dragover',function(e){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect=hasFiles(e)?'copy':'none';});
 document.addEventListener('dragleave',function(e){if(!hasFiles(e))return;if(--dropDepth<=0){dropDepth=0;showDrop(false);}});
 document.addEventListener('drop',function(e){e.preventDefault();dropDepth=0;showDrop(false);var fs=e.dataTransfer&&e.dataTransfer.files;if(fs&&fs.length)dropFiles(fs);});
-function dropFiles(fs){var f=null,photo=null;for(var i=0;i<fs.length&&!f;i++){if(DROP_TYPES.test(fs[i].name))f=fs[i];else if(!photo&&DROP_PHOTO.test(fs[i].name))photo=fs[i];}
+/* Presets someone sent, kept in the presets folder; one alone is loaded. An impulse response
+   dropped with it is played if the plugin answers that the preset's own is missing (onPresets),
+   and until the plugin has read it (dropPair) that one isn't announced as missing. */
+var dropWith=null,dropPair=false,dropSize=0;
+function dropPresets(ps,irs){var all=0,n=ps.length===1?ps[0].name:'These presets';ps.forEach(function(p){all+=p.size;});dropWith=null;
+ if(!JUCE){st.note='Dropping a preset adds it in the plugin.';schedule();return;}
+ if(all>DROP_PIECE||ps.length>200){dropBad(n,ps.length===1?'is too large to be a preset.':'are too many at once. Drop fewer.');schedule();return;}
+ Promise.all(ps.map(function(p){return p.text();})).then(function(ts){
+   dropWith={irs:irs,many:ps.length>1};st.wf=st.mics=st.eq=st.irs=st.scn=st.spk=st.credits=st.rep=st.desc=st.skins=false;if(st.tour!=null)closeTour();st.prs=true;st.prsTab='own';st.prsQ='';st.prsMsg='';st.prsBad=false;st.prsAsk='';
+   JUCE.emitEvent('presetAdd',{files:ps.map(function(p,i){return {name:p.name.replace(/\.[^.]+$/,''),text:ts[i]};})});schedule();},
+  function(){dropBad(n,'couldn\u2019t be read.');schedule();});}
+/* What is wrong with a dropped file, on the main display and in the Presets window, which may
+   be open over it and asks for files to be dropped. */
+function dropBad(n,why){errNote=st.note='<b>'+esc(n)+'</b> '+why;if(st.prs){st.prsMsg=n+' '+why.replace(/<[^>]*>/g,'');st.prsBad=true;}}
+function dropFiles(fs){var photo=null,ps=[],irs=[];for(var k=0;k<fs.length;k++){if(DROP_PRESET.test(fs[k].name))ps.push(fs[k]);else if(DROP_TYPES.test(fs[k].name))irs.push(fs[k]);else if(!photo&&DROP_PHOTO.test(fs[k].name))photo=fs[k];}
  st.hint=null;st.browse=false;
+ if(ps.length){dropPresets(ps,irs);return;}
+ var f=st.prs&&lostAmong(irs)||irs[0];
  if(!f&&photo){dropPhoto(photo);return;}
- if(!f)errNote=st.note='<b>'+esc(fs[0].name)+'</b> isn\u2019t an impulse response Drenched can load. Drop a WAV, AIFF, FLAC or SOFA file, or a photograph of a room.';
- else if(dropping)errNote=st.note='Still reading <b>'+esc(dropping)+'</b>. Drop the next file once it has loaded.';
- else if(f.size>DROP_MAX)errNote=st.note='<b>'+esc(f.name)+'</b> is too large to drop. Use <b>Your own IRs</b> in Spaces instead.';
+ if(!f)dropBad(fs[0].name,'isn\u2019t an impulse response Drenched can load. Drop a WAV, AIFF, FLAC or SOFA file, a preset, or a photograph of a room.');
+ else if(dropping)dropBad(dropping,'is still being read. Drop the next file once it has loaded.');
+ else if(f.size>DROP_MAX)dropBad(f.name,'is too large to drop. Use <b>Your own IRs</b> in Spaces instead.');
  else if(!JUCE)st.note='Dropping a file loads it in the plugin.';
  else sendDropped(f,!!(spOf(st)&&spOf(st).missing));
  schedule();}
@@ -1128,16 +1155,23 @@ function dropPhoto(f){var n=f.name.replace(/\.[^.]+$/,'');
    var d=g.getImageData(0,0,224,224).data,rgb=new Uint8Array(224*224*3);for(var i=0,j=0;i<d.length;i+=4){rgb[j++]=d[i];rgb[j++]=d[i+1];rgb[j++]=d[i+2];}
    JUCE.emitEvent('describePhoto',{name:n,rgb:base64(rgb)});},
   function(){st.descBusy=null;errNote=st.note='<b>'+esc(f.name)+'</b> couldn\u2019t be read as a picture. Drenched reads JPEG, PNG and GIF.';schedule();});}
-function onDropFailed(m){dropping=null;st.hint=null;var n='<b>'+esc(m&&m.name||'The file')+'</b>';
- errNote=st.note=m&&m.large?n+' is too large to drop here. Use <b>Your own IRs</b> in Spaces instead.':n+' didn\u2019t reach the plugin whole. Drop it again.';schedule();}
+function onDropFailed(m){dropping=null;dropPair=false;st.hint=null;
+ dropBad(m&&m.name||'The file',m&&m.large?'is too large to drop here. Use <b>Your own IRs</b> in Spaces instead.':'didn\u2019t reach the plugin whole. Drop it again.');schedule();}
+/* A dropped file has been read. The state that follows says so on the main display; this is
+   for the Presets window, and for a file that something chosen since has left without a use. */
+function onDropRead(m){if(!m||typeof m!=='object')return;var n=String(m.name||'The file'),late=' isn\u2019t playing, because something else was chosen while it was read. It is in Your own IRs in Spaces.';dropPair=false;
+ if(!m.error&&!m.plays){st.hint=null;st.note='<b>'+esc(n)+'</b>'+late;}
+ if(st.prs){var lost=st.prsCur&&st.prsLost;st.prsBad=!!m.error;st.prsMsg=m.error?'That file didn\u2019t load. '+m.error:!m.plays?n+late:
+   n+' plays now'+(lost&&lost.bytes>0&&dropSize!==lost.bytes?', though it isn\u2019t the file the preset was saved with':'')+'.'+(lost?' Choose Update to keep it with the preset.':'');}
+ schedule();}
 function base64(bytes){var s='';for(var i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s);}
 /* A session whose file is missing keeps its settings when a file is dropped, as Find does. */
-function sendDropped(f,keep){var id=Date.now()%1e9,at=0;dropping=f.name;
- JUCE.emitEvent('dropIr',{stage:'start',id:id,name:f.name,size:f.size,keep:keep});st.note='Reading <b>'+esc(f.name)+'</b>\u2026';
+function sendDropped(f,keep){var id=Date.now()%1e9,at=0;dropping=f.name;dropSize=f.size;
+ JUCE.emitEvent('dropIr',{stage:'start',id:id,name:f.name,size:f.size,keep:keep});st.note='Reading <b>'+esc(f.name)+'</b>\u2026';if(st.prs){st.prsMsg='Reading '+f.name+'\u2026';st.prsBad=false;}
  (function next(){if(at>=f.size){JUCE.emitEvent('dropIr',{stage:'end',id:id});dropping=null;return;}
   var end=Math.min(f.size,at+DROP_PIECE);
   f.slice(at,end).arrayBuffer().then(function(b){JUCE.emitEvent('dropIr',{stage:'piece',id:id,data:base64(new Uint8Array(b))});at=end;next();},
-   function(){JUCE.emitEvent('dropIr',{stage:'cancel',id:id});dropping=null;errNote=st.note='<b>'+esc(f.name)+'</b> couldn\u2019t be read.';schedule();});})();}
+   function(){JUCE.emitEvent('dropIr',{stage:'cancel',id:id});dropping=null;dropPair=false;dropBad(f.name,'couldn\u2019t be read.');schedule();});})();}
 var init=null;
 try{var d=window.__JUCE__&&window.__JUCE__.initialisationData&&window.__JUCE__.initialisationData.drenched;if(d&&d.length)init=d[0];}catch(_){}
 if(init){setLibrary(init.library);Object.assign(st,{sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});applyFromHost(init);if(init.licence)Object.assign(st.licence,init.licence);if(init.report){Object.assign(st.report,init.report);if(init.report.crash)st.rep=true;}st.bits=+init.bits||64;if(init.prefs&&init.prefs.helpTags===false)st.helpTags=false;if(init.prefs&&Array.isArray(init.prefs.hiddenTips))st.tipsHidden=init.prefs.hiddenTips.filter(function(k){return typeof k==='string'&&HELP[k];});if(init.prefs&&Array.isArray(init.prefs.favourites))st.favs=init.prefs.favourites.filter(function(k){return typeof k==='string';});if(init.tipsSeen===false&&!st.rep)openTour(true);}
@@ -1145,7 +1179,7 @@ else{setLibrary(PREVIEW_LIBRARY);Object.assign(st,{bpm:120,sp:0,bands:SPACES[0].
 try{var hs=(location.hash||'').slice(1);if(SKINS.some(function(x){return x.id===hs;}))st.skin=hs;if(/[?&]tips\b/.test(location.search))openTour(true);}catch(_){}
 Object.assign(lastSent,paramValues(st));Object.assign(lastUi,uiState(st));
 renderLive();
-if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('history',onHistory);JUCE.addEventListener('irs',onIrs);JUCE.addEventListener('irsDetails',onIrsDetails);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('library',onLibrary);JUCE.addEventListener('presets',onPresets);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
+if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('history',onHistory);JUCE.addEventListener('irs',onIrs);JUCE.addEventListener('irsDetails',onIrsDetails);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('dropRead',onDropRead);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('library',onLibrary);JUCE.addEventListener('presets',onPresets);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
  // after a reload the plugin has forgotten which displays were open, so it is told again
  dispOpen=false;syncDisplays();}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);

@@ -2,8 +2,35 @@
 
 #include <juce_core/juce_core.h>
 
+#if ! JUCE_WINDOWS
+ #include <sys/stat.h>
+#endif
+
 namespace drenched::movedFiles
 {
+    /** Longer than any system lets a path be. */
+    inline constexpr int longestPath = 32767;
+
+    /** Whether an ordinary file is there, of this many bytes if that is known (above 0). Not a
+        folder, nor a device or a pipe, which a path from someone else could name (/dev/zero)
+        and which may have no end, or keep whoever opens it waiting. */
+    inline bool isFile (const juce::File& file, juce::int64 bytes = 0)
+    {
+       #if JUCE_LINUX
+        struct stat64 info; // in 32 bits the plain one fails on a large disk
+
+        if (::stat64 (file.getFullPathName().toRawUTF8(), &info) != 0 || ! S_ISREG (info.st_mode))
+            return false;
+       #elif ! JUCE_WINDOWS
+        struct stat info;
+
+        if (::stat (file.getFullPathName().toRawUTF8(), &info) != 0 || ! S_ISREG (info.st_mode))
+            return false;
+       #endif
+
+        return file.existsAsFile() && (bytes <= 0 || file.getSize() == bytes);
+    }
+
     /** Whether a backslash-normalised path is a plain local Windows extended path
         (\\?\X:\... with an ASCII drive letter and no ".." traversal segments). */
     inline bool isLocalLongPath (const juce::String& p)
@@ -103,11 +130,15 @@ namespace drenched::movedFiles
         or home/<name>/, with either kind of slash, so Mac, Windows and Linux sessions all
         work); then a file of the same name in each of the folders given. Returns {} when
         none exists. A saved path on a network share is only tried if the share is one of
-        trustedShares (see mayOpen). */
+        trustedShares (see mayOpen). With the file's size in bytes, one of another size is
+        another file that happens to have its name, and is passed over. */
     inline juce::File find (const juce::String& savedPath, const juce::File& home, const juce::Array<juce::File>& folders,
-                            const juce::StringArray& trustedShares = {})
+                            const juce::StringArray& trustedShares = {}, juce::int64 bytes = 0)
     {
-        if (juce::File::isAbsolutePath (savedPath) && mayOpen (savedPath, trustedShares) && juce::File (savedPath).existsAsFile())
+        if (savedPath.length() > longestPath)
+            return {};
+
+        if (juce::File::isAbsolutePath (savedPath) && mayOpen (savedPath, trustedShares) && isFile (juce::File (savedPath), bytes))
             return juce::File (savedPath);
 
         auto parts = juce::StringArray::fromTokens (savedPath.replaceCharacter ('\\', '/'), "/", "");
@@ -121,19 +152,16 @@ namespace drenched::movedFiles
             if (! parts[i].equalsIgnoreCase ("Users") && ! parts[i].equalsIgnoreCase ("home"))
                 continue;
 
-            auto file = home;
+            const auto separator = juce::File::getSeparatorString();
 
-            for (int j = i + 2; j < parts.size(); ++j)
-                file = file.getChildFile (parts[j]);
-
-            if (file.existsAsFile())
+            if (const juce::File file (home.getFullPathName() + separator + parts.joinIntoString (separator, i + 2)); isFile (file, bytes))
                 return file;
 
             break;
         }
 
         for (const auto& folder : folders)
-            if (const auto file = folder.getChildFile (parts[parts.size() - 1]); file.existsAsFile())
+            if (const auto file = folder.getChildFile (parts[parts.size() - 1]); isFile (file, bytes))
                 return file;
 
         return {};

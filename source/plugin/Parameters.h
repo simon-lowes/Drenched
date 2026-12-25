@@ -239,6 +239,10 @@ namespace UiIDs
     inline const juce::Identifier irError { "irError" };
     inline const juce::Identifier irEvent { "irEvent" };
 
+    // The size in bytes of the file irPath names, as a preset gave it, while that file is
+    // missing: it tells the file from another of the same name, whenever it is looked for.
+    inline const juce::Identifier irBytes { "irBytes" };
+
     // A described room (Describe a room: words, or a photograph), the space "described":
     // the words it was made from, its name, where they came from ("words" or "photo"),
     // the interface's kind, its size in metres ("width depth height"), the decay those
@@ -275,6 +279,7 @@ namespace SceneIDs
     inline const juce::Identifier spaceId { "spaceId" };
     inline const juce::Identifier irPath { "irPath" };     // when spaceId is "user"
     inline const juce::Identifier irName { "irName" };
+    inline const juce::Identifier irBytes { "irBytes" };   // the file's size, in a preset or while it is missing (UiIDs::irBytes)
     inline const juce::Identifier irCopy { "irCopy" };     // in a preset: the name of its copy of that file (Presets.h)
     inline const juce::Identifier speakers { "speakers" };
     inline const juce::Identifier spots { "spots" };       // the extra spot chosen in each room, as UiIDs::spots

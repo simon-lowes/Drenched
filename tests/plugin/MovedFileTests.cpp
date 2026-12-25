@@ -8,6 +8,10 @@
 #include <cmath>
 #include <random>
 
+#if ! JUCE_WINDOWS
+ #include <sys/stat.h>
+#endif
+
 using namespace drenched;
 
 /*  A session that plays the person's own impulse response names its file by path. Sessions
@@ -112,6 +116,47 @@ TEST_CASE ("A file that moved is found where it most likely is now", "[moved]")
         CHECK (movedFiles::find (asShare, home, { folder }, { share }) == juce::File (asShare));
        #endif
     }
+
+    SECTION ("passing over others of its name, by their size")
+    {
+        const auto file = touch (home.getChildFile ("Music").getChildFile ("plate.wav"));
+        const auto larger = folder.getChildFile ("plate.wav");
+        REQUIRE (larger.replaceWithText ("xyz"));
+        const juce::String saved ("/Users/alice/Music/plate.wav");
+
+        CHECK (movedFiles::find (saved, home, { folder }) == file);
+        CHECK (movedFiles::find (saved, home, { folder }, {}, 1) == file);
+        CHECK (movedFiles::find (saved, home, { folder }, {}, 3) == larger);
+        CHECK (movedFiles::find (file.getFullPathName(), home, { folder }, {}, 3) == larger);
+        CHECK (movedFiles::find (saved, home, { folder }, {}, 2) == juce::File());
+    }
+
+    SECTION ("however many folders its path names, up to more than any path has")
+    {
+        const auto file = touch (folder.getChildFile ("plate.wav"));
+        const auto within = [] (int folders) { return "/Users/alice" + juce::String::repeatedString ("/a", folders) + "/plate.wav"; };
+        const auto started = juce::Time::getMillisecondCounterHiRes();
+        CHECK (movedFiles::find (within (16000), home, { folder }) == file);
+        CHECK (movedFiles::find (within (450000), home, { folder }) == juce::File());
+        CHECK (juce::Time::getMillisecondCounterHiRes() - started < 5000.0); // it took minutes, holding up the host
+    }
+
+   #if ! JUCE_WINDOWS
+    SECTION ("only an ordinary file")
+    {
+        const auto pipe = folder.getChildFile ("pipe.wav");
+        REQUIRE (::mkfifo (pipe.getFullPathName().toRawUTF8(), 0600) == 0);
+
+        for (const auto& named : { juce::File ("/dev/zero"), pipe, folder })
+        {
+            INFO (named.getFullPathName());
+            juce::String error;
+            CHECK (movedFiles::find (named.getFullPathName(), home, { folder }) == juce::File());
+            CHECK (DrenchedProcessor::readImpulseResponse (named, error) == nullptr);
+            CHECK (error.contains ("can't find"));
+        }
+    }
+   #endif
 
     SECTION ("nowhere")
     {
