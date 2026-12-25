@@ -3,12 +3,14 @@
 #include <drenched/KernelBuilder.h>
 #include <drenched/RecordedResponse.h>
 
+#include "PlayImpulse.h"
 #include "TestHelpers.h"
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_string.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <numbers>
 #include <vector>
@@ -31,7 +33,7 @@ namespace
         `source`, then from 5 ms later a diffuse tail (half a second RT60) made of
         independent noise in each component, each of X, Y and Z at a third of W's
         energy, as in a diffuse field. */
-    std::vector<std::vector<float>> roomInAmbiX (const Speaker& source = { 0.0f, 0.0f })
+    std::vector<std::vector<float>> roomInAmbiX (const Speaker& source = { 0.0f, 0.0f }, unsigned seed = 301u)
     {
         const auto pad = static_cast<std::size_t> (0.02 * rate), gap = static_cast<std::size_t> (0.005 * rate);
         const auto length = static_cast<std::size_t> (0.8 * rate);
@@ -40,7 +42,7 @@ namespace
 
         for (std::size_t c = 0; c < 4; ++c)
         {
-            const auto noise = testing::noise (length, 301u + static_cast<unsigned> (c));
+            const auto noise = testing::noise (length, seed + static_cast<unsigned> (c));
             const auto level = c == 0 ? 0.3f : 0.3f / std::sqrt (3.0f);
             std::vector<float> ch (pad + gap + length, 0.0f);
 
@@ -231,4 +233,72 @@ TEST_CASE ("The builder decodes a B-format response to the session's speakers", 
 
     const auto lead = static_cast<std::size_t> (0.004 * rate);
     CHECK (energyOf (channels[4], 0, lead) > 4.0 * energyOf (channels[5], 0, lead)); // Ls above Rs
+}
+
+TEST_CASE ("B-format of a source on each side is true stereo, each input playing its own", "[ambisonic][recorded][builder][truesurround]")
+{
+    const auto left = roomInAmbiX ({ -110.0f, 0.0f }), right = roomInAmbiX ({ 60.0f, 0.0f }, 401u);
+    const auto joined = [] (std::vector<std::vector<float>> a, const std::vector<std::vector<float>>& b)
+    {
+        a.insert (a.end(), b.begin(), b.end());
+        return a;
+    };
+
+    const auto both = prepareAmbisonicResponse (joined (left, right), rate, "two speakers", AmbisonicFormat::ambiX, 2);
+    REQUIRE (both->isTrueSurround());
+    CHECK (both->ambisonic);
+    CHECK (both->channels == 8);
+    REQUIRE (both->speakers.size() == 8);
+
+    // The same files in FuMa's order and level, and with orders above the first, which are left out.
+    const auto fuMa = prepareAmbisonicResponse (joined (asFuMa (left), asFuMa (right)), rate, "FuMa", AmbisonicFormat::fuMa, 2);
+    auto high = left;
+    high.resize (9, std::vector<float> (left[0].size(), 0.0f));
+    high = joined (high, right);
+    high.resize (18, std::vector<float> (left[0].size(), 0.0f));
+    const auto secondOrder = prepareAmbisonicResponse (high, rate, "second order", AmbisonicFormat::ambiX, 2);
+    CHECK (secondOrder->channels == 18);
+
+    const std::array alone { prepareAmbisonicResponse (left, rate, "left speaker", AmbisonicFormat::ambiX),
+                             prepareAmbisonicResponse (right, rate, "right speaker", AmbisonicFormat::ambiX) };
+    CHECK_FALSE (alone[0]->isTrueSurround());
+
+    for (std::size_t c = 0; c < 8; ++c)
+    {
+        INFO ("channel " << c);
+        CHECK (correlation (both->speakers[c], alone[c / 4]->speakers[c % 4]) > 0.9999);
+        CHECK (correlation (both->speakers[c], fuMa->speakers[c]) > 0.9999);
+        CHECK ((both->speakers[c] == secondOrder->speakers[c]));
+    }
+
+    // Each input plays what its own source, loaded as a recording of its own, would give it,
+    // in stereo and decoded to 5.1.
+    using P = ImpulseResponseSet::Path;
+    CHECK (correlation (both->responses.paths[P::leftToLeft], alone[0]->responses.paths[P::leftToLeft]) > 0.9999);
+    CHECK (correlation (both->responses.paths[P::leftToRight], alone[0]->responses.paths[P::leftToRight]) > 0.9999);
+    CHECK (correlation (both->responses.paths[P::rightToLeft], alone[1]->responses.paths[P::rightToLeft]) > 0.9999);
+    CHECK (correlation (both->responses.paths[P::rightToRight], alone[1]->responses.paths[P::rightToRight]) > 0.9999);
+
+    ImpulseResponseRequest request;
+    request.sampleRate = rate;
+    request.recorded = both;
+    request.decaySeconds = both->room.decaySeconds;
+    request.outputs = layouts::fivePointOne();
+
+    for (std::size_t input = 0; input < 2; ++input)
+    {
+        const auto played = testing::playImpulse (request, input, 0.5);
+        const auto decoded = decodeAmbisonic (alone[input]->speakers, request.outputs);
+
+        for (const std::size_t k : { 0u, 1u, 2u, 4u, 5u })
+        {
+            INFO ("input " << input << ", speaker " << k);
+            CHECK (correlation (played[k], decoded[k], 0, static_cast<std::size_t> (0.2 * rate)) > 0.95);
+        }
+    }
+
+    // Two sources have as many channels each, and enough of them.
+    CHECK_THROWS_AS (prepareAmbisonicResponse (joined (left, { right[0], right[1], right[2] }), rate, "seven", AmbisonicFormat::ambiX, 2), std::invalid_argument);
+    CHECK_THROWS_AS (prepareAmbisonicResponse (joined (joined (left, right), { right[0] }), rate, "nine", AmbisonicFormat::ambiX, 2), std::invalid_argument);
+    CHECK_THROWS_AS (prepareAmbisonicResponse ({ left[0], left[1], left[2], right[0], right[1], right[2] }, rate, "six", AmbisonicFormat::ambiX, 2), std::invalid_argument);
 }

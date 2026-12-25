@@ -114,11 +114,12 @@ namespace
         const auto ambisonic = opened.bFormat.has_value();
         const auto trueStereo = channels == 4 && ! ambisonic && opened.speakers.empty();
         Details details;
-        details.kind = ambisonic       ? juce::String ("B-format")
-                       : channels == 1 ? juce::String ("Mono")
-                       : channels == 2 ? juce::String ("Stereo")
-                       : trueStereo    ? juce::String ("True stereo")
-                                       : juce::String (channels) + " channels";
+        details.kind = ambisonic             ? juce::String ("B-format")
+                       : channels == 1       ? juce::String ("Mono")
+                       : channels == 2       ? juce::String ("Stereo")
+                       : trueStereo          ? juce::String ("True stereo")
+                       : opened.sources == 2 ? juce::String ("True surround")
+                                             : juce::String (channels) + " channels";
 
         // Too short to have a decay, or made for something else than sound.
         const auto length = static_cast<int> (std::min (static_cast<double> (reader->lengthInSamples), mostMeasured * std::min (reader->sampleRate, 384000.0)));
@@ -126,7 +127,8 @@ namespace
         if (length < 1024 || channels > 64)
             return details;
 
-        // A B-format file's first channel hears every direction; of a surround file, the front pair.
+        // A B-format file's first channel hears every direction; of a surround file, the front
+        // pair. With a source on each side, that is how they heard the left one.
         const auto heard = ambisonic ? 1 : trueStereo ? 4 : std::min (channels, 2);
         juce::AudioBuffer<float> sound (heard, length);
 

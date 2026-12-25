@@ -3,6 +3,7 @@
 #include <Library.h>
 #include <RigState.h>
 #include <Spots.h>
+#include <WholeFile.h>
 
 #include <juce_cryptography/juce_cryptography.h>
 
@@ -10,6 +11,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
+#include <numeric>
 #include <vector>
 
 using namespace drenched;
@@ -512,6 +514,91 @@ TEST_CASE ("Your own B-format file plays the rig at its spot; your stereo file k
     const auto ratio = tailEnergy (mics, 512) / tailEnergy (main, 512);
     CHECK (ratio > 0.25);
     CHECK (ratio < 4.0);
+
+    dir.deleteRecursively();
+}
+
+TEST_CASE ("The mics in your own pair of B-format files hear each side of the sound from its own source", "[rig][audio][truesurround]")
+{
+    const auto dir = testing::ownTempFile ("drenched-own-pair-spot");
+    REQUIRE (dir.createDirectory().wasOk());
+
+    // A room from a source on each side: a file each, with noise of its own in every channel.
+    juce::Random random (11);
+
+    for (const auto* name : { "Hall AmbiX L.wav", "Hall AmbiX R.wav" })
+    {
+        std::vector<std::vector<float>> room;
+
+        for (const auto gain : { 0.5f, 0.45f, 0.05f, 0.15f })
+        {
+            auto& channel = room.emplace_back (12000);
+
+            for (std::size_t n = 0; n < channel.size(); ++n)
+                channel[n] = gain * (random.nextFloat() * 2.0f - 1.0f) * std::exp (-6.0f * static_cast<float> (n) / 12000.0f);
+        }
+
+        REQUIRE (wholeFile::write (dir.getChildFile (name), DrenchedProcessor::waveFile (room, 48000.0, {}, AmbisonicFormat::ambiX)));
+    }
+
+    // What an impulse into one input sounds like in one output, through a figure-eight facing the sides.
+    const auto hear = [&] (const char* name, int input, int output)
+    {
+        testing::Plugin p;
+
+        testing::onMessageThread ([&]
+        {
+            juce::MemoryBlock session;
+            auto ui = p->getUiState();
+            ui.setProperty (UiIDs::spaceId, "user", nullptr);
+            ui.setProperty (UiIDs::irPath, dir.getChildFile (name).getFullPathName(), nullptr);
+            ui.setProperty (UiIDs::irName, "Hall", nullptr);
+            p->getStateInformation (session);
+            p->setStateInformation (session.getData(), static_cast<int> (session.getSize()));
+            set (*p, ParamIDs::mix, 100.0f);
+            REQUIRE (p->applyRigMessage (message (1, "[" + roomGroup + "," + micOp ("a", "room", R"(,"pattern":1,"aim":{"az":90,"el":0})") + "]")).ok);
+            p->prepareToPlay (48000.0, 512);
+        });
+
+        REQUIRE (testing::builderIdle (*p));
+        std::vector<float> heard;
+        juce::AudioBuffer<float> buffer (2, 512);
+        juce::MidiBuffer midi;
+
+        while (heard.size() < 12288)
+        {
+            buffer.clear();
+
+            if (heard.empty())
+                buffer.setSample (input, 0, 1.0f);
+
+            p->processBlock (buffer, midi);
+            heard.insert (heard.end(), buffer.getReadPointer (output), buffer.getReadPointer (output) + 512);
+        }
+
+        return heard;
+    };
+
+    // How alike two of them are, 1 being the same but for the level.
+    const auto alike = [] (const std::vector<float>& a, const std::vector<float>& b)
+    {
+        const auto product = [] (const std::vector<float>& x, const std::vector<float>& y) { return std::inner_product (x.begin(), x.end(), y.begin(), 0.0); };
+        const auto energies = product (a, a) * product (b, b);
+        return energies > 0.0 ? product (a, b) / std::sqrt (energies) : 0.0;
+    };
+
+    // Either file by itself is a room with one source, which both sides of the sound play from.
+    const auto left = hear ("Hall AmbiX L.wav", 0, 0), right = hear ("Hall AmbiX R.wav", 0, 0);
+    CHECK (alike (left, hear ("Hall AmbiX L.wav", 1, 1)) > 0.999);
+    CHECK (std::abs (alike (left, right)) < 0.2);
+
+    // Together each side plays from its own.
+    for (int output = 0; output < 2; ++output)
+    {
+        INFO ("output " << output);
+        CHECK (alike (hear ("Hall AmbiX {L,R}.wav", 0, output), left) > 0.999);
+        CHECK (alike (hear ("Hall AmbiX {L,R}.wav", 1, output), right) > 0.999);
+    }
 
     dir.deleteRecursively();
 }

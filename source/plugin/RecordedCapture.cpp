@@ -86,6 +86,22 @@ namespace
 
         return files;
     }
+
+    juce::File save (const std::vector<Channels>& files, double rate, const juce::File& folder, const juce::String& name, std::optional<AmbisonicFormat> bFormat)
+    {
+        if (files.size() == 1)
+            return DrenchedProcessor::writeCapture (files[0], rate, folder, name, {}, bFormat);
+
+        // Named alike, date and all, so that they are found to belong together.
+        const auto named = DrenchedProcessor::captureName (name);
+        std::vector<FileBytes> pair;
+
+        for (std::size_t side = 0; side < 2; ++side)
+            pair.push_back ({ named + (side == 0 ? " L.wav" : " R.wav"), DrenchedProcessor::waveFile (files[side], rate, {}, bFormat) });
+
+        juce::String error;
+        return DrenchedProcessor::keepImportedFiles (folder, pair, error);
+    }
 }
 
 juce::File saveSweep (const SweepFile& sweep, const juce::File& folder, juce::String& error)
@@ -199,23 +215,10 @@ Result workOut (const juce::File& recording, const juce::MemoryBlock* dropped, b
         return result;
     }
 
-    for (std::size_t f = 0; f < files.size(); ++f)
-    {
-        const auto name = recording.getFileNameWithoutExtension().substring (0, 80) + (files.size() == 1 ? "" : f == 0 ? " left speaker" : " right speaker");
-        const auto file = DrenchedProcessor::writeCapture (files[f], rate, folder, name, {}, bFormat);
+    result.file = save (files, rate, folder, recording.getFileNameWithoutExtension().substring (0, 80), bFormat);
 
-        if (file == juce::File())
-        {
-            for (const auto& saved : result.files)
-                saved.deleteFile();
-
-            result.files.clear();
-            result.error = "The space couldn't be saved in " + folder.getFullPathName() + ". Is the disk full?";
-            return result;
-        }
-
-        result.files.add (file);
-    }
+    if (result.file == juce::File())
+        result.error = "The space couldn't be saved in " + folder.getFullPathName() + ". Is the disk full?";
 
     return result;
 }

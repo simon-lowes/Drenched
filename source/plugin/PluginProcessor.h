@@ -257,8 +257,16 @@ public:
         taken they are all numbered. Returns the set's path. */
     static juce::File keepImportedFiles (const juce::File& folder, const std::vector<FileBytes>& files, juce::String& error);
 
-    /** Writes an impulse response as a dated 32-bit float WAV file in folder, `name` before
-        the date and `credit` in its details, which also say if it is B-format. {} when it
+    /** The bytes of a 32-bit float WAV file of an impulse response, with `credit` in its
+        details, which also say if it is B-format. None when it can't be made. */
+    static juce::MemoryBlock waveFile (const std::vector<std::vector<float>>& channels, double sampleRate,
+                                       const juce::String& credit = {}, std::optional<AmbisonicFormat> bFormat = {});
+
+    /** What a capture made now is called, without an ending: `name`, as far as a file can
+        have it, then the date and time. */
+    static juce::String captureName (const juce::String& name);
+
+    /** Writes an impulse response as such a WAV file in folder, under such a name. {} when it
         can't be written whole, leaving no file behind. */
     static juce::File writeCapture (const std::vector<std::vector<float>>& channels, double sampleRate,
                                     const juce::File& folder, const juce::String& name = "Capture",

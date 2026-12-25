@@ -154,7 +154,9 @@ TEST_CASE ("A file's decay is measured, and measured again once the file changes
 
     for (const auto& [set, channels, kind] : { std::tuple { "Hall {L,R}.wav", 1, "Stereo" }, std::tuple { "Hall {Left,Right}.wav", 2, "True stereo" },
                                                std::tuple { "Hall {LL,LR,RL,RR}.wav", 1, "True stereo" }, std::tuple { "Hall {W,X,Y,Z}.wav", 1, "B-format" },
-                                               std::tuple { "Hall {FL,FR,BL,BR}.wav", 1, "4 channels" }, std::tuple { "Hall {FL,FR,FC}.wav", 1, "3 channels" } })
+                                               std::tuple { "Hall {FL,FR,BL,BR}.wav", 1, "4 channels" }, std::tuple { "Hall {FL,FR,FC}.wav", 1, "3 channels" },
+                                               std::tuple { "Barn {L,R}.wav", 4, "True surround" }, std::tuple { "Barn {L,R}.wav", 6, "True surround" },
+                                               std::tuple { "Barn AmbiX {L,R}.wav", 4, "B-format" } })
     {
         INFO (set);
 

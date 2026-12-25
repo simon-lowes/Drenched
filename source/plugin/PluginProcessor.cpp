@@ -1119,7 +1119,7 @@ std::shared_ptr<const RecordedResponse> DrenchedProcessor::readImpulseResponseFi
         return nullptr;
 
     return prepareFromReader (*opened.reader, splitFiles::nameOf (file), splitFiles::inWords (file.getFileName()), error,
-                              opened.bFormat, false, opened.speakers);
+                              opened.bFormat, false, opened.speakers, opened.sources);
 }
 
 namespace
@@ -2755,31 +2755,26 @@ void DrenchedProcessor::useRecordingAsync (const juce::File& recording, bool cla
                 return;
             }
 
-            if (result.files.isEmpty())
+            if (result.file == juce::File())
             {
                 setCapture (CaptureStage::idle, "Stopped.");
                 return;
             }
 
-            const auto file = result.files[0];
-            setCapture (CaptureStage::idle, savedAs (result.files.size() == 1 ? file.getFileName() : file.getFileName() + ", which plays now, and " + result.files[1].getFileName(), file));
+            setCapture (CaptureStage::idle, savedAs (splitFiles::inWords (result.file.getFileName()), result.file));
             captureLoaded = true;
             captureRemark = result.remark;
-            loadImpulseResponseAsync (file);
+            loadImpulseResponseAsync (result.file);
         });
     });
 }
 
-juce::File DrenchedProcessor::writeCapture (const std::vector<std::vector<float>>& channels, double sampleRate,
-                                           const juce::File& folder, const juce::String& name, const juce::String& credit,
-                                           std::optional<AmbisonicFormat> bFormat)
+juce::MemoryBlock DrenchedProcessor::waveFile (const std::vector<std::vector<float>>& channels, double sampleRate,
+                                              const juce::String& credit, std::optional<AmbisonicFormat> bFormat)
 {
-    if (channels.empty() || channels.front().empty() || folder.createDirectory().failed())
+    if (channels.empty() || channels.front().empty())
         return {};
 
-    // Made in memory and written in one go, so a full disk can't leave half a capture
-    // behind looking like a whole one: the WAV header is only finished as the writer closes,
-    // and a file stream's write errors don't reach the writer.
     juce::MemoryBlock data;
 
     {
@@ -2820,9 +2815,27 @@ juce::File DrenchedProcessor::writeCapture (const std::vector<std::vector<float>
             return {};
     }
 
-    const auto file = folder.getNonexistentChildFile (juce::File::createLegalFileName (name).substring (0, 100) + " " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H-%M-%S"),
-                                                      ".wav", false);
+    return data;
+}
 
+juce::String DrenchedProcessor::captureName (const juce::String& name)
+{
+    return juce::File::createLegalFileName (name).substring (0, 100) + " " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H-%M-%S");
+}
+
+juce::File DrenchedProcessor::writeCapture (const std::vector<std::vector<float>>& channels, double sampleRate,
+                                           const juce::File& folder, const juce::String& name, const juce::String& credit,
+                                           std::optional<AmbisonicFormat> bFormat)
+{
+    // Made in memory and written in one go, so a full disk can't leave half a capture
+    // behind looking like a whole one: the WAV header is only finished as the writer closes,
+    // and a file stream's write errors don't reach the writer.
+    const auto data = waveFile (channels, sampleRate, credit, bFormat);
+
+    if (data.isEmpty() || folder.createDirectory().failed())
+        return {};
+
+    const auto file = folder.getNonexistentChildFile (captureName (name), ".wav", false);
     return wholeFile::write (file, data) ? file : juce::File();
 }
 
@@ -2964,6 +2977,9 @@ juce::var DrenchedProcessor::impulseResponseInfo()
             object->setProperty ("bformat", true);
         else if (current->isSurround())
             object->setProperty ("layout", channelLayouts::nameOf (current->layout));
+
+        if (current->isTrueSurround())
+            object->setProperty ("trueSurround", true); // a source on each side, in B-format too
         object->setProperty ("rate", current->responses.sampleRate);
         object->setProperty ("W", static_cast<double> (current->room.width));
         object->setProperty ("D", static_cast<double> (current->room.depth));

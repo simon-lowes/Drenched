@@ -394,8 +394,13 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
             auto sides = std::array<double, 4> { 0.5, 0.5, 0.5, 0.5 };
 
             for (std::size_t p = 0; p < 4; ++p)
-                if (const auto c = 4 * s + p; ! wanted.recorded->ambisonic && c < wanted.recorded->layout.size())
-                    sides[p] = wanted.recorded->layout[c].isLeft() ? 0.0 : wanted.recorded->layout[c].isRight() ? 1.0 : 0.5;
+            {
+                if (const auto c = 4 * s + p; ! wanted.recorded->ambisonic && c < wanted.recorded->speakers.size())
+                {
+                    const auto& speaker = wanted.recorded->layout[c % wanted.recorded->layout.size()];
+                    sides[p] = speaker.isLeft() ? 0.0 : speaker.isRight() ? 1.0 : 0.5;
+                }
+            }
 
             auto& shaped = speakerSets.emplace_back (shapeRecordedResponse (resampledSpeakers[s], *wanted.recorded, wanted, sides, energy));
             applyDirect (shaped, wanted);
@@ -443,13 +448,22 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
     }
     else if (native)
     {
-        // A B-format recording is decoded to the speakers it plays on, so each
-        // has its own channel to play.
         auto channels = outOfSets (std::move (speakerSets), wanted.recorded->speakers.size());
         const auto& from = wanted.recorded->ambisonic ? wanted.outputs : wanted.recorded->layout;
 
+        // A B-format recording is decoded to the speakers it plays on, so each
+        // has its own channel to play: from the left source's four, then the right's.
         if (wanted.recorded->ambisonic)
-            channels = decodeAmbisonic (channels, wanted.outputs);
+        {
+            using Channels = std::vector<std::vector<float>>;
+            Channels decoded;
+
+            for (auto first = channels.begin(); first != channels.end(); first += 4)
+                for (auto& channel : decodeAmbisonic (Channels (first, first + 4), wanted.outputs))
+                    decoded.push_back (std::move (channel));
+
+            channels = std::move (decoded);
+        }
 
         kernel = std::make_unique<ReverbKernel> (placeSpeakerResponses (channels, from, responses, wanted.outputs,
                                                                         mixingTimeSeconds (wanted), wanted.crossFeedPercent),

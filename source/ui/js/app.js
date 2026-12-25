@@ -130,6 +130,8 @@ var CAP_ROWS=[['where','Record with','A recorder or phone needs no computer in t
 var CAP_SHOWN={here:{sweep:['speakers','sweep','tail','level'],clap:['listen']},away:{sweep:['speakers','sweep','tail'],clap:[]}};
 /* the file for one speaker is mono, so which one plays it is up to whoever plays it */
 function capOpts(k){return k==='speakers'&&st.cap.where==='away'?[[1,'One speaker'],CAP_OPTS[k][1]]:CAP_OPTS[k];}
+/* and it can be recorded with any number of microphones */
+function capHint(r){return r[0]==='speakers'&&st.cap.where==='away'?'Left, then right gives true stereo with two microphones and true surround with more.':r[2];}
 function capStage(stage,message){return {stage:stage,progress:0,peakDb:-100,message:message,recording:false,loaded:false,remark:''};}
 function capBusy(){var g=st.capStatus.stage;return g==='playing'||g==='working';}
 /* whether the progress bar is moving: the sweep plays, or a recording is being gone through */
@@ -145,7 +147,7 @@ function capIntro(away,clap){return (away?clap?
 /* how long the saved file plays, with its chirps and the silence round them (see sweepFileSignal) */
 function capFileSeconds(c){return Math.round(c.speakers*(c.sweep+c.tail)+(c.speakers===2?5.45:3.1));}
 function captureHTML(){var c=st.cap,cs=st.capStatus,busy=capBusy(),clap=c.method==='clap',away=c.where==='away';
- var rows=capRows().map(function(r){return '<div class="cr"><span class="cl" id="cl-'+r[0]+'">'+r[1]+'</span><span class="seg" role="radiogroup" aria-labelledby="cl-'+r[0]+'">'+capOpts(r[0]).map(function(o){return '<button role="radio" data-act="capopt" data-k="'+r[0]+'" data-v="'+o[0]+'" aria-checked="'+(c[r[0]]===o[0])+'"'+(busy?' disabled':'')+'>'+o[1]+'</button>';}).join('')+'</span><small>'+r[2]+'</small></div>';}).join('');
+ var rows=capRows().map(function(r){return '<div class="cr"><span class="cl" id="cl-'+r[0]+'">'+r[1]+'</span><span class="seg" role="radiogroup" aria-labelledby="cl-'+r[0]+'">'+capOpts(r[0]).map(function(o){return '<button role="radio" data-act="capopt" data-k="'+r[0]+'" data-v="'+o[0]+'" aria-checked="'+(c[r[0]]===o[0])+'"'+(busy?' disabled':'')+'>'+o[1]+'</button>';}).join('')+'</span><small>'+capHint(r)+'</small></div>';}).join('');
  var status=capMoving()?'<div class="cpr"><span class="bar"><i data-cap="p" style="width:'+capDone()+'"></i></span><em data-cap="pk">'+capReads()+'</em></div><span>'+esc(cs.message)+'</span>'
   :cs.stage==='working'?'<span>Working out the impulse response.</span>'
   :cs.message?'<span class="'+(cs.stage==='failed'?'err':'')+'">'+esc(cs.message)+'</span>'+(cs.remark?'<span class="rmk">'+esc(cs.remark)+'</span>':'')

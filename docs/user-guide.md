@@ -150,7 +150,7 @@ Three rooms were recorded from several places or with several microphone setups:
 
 ### Your own impulse responses
 
-Choose **Your own IRs...** in the browser. It lists the impulse response files in a folder of yours, and in the folders inside it: **Choose a folder...** once, and Drenched remembers it on this computer. Files you captured or dropped on the window are listed too. Search by file or folder name, then click a file to play it; the arrow keys move through the list and Enter plays. Beside each file is how long it rings at about 1 kHz, measured from the sound, and whether it is mono, stereo, true stereo or B-format; these fill in as you look. **By length** lists the shortest first: Drenched measures every file found, which takes a while the first time for a big folder, then puts them in order; a file it can't measure comes last. Click the star at the end of a file (or press Ctrl+D on it, Cmd+D on a Mac) to keep it, and **Favourites** to see only those. A star belongs to the file where it is: move or rename the file and it needs starring again. **Undo** brings back the space and settings you had. Up to 3,000 files are listed.
+Choose **Your own IRs...** in the browser. It lists the impulse response files in a folder of yours, and in the folders inside it: **Choose a folder...** once, and Drenched remembers it on this computer. Files you captured or dropped on the window are listed too. Search by file or folder name, then click a file to play it; the arrow keys move through the list and Enter plays. Beside each file is how long it rings at about 1 kHz, measured from the sound, and whether it is mono, stereo, true stereo, true surround or B-format; these fill in as you look. **By length** lists the shortest first: Drenched measures every file found, which takes a while the first time for a big folder, then puts them in order; a file it can't measure comes last. Click the star at the end of a file (or press Ctrl+D on it, Cmd+D on a Mac) to keep it, and **Favourites** to see only those. A star belongs to the file where it is: move or rename the file and it needs starring again. **Undo** brings back the space and settings you had. Up to 3,000 files are listed.
 
 To take the reverb you have shaped elsewhere, choose **Stereo** or **True stereo** beside **Save the reverb you hear as a file**. Drenched writes it as a 32-bit WAV impulse response in Documents/Drenched/Exports, at your project's sample rate, for a sampler, another convolution reverb or someone without Drenched. Stereo opens almost anywhere; true stereo has four channels (left to left, left to right, right to left, right to right) and keeps how each side of the sound reaches both speakers. The file holds the reverb alone, pre-delay included, up to 30 seconds. Mix, Output, Ducking, De-ess, Drive and Freeze are left out, echoes are kept, and movement is caught as it is at one moment. A recorded space's credit is written in the file's details: give it if you share the file.
 
@@ -159,6 +159,7 @@ To play one file from somewhere else, choose **Load a file...** there, or drop t
 - The file is resampled to the session rate and its decay is measured into the graph, so you can reshape it, and use Size, like any other space. It plays at the same level at any session rate, the level it has at its own. Anything past 30 seconds is cut.
 - **B-format** (first-order ambisonics) is recognised by its metadata, the .amb type, or "AmbiX", "B-format" or "FuMa" in the name. Higher-order AmbiX plays at first order. Your mics play at the spot it was captured (see Mics). Any other four-channel file is true stereo.
 - **Surround files** play their own channels on a surround track and fold down on a stereo one.
+- **True surround** is two surround or B-format files, one recorded from a source on the left and one from a source on the right. The left side of your sound is then heard by every microphone as it was from the left source, and the right side as it was from the right. Name them Hall L and Hall R, as below.
 - **SOFA** files play a pair of sources about 30 degrees either side of the listener as true stereo, or else the source closest to straight ahead. Ambisonic SOFA plays as B-format. The limit is 512 MB.
 - **An impulse response split over several files**, one for each microphone, speaker or ambisonic channel, plays as one. Drop all its files on the window together, or select them all in **Load a file...**. In the list they are one row, such as Hall L+R.wav.
 
@@ -166,7 +167,7 @@ Drenched puts split files together by their names, which have to be alike but fo
 
 | Names | What they are |
 | --- | --- |
-| Hall L, Hall R (or Left, Right) | Stereo. If each is itself a stereo file, true stereo: the room as heard from the left source, then from the right |
+| Hall L, Hall R (or Left, Right) | Stereo. If each is itself a stereo file, true stereo: the room as heard from the left source, then from the right. If each is a surround or B-format file, true surround. Four channels in each are the front and rear pairs, unless the names say AmbiX, B-format or FuMa |
 | Hall LL, Hall LR, Hall RL, Hall RR | True stereo: left to left, left to right, right to left, right to right |
 | Hall W, Hall X, Hall Y, Hall Z | B-format: FuMa, or AmbiX if the names say so |
 | Hall L, Hall R, Hall C, Hall LFE, Hall Ls, Hall Rs and so on | Surround, for the speakers named. It needs at least the left and right |
@@ -428,7 +429,7 @@ Records a real room as an impulse response. It is saved as a dated WAV in **Docu
 | --- | --- | --- |
 | Method | Sine sweep, Hand clap | A sweep is cleanest; a clap needs no speakers |
 | Listen for (clap, this track) | 5, 10, 20 s | Clap again if one goes wrong; the best clap is kept |
-| Speakers (sweep) | Left only, or One speaker; Left, then right | Left, then right gives true stereo with two microphones |
+| Speakers (sweep) | Left only, or One speaker; Left, then right | Left, then right gives true stereo with two microphones, and true surround with more |
 | Sweep length | 5, 10, 20 s | Longer rises further above background noise |
 | Ring-out | 3, 6, 12 s | Make it longer than the room takes to fall silent |
 | Sweep level (this track) | -24, -18, -12, -6 dB | Start low; aim for a mic peak around -12 dB |
@@ -452,7 +453,7 @@ A few things make a better capture:
 - **Turn off** the recorder's automatic level, noise reduction and voice processing, which change how the room fades. A phone's own voice recorder often can't; a recording app that can is worth having.
 - **Record a WAV at 48 kHz** if you can. WAV, AIFF and FLAC recordings load everywhere; on a Mac, so do a phone's .m4a files.
 - **One speaker**'s sweep is a mono file, so play it from a single speaker, or switch the other one off. **Left, then right** is a stereo file for a pair.
-- **More than two microphones** play in a surround file's order: front left and right, centre, LFE, then the surrounds. Three, five and seven leave out the LFE, and four are the front and rear pairs. With a sweep from two speakers they make two files, one for each speaker, and the left one's plays.
+- **More than two microphones** play in a surround file's order: front left and right, centre, LFE, then the surrounds. Three, five and seven leave out the LFE, and four are the front and rear pairs. With a sweep from two speakers they make two files, one for each speaker, which play as one: true surround.
 - **An Ambisonic microphone**'s recording needs to be B-format, with "AmbiX" or "FuMa" in its name.
 
 If the space could be better, because the recording was noisy, clipped or changed level by itself, the window stays open to say so and what to try.
