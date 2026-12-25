@@ -2,6 +2,7 @@
 
 #include "drenched/Ambisonics.h"
 #include "drenched/ImpulseResponseSynth.h"
+#include "drenched/RecordedEnd.h"
 
 #include <array>
 #include <cstddef>
@@ -44,6 +45,26 @@ struct RecordedResponse
     // plays on (see decodeAmbisonic()), and `responses` holds its stereo decode.
     bool ambisonic = false;
 
+    // `responses` and `speakers` stop where the recording is 10 dB over its hiss, all bands
+    // together. LoadedEnd::natural plays each band for as long as it is good and carries on as
+    // `ending` says. When much of that comes after the stop, it plays these: the same
+    // recording, at the same level, for that long. Otherwise they are empty.
+    RecordedEnd ending;
+    ImpulseResponseSet longResponses;
+    std::vector<std::vector<float>> longSpeakers;
+
+    /** `responses`, or what a request for this end plays instead. */
+    const ImpulseResponseSet& responsesFor (LoadedEnd end) const noexcept
+    {
+        return end == LoadedEnd::natural && longResponses.length() > 0 ? longResponses : responses;
+    }
+
+    /** `speakers`, likewise. */
+    const std::vector<std::vector<float>>& speakersFor (LoadedEnd end) const noexcept
+    {
+        return end == LoadedEnd::natural && ! longSpeakers.empty() ? longSpeakers : speakers;
+    }
+
     bool isSurround() const noexcept { return ! speakers.empty(); }
 
     /** True surround: a source on each side, with channels of its own in `speakers`. */
@@ -69,14 +90,16 @@ struct RecordedResponse
     Silence before the direct sound is trimmed (keeping 1 ms), as is the
     noise floor the recording ends in, and the level is normalised like the
     bundled spaces. Then the decay per band, mixing time and room size are
-    measured.
+    measured, and how it ends: `goodFor` is how many seconds after the direct sound it is
+    known to be a real room for, if it is (see measureRecordedEnd()).
 
     Throws std::invalid_argument, with a message for the user, for audio
     that cannot be an impulse response. Allocates; never on the audio thread. */
 std::shared_ptr<const RecordedResponse> prepareRecordedResponse (const std::vector<std::vector<float>>& channels,
                                                                  double sampleRate,
                                                                  std::string name,
-                                                                 const SpeakerLayout& layout = {});
+                                                                 const SpeakerLayout& layout = {},
+                                                                 std::optional<double> goodFor = std::nullopt);
 
 /** The same for a B-format (first-order ambisonic) recording, in any of the
     usual channel orders (see AmbisonicFormat); higher-order AmbiX files are
@@ -89,7 +112,8 @@ std::shared_ptr<const RecordedResponse> prepareAmbisonicResponse (const std::vec
                                                                   double sampleRate,
                                                                   std::string name,
                                                                   AmbisonicFormat format,
-                                                                  int sources = 1);
+                                                                  int sources = 1,
+                                                                  std::optional<double> goodFor = std::nullopt);
 
 /** A recorded room's B-format capture for its spot mics (ImpulseResponseRequest::spatial):
     four AmbiX channels (W, Y, Z, X) for a room recorded with one source, or eight for a
@@ -99,7 +123,8 @@ std::shared_ptr<const RecordedResponse> prepareAmbisonicResponse (const std::vec
     stereo, for eight). Throws std::invalid_argument like prepareRecordedResponse(). */
 std::shared_ptr<const RecordedResponse> prepareSpotCapture (const std::vector<std::vector<float>>& ambiX,
                                                             double sampleRate,
-                                                            std::string name);
+                                                            std::string name,
+                                                            std::optional<double> goodFor = std::nullopt);
 
 /** How a surround channel at this speaker folds down to stereo: its gains
     into the left and right. */
@@ -118,8 +143,10 @@ ImpulseResponseSet resampleResponses (const ImpulseResponseSet& responses, doubl
     later or sooner as in a bigger or smaller room, with each band's level
     put back; each band's decay is then stretched or shortened to the
     requested RT60, and early reflections are balanced against the tail. With the measured decay and the default balance the response
-    comes back unchanged. `sides` says where each path plays (see decayFor()),
-    so the left and right outputs can decay differently.
+    comes back unchanged, unless the request asks for a natural end (LoadedEnd) and the
+    recording leaves a room that can still be heard. `sides` says where each path plays (see decayFor()),
+    so the left and right outputs can decay differently. `atRate` is the recording the request
+    plays (RecordedResponse::responsesFor()) or four of its channels, `part` which four.
 
     The result has `energy`, or, without it, shapedEnergy (recorded, atRate,
     request): right for the recording's own stereo paths. A surround
@@ -128,7 +155,7 @@ ImpulseResponseSet resampleResponses (const ImpulseResponseSet& responses, doubl
 ImpulseResponseSet shapeRecordedResponse (ImpulseResponseSet atRate, const RecordedResponse& recorded,
                                           const ImpulseResponseRequest& request,
                                           const std::array<double, 4>& sides = stereoPathSides,
-                                          std::optional<double> energy = std::nullopt);
+                                          std::optional<double> energy = std::nullopt, std::size_t part = 0);
 
 /** The energy a recorded response is shaped to at the request's rate, given its
     stereo paths resampled to that rate (resampleResponses()). LoadedLevel::sessionRate

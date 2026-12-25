@@ -156,8 +156,10 @@ namespace
     using Sound = std::array<std::vector<float>, 2>;
 
     /** Prepares the plugin (which builds the response for the loaded session there and
-        then) and plays a unit impulse into the inputs asked for, for `seconds`, at sampleRate. */
-    Sound render (DrenchedProcessor& p, bool intoLeft, bool intoRight, double seconds, double sampleRate = rate)
+        then) and plays a unit impulse into the inputs asked for, for `seconds`, at sampleRate.
+        A second space that Morph moves to fades in as playback starts, so it only hears the
+        impulse after some silence. */
+    Sound render (DrenchedProcessor& p, bool intoLeft, bool intoRight, double seconds, double sampleRate = rate, int silentBlocks = 0)
     {
         testing::onMessageThread ([&] { p.prepareToPlay (sampleRate, blockSize); });
 
@@ -165,6 +167,12 @@ namespace
         Sound out;
         juce::AudioBuffer<float> buffer (2, blockSize);
         juce::MidiBuffer midi;
+
+        for (int block = 0; block < silentBlocks; ++block)
+        {
+            buffer.clear();
+            p.processBlock (buffer, midi);
+        }
 
         for (int pos = 0; pos < length; pos += blockSize)
         {
@@ -850,20 +858,23 @@ namespace
         return 10.0 * std::log10 (energy * sampleRate + 1.0e-30);
     }
 
-    /** Whether a session says how loud its loaded responses play (sessions saved before
-        that was written don't). */
-    bool hasLoadedLevel (const juce::MemoryBlock& session)
+    // What a session says of how its loaded responses play: how loud, and how they end. Sessions
+    // saved before that was written don't.
+    constexpr const char* loadedLevel = "loadedLevel";
+    constexpr const char* loadedEnd = "loadedEnd";
+
+    bool says (const juce::MemoryBlock& session, const char* what)
     {
         const auto xml = juce::AudioProcessor::getXmlFromBinary (session.getData(), static_cast<int> (session.getSize()));
-        return xml != nullptr && xml->hasAttribute ("loadedLevel");
+        return xml != nullptr && xml->hasAttribute (what);
     }
 
-    /** The session as a version before the marker would have saved it. */
-    juce::MemoryBlock withoutLoadedLevel (const juce::MemoryBlock& session)
+    /** The session as a version before that would have saved it. */
+    juce::MemoryBlock without (const char* what, const juce::MemoryBlock& session)
     {
         auto xml = juce::AudioProcessor::getXmlFromBinary (session.getData(), static_cast<int> (session.getSize()));
         REQUIRE (xml != nullptr);
-        xml->removeAttribute ("loadedLevel");
+        xml->removeAttribute (what);
 
         juce::MemoryBlock older;
         juce::AudioProcessor::copyXmlToBinary (*xml, older);
@@ -895,9 +906,9 @@ TEST_CASE ("A new session plays a loaded file at its own level at any rate, an o
 
     // A new instance says so in what it saves. An older session doesn't, and saved again
     // still doesn't.
-    REQUIRE (hasLoadedLevel (fresh));
-    const auto older = withoutLoadedLevel (fresh);
-    REQUIRE_FALSE (hasLoadedLevel (older));
+    REQUIRE (says (fresh, loadedLevel));
+    const auto older = without (loadedLevel, fresh);
+    REQUIRE_FALSE (says (older, loadedLevel));
 
     for (const auto& session : { fresh, older })
     {
@@ -905,7 +916,7 @@ TEST_CASE ("A new session plays a loaded file at its own level at any rate, an o
         load (*plugin, session);
         juce::MemoryBlock again;
         testing::onMessageThread ([&] { plugin->getStateInformation (again); });
-        CHECK (hasLoadedLevel (again) == hasLoadedLevel (session));
+        CHECK (says (again, loadedLevel) == says (session, loadedLevel));
         CHECK (again == session);
     }
 
@@ -951,7 +962,7 @@ TEST_CASE ("The session saved with loaded files at their own level would sound d
     // tests/sessions/v0.2-file-level.session plays a 96 kHz file at 48 kHz: by the rule
     // of the sessions before it, 3 dB quieter. So its .expected sound holds the new rule.
     const auto session = bytesOf (sessionsDir().getChildFile ("v0.2-file-level.session"));
-    REQUIRE (hasLoadedLevel (session));
+    REQUIRE (says (session, loadedLevel));
 
     // The reverb alone, without the dry sound the session mixes in.
     const auto played = [] (const juce::MemoryBlock& s)
@@ -966,7 +977,7 @@ TEST_CASE ("The session saved with loaded files at their own level would sound d
         return kilohertzDb (render (*plugin, true, true, windows.back()), rate);
     };
 
-    const auto change = played (withoutLoadedLevel (session)) - played (session);
+    const auto change = played (without (loadedLevel, session)) - played (session);
     INFO ("by the old rule: " << change << " dB");
     CHECK ((change < -2.5 && change > -3.5));
 
@@ -975,9 +986,270 @@ TEST_CASE ("The session saved with loaded files at their own level would sound d
     {
         INFO (file.getFileName());
         const auto since = file.getFileName() == "v0.2-file-level.session" || file.getFileName() == "v0.2-described.session"
-                        || file.getFileName() == "v0.3-algorithm.session" || file.getFileName() == "v0.4-rig.session";
-        CHECK (hasLoadedLevel (bytesOf (file)) == since);
+                        || file.getFileName() == "v0.3-algorithm.session" || file.getFileName() == "v0.4-rig.session"
+                        || file.getFileName() == "v0.4-natural-end.session";
+        CHECK (says (bytesOf (file), loadedLevel) == since);
     }
+}
+
+namespace
+{
+    /** How loud what both outputs played is in a stretch of time, in dB. */
+    double levelBetween (const Sound& sound, double from, double to)
+    {
+        double energy = 0.0;
+
+        for (const auto& channel : sound)
+            for (auto n = static_cast<size_t> (from * rate); n < static_cast<size_t> (to * rate) && n < channel.size(); ++n)
+                energy += static_cast<double> (channel[n]) * channel[n];
+
+        return 10.0 * std::log10 (energy / (to - from) + 1.0e-30);
+    }
+
+    /** What a session plays, the reverb alone. */
+    Sound wetSound (const juce::MemoryBlock& session, double seconds)
+    {
+        testing::Plugin plugin;
+        load (*plugin, session);
+        testing::onMessageThread ([&]
+        {
+            auto* mix = plugin->getState().getParameter (ParamIDs::mix);
+            mix->setValueNotifyingHost (mix->convertTo0to1 (100.0f));
+        });
+        return render (*plugin, true, true, seconds, rate, 50);
+    }
+
+    /** A recording of the person's own: a room that dies away by 60 dB in 1.6 seconds, in a stereo
+        file of 2.5 seconds. `recorded` makes each sample of it from the time, the room, and the
+        recorder's hiss, which is as loud as the room at its start until it is turned down. */
+    juce::File ownRoom (const std::function<float (double seconds, float room, float hiss)>& recorded)
+    {
+        const auto file = testing::ownTempFile ("Drenched own room", ".wav");
+        juce::WavAudioFormat wav;
+        std::unique_ptr<juce::AudioFormatWriter> writer (wav.createWriterFor (file.createOutputStream().release(), rate, 2, 24, {}, 0));
+        REQUIRE (writer != nullptr);
+        juce::AudioBuffer<float> room (2, static_cast<int> (2.5 * rate));
+        juce::Random random (20261225);
+
+        for (int ch = 0; ch < 2; ++ch)
+            for (int n = 0; n < room.getNumSamples(); ++n)
+            {
+                const auto seconds = static_cast<double> (n) / rate;
+                const auto dying = 0.3f * (2.0f * random.nextFloat() - 1.0f) * static_cast<float> (std::pow (10.0, -3.0 * seconds / 1.6));
+                const auto hiss = 0.3f * (2.0f * random.nextFloat() - 1.0f);
+                room.setSample (ch, n, n == 0 ? 0.9f : recorded (seconds, dying, hiss));
+            }
+
+        REQUIRE (writer->writeFromAudioSampleBuffer (room, 0, room.getNumSamples()));
+        return file;
+    }
+
+    /** A new instance's session that plays that file, at the room's own decay as the interface
+        would set it. */
+    juce::MemoryBlock playing (const juce::File& file)
+    {
+        testing::Plugin plugin;
+        juce::MemoryBlock session;
+        testing::onMessageThread ([&]
+        {
+            auto ui = plugin->getUiState();
+            ui.setProperty (UiIDs::irPath, file.getFullPathName(), nullptr);
+            ui.setProperty (UiIDs::irName, "Own room", nullptr);
+            ui.setProperty (UiIDs::spaceId, "user", nullptr);
+
+            for (const auto& id : ParamIDs::decay)
+            {
+                auto* param = plugin->getState().getParameter (id);
+                param->setValueNotifyingHost (param->convertTo0to1 (1.6f));
+            }
+
+            plugin->getStateInformation (session);
+        });
+        return session;
+    }
+
+    /** The same session, morphed all the way to another space. */
+    juce::MemoryBlock morphedTo (const juce::String& space, const juce::MemoryBlock& session)
+    {
+        testing::Plugin plugin;
+        load (*plugin, session);
+        juce::MemoryBlock morphed;
+        testing::onMessageThread ([&]
+        {
+            plugin->getUiState().setProperty (UiIDs::morphSpace, space, nullptr);
+            auto* morph = plugin->getState().getParameter (ParamIDs::morph);
+            morph->setValueNotifyingHost (morph->convertTo0to1 (100.0f));
+            plugin->getStateInformation (morphed);
+        });
+        return morphed;
+    }
+}
+
+TEST_CASE ("A recording dies away in a new session and stops at its hiss in an older one, as it did", "[sessions][ending]")
+{
+    // Hiss 40 dB under the room at its start: the room meets it after 1.1 seconds, and the
+    // recording used to be cut 10 dB before that.
+    const auto file = ownRoom ([] (double, float room, float hiss) { return room + 0.01f * hiss; });
+    const auto fresh = playing (file);
+
+    // A new instance says so in what it saves. An older session doesn't, and saved again still doesn't.
+    REQUIRE (says (fresh, loadedEnd));
+    const auto older = without (loadedEnd, fresh);
+    REQUIRE_FALSE (says (older, loadedEnd));
+
+    for (const auto& session : { fresh, older })
+    {
+        testing::Plugin plugin;
+        load (*plugin, session);
+        juce::MemoryBlock again;
+        testing::onMessageThread ([&] { plugin->getStateInformation (again); });
+        CHECK (again == session);
+    }
+
+    // Loading one over the other changes it both ways.
+    {
+        testing::Plugin plugin;
+        load (*plugin, older);
+        load (*plugin, fresh);
+        juce::MemoryBlock again;
+        testing::onMessageThread ([&] { plugin->getStateInformation (again); });
+        CHECK (says (again, loadedEnd));
+        load (*plugin, older);
+        testing::onMessageThread ([&] { plugin->getStateInformation (again); });
+        CHECK_FALSE (says (again, loadedEnd));
+    }
+
+    const auto now = wetSound (fresh, 2.5), before = wetSound (older, 2.5);
+    CHECK (std::abs (levelBetween (now, 0.1, 0.5) - levelBetween (before, 0.1, 0.5)) < 0.1);
+
+    // 60 dB in 1.6 seconds, until 60 dB down.
+    for (const auto at : { 0.9, 1.1, 1.3, 1.5 })
+    {
+        const auto fallen = levelBetween (now, at, at + 0.2) - levelBetween (now, 0.2, 0.4);
+        INFO (at << " s: " << fallen << " dB");
+        CHECK (std::abs (fallen + 60.0 * (at - 0.2) / 1.6) < 2.5);
+    }
+
+    CHECK (levelBetween (before, 1.1, 2.5) < levelBetween (before, 0.2, 0.4) - 90.0);
+
+    // So does a second space morphed to: a bare room that used to be cut after 1.5 seconds, 31 dB down.
+    const auto rings = wetSound (morphedTo ("motus-bare", fresh), 2.5), stops = wetSound (morphedTo ("motus-bare", older), 2.5);
+    CHECK (levelBetween (rings, 1.8, 2.2) > levelBetween (rings, 0.2, 0.4) - 60.0);
+    CHECK (levelBetween (stops, 1.8, 2.2) < levelBetween (stops, 0.2, 0.4) - 90.0);
+
+    // And a scene recalled in an older session ends as that session's do.
+    testing::Plugin plugin;
+    load (*plugin, older);
+    testing::onMessageThread ([&]
+    {
+        auto* mix = plugin->getState().getParameter (ParamIDs::mix);
+        mix->setValueNotifyingHost (mix->convertTo0to1 (100.0f));
+        REQUIRE (plugin->storeScene (0, "File") == 1);
+        plugin->getUiState().setProperty (UiIDs::spaceId, bundledSpaces[0].id, nullptr);
+        plugin->recallScene (1, true);
+        CHECK (plugin->chosenSpaceId() == "user");
+    });
+
+    CHECK (levelBetween (render (*plugin, true, true, 2.5), 1.1, 2.5) < levelBetween (before, 0.2, 0.4) - 90.0);
+    file.deleteFile();
+}
+
+TEST_CASE ("A gated recording of the person's own stays gated", "[sessions][ending]")
+{
+    // Shut after a second, when the room is 38 dB down.
+    const auto file = ownRoom ([] (double seconds, float room, float) { return seconds < 1.0 ? room : 0.0f; });
+    const auto sound = wetSound (playing (file), 2.5);
+    CHECK (levelBetween (sound, 0.8, 1.0) > levelBetween (sound, 0.2, 0.4) - 25.0);
+    CHECK (levelBetween (sound, 1.1, 2.5) < levelBetween (sound, 0.2, 0.4) - 90.0);
+    file.deleteFile();
+}
+
+TEST_CASE ("The session saved with recordings that die away would be cut short by the old rule", "[sessions][ending]")
+{
+    // tests/sessions/v0.4-natural-end.session: St Paul's Hall, the space Drenched opens on, its
+    // decay made longer, morphed halfway into Aula Carolina, whose makers faded it out while
+    // it could still be heard. Its .expected sound holds how the hall dies away (its impulses
+    // come before Morph has faded in); here, both together, and that they wouldn't by the
+    // rule of the sessions before it. DRENCHED_UPDATE_SESSIONS=1 writes the session when it is
+    // missing: the fixture is made by the build that first saved this.
+    const auto file = sessionsDir().getChildFile ("v0.4-natural-end.session");
+
+    if (updating() && ! file.existsAsFile())
+    {
+        testing::Plugin plugin;
+        testing::onMessageThread ([&]
+        {
+            plugin->getUiState().setProperty (UiIDs::spaceId, "stpauls-ortf", nullptr);
+            plugin->getUiState().setProperty (UiIDs::morphSpace, "aachen-aula", nullptr);
+            const auto own = library::find ("stpauls-ortf")->info["bands"];
+            const auto set = [&] (const juce::String& id, float value)
+            {
+                auto* param = plugin->getState().getParameter (id);
+                param->setValueNotifyingHost (param->convertTo0to1 (value));
+            };
+
+            for (int b = 0; b < own.size(); ++b)
+                set (ParamIDs::decay[static_cast<size_t> (b)], 1.4f * static_cast<float> (own[b]));
+
+            set (ParamIDs::morph, 50.0f);
+            set (ParamIDs::mix, 80.0f);
+
+            juce::MemoryBlock saved;
+            plugin->getStateInformation (saved);
+            REQUIRE (file.replaceWithData (saved.getData(), saved.getSize()));
+        });
+    }
+
+    REQUIRE (file.existsAsFile());
+    const auto session = bytesOf (file);
+    REQUIRE (says (session, loadedEnd));
+    const auto now = wetSound (session, 5.0), before = wetSound (without (loadedEnd, session), 5.0);
+    CHECK (std::abs (levelBetween (now, 0.1, 0.5) - levelBetween (before, 0.1, 0.5)) < 0.5);
+    INFO ("from 3 to 4 s: " << levelBetween (now, 3.0, 4.0) << " dB, by the old rule " << levelBetween (before, 3.0, 4.0) << " dB");
+    CHECK (levelBetween (now, 3.0, 4.0) > levelBetween (before, 3.0, 4.0) + 10.0);
+
+    // Every session saved before it plays by the old rule.
+    for (const auto& saved : savedSessions())
+    {
+        INFO (saved.getFileName());
+        CHECK (says (bytesOf (saved), loadedEnd) == (saved == file));
+    }
+}
+
+TEST_CASE ("A library recording its makers faded out rings on in a new session", "[sessions][ending][library]")
+{
+    // Aula Carolina: the manifest says it is good for its first 1.9 seconds (soundsUntil).
+    const auto* space = library::find ("aachen-aula");
+    REQUIRE (space != nullptr);
+    REQUIRE (std::abs (static_cast<double> (space->info["soundsUntil"]) - 1.9) < 1.0e-9);
+
+    testing::Plugin plugin;
+    juce::MemoryBlock session;
+    testing::onMessageThread ([&]
+    {
+        plugin->getUiState().setProperty (UiIDs::spaceId, "aachen-aula", nullptr);
+
+        for (int b = 0; b < space->info["bands"].size(); ++b)
+        {
+            auto* param = plugin->getState().getParameter (ParamIDs::decay[static_cast<size_t> (b)]);
+            param->setValueNotifyingHost (param->convertTo0to1 (static_cast<float> (space->info["bands"][b])));
+        }
+
+        plugin->getStateInformation (session);
+    });
+
+    const auto now = wetSound (session, 5.0), before = wetSound (without (loadedEnd, session), 5.0);
+    const auto fall = [] (const Sound& sound, double at) { return levelBetween (sound, at, at + 0.3) - levelBetween (sound, at - 0.6, at - 0.3); };
+
+    // It went by 60 dB in about 4 seconds until then, so by about 9 dB from one of these to the next.
+    for (const auto at : { 2.4, 3.0, 3.6 })
+    {
+        INFO (at << " s: " << fall (now, at) << " dB, by the old rule " << fall (before, at) << " dB");
+        CHECK (fall (now, at) > -13.0);
+        CHECK (fall (now, at) < -5.0);
+    }
+
+    CHECK (levelBetween (now, 3.0, 3.3) > levelBetween (before, 3.0, 3.3) + 10.0);
 }
 
 TEST_CASE ("The session saved with an algorithm brings it back, with its diffusion and density", "[sessions][algorithm]")

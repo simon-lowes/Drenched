@@ -9,6 +9,7 @@
 #include <juce_cryptography/juce_cryptography.h>
 
 #include <algorithm>
+#include <limits>
 #include <mutex>
 
 namespace drenched
@@ -368,7 +369,8 @@ std::shared_ptr<const RecordedResponse> load (const Spot& spot, juce::String& er
         return nullptr;
     }
 
-    return prepareFromReader (*reader, spot.name, spot.name, error, std::nullopt, true);
+    // A room's own to the end of the file: none was faded out while it could be heard.
+    return prepareFromReader (*reader, spot.name, spot.name, error, std::nullopt, true, {}, 1, std::numeric_limits<double>::infinity());
 }
 
 juce::String download (const Spot& spot, const std::function<bool (juce::int64, juce::int64)>& progress)

@@ -3,6 +3,7 @@
 #include "drenched/RecordedResponse.h"
 #include "drenched/Spaces.h"
 #include "Bands.h"
+#include "Noise.h"
 
 #include <pffft/pffft.h>
 
@@ -37,27 +38,6 @@ double distance (const Vec3& a, const Vec3& b) noexcept
 {
     return std::sqrt ((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) + (a.z - b.z) * (a.z - b.z));
 }
-
-/** Small, fast, well-mixed generator (SplitMix64) so every platform gets the same tail. */
-class Noise
-{
-public:
-    explicit Noise (std::uint64_t seed) : state (seed) {}
-
-    /** Uniform in [-1, 1). */
-    float next() noexcept
-    {
-        state += 0x9E3779B97F4A7C15ull;
-        auto z = state;
-        z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
-        z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
-        z ^= z >> 31;
-        return static_cast<float> (static_cast<double> (z >> 11) * (2.0 / 9007199254740992.0) - 1.0);
-    }
-
-private:
-    std::uint64_t state;
-};
 
 void addInterpolated (std::vector<float>& buffer, double position, double gain) noexcept
 {

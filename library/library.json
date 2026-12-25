@@ -521,6 +521,7 @@
    "licenceUrl": "https://opensource.org/licenses/MIT",
    "changes": "Two dummy-head responses, with the source to the left and to the right, combined into a true-stereo file; the end of the tail faded where the 16-bit copy runs out of resolution; level normalised.",
    "source": "https://www.iks.rwth-aachen.de/en/research/tools-downloads/databases/aachen-impulse-response-database/",
+   "soundsUntil": 1.9,
    "bands": [5.23, 4.36, 4.79, 4.27, 3.5, 2.86, 1.91, 1.0],
    "W": 16.0,
    "D": 22.4,

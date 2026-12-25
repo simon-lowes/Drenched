@@ -71,13 +71,15 @@ namespace library
     speaker each channel is for when that is known; otherwise it goes by the file's own
     layout or its number of channels. With two `sources` the channels are a whole surround
     or B-format recording of a source on the left, then one of a source on the right, and
-    `speakers` those of one of them. `displayName` names it in error messages. On failure
-    returns null and says why. */
+    `speakers` those of one of them. `displayName` names it in error messages. `goodFor` is how
+    many seconds of it are known to be a room's own, if any are (see measureRecordedEnd()). On
+    failure returns null and says why. */
 std::shared_ptr<const RecordedResponse> prepareFromReader (juce::AudioFormatReader& reader, const juce::String& name,
                                                            const juce::String& displayName, juce::String& error,
                                                            std::optional<AmbisonicFormat> bFormat = std::nullopt,
                                                            bool spotCapture = false,
                                                            const SpeakerLayout& speakers = {},
-                                                           int sources = 1);
+                                                           int sources = 1,
+                                                           std::optional<double> goodFor = std::nullopt);
 
 } // namespace drenched

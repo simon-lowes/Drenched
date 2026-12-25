@@ -2,11 +2,13 @@
 #include "drenched/Spaces.h"
 #include "Bands.h"
 #include "Denormals.h"
+#include "Noise.h"
 
 #include <CDSPResampler.h>
 #include <pffft/pffft.h>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
 #include <memory>
 #include <new>
@@ -227,28 +229,6 @@ double fitT20 (const std::vector<double>& energy, double sampleRate)
     return std::nan ("");
 }
 
-/** A per-band value at any frequency, interpolated between the band
-    centres on a log frequency axis and held beyond the end bands. */
-template <typename Value>
-double atFrequency (const std::array<Value, 8>& perBand, double f) noexcept
-{
-    if (f <= decayBandCentres.front())
-        return static_cast<double> (perBand.front());
-
-    if (f >= decayBandCentres.back())
-        return static_cast<double> (perBand.back());
-
-    std::size_t band = 0;
-
-    while (band < 6 && f >= static_cast<double> (decayBandCentres[band + 1]))
-        ++band;
-
-    const auto frac = std::clamp (std::log (f / static_cast<double> (decayBandCentres[band]))
-                                      / std::log (static_cast<double> (decayBandCentres[band + 1]) / static_cast<double> (decayBandCentres[band])),
-                                  0.0, 1.0);
-    return static_cast<double> (perBand[band]) + frac * (static_cast<double> (perBand[band + 1]) - static_cast<double> (perBand[band]));
-}
-
 /** Tilts the decay of every frequency by short-time Fourier analysis and
     resynthesis (square-root Hann windows, 75% overlap), the inverse of how
     the bundled spaces are synthesised. `tilt` is the change in log10 gain
@@ -287,8 +267,8 @@ std::vector<float> tiltDecay (const std::vector<float>& x, const std::array<doub
     for (std::size_t k = 0; k <= bins; ++k)
     {
         const auto f = static_cast<double> (k) * sampleRate / static_cast<double> (frame);
-        perBin[k] = atFrequency (tilt, f);
-        offsetPerBin[k] = atFrequency (offset, f);
+        perBin[k] = bands::atFrequency (tilt, f);
+        offsetPerBin[k] = bands::atFrequency (offset, f);
     }
 
     // Pad by a frame each side so every sample is covered by full overlap.
@@ -600,10 +580,23 @@ ImpulseResponseSet foldDown (const std::vector<std::vector<float>>& channels, co
 namespace
 {
 
+/** A seed for the noise a recording's end is made with, from what is in the file: nothing
+    worked out from it, which could differ in its last digit from one computer to another. */
+std::uint64_t seedOf (const std::vector<std::vector<float>>& channels) noexcept
+{
+    auto seed = static_cast<std::uint64_t> (channels.size());
+
+    for (const auto& channel : channels)
+        for (std::size_t n = 0; n < channel.size(); n += 1 + channel.size() / 64)
+            seed = Noise::mixed (seed ^ std::bit_cast<std::uint32_t> (channel[n])) + n;
+
+    return seed;
+}
+
 /** prepareRecordedResponse(), or with `ambisonic` the same for four AmbiX channels, or
     eight for a source on each side. */
 std::shared_ptr<RecordedResponse> prepare (const std::vector<std::vector<float>>& channels, double sampleRate, std::string name,
-                                           const SpeakerLayout& layout, bool ambisonic)
+                                           const SpeakerLayout& layout, bool ambisonic, std::optional<double> goodFor)
 {
     const ScopedFlushDenormals flush;
 
@@ -746,9 +739,32 @@ std::shared_ptr<RecordedResponse> prepare (const std::vector<std::vector<float>>
     // Measure the decay while the noise floor is still there to be estimated.
     recorded->room.decaySeconds = measureDecay (set.paths, sampleRate);
 
-    resize (set, std::min (usefulLength (set), samplesOf (maxSeconds, sampleRate)));
+    // And how it ends, while there is all of it. What is good well after the cut is kept for
+    // that end.
+    const auto used = std::min (usefulLength (set), samplesOf (maxSeconds, sampleRate));
+    const auto lead = std::min (samplesOf (leadSeconds, sampleRate), onset);
+    auto& ending = recorded->ending;
+    ending = measureRecordedEnd (set, used, static_cast<double> (lead), recorded->room.decaySeconds, goodFor);
+    ending.seed = seedOf (channels);
+    const auto good = std::min (lead + samplesOf (ending.playsUntil(), sampleRate), samplesOf (maxSeconds, sampleRate));
+    const auto keepsMore = ending.audible && good + samplesOf (endFadeSeconds, sampleRate) > used;
+
+    if (keepsMore)
+    {
+        recorded->longResponses = set;
+        recorded->longSpeakers = recorded->speakers;
+        resize (recorded->longResponses, good);
+    }
+
+    ending.keepWithin (static_cast<double> ((keepsMore ? good : used) - std::min (used, lead)) / sampleRate, keepsMore ? 0.0 : endFadeSeconds);
+
+    resize (set, used);
     fadeOut (set, std::min (samplesOf (endFadeSeconds, sampleRate), set.length() / 4));
     const auto gain = normalise (set);
+
+    for (auto& p : recorded->longResponses.paths)
+        for (auto& v : p)
+            v *= gain;
 
     // The surround channels get the same cut, fade and gain as their fold-down.
     for (auto& p : recorded->speakers)
@@ -762,6 +778,15 @@ std::shared_ptr<RecordedResponse> prepare (const std::vector<std::vector<float>>
         for (std::size_t n = 0; n < fade; ++n)
             p[p.size() - 1 - n] *= static_cast<float> (bands::raisedCosine (static_cast<double> (n) / static_cast<double> (fade)));
     }
+
+    for (auto& p : recorded->longSpeakers)
+    {
+        p.resize (recorded->longResponses.length(), 0.0f);
+
+        for (auto& v : p)
+            v *= gain;
+    }
+
     recorded->room.mixingTimeSeconds = static_cast<float> (mixingTime (set));
     estimateRoom (recorded->room);
 
@@ -773,16 +798,18 @@ std::shared_ptr<RecordedResponse> prepare (const std::vector<std::vector<float>>
 std::shared_ptr<const RecordedResponse> prepareRecordedResponse (const std::vector<std::vector<float>>& channels,
                                                                  double sampleRate,
                                                                  std::string name,
-                                                                 const SpeakerLayout& layout)
+                                                                 const SpeakerLayout& layout,
+                                                                 std::optional<double> goodFor)
 {
-    return prepare (channels, sampleRate, std::move (name), layout, false);
+    return prepare (channels, sampleRate, std::move (name), layout, false, goodFor);
 }
 
 std::shared_ptr<const RecordedResponse> prepareAmbisonicResponse (const std::vector<std::vector<float>>& channels,
                                                                   double sampleRate,
                                                                   std::string name,
                                                                   AmbisonicFormat format,
-                                                                  int sources)
+                                                                  int sources,
+                                                                  std::optional<double> goodFor)
 {
     using Channels = std::vector<std::vector<float>>;
     const auto middle = channels.begin() + static_cast<std::ptrdiff_t> (channels.size() / 2);
@@ -799,19 +826,20 @@ std::shared_ptr<const RecordedResponse> prepareAmbisonicResponse (const std::vec
         for (auto& channel : toAmbiX (Channels (middle, channels.end()), format))
             ambiX.push_back (std::move (channel));
 
-    auto recorded = prepare (ambiX, sampleRate, std::move (name), {}, true);
+    auto recorded = prepare (ambiX, sampleRate, std::move (name), {}, true, goodFor);
     recorded->channels = static_cast<int> (channels.size());
     return recorded;
 }
 
 std::shared_ptr<const RecordedResponse> prepareSpotCapture (const std::vector<std::vector<float>>& ambiX,
                                                             double sampleRate,
-                                                            std::string name)
+                                                            std::string name,
+                                                            std::optional<double> goodFor)
 {
     if (ambiX.size() != 4 && ambiX.size() != 8)
         throw std::invalid_argument ("A spot capture has four B-format channels, or eight for a source on each side.");
 
-    return prepare (ambiX, sampleRate, std::move (name), {}, true);
+    return prepare (ambiX, sampleRate, std::move (name), {}, true, goodFor);
 }
 
 ImpulseResponseSet resampleResponses (const ImpulseResponseSet& responses, double newRate)
@@ -842,8 +870,9 @@ ImpulseResponseSet resampleResponses (const ImpulseResponseSet& responses, doubl
 
 double shapedEnergy (const RecordedResponse& recorded, const ImpulseResponseSet& resampled, const ImpulseResponseRequest& request)
 {
-    const auto fileRate = recorded.responses.sampleRate;
-    const auto atFile = totalEnergy (recorded.responses);
+    const auto& played = recorded.responsesFor (request.loadedEnd);
+    const auto fileRate = played.sampleRate;
+    const auto atFile = totalEnergy (played);
 
     if (request.loadedLevel == LoadedLevel::sessionRate || atFile <= 0.0 || resampled.sampleRate <= 0.0)
         return 1.0;
@@ -854,7 +883,7 @@ double shapedEnergy (const RecordedResponse& recorded, const ImpulseResponseSet&
 
 ImpulseResponseSet shapeRecordedResponse (ImpulseResponseSet set, const RecordedResponse& recorded,
                                           const ImpulseResponseRequest& request, const std::array<double, 4>& sides,
-                                          std::optional<double> energy)
+                                          std::optional<double> energy, std::size_t part)
 {
     if (! energy.has_value())
         energy = shapedEnergy (recorded, set, request);
@@ -882,10 +911,15 @@ ImpulseResponseSet shapeRecordedResponse (ImpulseResponseSet set, const Recorded
     }
 
     const auto length = set.length();
+    std::array<double, 8> latestDecay {};
+
+    for (std::size_t b = 0; b < 8; ++b)
+        latestDecay[b] = static_cast<double> (recorded.ending.bands[b].decaySeconds);
 
     // ---- Decay: each band's envelope tilted from the measured RT60 to the requested one ----
-    std::array<std::array<double, 8>, 4> tilt {}; // per path, log10 of the gain change per second
-    bool reshape = resized;
+    EndShape shape;
+    auto& tilt = shape.tilt; // per path, log10 of the gain change per second
+    bool reshape = resized, longer = false;
 
     for (std::size_t p = 0; p < 4; ++p)
     {
@@ -895,14 +929,31 @@ ImpulseResponseSet shapeRecordedResponse (ImpulseResponseSet set, const Recorded
         {
             // Stretching made each band's decay `scale` times longer, and moved
             // down to it what was `scale` times higher.
-            const auto from = scale * atFrequency (recorded.room.decaySeconds, decayBandCentres[b] * scale);
+            const auto from = scale * bands::atFrequency (recorded.room.decaySeconds, decayBandCentres[b] * scale);
             const auto to = wanted[b];
             tilt[p][b] = 3.0 * (1.0 / from - 1.0 / to);
             reshape = reshape || std::abs (to - from) > 1.0e-4 * from;
+            longer = longer || to - from > 1.0e-4 * from;
+
+            // Where the recording is left, its last part died away in `late`, which changes as
+            // the whole decay does. A room that slows down as it dies away is held to the
+            // decay asked for, or its own.
+            const auto late = scale * bands::atFrequency (latestDecay, decayBandCentres[b] * scale);
+            shape.decaySeconds[p][b] = 1.0 / std::max (1.0 / late - 1.0 / from + 1.0 / to, 1.0 / std::max (static_cast<double> (to), late));
         }
     }
 
-    if (reshape)
+    // A recording that leaves the room while it can be heard dies away on its own from there;
+    // so does one with a longer decay than it has, which would lift its end until it could be.
+    if (request.loadedEnd == LoadedEnd::natural && recorded.ending.known && (recorded.ending.audible || longer))
+    {
+        shape.offset = offset;
+        shape.scale = scale;
+        shape.lead = lead;
+        shape.part = part;
+        set = letDieAway (set, recorded.ending, shape);
+    }
+    else if (reshape)
     {
         for (std::size_t p = 0; p < 4; ++p)
             if (bands::energyOf (set.paths[p]) > 0.0)
@@ -1157,11 +1208,11 @@ ImpulseResponseSet renderImpulseResponse (const ImpulseResponseRequest& request)
     if (request.recorded == nullptr)
         return synthesiseImpulseResponse (request);
 
-    auto stereo = resampleResponses (request.recorded->responses, request.sampleRate);
+    auto stereo = resampleResponses (request.recorded->responsesFor (request.loadedEnd), request.sampleRate);
 
     if (playsMics (request))
         return shapeSpotMics (request, stereo,
-                              resampleChannels (request.spatial->speakers, request.spatial->responses.sampleRate, request.sampleRate));
+                              resampleChannels (request.spatial->speakersFor (request.loadedEnd), request.spatial->responses.sampleRate, request.sampleRate));
 
     return shapeRecordedResponse (std::move (stereo), *request.recorded, request);
 }

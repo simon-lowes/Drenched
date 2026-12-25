@@ -28,7 +28,9 @@ processing by playing everything 21 ms late, which the DAW makes up. You can loa
 FLAC or SOFA; mono, stereo, four-channel true stereo, surround up to 9.1.6, or B-format): it is resampled to the
 session rate, its decay is measured into the graph, dragging the graph
 reshapes it, and Size makes the room bigger or smaller by moving its
-reflections later or sooner while keeping its decay and tone. A B-format
+reflections later or sooner while keeping its decay and tone. Where a
+recording sinks into its own hiss, band by band, Drenched carries on as the
+room was dying away, so no reverb stops short. A B-format
 (first-order ambisonic) file is played through virtual microphones: on
 stereo a pair of hypercardioids aimed 60 degrees left and right, which keeps
 the room wide, and on surround one aimed at each speaker. Drenched knows a

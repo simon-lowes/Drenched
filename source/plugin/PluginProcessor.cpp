@@ -76,6 +76,11 @@ namespace
     const juce::Identifier loadedLevelID { "loadedLevel" };
     constexpr const char* fileRateLevel = "fileRate";
 
+    // How a loaded response ends (see LoadedEnd), kept the same way: new instances write
+    // "natural", and a session saved before that was written cuts it off at its hiss still.
+    const juce::Identifier loadedEndID { "loadedEnd" };
+    constexpr const char* naturalEnd = "natural";
+
     /** Where the impulse response file is now that a session, scene or preset names: where it
         was saved, or where it most likely moved to (see MovedFiles.h). {} when it can't be
         found, or only another file of its name can. */
@@ -217,6 +222,7 @@ DrenchedProcessor::DrenchedProcessor()
     params.decayLink = raw (ParamIDs::decayLink);
 
     state.state.setProperty (loadedLevelID, fileRateLevel, nullptr);
+    state.state.setProperty (loadedEndID, naturalEnd, nullptr);
 
     builder = std::make_unique<KernelBuilder> (reverb);
 
@@ -396,6 +402,7 @@ void DrenchedProcessor::cacheUiState()
 
     spaceIndex.store (index);
     loadedLevel.store (state.state.hasProperty (loadedLevelID) ? LoadedLevel::fileRate : LoadedLevel::sessionRate);
+    loadedEnd.store (state.state.hasProperty (loadedEndID) ? LoadedEnd::natural : LoadedEnd::cut);
     const auto speakers = juce::StringArray::fromTokens (ui.getProperty (UiIDs::speakers, "").toString(), ";", "");
     std::uint32_t muted = 0;
 
@@ -476,9 +483,12 @@ std::optional<ImpulseResponseRequest> DrenchedProcessor::currentRequest (double 
         request.densityPercent = params.density.load();
     }
 
-    // A modelled space plays the same in any session, so its requests don't differ by it.
+    // A modelled space plays the same in any session, so its requests don't differ by these.
     if (request.recorded != nullptr)
+    {
         request.loadedLevel = loadedLevel.load();
+        request.loadedEnd = loadedEnd.load();
+    }
 
     fillSettings (request, sampleRate);
 
@@ -727,7 +737,10 @@ std::optional<ImpulseResponseRequest> DrenchedProcessor::morphRequest (double sa
     }
 
     if (request.recorded != nullptr)
+    {
         request.loadedLevel = loadedLevel.load();
+        request.loadedEnd = loadedEnd.load();
+    }
 
     // A modelled morph room gets a diffuse field of its own, so that beside another
     // modelled room the two don't share their noise, which would sum up to 3 dB louder

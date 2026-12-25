@@ -5,6 +5,7 @@
 
 #include <atomic>
 #include <deque>
+#include <limits>
 #include <stdexcept>
 
 namespace drenched
@@ -13,7 +14,7 @@ namespace drenched
 std::shared_ptr<const RecordedResponse> prepareFromReader (juce::AudioFormatReader& reader, const juce::String& name,
                                                            const juce::String& displayName, juce::String& error,
                                                            std::optional<AmbisonicFormat> bFormat, bool spotCapture,
-                                                           const SpeakerLayout& speakers, int sources)
+                                                           const SpeakerLayout& speakers, int sources, std::optional<double> goodFor)
 {
     constexpr double maxSeconds = 31.0; // the engine keeps 30 s once the silence is trimmed
 
@@ -64,15 +65,15 @@ std::shared_ptr<const RecordedResponse> prepareFromReader (juce::AudioFormatRead
         }
 
         if (spotCapture)
-            return prepareSpotCapture (audio, reader.sampleRate, name.toStdString());
+            return prepareSpotCapture (audio, reader.sampleRate, name.toStdString(), goodFor);
 
         if (bFormat.has_value())
-            return prepareAmbisonicResponse (audio, reader.sampleRate, name.toStdString(), *bFormat, sources);
+            return prepareAmbisonicResponse (audio, reader.sampleRate, name.toStdString(), *bFormat, sources, goodFor);
 
         const auto layout = ! speakers.empty()                               ? speakers
                           : channels == 1 || channels == 2 || channels == 4 ? SpeakerLayout {}
                                                                             : channelLayouts::fileLayout (reader.getChannelLayout(), channels);
-        return prepareRecordedResponse (audio, reader.sampleRate, name.toStdString(), layout);
+        return prepareRecordedResponse (audio, reader.sampleRate, name.toStdString(), layout, goodFor);
     }
     catch (const std::invalid_argument& e)
     {
@@ -256,6 +257,14 @@ juce::var forInterface()
 
 namespace
 {
+    /** How many seconds after its direct sound a space's recording is the room's own: to its
+        end, unless the manifest says its makers faded it out while the room could be heard. */
+    double goodFor (const LibrarySpace& space)
+    {
+        const auto until = static_cast<double> (space.info["soundsUntil"]);
+        return until > 0.0 ? until : std::numeric_limits<double>::infinity();
+    }
+
     std::shared_ptr<const RecordedResponse> decode (const LibrarySpace& space, const char* data, int size, juce::String& error,
                                                     bool spotCapture)
     {
@@ -273,7 +282,7 @@ namespace
         // expects an exception, and on a loader thread it would end the host.
         try
         {
-            return prepareFromReader (*reader, name, name, error, std::nullopt, spotCapture);
+            return prepareFromReader (*reader, name, name, error, std::nullopt, spotCapture, {}, 1, goodFor (space));
         }
         catch (const std::exception&)
         {

@@ -32,6 +32,19 @@ enum class LoadedLevel
     fileRate
 };
 
+/** How a loaded response ends. */
+enum class LoadedEnd
+{
+    /** Where it falls to 10 dB over its own hiss, however loud it still is there; a longer
+        decay lifts what was recorded, by up to 30 dB, and stops there too. Sessions saved
+        before natural existed play this way, as they always have. */
+    cut,
+
+    /** Each band plays for as long as the recording is good, then dies away as the room did,
+        or as the decay asks (see letDieAway()). */
+    natural
+};
+
 /** Everything that shapes a synthesised impulse response. Two equal requests
     always produce identical responses (the noise is seeded per path, not per
     request), so a small edit changes the sound smoothly instead of
@@ -84,6 +97,7 @@ struct ImpulseResponseRequest
     // still plays without them, so the room sounds as it always has.
     std::shared_ptr<const RecordedResponse> spatial {};
     LoadedLevel loadedLevel = LoadedLevel::sessionRate; // how loud it plays, by the session it is in
+    LoadedEnd loadedEnd = LoadedEnd::cut;               // how it ends, by the session it is in
     bool matchLevel = false; // plays music as loud as every other space (see LevelMatch.h)
 
     // Virtual microphones (see VirtualMic). With any, a modelled room is heard

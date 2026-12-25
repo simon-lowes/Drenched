@@ -4,6 +4,8 @@
 // recorded-response analysis. Internal to the engine, offline only: these
 // allocate and run over whole responses.
 
+#include "drenched/Spaces.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -89,6 +91,28 @@ inline std::array<std::vector<float>, 8> split (std::vector<float> x, double sam
 
     out.back() = std::move (x);
     return out;
+}
+
+/** A per-band value at any frequency, interpolated between the band
+    centres on a log frequency axis and held beyond the end bands. */
+template <typename Value>
+double atFrequency (const std::array<Value, 8>& perBand, double f) noexcept
+{
+    if (f <= decayBandCentres.front())
+        return static_cast<double> (perBand.front());
+
+    if (f >= decayBandCentres.back())
+        return static_cast<double> (perBand.back());
+
+    std::size_t band = 0;
+
+    while (band < 6 && f >= static_cast<double> (decayBandCentres[band + 1]))
+        ++band;
+
+    const auto frac = std::clamp (std::log (f / static_cast<double> (decayBandCentres[band]))
+                                      / std::log (static_cast<double> (decayBandCentres[band + 1]) / static_cast<double> (decayBandCentres[band])),
+                                  0.0, 1.0);
+    return static_cast<double> (perBand[band]) + frac * (static_cast<double> (perBand[band + 1]) - static_cast<double> (perBand[band]));
 }
 
 inline double raisedCosine (double t) noexcept

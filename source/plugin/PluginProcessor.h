@@ -732,6 +732,7 @@ private:
     std::atomic<int> spaceIndex { 0 };
     std::atomic<float> describedWidth { 0.0f }, describedDepth { 0.0f }, describedHeight { 0.0f }; // the described room's, when chosen
     std::atomic<LoadedLevel> loadedLevel { LoadedLevel::fileRate }; // the session's, kept by cacheUiState
+    std::atomic<LoadedEnd> loadedEnd { LoadedEnd::natural };        // likewise
     std::atomic<double> preparedRate { 0.0 };
 
     // The loaded impulse response, shared with the builder through requests. Read and

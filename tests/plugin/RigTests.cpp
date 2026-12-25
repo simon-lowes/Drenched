@@ -556,6 +556,12 @@ TEST_CASE ("The mics in your own pair of B-format files hear each side of the so
             p->getStateInformation (session);
             p->setStateInformation (session.getData(), static_cast<int> (session.getSize()));
             set (*p, ParamIDs::mix, 100.0f);
+
+            // The room's own decay, as the interface sets it: a longer one would mostly be noise,
+            // which every file has its own of.
+            for (const auto& id : ParamIDs::decay)
+                set (*p, id, 0.29f);
+
             REQUIRE (p->applyRigMessage (message (1, "[" + roomGroup + "," + micOp ("a", "room", R"(,"pattern":1,"aim":{"az":90,"el":0})") + "]")).ok);
             p->prepareToPlay (48000.0, 512);
         });
