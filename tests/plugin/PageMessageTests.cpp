@@ -1324,7 +1324,9 @@ TEST_CASE ("The impulse response dropped with a preset is part of the step that 
         b.messages.noticeSpace(); // as the window does a moment later
     };
 
-    REQUIRE (b.send ("presetAdd", R"({"files": [{"name": "Theirs", "text": "<DrenchedPreset format=\"1\"><scene spaceId=\"user\" mix=\"33\" irPath=\"/nowhere/plate.wav\" irBytes=\"9\"/></DrenchedPreset>"}]})"));
+    // Outside the macro: Microsoft's preprocessor can't quote a raw string with \" in it.
+    const auto theirs = R"({"files": [{"name": "Theirs", "text": "<DrenchedPreset format=\"1\"><scene spaceId=\"user\" mix=\"33\" irPath=\"/nowhere/plate.wav\" irBytes=\"9\"/></DrenchedPreset>"}]})";
+    REQUIRE (b.send ("presetAdd", theirs));
     REQUIRE (told ("presets", "missing") == "plate.wav");
     REQUIRE (static_cast<bool> (b.plugin->impulseResponseInfo()["missing"]));
 
