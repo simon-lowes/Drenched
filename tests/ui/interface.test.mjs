@@ -40,6 +40,13 @@ before (async () =>
     browser = await chromium.launch();
     page = await browser.newPage ({ viewport: { width: 1200, height: 760 } });
     await page.addInitScript (fakePlugin);
+
+    // A click hands the keyboard back to the page a moment after it (pointed, in app.js). On a busy
+    // machine that moment can come after a test has focused something, which then loses the keyboard,
+    // so a focus waits until the page has done what the last click left it to do.
+    const focus = page.focus.bind (page);
+    page.focus = async (...args) => { await page.evaluate (() => new Promise (r => setTimeout (r, 0))); return focus (...args); };
+
     page.on ('pageerror', e => errors.push (String (e)));
     page.on ('console', m => { if (m.type() === 'error') errors.push (m.text()); });
 });
@@ -1986,6 +1993,344 @@ test ('Catalogue\'s details list holds only terms and their descriptions', async
     assert.deepEqual (errors, []);
 });
 
+/** Runs in the page. What a person would call broken on the main screen as it stands, a line for
+    each: words cut off, lying over other words or hidden behind something; a button out of sight,
+    out of reach or with words hanging out of it; a part that has to be scrolled. */
+function brokenOnScreen()
+{
+    const screen = document.querySelector ('#live .screen'), box = screen.getBoundingClientRect(), out = new Set();
+    const css = e => getComputedStyle (e), px = v => parseFloat (v) || 0;
+    const name = e => e.tagName.toLowerCase() + '.' + (e.getAttribute ('class') || '').trim().replace (/\s+/g, '.') + (e.dataset?.act ? '[' + e.dataset.act + ']' : '');
+    const upTo = function* (e) { for (; e && e !== screen; e = e.parentElement) yield e; };
+    const isShown = e => css (e).visibility !== 'hidden' && ! e.closest ('.vh, [inert]') && [...upTo (e)].every (q => css (q).display !== 'none' && +css (q).opacity > 0);
+    const meet = (a, b) => Math.min (a.r, b.r) - Math.max (a.l, b.l) > 1 && Math.min (a.b, b.b) - Math.max (a.t, b.t) > 1;
+
+    // Whether an element paints over what lies behind it
+    const isSolid = e =>
+    {
+        const c = (css (e).backgroundColor.match (/[\d.]+/g) || []).map (Number);
+        return ! (e instanceof SVGElement) && (css (e).backgroundImage !== 'none' || (c.length > 3 ? c[3] > 0.5 : c.length === 3));
+    };
+
+    // What the elements around e leave to be seen of it
+    const windowOf = e =>
+    {
+        const w = { l: box.left, t: box.top, r: box.right, b: box.bottom };
+
+        for (const q of upTo (e))
+        {
+            if (css (q).overflowX === 'visible' && css (q).overflowY === 'visible')
+                continue;
+
+            const r = q.getBoundingClientRect();
+            Object.assign (w, { l: Math.max (w.l, r.left + q.clientLeft), t: Math.max (w.t, r.top + q.clientTop), r: Math.min (w.r, r.right), b: Math.min (w.b, r.bottom) });
+        }
+
+        return w;
+    };
+
+    // Every line of words, by its letters and not by the whole height of the font
+    const lines = [], walk = document.createTreeWalker (screen, NodeFilter.SHOW_TEXT);
+
+    while (walk.nextNode())
+    {
+        const text = walk.currentNode.textContent.trim().slice (0, 30), e = walk.currentNode.parentElement;
+
+        if (! text || ! isShown (e))
+            continue;
+
+        const range = document.createRange(), half = px (css (e).fontSize) * 0.36, w = windowOf (e);
+        const endsInDots = [...upTo (e)].some (q => css (q).textOverflow === 'ellipsis' || ! ['none', ''].includes (css (q).webkitLineClamp));
+        range.selectNodeContents (walk.currentNode);
+
+        for (const r of range.getClientRects())
+        {
+            const middle = (r.top + r.bottom) / 2, all = { l: r.left, r: r.right, t: middle - half, b: middle + half };
+            const seen = { l: Math.max (all.l, w.l), r: Math.min (all.r, w.r), t: Math.max (all.t, w.t), b: Math.min (all.b, w.b) };
+
+            if (! endsInDots && Math.max (seen.l - all.l, all.r - seen.r, seen.t - all.t, all.b - seen.b) > 1)
+                out.add ('cut off: "' + text + '" in ' + name (e));
+
+            if (seen.r - seen.l > 1 && seen.b - seen.t > 1)
+                lines.push ({ ...seen, e, text });
+        }
+    }
+
+    lines.forEach ((a, i) => lines.slice (i + 1).filter (b => a.e !== b.e && meet (a, b)).forEach (b => out.add ('words over words: "' + a.text + '" and "' + b.text + '"')));
+
+    for (const x of lines)
+        for (const at of [x.l + 1.5, (x.l + x.r) / 2, x.r - 1.5])
+        {
+            const over = [];
+
+            for (let q = document.elementFromPoint (at, (x.t + x.b) / 2); q && ! q.contains (x.e) && ! x.e.contains (q); q = q.parentElement)
+                over.push (q);
+
+            if (over.some (isSolid))
+                out.add ('hidden: "' + x.text + '" behind ' + name (over.find (isSolid)));
+        }
+
+    for (const e of screen.querySelectorAll ('button, input'))
+    {
+        const r = e.getBoundingClientRect(), w = windowOf (e);
+
+        if (! isShown (e) || r.width < 1 || r.height < 1)
+            continue;
+
+        const seen = { l: Math.max (r.left, w.l), r: Math.min (r.right, w.r), t: Math.max (r.top, w.t), b: Math.min (r.bottom, w.b) };
+
+        if (seen.r - seen.l < 2 || seen.b - seen.t < 2)
+        {
+            out.add ('out of sight: ' + name (e));
+            continue;
+        }
+
+        // A number lies under the area that is dragged to turn it, by design
+        const hit = document.elementFromPoint ((seen.l + seen.r) / 2, (seen.t + seen.b) / 2);
+
+        if (hit && ! e.contains (hit) && ! hit.contains (e) && ! (hit.closest ('[data-knob]') && e.closest ('[data-knob]')))
+            out.add ('out of reach: ' + name (e) + ' under ' + name (hit));
+
+        if (e.tagName !== 'BUTTON')
+            continue;
+
+        for (const x of lines)
+        {
+            if (e.contains (x.e) && css (e).display !== 'inline' && (x.l < r.left - 1 || x.r > r.right + 1 || x.t < r.top - 1 || x.b > r.bottom + 1))
+                out.add ('words outside their button: "' + x.text + '" of ' + name (e));
+
+            if (! e.contains (x.e) && ! x.e.contains (e) && (isSolid (e) || px (css (e).borderTopWidth)) && meet (x, seen))
+                out.add ('words on a button: "' + x.text + '" on ' + name (e));
+        }
+    }
+
+    for (const e of screen.querySelectorAll (':not(svg, svg *)'))
+        if (isShown (e) && ((/auto|scroll/.test (css (e).overflowY) && e.scrollHeight > e.clientHeight + 1) || (/auto|scroll/.test (css (e).overflowX) && e.scrollWidth > e.clientWidth + 1)))
+            out.add ('has to be scrolled: ' + name (e));
+
+    return [...out];
+}
+
+/** Puts the real library in the open look, and window.__show, which sets the page's state afresh with
+    some values changed, draws it, and says what is broken on it. */
+async function lookOver (look)
+{
+    const library = JSON.parse (fs.readFileSync (path.resolve (here, '../../library/library.json'), 'utf8'));
+
+    await page.goto ('about:blank');
+    await open (look);
+    await page.evaluate ('window.__broken = ' + brokenOnScreen);
+    await page.evaluate (async lib =>
+    {
+        setLibrary (lib);
+
+        const fresh = structuredClone (st), frames = () => new Promise (r => requestAnimationFrame (() => requestAnimationFrame (r)));
+
+        window.__show = async (space, changes) =>
+        {
+            for (const key of Object.keys (st))
+                delete st[key];
+
+            Object.assign (st, structuredClone (fresh));
+
+            if (typeof space === 'string')
+                window.__fromPlugin ('state', { ui: { spaceId: 'user', ir: { name: space, missing: false, bands: [2, 2, 2, 2, 2, 2, 1, 1], ch: 12 } } });
+            else
+                Object.assign (st, { sp: space, bands: SPACES[space].bands.slice(), rbands: SPACES[space].bands.slice() });
+
+            Object.assign (st, changes);
+
+            // A look's fonts load when it first uses them, and words are only as wide as their font
+            do
+            {
+                await document.fonts.ready;
+                window.schedule();
+                await frames();
+            }
+            while (document.fonts.status !== 'loaded');
+
+            return window.__broken();
+        };
+    }, library);
+}
+
+const everyLook = ['anodised', 'section', 'catalogue', 'field', 'vitrine', 'signal', 'aperture', 'contact', 'strata', 'rotunda', 'material', 'folio'];
+
+test ('No look cuts off, covers or mixes up its words, whatever the space is called and wherever the controls stand', async () =>
+{
+    for (const look of everyLook)
+    {
+        await lookOver (look);
+
+        const broken = await page.evaluate (async () =>
+        {
+            const out = [], most = f => SPACES.reduce ((best, s, i) => f (s) > f (SPACES[best]) ? i : best, 0), size = s => s.W * s.D * s.H;
+            const longest = most (s => s.name.length), ownName = 'St Bartholomew the Great, choir stalls to the crossing, take 12';
+
+            const check = async (space, changes, how) =>
+            {
+                for (const mode of ['studio', 'stage'])
+                    for (const fault of await window.__show (space, { ...changes, mode }))
+                        out.push ((typeof space === 'string' ? space : SPACES[space].name) + ', ' + how + ', ' + mode + ': ' + fault);
+            };
+
+            // The names and places that take the most room, the rooms whose drawings differ the most,
+            // and files' names: with spaces, without any, and longer than is ever shown
+            for (const space of new Set ([longest, most (s => s.place.length), most (size), most (s => -size (s)), most (s => -s.D), most (s => roomSpaces (s).length),
+                                          ownName, 'StBartholomewTheGreat_ChoirStallsToTheCrossing_48k_24bit_take12', 'ST_BARTHOLOMEW_THE_GREAT_CHOIR_STALLS_TO_THE_CROSSING_48K_24BIT_L+R', 'x'.repeat (200)]))
+                await check (space, {}, 'as it opens');
+
+            const all = v => ({ bands: Array (8).fill (v), rbands: Array (8).fill (v) });
+            const states =
+            {
+                'left and right apart': { link: false, side: 'L', rbands: [3, 3, 3, 3, 3, 3, 2, 1] },
+                'wet EQ': { graph: 'eq' },
+                'wet EQ with its cuts close in': { graph: 'eq', locut: 22, hicut: 1000 },
+                'everything at its most': { ...all (20), pre: 250, size: 150, bright: -12, el: 100, dist: 100, mix: 100 },
+                'everything at its least': { ...all (0.1), pre: 0, size: 50, bright: 12, el: 0, dist: 0, mix: 0 },
+                'pre-delay in notes': { preSync: 1, preNote: 12, bpm: 133.33 },
+                'the drawing from the side': { view: 'section' },
+                'every switch on': { bypass: true, freeze: true, wetOnly: true, licence: { state: 'ended' }, undo: 'Undo', redo: 'Redo', load: { mean: 88, worst: 160, overruns: 12, valid: true }, loadOver: 128,
+                                     inL: -0.1, inR: -10.5, outL: -23.4, outR: -0.2, clip: { in: 1, out: 1 }, locks: { mix: 1, decay: 1, pre: 1, size: 1, bright: 1, el: 1, dist: 1 } },
+                'a long note': { note: 'This recording is made for one ear and the other sits a metre away, so it is played as the left and the right of a pair, and the words that say why go on for a good while past the end of the strip.' },
+            };
+
+            for (const [how, changes] of Object.entries (states))
+                for (const space of [longest, ownName])
+                    await check (space, changes, how);
+
+            return out;
+        });
+
+        assert.deepEqual (broken, [], look);
+        assert.deepEqual (errors, [], look);
+    }
+});
+
+test ('The controls\' numbers stand in even rows with their labels, and Stage\'s on one line, in every look', async () =>
+{
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.evaluate (() => document.fonts.ready);
+        await drawn();
+
+        // Where each number stands, and how far below it its label is, by their middles
+        const place = await page.evaluate (() => ['decay', 'pre', 'size', 'bright', 'el', 'dist'].map (k =>
+        {
+            const middle = e => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+            const number = [...document.querySelectorAll ('.screen [data-type="' + k + '"]')].filter (e => e.getBoundingClientRect().width > 0).pop();
+
+            for (let box = number.parentElement; ; box = box.parentElement)
+                for (const walk = document.createTreeWalker (box, NodeFilter.SHOW_TEXT), words = document.createRange(); walk.nextNode();)
+                    if (walk.currentNode.textContent.trim().toLowerCase() === P[k].l.toLowerCase())
+                    {
+                        words.selectNodeContents (walk.currentNode);
+                        return { at: middle (number), below: middle (words) - middle (number) };
+                    }
+        }));
+
+        // Pre-delay has a note button beside it, which must not push it out of line with the others
+        const [decay, pre] = place;
+        assert.ok (Math.abs (pre.below - decay.below) <= 1, look + ': Pre-delay\'s label is ' + pre.below + ' px below its number, and Decay\'s ' + decay.below);
+
+        // Signal has some of them beside the room and the others under it
+        const rows = place.map (p => p.at).sort ((a, b) => a - b).filter ((at, i, all) => ! i || at - all[i - 1] > 1), steps = rows.slice (1).map ((at, i) => at - rows[i]);
+        assert.ok (look === 'signal' || Math.max (...steps) - Math.min (...steps) <= 1 || ! steps.length, look + ': the rows of numbers stand at ' + rows.join (', '));
+
+        // Stage's five numbers: some can be typed, some only read, one has the note button
+        await page.click ('[data-act="mode"][data-v="stage"]');
+        await drawn();
+        const tiles = await page.evaluate (() => [...document.querySelectorAll ('.stg-nums .tile')].map (tile => [tile.querySelector ('.lbl'), tile.querySelector ('.ro, .big')].map (e => e.getBoundingClientRect()).map (r => (r.top + r.bottom) / 2)));
+        assert.equal (tiles.length, 5);
+
+        for (const [i, what] of ['labels', 'numbers'].entries())
+            assert.ok (Math.max (...tiles.map (t => t[i])) - Math.min (...tiles.map (t => t[i])) <= 1, look + ': Stage\'s ' + what + ' stand at ' + tiles.map (t => t[i]).join (', '));
+    }
+
+    assert.deepEqual (errors, []);
+});
+
+test ('Stage\'s decay graph has its frequencies and seconds, and is a line, in every look', async () =>
+{
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.click ('[data-act="mode"][data-v="stage"]');
+        await drawn();
+
+        const graph = await page.evaluate (() =>
+        {
+            const curve = document.querySelector ('.stg .dg-cur');
+            return { words: [...document.querySelectorAll ('.stg .dg text')].filter (e => e.getBoundingClientRect().width > 0).map (e => e.textContent.toLowerCase()), fill: curve ? getComputedStyle (curve).fill : 'none' };
+        });
+
+        for (const [i, need] of ['63', '125', '250', '500', '1k', '2k', '4k', '8k'].entries())
+            assert.ok (graph.words.some (w => w === need || w === need + ' hz'), look + ' has no label for band ' + i + ': ' + graph.words.join (', '));
+
+        assert.ok (graph.words.length >= 12, look + ' has no seconds: ' + graph.words.join (', '));
+        assert.equal (graph.fill, 'none', look + ' fills the shape under its decay line');
+    }
+
+    assert.deepEqual (errors, []);
+});
+
+test ('Section marks each place a room was captured from in its own colour, and lights the one in use', async () =>
+{
+    await open ('section');
+    const marks = await page.evaluate (() =>
+    {
+        const probe = document.createElement ('i');
+        probe.style.color = 'var(--ac)';
+        document.querySelector ('.screen').append (probe);
+        const accent = getComputedStyle (probe).color, look = g => getComputedStyle (g.querySelector ('.pl-st'));
+        const out = [...document.querySelectorAll ('.pl-pos')].map (g => ({ inUse: g.getAttribute ('aria-pressed') === 'true', filled: look (g).fill === accent, edged: look (g).stroke === accent }));
+        probe.remove();
+        return out;
+    });
+
+    assert.deepEqual (new Set (marks.map (m => m.inUse)), new Set ([true, false]));
+
+    for (const m of marks)
+        assert.deepEqual (m, { inUse: m.inUse, filled: m.inUse, edged: true });
+
+    // The keyboard shows on the mark itself
+    await page.evaluate (() => document.querySelector ('.pl-pos[aria-pressed="false"]').focus());
+    await page.keyboard.press ('Shift+Tab');
+    await page.keyboard.press ('Tab');
+    assert.notEqual (await page.evaluate (() => getComputedStyle (document.activeElement.querySelector ('.pl-hit')).stroke), 'none');
+    assert.deepEqual (errors, []);
+});
+
+test ('Section\'s source and listener stand apart as every space opens, the smallest too', async () =>
+{
+    await lookOver ('section');
+    const covered = await page.evaluate (async () =>
+    {
+        const out = [];
+
+        for (let i = 0; i < SPACES.length; ++i)
+        {
+            await window.__show (i, {});
+
+            for (const mark of document.querySelectorAll ('.screen [data-drag="src"], .screen [data-drag="lis"]'))
+            {
+                const r = mark.querySelector ('.pl-hit').getBoundingClientRect(), hit = document.elementFromPoint ((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+
+                if (! mark.contains (hit))
+                    out.push (SPACES[i].name + ': ' + mark.dataset.drag);
+            }
+        }
+
+        return out;
+    });
+
+    assert.deepEqual (covered, []);
+    assert.deepEqual (errors, []);
+});
+
 test ('Nothing on the main screen is cut off, squashed or drawn over its neighbour', async () =>
 {
     // Signal: the captured positions fit their panel, and the room's volume stays on one line.
@@ -2020,6 +2365,16 @@ test ('Nothing on the main screen is cut off, squashed or drawn over its neighbo
         return values.flatMap (v => others.filter (o => meet (r (v), r (o))).map (o => v.textContent + ' on ' + (o.textContent || 'a point')));
     });
     assert.deepEqual (hits, []);
+
+    // Contact: its six buttons share one row, also with the wet EQ's lamp lit.
+    await page.goto ('about:blank');
+    await open ('contact');
+    await page.evaluate (() => { Object.assign (st, { eq1o: 1, eq1g: 6 }); window.schedule(); });
+    await drawn();
+    const rows = await page.evaluate (() => ({ lit: document.querySelectorAll ('.co-acts .ovr').length, tops: [...document.querySelectorAll ('.co-acts button')].map (b => b.getBoundingClientRect().top) }));
+    assert.equal (rows.lit, 1);
+    assert.equal (rows.tops.length, 6);
+    assert.equal (new Set (rows.tops).size, 1, 'the buttons stand at ' + rows.tops.join (', '));
     assert.deepEqual (errors, []);
 });
 
