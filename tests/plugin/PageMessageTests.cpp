@@ -1059,6 +1059,117 @@ TEST_CASE ("The window's own messages go to the window", "[bridge]")
     CHECK_FALSE (drenched::settings::isTipKey ("a/b"));
 }
 
+TEST_CASE ("A space counts as used once it has been chosen for a while, or the window closes on it", "[bridge][recent]")
+{
+    using Ids = juce::StringArray;
+
+    Bridge b;
+    auto use = [&b] (const juce::String& id) { b.send ("ui", R"({"spaceId": ")" + id + R"("})"); };
+    const auto first = b.plugin->chosenSpaceId();
+
+    // A new instance's own space doesn't count, however long it plays.
+    b.messages.noticeUse (1000.0);
+    b.messages.noticeUse (60000.0);
+    CHECK (b.window.recent.isEmpty());
+
+    // One chosen does, once, after a while; one passed on the way to it doesn't.
+    use ("modelled-chapel");
+    b.messages.noticeUse (61000.0);
+    b.messages.noticeUse (61000.0 + PageMessages::usedAfter - 1.0);
+    use ("modelled-hall");
+    b.messages.noticeUse (70000.0);
+    b.messages.noticeUse (70000.0 + PageMessages::usedAfter - 1.0);
+    CHECK (b.window.recent.isEmpty());
+    b.messages.noticeUse (70000.0 + PageMessages::usedAfter);
+    b.messages.noticeUse (90000.0);
+    CHECK (b.window.recent == Ids { "modelled-hall" });
+
+    // The first one again is a choice like any other, and so is an algorithm.
+    use (first);
+    b.messages.noticeUse (100000.0);
+    b.messages.noticeUse (110000.0);
+    use ("algorithm-plate");
+    b.messages.noticeUse (120000.0);
+    b.messages.noticeUse (130000.0);
+    CHECK (b.window.recent == Ids { "algorithm-plate", first, "modelled-hall" });
+
+    // Their own file, a described room and a space this build doesn't have aren't kept here.
+    for (const auto* id : { "user", "described", "not-a-space" })
+    {
+        b.plugin->getUiState().setProperty (UiIDs::spaceId, id, nullptr);
+        b.messages.noticeUse (140000.0);
+        b.messages.noticeUse (150000.0);
+        b.messages.noticeUse (150000.0, true);
+    }
+
+    CHECK (b.window.recent.size() == 3);
+
+    // The page is told the list when it asks, the latest first.
+    b.window.sent.clear();
+    b.send ("recent");
+    REQUIRE (b.window.sent.size() == 1);
+    CHECK (b.window.sent[0].first == "recent");
+    REQUIRE (b.window.sent[0].second.isArray());
+    REQUIRE (b.window.sent[0].second.size() == 3);
+    CHECK (b.window.sent[0].second[0] == juce::var ("algorithm-plate"));
+
+    // Closing the window settles on the space, however short a time it has been chosen.
+    b.window.recent.clear();
+    use ("modelled-room");
+    b.messages.noticeUse (160000.0, true);
+    CHECK (b.window.recent == Ids { "modelled-room" });
+}
+
+TEST_CASE ("The space of a session counts as used once its window has been open a while", "[bridge][recent]")
+{
+    juce::MemoryBlock session;
+    {
+        testing::Plugin saved;
+        saved->getUiState().setProperty (UiIDs::spaceId, "modelled-chapel", nullptr);
+        saved->getStateInformation (session);
+    }
+
+    Bridge b;
+    CHECK_FALSE (b.plugin->hasSession());
+    b.plugin->setStateInformation (session.getData(), static_cast<int> (session.getSize()));
+    CHECK (b.plugin->hasSession());
+
+    PageMessages messages (*b.plugin, *b.licence.manager, b.reports, b.watch, b.window, b.importFolder, b.crashFolder, b.presetFolder);
+    messages.noticeUse (1000.0);
+    messages.noticeUse (2000.0, true); // looked at and closed: nothing chosen
+    CHECK (b.window.recent.isEmpty());
+    messages.noticeUse (1000.0 + PageMessages::usedAfter);
+    CHECK (b.window.recent == juce::StringArray { "modelled-chapel" });
+}
+
+TEST_CASE ("The spaces used lately are kept by id, the latest first, each once and not without end", "[bridge][recent]")
+{
+    const juce::TemporaryFile temporary (".settings");
+    {
+        juce::PropertiesFile file (temporary.getFile(), {});
+        CHECK (settings::loadRecent (file).isEmpty());
+
+        for (const auto* id : { "stpauls-ortf", "modelled-hall", "a\nb", "../etc", "", "stpauls-ortf" })
+            settings::keepRecent (file, id);
+
+        CHECK (settings::loadRecent (file) == juce::StringArray { "stpauls-ortf", "modelled-hall" });
+
+        for (int n = 0; n < 2 * settings::maxRecent; ++n)
+            settings::keepRecent (file, "space-" + juce::String (n));
+
+        REQUIRE (file.save());
+    }
+
+    juce::PropertiesFile again (temporary.getFile(), {});
+    REQUIRE (settings::loadRecent (again).size() == settings::maxRecent);
+    CHECK (settings::loadRecent (again)[0] == "space-" + juce::String (2 * settings::maxRecent - 1));
+    CHECK (settings::loadFavourites (again).isEmpty());
+
+    // A file changed by hand gives only what could be a space's id.
+    again.setValue ("recentSpaces", "ok-1\n<b>\nok-1\n\nok-2");
+    CHECK (settings::loadRecent (again) == juce::StringArray { "ok-1", "ok-2" });
+}
+
 TEST_CASE ("Report a bug shows what a report sends, and sends it to the relay", "[bridge][report][messageloop]")
 {
     DRENCHED_NEEDS_MESSAGE_LOOP();

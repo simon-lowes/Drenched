@@ -56,7 +56,8 @@ PageMessages::PageMessages (DrenchedProcessor& p, LicenceManager& l, ReportSende
       importFolder (std::move (imports)),
       crashFolder (std::move (crashes)),
       presetFolder (std::move (presetFiles)),
-      sentLibrary (library::added())
+      sentLibrary (library::added()),
+      inUse { p.chosenSpaceId(), std::nullopt, p.hasSession(), false }
 {
 }
 
@@ -161,6 +162,7 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         // them, and downloaded on request.
         { "newer",      [] (M& m, V v) { m.newerWanted = static_cast<bool> (v.getProperty ("open", true)); m.sentNewerVersion = -1; m.refreshNewer(); } },
         { "spaceGet",   [] (M& m, V v) { m.processor.downloadSpace (v["id"].toString()); m.refreshNewer(); } },
+        { "recent",     [] (M& m, V)   { m.window.send (PageEvents::recent, m.window.recentSpaces()); } },
         { "pasteText",  [] (M& m, V v) { m.onPasteText (v); } },
         { "tipsSeen",   [] (M& m, V)   { m.window.tipsSeen(); } },
         { "prefs",      [] (M& m, V v) { m.onPrefs (v); } },
@@ -285,6 +287,24 @@ void PageMessages::recordChange (const juce::String& message, const juce::ValueT
 void PageMessages::noticeSpace()
 {
     recordSpace (false);
+}
+
+void PageMessages::noticeUse (double now, bool closing)
+{
+    if (const auto id = processor.chosenSpaceId(); id != inUse.id)
+        inUse = { id, now, true, true };
+
+    if (! inUse.since.has_value())
+        inUse.since = now;
+
+    if (! inUse.untold || ! (closing ? inUse.chosen : now - *inUse.since >= usedAfter))
+        return;
+
+    inUse.untold = false;
+
+    // Their own files have a list of their own, and a described room has no lasting id.
+    if (inUse.id != "user" && inUse.id != "described" && DrenchedProcessor::knownSpaceId (inUse.id))
+        window.spaceUsed (inUse.id);
 }
 
 /** Records a space that came some other way than by a message. The file dropped with a preset
@@ -1128,7 +1148,7 @@ void PageMessages::noteStep (const juce::String& name, const juce::var& payload)
 {
     juce::String what;
 
-    if (name == "gesture" || name == "copyText" || name == "pasteText" || name == "eqSolo" || name == "wetOnly")
+    if (name == "gesture" || name == "copyText" || name == "pasteText" || name == "eqSolo" || name == "wetOnly" || name == "recent")
         return;
 
     if (name == "params" || name == "ui")

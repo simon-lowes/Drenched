@@ -315,6 +315,8 @@ function onLibrary(list){if(!Array.isArray(list))return;st.brwSim=null;recompose
  if(pendingSpace){var pi=spaceIndex(pendingSpace);if(pi>=0){st.sp=pi;lastUi.spaceId=pendingSpace;pendingSpace='';}}renderLive();}
 /* the spaces published since this build, for the browser */
 function onNewer(m){if(!m||typeof m!=='object')return;st.newer=m;if(st.browse)renderLive();}
+/* the spaces used lately, by id: asked for each time the browser opens, as other windows and projects add to them */
+function onRecent(ids){if(!Array.isArray(ids))return;st.recent=ids.filter(function(k){return typeof k==='string';});if(!st.browse)return;if(st.brwKind==='recent')brwHere();renderLive();if(st.brwKind==='recent')brwReveal();}
 function onSpectrum(m){if(!m||!Array.isArray(m.levels))return;for(var i=0;i<31;i++){var v=+m.levels[i];if(!isFinite(v))v=-100;specCur[i]=Math.max(v,specCur[i]-SPEC_FALL);}drawSpectra();}
 /* the plugin only analyses and taps the reverb while a display is open */
 function syncDisplays(){var want=!!(st.wf||st.eq||st.graph==='eq');if(want===dispOpen)return;dispOpen=want;if(JUCE)JUCE.emitEvent('displays',{open:want});
@@ -379,10 +381,14 @@ st.brwQ='';st.brwKind='all';st.brwSim=null;st.brwSort='';st.brwCur=0;
 function brwReveal(){var l=live.querySelector('.brw-list'),r=live.querySelector('.brw-row.key');if(!l||!r)return;var t=r.offsetTop,b=t+r.offsetHeight;if(t<l.scrollTop)l.scrollTop=t;else if(b>l.scrollTop+l.clientHeight)l.scrollTop=b-l.clientHeight;}
 /* stars a space, or takes its star off; only the change is sent, so another open window's stars stay */
 function starSpace(i){var x=SPACES[i];if(!x||!canStar(x))return;var on=!isFav(st,x);st.favs=(st.favs||[]).filter(function(f){return f!==x.id;});if(on)st.favs.push(x.id);if(JUCE)JUCE.emitEvent('prefs',{favourite:{id:x.id,on:on}});}
+/* another list: from its first row */
+function brwTop(){st.brwCur=0;var l=live.querySelector('.brw-list');if(l)l.scrollTop=0;}
 function brwFocus(){var q=live.querySelector('#brw-q');if(q)q.focus({preventScroll:true});}
 /* opening starts a fresh search; the kind and the Similar reference stay, so the next of the
    same kind, or the next closest, is one keypress away */
-function openBrowser(){if(JUCE)JUCE.emitEvent('newer',{open:true});st.browse=true;st.brwQ='';if(st.brwSim!=null&&!SPACES[st.brwSim])st.brwSim=null;var rows=browseResults(st).rows;st.brwCur=0;for(var j=0;j<rows.length;j++)if(rows[j].i===st.sp)st.brwCur=j;}
+function openBrowser(){if(JUCE){JUCE.emitEvent('newer',{open:true});JUCE.emitEvent('recent',{});}st.browse=true;st.brwQ='';if(st.brwSim!=null&&!SPACES[st.brwSim])st.brwSim=null;brwHere();}
+/* the keyboard starts on the space that plays, if it's listed */
+function brwHere(){var rows=browseResults(st).rows;st.brwCur=0;for(var j=0;j<rows.length;j++)if(rows[j].i===st.sp)st.brwCur=j;}
 
 /* ---- scenes: every setting and the space under a name, recalled here or by automating Scene ---- */
 st.scn=false;st.scenes=[];st.scene=0;st.scnLocal={};
@@ -1022,8 +1028,8 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'advgroup':st.advGroup=v;live.querySelectorAll('.adv').forEach(function(e){e.scrollTop=0;});break;
   case 'view':st.view=v;break;
   case 'browse':if(st.browse)st.browse=false;else openBrowser();break;
-  case 'brwsort':st.brwSort=brwSortNext(st.brwSort,v);st.brwCur=0;var bl=live.querySelector('.brw-list');if(bl)bl.scrollTop=0;break;
-  case 'brwkind':st.brwKind=v;st.brwCur=0;break;
+  case 'brwsort':st.brwSort=brwSortNext(st.brwSort,v);brwTop();break;
+  case 'brwkind':st.brwKind=v;brwTop();break;
   case 'brwsim':st.brwSim=v==='off'?null:+v;st.brwCur=0;break;
   case 'brwmorph':var mx=SPACES[+v];if(mx&&canMorphTo(st,+v)){var was=morphOf(st)===+v;st.morphId=was?'':mx.id;st.note=was?'<b>No morph space.</b> Morph plays the chosen space alone.':'<b>Morphs to '+esc(mx.name)+'.</b> Turn up Morph in All parameters to move there.';}break;
   case 'brwfav':starSpace(+v);break;
@@ -1250,7 +1256,7 @@ else{setLibrary(PREVIEW_LIBRARY);Object.assign(st,{bpm:120,sp:0,bands:SPACES[0].
 try{var hs=(location.hash||'').slice(1);if(SKINS.some(function(x){return x.id===hs;}))st.skin=hs;if(/[?&]tips\b/.test(location.search))openTour(true);}catch(_){}
 Object.assign(lastSent,paramValues(st));Object.assign(lastUi,uiState(st));
 renderLive();
-if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('history',onHistory);JUCE.addEventListener('irs',onIrs);JUCE.addEventListener('irsDetails',onIrsDetails);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('dropRead',onDropRead);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('ringing',onRinging);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('library',onLibrary);JUCE.addEventListener('presets',onPresets);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
+if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('history',onHistory);JUCE.addEventListener('irs',onIrs);JUCE.addEventListener('irsDetails',onIrsDetails);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('dropRead',onDropRead);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('ringing',onRinging);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('recent',onRecent);JUCE.addEventListener('library',onLibrary);JUCE.addEventListener('presets',onPresets);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
  // after a reload the plugin has forgotten which displays were open, so it is told again
  dispOpen=false;syncDisplays();}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);

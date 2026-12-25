@@ -725,10 +725,12 @@ function noteLoad(s,c,now){if(!c||typeof c!=='object')return;
    listed as industrial, which is what the warehouses and stairwells are), the modelled ones
    and a loaded impulse response get a group each, so every space is in exactly one and the
    counts add up. */
-var BRW_KINDS=[['all','All'],['fav','Favourites'],['hall','Halls'],['chapel','Churches'],['room','Rooms'],['garage','Industrial'],['outdoor','Outdoors'],['underground','Underground'],['modelled','Modelled'],['algorithm','Algorithms'],['user','Your IR']];
+var BRW_KINDS=[['all','All'],['fav','Favourites'],['recent','Recent'],['hall','Halls'],['chapel','Churches'],['room','Rooms'],['garage','Industrial'],['outdoor','Outdoors'],['underground','Underground'],['modelled','Modelled'],['algorithm','Algorithms'],['user','Your IR']];
 /* the spaces the person starred, by id, kept per computer; their own file and a described room have no lasting id */
 function canStar(sp){return sp.kind!=='user'&&!sp.described;}
 function isFav(s,sp){return canStar(sp)&&(s.favs||[]).indexOf(sp.id)>=0;}
+/* the place of a space among those used lately, 0 the latest, or -1 */
+function recentAt(s,sp){return canStar(sp)?(s.recent||[]).indexOf(sp.id):-1;}
 var STAR_ICON='<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l1.9 4 4.4.6-3.2 3 .8 4.4L8 11.7l-3.9 2.1.8-4.4-3.2-3 4.4-.6z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 function brwKind(sp){return sp.kind==='user'?'user':sp.recorded?sp.kind:sp.algorithm?'algorithm':'modelled';}
 /* words a search finds a space by, beyond what its row says */
@@ -759,14 +761,17 @@ var BRW_SORTS={rt:function(sp){return decayOf(sp.bands);},vol:cubic};
 function brwSortNext(now,k){return now===k?k+'-':now===k+'-'?'':k;}
 function brwSortBtn(s,k,l,up,down){var on=(s.brwSort||'').replace('-','')===k,dn=s.brwSort===k+'-';
  return '<button data-act="brwsort" data-v="'+k+'" aria-pressed="'+on+'" aria-label="Order by '+l+(on?', '+(dn?down:up)+' first':'')+'" title="'+(on?(dn?'Back to the usual order':down.charAt(0).toUpperCase()+down.slice(1)+' first'):up.charAt(0).toUpperCase()+up.slice(1)+' first')+'">'+l+(on?'<i>'+(dn?'\u25BE':'\u25B4')+'</i>':'')+'</button>';}
-/* the rows the browser shows: the search and the kind applied, in library order or by a
-   heading's, or by distance from the reference space when Similar is on, the reference itself left out */
+/* the rows the browser shows: the search and the kind applied, in library order (Recent: the
+   latest used first) or by a heading's, or by distance from the reference space when Similar is
+   on, the reference itself left out */
 function browseResults(s){var q=(s.brwQ||'').trim(),kind=s.brwKind||'all',ref=s.brwSim!=null&&SPACES[s.brwSim]?SPACES[s.brwSim]:null,rows=[],counts={};
  SPACES.forEach(function(sp,i){if(ref&&i===s.brwSim)return;if(q&&!brwMatch(sp,q))return;rows.push({i:i,sp:sp,k:brwKind(sp),d:ref?spaceDistance(ref,sp):0});});
  if(ref)rows.sort(function(a,b){return a.d-b.d;});
  else{var by=BRW_SORTS[(s.brwSort||'').replace('-','')],way=/-$/.test(s.brwSort||'')?-1:1;if(by)rows.sort(function(a,b){return way*(by(a.sp)-by(b.sp))||a.i-b.i;});}
- rows.forEach(function(r){counts[r.k]=(counts[r.k]||0)+1;if(isFav(s,r.sp))counts.fav=(counts.fav||0)+1;});counts.all=rows.length;
- return {rows:kind==='all'?rows:rows.filter(function(r){return kind==='fav'?isFav(s,r.sp):r.k===kind;}),counts:counts,ref:ref};}
+ rows.forEach(function(r){counts[r.k]=(counts[r.k]||0)+1;if(isFav(s,r.sp))counts.fav=(counts.fav||0)+1;if(recentAt(s,r.sp)>=0)counts.recent=(counts.recent||0)+1;});counts.all=rows.length;
+ if(kind!=='all')rows=rows.filter(function(r){return kind==='fav'?isFav(s,r.sp):kind==='recent'?recentAt(s,r.sp)>=0:r.k===kind;});
+ var latest=kind==='recent'&&!ref&&!s.brwSort;if(latest)rows.sort(function(a,b){return recentAt(s,a.sp)-recentAt(s,b.sp);});
+ return {rows:rows,counts:counts,ref:ref,latest:latest};}
 /* decay by band at a glance: eight bars on a log scale from 0.25 s to 16 s, so a dark room
    slopes down to the right and a bright one stays level */
 function sparkSVG(b){var out='<svg class="brw-spk" width="47" height="22" viewBox="0 0 47 22" aria-hidden="true">';for(var i=0;i<8;i++){var h=Math.max(1.5,clamp(Math.log(b[i]/0.25)/Math.log(64),0,1)*22);out+='<rect x="'+(i*6)+'" y="'+(22-h).toFixed(1)+'" width="5" height="'+h.toFixed(1)+'"/>';}return out+'</svg>';}
@@ -793,7 +798,7 @@ function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur
    (canStar(x)?'<button class="brw-sim brw-fav" data-act="brwfav" data-v="'+r.i+'" tabindex="-1" aria-pressed="'+isFav(s,x)+'" aria-label="Favourite '+esc(x.name)+'" title="'+(isFav(s,x)?'Remove from Favourites':'Add to Favourites')+'">'+STAR_ICON+'</button>':'<span class="brw-mor-gap" aria-hidden="true"></span>')+
    '<button class="brw-sim" data-act="brwsim" data-v="'+r.i+'" tabindex="-1" aria-label="Spaces that sound like '+esc(x.name)+'" title="Spaces that sound like this one">\u2248</button>'+
    (canMorphTo(s,r.i)?'<button class="brw-sim brw-mor" data-act="brwmorph" data-v="'+r.i+'" tabindex="-1" aria-pressed="'+(r.i===mi)+'" aria-label="'+(r.i===mi?'Stop morphing to ':'Morph to ')+esc(x.name)+'" title="'+(r.i===mi?'The morph space. Click to morph to none':'Morph to this space')+'">'+MORPH_ICON+'</button>':'<span class="brw-mor-gap" aria-hidden="true"></span>')+'</div>';}).join('');
- if(!n)rows='<div class="brw-empty">'+(q?'Nothing matches \u201c'+esc(q)+'\u201d. Try a place, a kind such as church, or a microphone such as ORTF.':s.brwKind==='fav'&&!(s.favs||[]).length?'No favourites yet. Click the star at the end of a space, or press '+(/Mac/.test(navigator.platform||'')?'Cmd':'Ctrl')+'+D on it.':'Nothing of this kind'+(R.ref?' sounds like '+esc(R.ref.name)+'.':' is here.'))+'<br><button data-act="brwclear">Show every space</button></div>';
+ if(!n)rows='<div class="brw-empty">'+(q?'Nothing matches \u201c'+esc(q)+'\u201d. Try a place, a kind such as church, or a microphone such as ORTF.':s.brwKind==='fav'&&!(s.favs||[]).length?'No favourites yet. Click the star at the end of a space, or press '+(/Mac/.test(navigator.platform||'')?'Cmd':'Ctrl')+'+D on it.':s.brwKind==='recent'&&!(s.recent||[]).length?'No recent spaces yet. The ones you use are listed here, the latest first, in every project.':'Nothing of this kind'+(R.ref?' sounds like '+esc(R.ref.name)+'.':' is here.'))+'<br><button data-act="brwclear">Show every space</button></div>';
  var simb=R.ref?'<button class="brw-simb" data-act="brwsim" data-v="off" aria-pressed="true" title="Back to the whole list">Sounding like '+esc(R.ref.name)+'</button>'
   :'<button class="brw-simb" data-act="brwsim" data-v="'+s.sp+'" aria-pressed="false" title="Order the list by how close each space sounds to '+esc(spOf(s).name)+'">Similar to this space</button>';
  var tool=function(act,cls,l,sm){return '<button data-act="'+act+'" class="'+cls+'"><b>'+l+'</b><small>'+sm+'</small></button>';};
@@ -804,7 +809,7 @@ function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur
  return '<div class="cap brw'+(R.ref?' sim':'')+(newerList(s).length?' has-new':'')+'" role="dialog" aria-modal="true" aria-labelledby="brw-h" tabindex="-1" data-fid="dlg-brw"><div class="cbox"><div class="chd"><h2 id="brw-h">Spaces</h2><span class="brw-n">'+SPACES.length+' to choose from. Type to search, the arrow keys move, Enter picks, and Shift with Enter lists the ones that sound like the highlighted space.</span><button class="cx" data-act="browse" aria-label="Close">Close</button></div>'+
   '<div class="brw-top"><input id="brw-q" data-fid="brw-q" type="text" value="'+esc(q)+'" placeholder="Search by name, place, kind or microphone" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search the spaces" aria-autocomplete="list" aria-expanded="true" aria-controls="brw-list"'+(n?' aria-activedescendant="brw-r'+cur+'"':'')+'>'+simb+'<button class="brw-simb" data-act="brwlvl" aria-pressed="'+(s.lvl>0)+'" title="Plays every space about equally loud, to compare them fairly">Level match</button></div>'+
   '<div class="brw-kinds" role="group" aria-label="Kind">'+chips+'</div>'+
-  '<div class="brw-hd"'+(R.ref?' aria-hidden="true"':'')+'><span>'+(R.ref?'Closest first':'Space')+'</span>'+(R.ref?'<span>Next to '+esc(R.ref.name)+'</span><span>RT60</span><span>Volume</span>':'<span>'+brwSortBtn(s,'rt','RT60','shortest','longest')+'</span><span>'+brwSortBtn(s,'vol','Volume','smallest','biggest')+'</span>')+'<span>By band</span></div>'+
+  '<div class="brw-hd"'+(R.ref?' aria-hidden="true"':'')+'><span>'+(R.ref?'Closest first':R.latest?'Latest first':'Space')+'</span>'+(R.ref?'<span>Next to '+esc(R.ref.name)+'</span><span>RT60</span><span>Volume</span>':'<span>'+brwSortBtn(s,'rt','RT60','shortest','longest')+'</span><span>'+brwSortBtn(s,'vol','Volume','smallest','biggest')+'</span>')+'<span>By band</span></div>'+
   '<div class="brw-list" id="brw-list" role="listbox" aria-label="Spaces">'+rows+'</div>'+
   newerHTML(s)+
   '<div class="brw-tools">'+tools+'</div></div></div>';}

@@ -4561,7 +4561,10 @@ void DrenchedProcessor::applySession (const juce::ValueTree& session)
     hostShouldMarkChanged = false;
 
     if (session.isValid())
+    {
         state.replaceState (session);
+        sessionLoaded = true;
+    }
 
     settingsHistory.clear(); // its steps belong to the session that was replaced
 

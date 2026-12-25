@@ -12,6 +12,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <functional>
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -37,6 +38,7 @@ namespace PageEvents
     inline const juce::Identifier tempo { "tempo" };
     inline const juce::Identifier spots { "spots" };
     inline const juce::Identifier newer { "newer" };
+    inline const juce::Identifier recent { "recent" };
     inline const juce::Identifier library { "library" };
     inline const juce::Identifier presets { "presets" };
     inline const juce::Identifier ownIrs { "irs" };
@@ -48,7 +50,7 @@ namespace PageEvents
     {
         return { state.toString(), meters.toString(), capture.toString(), licence.toString(), matched.toString(),
                  analysis.toString(), spectrum.toString(), pasted.toString(), dropFailed.toString(), dropRead.toString(), report.toString(),
-                 described.toString(), tempo.toString(), spots.toString(), newer.toString(),
+                 described.toString(), tempo.toString(), spots.toString(), newer.toString(), recent.toString(),
                  library.toString(), presets.toString(), ownIrs.toString(), ownIrDetails.toString(), history.toString(), ringing.toString() };
     }
 }
@@ -112,6 +114,11 @@ public:
         /** The page changed a preference kept per computer (settings::savePrefs): an object
             holding only known keys, such as { helpTags: false } or { hiddenTips: ["wet"] }. */
         virtual void prefsChanged (const juce::var& prefs) = 0;
+
+        /** The spaces used lately, by id and the latest first, kept per computer
+            (settings::loadRecent), and one that now counts as used (see noticeUse). */
+        virtual juce::StringArray recentSpaces() = 0;
+        virtual void spaceUsed (const juce::String& id) = 0;
 
         /** The preset new instances open with, kept per computer (settings::loadStartingPreset). */
         virtual StartingPreset startingPreset() = 0;
@@ -178,6 +185,13 @@ public:
         a room described), which can be undone too. The window calls this whenever the
         interface state has changed. */
     void noticeSpace();
+
+    /** Tells the window which space is used (Window::spaceUsed): one that has been the space
+        for usedAfter ms, or that the window closes on, so those only passed on the way to it
+        aren't told. Nor is the one a new instance opens with, until it is chosen. The window
+        calls this from its timer, with the time in ms, and as it closes. */
+    void noticeUse (double now, bool closing = false);
+    static constexpr double usedAfter = 5000.0;
 
 private:
     void onHistory (bool redo);
@@ -247,6 +261,16 @@ private:
     bool newerWanted = false; // the page shows the spaces published since this build
     int sentNewerVersion = -1;
     int sentLibrary; // library::added() when the page last had the library
+
+    struct InUse
+    {
+        juce::String id;             // the space when noticeUse last looked
+        std::optional<double> since; // the time it was first seen, in ms
+        bool untold = false;         // it hasn't been told, and will be if it stays
+        bool chosen = false;         // it became the space with the window open
+    };
+
+    InUse inUse;
 
     HeldControls held { state };
     juce::ValueTree seen;      // the settings when the history last looked

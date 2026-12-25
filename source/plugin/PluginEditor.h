@@ -67,6 +67,8 @@ private:
     void lookChosen (const juce::String& skin) override;
     void tipsSeen() override;
     void prefsChanged (const juce::var& prefs) override;
+    juce::StringArray recentSpaces() override;
+    void spaceUsed (const juce::String& id) override;
     StartingPreset startingPreset() override;
     void startingPresetChosen (const StartingPreset&) override;
     void openInBrowser (const juce::URL&) override;

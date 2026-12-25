@@ -124,6 +124,7 @@ DrenchedEditor::DrenchedEditor (DrenchedProcessor& p)
 DrenchedEditor::~DrenchedEditor()
 {
     stopTimer();
+    messages.noticeUse (juce::Time::getMillisecondCounterHiRes(), true);
     processor.setEqSolo (WetEqualiser::noSolo); // a solo is a thing of the window
     processor.setWetOnly (false);
     cancelPendingUpdate();
@@ -311,6 +312,16 @@ void DrenchedEditor::tipsSeen()
 void DrenchedEditor::prefsChanged (const juce::var& prefs)
 {
     settings::savePrefs (prefs);
+}
+
+juce::StringArray DrenchedEditor::recentSpaces()
+{
+    return settings::loadRecent();
+}
+
+void DrenchedEditor::spaceUsed (const juce::String& id)
+{
+    settings::saveRecent (id);
 }
 
 StartingPreset DrenchedEditor::startingPreset()
@@ -595,6 +606,7 @@ void DrenchedEditor::timerCallback()
     sendDisplays();
     messages.refreshSpots();
     messages.refreshNewer();
+    messages.noticeUse (juce::Time::getMillisecondCounterHiRes());
 
     // Host automation, presets and the processor's own changes (a scene, a file's decay).
     if (watch.anyChanged())
