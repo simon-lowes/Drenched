@@ -13,6 +13,7 @@ add_library(drenched_engine STATIC
     src/LivingTail.cpp
     src/MicRig.cpp
     src/LoadMeter.cpp
+    src/RecordedEnd.cpp
     src/RecordedResponse.cpp
     src/ResponseEnvelope.cpp
     src/ReverbCloud.cpp

@@ -12,6 +12,7 @@
 #include <exception>
 #include <optional>
 #include <numbers>
+#include <utility>
 
 namespace drenched
 {
@@ -214,13 +215,19 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
     if (wanted.recorded != nullptr)
     {
         // Resampling a long file is the slow part, and it only depends on
-        // the file and the rate, so it is kept between edits.
+        // the file, how it ends and the rate, so it is kept between edits.
+        if (std::exchange (resampledEnd, wanted.loadedEnd) != wanted.loadedEnd)
+        {
+            resampledFrom.reset();
+            spatialFrom.reset();
+        }
+
         if (resampledFrom != wanted.recorded || resampled.sampleRate != wanted.sampleRate)
         {
-            resampled = resampleResponses (wanted.recorded->responses, wanted.sampleRate);
+            resampled = resampleResponses (wanted.recorded->responsesFor (wanted.loadedEnd), wanted.sampleRate);
             resampledSpeakers.clear();
 
-            for (const auto& set : inSets (wanted.recorded->speakers, wanted.recorded->responses.sampleRate))
+            for (const auto& set : inSets (wanted.recorded->speakersFor (wanted.loadedEnd), wanted.recorded->responses.sampleRate))
                 resampledSpeakers.push_back (resampleResponses (set, wanted.sampleRate));
 
             resampledFrom = wanted.recorded;
@@ -230,7 +237,7 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
         {
             if (spatialFrom != wanted.spatial || spatialRate != wanted.sampleRate)
             {
-                resampledSpatial = resampleChannels (wanted.spatial->speakers, wanted.spatial->responses.sampleRate, wanted.sampleRate);
+                resampledSpatial = resampleChannels (wanted.spatial->speakersFor (wanted.loadedEnd), wanted.spatial->responses.sampleRate, wanted.sampleRate);
                 spatialFrom = wanted.spatial;
                 spatialRate = wanted.sampleRate;
             }
@@ -347,7 +354,7 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
         for (auto& set : inSets (resampledSpatial, wanted.sampleRate))
         {
             auto& shaped = capturedSets.emplace_back (shapeRecordedResponse (std::move (set), *wanted.spatial, wanted,
-                                                                             { 0.5, 0.5, 0.5, 0.5 }, energy));
+                                                                             { 0.5, 0.5, 0.5, 0.5 }, energy, capturedSets.size()));
             applyDirect (shaped, wanted);
             applyEnvelope (shaped, wanted);
 
@@ -402,7 +409,7 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
                 }
             }
 
-            auto& shaped = speakerSets.emplace_back (shapeRecordedResponse (resampledSpeakers[s], *wanted.recorded, wanted, sides, energy));
+            auto& shaped = speakerSets.emplace_back (shapeRecordedResponse (resampledSpeakers[s], *wanted.recorded, wanted, sides, energy, s));
             applyDirect (shaped, wanted);
             applyEnvelope (shaped, wanted);
 

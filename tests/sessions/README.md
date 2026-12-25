@@ -42,6 +42,7 @@ window that should be silent but sounds at -100 dB (or the other way round) stil
 | `v0.2-described.session` | 0.2 before release (session version 2, the first build with Describe a room) | A room described in words playing ("stone chapel with wooden pews, 12 m long", named Village chapel, Mix 70%, 8 kHz decay shortened); scene 1 a described bathroom, scene 2 a modelled space. The room is kept as it was described then, so the sound must stay the same however the describer changes |
 | `v0.3-algorithm.session` | 0.3 before release (session version 3, the first build with algorithms) | The Hall algorithm playing with Diffusion 40% and Density 75%, Mix 60%; scene 1 the Plate algorithm, scene 2 a modelled space. It says `minReader="3"`, so a version before algorithms can tell the person it plays the session differently |
 | `v0.4-rig.session` | 0.4 before release (session version 4, the first build with mic rigs) | A modelled hall heard through a mic rig: two omnis where the main pair stands (no lane, so the main kernel), a spot cardioid in lane 1 at -3 dB with a delay, and a far pair of near-omnis in lane 2, one with its polarity inverted; Close/Far 30% towards far, Mix 50%. It says `minReader="4"` |
+| `v0.4-natural-end.session` | 0.4 before release (session version 4, with `loadedEnd`) | The first session to say its recordings die away as their rooms did (`loadedEnd="natural"`), where the sessions before it cut them just above their hiss: St Paul's Hall, the space Drenched opens on, its decay 1.4 times its own, morphed 50% to Aula Carolina, which its makers faded out while the room could still be heard; Mix 80% |
 
 The beta 1 sessions were made by building the beta 1 source and saving from it; their
 `.expected` sound matched what beta 1 itself rendered to 0.00 dB in every band. The 0.2
@@ -52,14 +53,18 @@ session was saved by the build that first wrote `loadedLevel` (branch
 was saved by the build that first wrote described rooms (branch
 `claude/project-thread-yahae3`), by its own test with `DRENCHED_UPDATE_SESSIONS=1`. The algorithm session was saved the same way by the build that first wrote algorithms
 (branch `claude/project-thread-85cxxz`), and the rig session by the build that first wrote
-mic rigs (the same branch, after PR #152).
+mic rigs (the same branch, after PR #152). The natural-end session was saved the same way
+by the build that first wrote `loadedEnd` (branch `claude/project-thread-tb07vn`, after
+PR #235).
 
 Sessions without `loadedLevel` (every one before it) play a loaded file or library
 recording at unit energy at the session's rate, which differs from its level at its own
 rate whenever the rates differ: louder above it (a 44.1 kHz file 3.4 dB at 96 kHz), and
 quieter below it by about as much as the file has little above the lower Nyquist (a
 96 kHz room recording about 3 dB at 48 kHz); loaded and saved again they keep that, and
-`tests/plugin/SessionTests.cpp` checks both rules.
+`tests/plugin/SessionTests.cpp` checks both rules. Likewise, sessions without `loadedEnd`
+(every one before `v0.4-natural-end`) cut a recording where it falls to 10 dB over its own
+hiss, and loaded and saved again they keep that too.
 
 A session that plays a file of the person's own names it by the path it had on the
 computer that saved it. That file is kept here next to the session, and the tests point

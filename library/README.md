@@ -18,8 +18,11 @@ out, and so is anything made for or taken from another reverb product.
   them: a mean of about 40 to 80 of 255, and next to nothing over 166 (0.65), the
   lightest the interface's tests read its words over. `fixedSize` keeps the size
   given instead of the measured one (the real dimensions, or a shoebox of the
-  volume the source publishes). The `id` is saved in sessions: never change or
-  reuse one.
+  volume the source publishes). `soundsUntil`, seconds after the direct sound, is
+  only for a recording its makers faded out while the room could still be heard:
+  how long it is good, after which the plugin carries on as the room was dying away.
+  Every other recording is good until it sinks into its own hiss, which the plugin
+  finds by itself. The `id` is saved in sessions: never change or reuse one.
 - `ir/<id>.flac`: the response, 24-bit, at 44.1 or 48 kHz. Two channels are one
   source recorded in stereo; four are true stereo (left to left, left to right,
   right to left, right to right).

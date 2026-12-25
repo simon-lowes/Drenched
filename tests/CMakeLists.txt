@@ -13,6 +13,7 @@ add_executable(drenched_tests
     MicRigTests.cpp
     AlgorithmTests.cpp
     RecordedResponseTests.cpp
+    RecordedEndTests.cpp
     ResponseEnvelopeTests.cpp
     ReverbCloudTests.cpp
     RoomMatchTests.cpp

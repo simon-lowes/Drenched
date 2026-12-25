@@ -111,11 +111,13 @@ namespace drenched
         {
             auto samples = std::size_t {};
 
-            for (const auto& path : response.responses.paths)
-                samples += path.size();
+            for (const auto* responses : { &response.responses, &response.longResponses })
+                for (const auto& path : responses->paths)
+                    samples += path.size();
 
-            for (const auto& speaker : response.speakers)
-                samples += speaker.size();
+            for (const auto* speakers : { &response.speakers, &response.longSpeakers })
+                for (const auto& speaker : *speakers)
+                    samples += speaker.size();
 
             return samples * sizeof (float);
         }
