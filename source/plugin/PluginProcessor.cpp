@@ -2156,6 +2156,91 @@ void DrenchedProcessor::analyseResponseAsync (std::function<void (const juce::va
     });
 }
 
+std::vector<PlayedRoom> DrenchedProcessor::playingRooms() const
+{
+    const auto rate = preparedRate.load();
+    std::vector<PlayedRoom> rooms;
+
+    if (rate <= 0.0)
+        return rooms;
+
+    // Whether that room plays as it should by now, or too quietly to matter.
+    const auto add = [&rooms] (const std::optional<ImpulseResponseRequest>& wanted, const KernelBuilder& from, float gain)
+    {
+        if (gain < 0.001f)
+            return true;
+
+        if (! wanted.has_value() || wanted != from.lastBuilt())
+            return false;
+
+        rooms.push_back (from.lastPlayed());
+        rooms.back().gain = gain;
+        return true;
+    };
+
+    // The chosen space and its lanes share the wet sound with the Morph space as in render().
+    const auto share = equalPowerMix (morphIndex.load() >= 0 ? params.morph.load() / 100.0f : 0.0f);
+    auto ready = add (currentRequest (rate), *builder, share.dry) && add (morphRequest (rate), *morphBuilder, share.wet);
+
+    for (int slot = 0; slot < micGroupSlots; ++slot)
+    {
+        const auto s = static_cast<size_t> (slot);
+
+        if (const auto wanted = laneRequest (slot, rate); wanted.has_value())
+            ready = ready && add (wanted, *laneBuilders[s], share.dry * rig::laneGain (params.micGroupLevel[s].load(), params.micGroupMute[s].load() >= 0.5f,
+                                                                                       params.closeFar.load(), laneSide[s].load()));
+    }
+
+    return ready ? rooms : std::vector<PlayedRoom>();
+}
+
+void DrenchedProcessor::findRingingAsync (std::function<void (const juce::var&)> done)
+{
+    // An octave beyond the wet low cut or high cut there is little left to ring.
+    const auto lowest = 0.5 * static_cast<double> (params.wetLowCut.load()), highest = 2.0 * static_cast<double> (params.wetHighCut.load());
+
+    analyser.addJob ([this, rooms = playingRooms(), movement = params.movement.load() / 100.0f, movementRate = params.movementRate.load(),
+                      lowest, highest, alive = std::weak_ptr<int> (lifetime), done = std::move (done)]() mutable
+    {
+        juce::var result;
+
+        try
+        {
+            if (const auto answers = playedTogether (rooms, movement, movementRate); ! answers.empty())
+            {
+                juce::Array<juce::var> list;
+
+                for (const auto& ringing : findRinging (answers, 16))
+                    if (ringing.hertz >= lowest && ringing.hertz <= highest && list.size() < 4)
+                    {
+                        auto entry = std::make_unique<juce::DynamicObject>();
+                        entry->setProperty ("f", ringing.hertz);
+                        entry->setProperty ("g", ringing.cutDb);
+                        entry->setProperty ("q", ringing.q);
+                        list.add (juce::var (entry.release()));
+                    }
+
+                result = list;
+            }
+        }
+        catch (const std::exception&) {} // std::bad_alloc: the window says it couldn't
+
+        juce::MessageManager::callAsync ([this, rooms = std::move (rooms), alive, done = std::move (done), result = std::move (result)]
+        {
+            if (alive.expired())
+                return;
+
+            // A cut belongs to the room it was found in, so not if that has gone.
+            const auto now = playingRooms();
+            const auto same = std::equal (rooms.begin(), rooms.end(), now.begin(), now.end(), [] (const PlayedRoom& a, const PlayedRoom& b)
+            {
+                return a.convolved == b.convolved && std::abs (a.gain - b.gain) < 0.1f;
+            });
+            done (same ? result : juce::var());
+        });
+    });
+}
+
 juce::var DrenchedProcessor::analysisToVar (const ResponseAnalysis& analysis)
 {
     const auto tenths = [] (double v) { return std::round (v * 10.0) / 10.0; };

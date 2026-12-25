@@ -26,6 +26,8 @@ add_library(drenched_engine STATIC
     src/InputEcho.cpp
     src/FocusedDucker.cpp
     src/ResponseAnalysis.cpp
+    src/PlayedRoom.cpp
+    src/Ringing.cpp
     src/SpectrumTap.cpp
     src/ClapCapture.cpp
     src/SweepCapture.cpp

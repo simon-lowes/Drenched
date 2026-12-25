@@ -222,13 +222,29 @@ function eqHTML(){var cur=st.eqCur,shown=eqShown(st),free=eqFree(st);
   '<p>Up to twelve bands shape the reverb alone, after the wet low cut and high cut: each a low shelf, a bell or a high shelf. The dry sound is not changed, and every value can be automated. Solo listens to one band\u2019s part of the reverb on its own.</p>'+
   '<div class="eqw">'+eqSVG(st,728,236,cur)+'</div>'+
   '<div class="eqt" role="group" aria-label="Bands"><div class="eqr hd"><b></b><span>Shape</span><span>Frequency</span><span>Gain</span><span>Q</span><span></span><span></span></div>'+(rows||'<div class="eqe">No bands. Add one, or double-click the graph.</div>')+'</div>'+
-  '<div class="cft"><button class="cgo" data-act="eqadd"'+(free<0?' disabled':'')+'>Add band</button><button class="cgo stop" data-act="eqreset"'+(eqFlat(st)&&shown.length===6?' disabled':'')+'>Reset to flat</button><span class="ct">Drag a point sideways for frequency and up or down for gain. Scroll over a bell, or drag it with Alt held, for Q. Shift gives fine steps; double-click a point to return it to 0 dB, an empty spot to add a band.</span></div></div></div>';}
+  '<div class="cft"><button class="cgo" data-act="eqadd"'+(free<0?' disabled':'')+'>Add band</button><button class="cgo stop" data-act="eqreset"'+(eqFlat(st)&&shown.length===6?' disabled':'')+'>Reset to flat</button><button class="cgo stop" data-act="eqtame">Tame ringing</button><span class="ct" role="status">'+(st.eqMsg?esc(st.eqMsg):'Drag a point for frequency and gain, with Shift for fine steps. Scroll over a bell, or drag it with Alt, for Q. Double-click a point for 0 dB, or an empty spot to add a band.')+'</span></div></div></div>';}
 function eqSet(i,c,v){setParam(st,eqKey(i,c),v);st.eqCur=i;}
 function eqReset(){for(var i=0;i<EQ_N;i++){eqSet(i,'f',EQ_DEF[i][0]);eqSet(i,'g',0);eqSet(i,'q',EQ_DEF[i][1]);eqSet(i,'s',EQ_DEF[i][2]);eqSet(i,'o',i<6?1:0);}st.eqCur=null;st.eqSolo=null;st.hint=null;st.note='<b>Wet EQ flat.</b> The reverb plays as recorded, with the first six bands back on the graph.';}
 /* a new band: the first one free, a bell where asked (or at 1 kHz, 0 dB), and it is the one chosen */
 function eqAdd(f,g){var i=eqFree(st);if(i<0){st.note='<b>All twelve bands are in use.</b> Remove one to add another.';return -1;}
  eqSet(i,'f',f!=null?f:1000);eqSet(i,'g',g!=null?g:0);eqSet(i,'q',0.9);eqSet(i,'s',1);eqSet(i,'o',1);st.eqCur=i;st.note='<b>Band '+(i+1)+' added.</b> Drag it, or use its shape, Solo and Remove above the graph.';return i;}
-function eqRemove(i){eqSet(i,'o',0);eqSet(i,'g',0);eqSet(i,'f',EQ_DEF[i][0]);eqSet(i,'q',EQ_DEF[i][1]);eqSet(i,'s',EQ_DEF[i][2]);if(st.eqSolo===i)st.eqSolo=null;if(st.eqCur===i)st.eqCur=null;st.note='<b>Band '+(i+1)+' removed.</b>';}
+/* Tame ringing: the plugin finds where the reverb's tail rings on, and each gets a narrow cut in
+   a band of its own. One already cut there is left as it is, so asking twice cuts once. While it
+   listens, eqWait is the snapshot (A or B) that asked; what it says is let go if that is no longer
+   the one in use, or the window has closed. */
+st.eqMsg='';st.eqWait=null;
+function eqTame(){if(!JUCE){st.eqMsg='Drenched listens to the room for this inside the plugin.';return;}if(st.eqWait)return;st.eqWait=st.slot;st.eqMsg='Listening to the tail\u2026';JUCE.emitEvent('eqRinging',{});}
+function eqCutAt(f){return eqShown(st).some(function(i){return eqBell(st,i)&&st[eqKey(i,'g')]<0&&Math.abs(Math.log2(st[eqKey(i,'f')]/f))<1/12;});}
+function onRinging(m){var asked=st.eqWait,done=[],had=0,full=false;st.eqWait=null;if(!m||!asked)return;
+ if(!st.eq||asked!==st.slot){st.eqMsg='';renderLive();return;}
+ if(!Array.isArray(m.list)){st.eqMsg='The room is still being worked out. Try again in a moment.';renderLive();return;}
+ m.list.forEach(function(r){var f=+(r&&r.f),g=+(r&&r.g),q=+(r&&r.q);if(!(f>0)||!(g<0)||!(q>0)||!isFinite(f+g+q))return;
+  if(eqCutAt(f)){had++;return;}var i=eqFree(st);if(i<0){full=true;return;}
+  eqSet(i,'f',clamp(f,20,20000));eqSet(i,'g',clamp(g,-18,0));eqSet(i,'q',clamp(q,0.1,10));eqSet(i,'s',1);eqSet(i,'o',1);done.push(f);});
+ st.hint=null;st.eqMsg=done.length?'Cut where the room rings on: '+done.sort(function(a,b){return a-b;}).map(function(f){return f<1000?Math.round(f)+' Hz':(f/1000).toFixed(1)+' kHz';}).join(', ')+'. '+(full?'All twelve bands are now in use, so some are left.':'Ease a cut if the room loses its character.')
+  :full?'All twelve bands are in use. Remove one first.':had?'What rings here is already cut.':'Nothing in this room rings on more than the rest.';
+ renderLive();sync();syncUi();}
+function eqRemove(i){eqSet(i,'o',0);eqSet(i,'g',0);eqSet(i,'f',EQ_DEF[i][0]);eqSet(i,'q',EQ_DEF[i][1]);eqSet(i,'s',EQ_DEF[i][2]);if(st.eqSolo===i)st.eqSolo=null;if(st.eqCur===i)st.eqCur=null;st.eqMsg='';st.note='<b>Band '+(i+1)+' removed.</b>';}
 function eqSolo(i){st.eqSolo=st.eqSolo===i?null:i;st.eqCur=i;st.hint=null;st.note=st.eqSolo==null?null:'<b>Listening to band '+(i+1)+' alone.</b> The dry sound is muted while Solo is on. Solo is never saved.';}
 /* the ids a drag of one point touches: frequency and gain, or Q alone with Alt held */
 function eqIds(i,alt){return alt&&eqBell(st,i)?[PID[eqKey(i,'q')]]:[PID[eqKey(i,'f')],PID[eqKey(i,'g')]];}
@@ -367,7 +383,7 @@ function scenesHTML(){var rows=st.scenes.map(function(x){var cur=x.number===st.s
 
 /* ---- presets: the same settings as a scene, each in a file of its own, for any session ---- */
 st.prs=false;st.presets=[];st.prsCur='';st.prsMsg='';st.prsBad=false;st.prsName='';st.prsQ='';st.prsAsk='';st.prsLocal={};st.prsReady=[];st.prsCurReady='';st.prsBack=false;st.prsStart='';st.prsStartReady='';st.prsTab='';st.prsLost=null;st.undo='';st.redo='';
-function onHistory(m){if(!m||typeof m!=='object')return;st.undo=String(m.undo||'');st.redo=String(m.redo||'');if(m.done){st.hint=null;st.note='<b>'+esc(m.done)+'.</b>';}schedule();}
+function onHistory(m){if(!m||typeof m!=='object')return;st.undo=String(m.undo||'');st.redo=String(m.redo||'');if(m.done){st.hint=null;st.eqMsg='';st.note='<b>'+esc(m.done)+'.</b>';}schedule();}
 function onPresets(m){if(!m||typeof m!=='object')return;st.presets=(Array.isArray(m.list)?m.list:[]).map(function(x){return {name:String(x&&x.name||''),space:String(x&&x.space||''),problem:String(x&&x.problem||'')};}).filter(function(x){return x.name;});
  if(Array.isArray(m.ready))st.prsReady=m.ready.map(function(x){return {name:String(x&&x.name||''),group:String(x&&x.group||''),space:String(x&&x.space||'')};});
  st.prsCurReady=String(m.currentReady||'');st.prsStart=String(m.start||'');st.prsStartReady=String(m.startReady||'');st.prsBack=!!m.back;if(!st.prsTab)st.prsTab=st.presets.length||!st.prsReady.length?'own':'ready';
@@ -1012,14 +1028,15 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'prstab':st.prsTab=v;st.prsAsk='';break;
   case 'prsupdate':case 'prsdelete':if(st.prsAsk!==a+':'+v){st.prsAsk=a+':'+v;break;}presetAct(a==='prsupdate'?'Update':'Delete',v);break;
   case 'prsfolder':if(JUCE)JUCE.emitEvent('presetsFolder',{});else{st.prsMsg='The folder opens inside the plugin.';st.prsBad=false;}break;
-  case 'eq':st.eq=!st.eq;st.browse=false;st.hint=null;break;
+  case 'eq':st.eq=!st.eq;st.eqMsg='';st.eqWait=null;st.browse=false;st.hint=null;break;
   case 'graph':st.graph=v==='eq'?'eq':'decay';st.hint=null;st.note=v==='eq'?'<b>Wet EQ on the display.</b> Drag a point for frequency and gain, double-click an empty spot to add a band, choose a point for its shape, Solo and Remove.':null;break;
-  case 'eqadd':eqAdd();st.hint=null;break;
+  case 'eqadd':st.eqMsg='';eqAdd();st.hint=null;break;
   case 'eqshape':eqSet(+b.getAttribute('data-i'),'s',+v);st.hint=null;st.note=null;break;
   case 'eqsolo':eqSolo(+b.getAttribute('data-i'));break;
   case 'eqremove':eqRemove(+b.getAttribute('data-i'));st.hint=null;break;
   case 'wf':st.wf=!st.wf;st.browse=false;st.hint=null;break;
-  case 'eqreset':eqReset();break;
+  case 'eqreset':st.eqMsg='';eqReset();break;
+  case 'eqtame':eqTame();break;
   case 'scstore':sceneAct('store',0,'');st.hint=null;st.note='<b>Stored.</b> Automate Scene to recall it on the cut.';break;
   case 'scupdate':sceneAct('store',+v,'');st.hint=null;st.note='<b>'+esc((sceneOf(+v)||{}).name||'Scene '+v)+'</b> now holds the current settings.';break;
   case 'screcall':sceneAct('recall',+v,'');break;
@@ -1179,7 +1196,7 @@ else{setLibrary(PREVIEW_LIBRARY);Object.assign(st,{bpm:120,sp:0,bands:SPACES[0].
 try{var hs=(location.hash||'').slice(1);if(SKINS.some(function(x){return x.id===hs;}))st.skin=hs;if(/[?&]tips\b/.test(location.search))openTour(true);}catch(_){}
 Object.assign(lastSent,paramValues(st));Object.assign(lastUi,uiState(st));
 renderLive();
-if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('history',onHistory);JUCE.addEventListener('irs',onIrs);JUCE.addEventListener('irsDetails',onIrsDetails);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('dropRead',onDropRead);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('library',onLibrary);JUCE.addEventListener('presets',onPresets);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
+if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('history',onHistory);JUCE.addEventListener('irs',onIrs);JUCE.addEventListener('irsDetails',onIrsDetails);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('dropRead',onDropRead);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('ringing',onRinging);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('library',onLibrary);JUCE.addEventListener('presets',onPresets);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
  // after a reload the plugin has forgotten which displays were open, so it is told again
  dispOpen=false;syncDisplays();}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);

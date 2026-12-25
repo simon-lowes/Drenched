@@ -1935,6 +1935,95 @@ test ('The wet EQ on the main display: the graph switch, and adding, soloing and
     }
 });
 
+test ('Tame ringing sets a narrow cut where the plugin says the room rings on, once', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('field');
+    await page.evaluate (() => { st.eq = true; window.schedule(); });
+    await drawn();
+    const on = () => page.evaluate (() => [6, 7, 8, 9, 10, 11].filter (i => st['eq' + (i + 1) + 'o']).map (i => ['f', 'g', 'q', 's'].map (c => st['eq' + (i + 1) + c])));
+    const said = () => page.$eval ('.eqd .cft .ct', e => e.textContent);
+
+    /** Asks, and answers as the plugin does. */
+    const tame = async (list) => { await page.click ('[data-act="eqtame"]'); await fromPlugin ('ringing', { list }); await drawn(); };
+
+    await page.click ('[data-act="eqtame"]');
+    await sentAs ('eqRinging', 1);
+    assert.match (await said(), /Listening/);
+    await page.click ('[data-act="eqtame"]');
+    await sentAs ('eqRinging', 1); // it is listening already
+
+    const list = [{ f: 1130, g: -6.5, q: 10 }, { f: 203, g: -9, q: 8 }, { f: 'x', g: -3, q: 2 }, null];
+    await fromPlugin ('ringing', { list });
+    await drawn();
+    assert.deepEqual (await on(), [[1130, -6.5, 10, 1], [203, -9, 8, 1]]);
+    assert.match (await said(), /203 Hz, 1\.1 kHz/);
+    const sent = (await sentWith ('params', 'eq7Freq')).at (-1);
+    assert.deepEqual ([sent.eq7Freq, sent.eq7Gain, sent.eq7On, sent.eq8Freq], [1130, -6.5, 1, 203], 'told in one go, so one Undo takes it back');
+
+    await tame (list);
+    assert.equal ((await on()).length, 2, 'asked twice, cut once');
+    assert.match (await said(), /already cut/);
+    await tame ([]);
+    assert.match (await said(), /Nothing/);
+    await tame (null);
+    assert.match (await said(), /Try again/);
+
+    // No more bands than there are.
+    await tame ([100, 300, 500, 900, 3000, 6000].map (f => ({ f, g: -6, q: 5 })));
+    assert.equal ((await on()).length, 6);
+    assert.match (await said(), /All twelve/);
+
+    // What it says of the cuts goes with them.
+    await page.click ('[data-act="eqremove"][data-i="6"]');
+    await drawn();
+    assert.match (await said(), /^Drag a point/);
+    await tame ([]);
+    await fromPlugin ('history', { undo: '', redo: 'Wet EQ', done: 'Undone: Wet EQ' });
+    await drawn();
+    assert.match (await said(), /^Drag a point/);
+    assert.deepEqual (errors, []);
+});
+
+test ('Tame ringing changes nothing once its window has closed or the other snapshot is in use', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('field');
+    const show = async () => { await page.evaluate (() => { st.eq = true; window.schedule(); }); await drawn(); };
+    const on = () => page.evaluate (() => [6, 7, 8, 9, 10, 11].filter (i => st['eq' + (i + 1) + 'o']).length);
+    const said = () => page.$eval ('.eqd .cft .ct', e => e.textContent);
+    const list = [{ f: 203, g: -9, q: 8 }];
+
+    await show();
+    await page.click ('[data-act="eqtame"]');
+    await page.keyboard.press ('Escape');
+    await drawn();
+    assert.equal (await page.$ ('.eqd'), null);
+    await fromPlugin ('ringing', { list });
+    assert.equal (await on(), 0, 'closed');
+    await show();
+    assert.match (await said(), /^Drag a point/);
+
+    // Nor does an answer to a question asked before it closed, once it is open again.
+    await page.click ('[data-act="eqtame"]');
+    await page.evaluate (() => document.querySelector ('.eqd [data-act="eq"]').click());
+    await show();
+    await fromPlugin ('ringing', { list });
+    assert.equal (await on(), 0, 'opened again');
+
+    await page.click ('[data-act="eqtame"]');
+    await page.evaluate (() => { st.slot = 'B'; });
+    await fromPlugin ('ringing', { list });
+    await drawn();
+    assert.equal (await on(), 0, 'the other snapshot');
+    assert.match (await said(), /^Drag a point/);
+
+    await page.click ('[data-act="eqtame"]');
+    await fromPlugin ('ringing', { list });
+    assert.equal (await on(), 1, 'asked again');
+    assert.deepEqual (errors, []);
+});
+
 test ('The tips light a control in every look, Studio and Stage, and are offered once', async (t) =>
 {
     await page.goto ('about:blank');

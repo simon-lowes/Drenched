@@ -78,6 +78,19 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "displays", [] (M& m, V v) { m.window.displaysOpened (static_cast<bool> (v.getProperty ("open", false))); } },
         // Hear one EQ band alone while its node is held or its Solo is on (band -1: all of them).
         { "eqSolo",   [] (M& m, V v) { m.processor.setEqSolo (soloBandOf (v.getProperty ("band", WetEqualiser::noSolo))); } },
+        // Where the room rings on, for the page to set a band of the EQ at each.
+        { "eqRinging", [] (M& m, V)
+          {
+              m.processor.findRingingAsync ([&m, guard = std::weak_ptr<int> (m.alive)] (const juce::var& list)
+              {
+                  if (guard.expired())
+                      return;
+
+                  auto object = std::make_unique<juce::DynamicObject>();
+                  object->setProperty ("list", list);
+                  m.window.send (PageEvents::ringing, juce::var (object.release()));
+              });
+          } },
         { "wetOnly",  [] (M& m, V v) { const auto on = v.getProperty ("on", false); m.processor.setWetOnly (on.isBool() && static_cast<bool> (on)); } },
         { "sceneStore",  [] (M& m, V v) { m.onScene ("store", v); } },
         { "sceneRename", [] (M& m, V v) { m.onScene ("rename", v); } },
