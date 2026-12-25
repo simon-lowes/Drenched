@@ -104,6 +104,7 @@ DrenchedEditor::DrenchedEditor (DrenchedProcessor& p)
     {
         addAndMakeVisible (web);
         web.goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
+        messages.noticePicture(); // so that it is there when the page is
     }
     else
     {
@@ -142,7 +143,7 @@ juce::WebBrowserComponent::Options DrenchedEditor::makeOptions()
     auto options = Options()
         .withNativeIntegrationEnabled()
         .withKeepPageLoadedWhenBrowserIsHidden()
-        .withResourceProvider ([] (const auto& url) { return getResource (url); });
+        .withResourceProvider ([this] (const auto& url) { return getResource (url); });
 
     // Every event the page sends goes to PageMessages, which does what it says.
     for (const auto& name : PageMessages::names())
@@ -171,11 +172,25 @@ juce::WebBrowserComponent::Options DrenchedEditor::makeOptions()
     return options;
 }
 
-std::optional<juce::WebBrowserComponent::Resource> DrenchedEditor::getResource (const juce::String& url)
+std::optional<juce::WebBrowserComponent::Resource> DrenchedEditor::getResource (const juce::String& url) const
 {
+    const auto resourceOf = [] (const void* data, size_t size, const juce::String& type)
+    {
+        juce::WebBrowserComponent::Resource resource;
+        resource.data.resize (size);
+        std::memcpy (resource.data.data(), data, size);
+        resource.mimeType = type;
+        return resource;
+    };
+
+    // The picture of the person's own impulse response.
+    auto path = url.upToFirstOccurrenceOf ("?", false, false);
+
+    if (const auto* picture = messages.pictureAt (path); picture != nullptr && ! picture->isEmpty())
+        return resourceOf (picture->getData(), picture->getSize(), "image/jpeg");
+
     // "/" is the page itself; everything else is addressed by file name, which is unique
     // across the interface tree (fonts, scripts, stylesheets and the space images).
-    auto path = url.upToFirstOccurrenceOf ("?", false, false);
     auto name = path == "/" ? juce::String ("index.html") : path.fromLastOccurrenceOf ("/", false, false);
 
     for (int i = 0; i < DrenchedUI::namedResourceListSize; ++i)
@@ -191,11 +206,7 @@ std::optional<juce::WebBrowserComponent::Resource> DrenchedEditor::getResource (
         if (data == nullptr || size <= 0)
             return std::nullopt;
 
-        juce::WebBrowserComponent::Resource resource;
-        resource.data.resize (static_cast<size_t> (size));
-        std::memcpy (resource.data.data(), data, static_cast<size_t> (size));
-        resource.mimeType = mimeTypeFor (name);
-        return resource;
+        return resourceOf (data, static_cast<size_t> (size), mimeTypeFor (name));
     }
 
     return std::nullopt;
@@ -240,7 +251,7 @@ juce::var DrenchedEditor::uiValues()
     sentSidechain = processor.sidechainState();
     object->setProperty ("sidechain", sentSidechain);
     object->setProperty ("spotMoves", DrenchedProcessor::movesAtSpot());
-    object->setProperty ("ir", processor.impulseResponseInfo());
+    object->setProperty ("ir", messages.withPicture (processor.impulseResponseInfo()));
     object->setProperty ("room", processor.describedRoomInfo());
     object->setProperty ("irError", ui.getProperty (UiIDs::irError, "").toString());
     object->setProperty ("irEvent", static_cast<int> (ui.getProperty (UiIDs::irEvent, 0)));
@@ -512,6 +523,29 @@ void DrenchedEditor::choosePhoto()
                           });
 }
 
+void DrenchedEditor::chooseOwnPicture()
+{
+    if (choosing)
+        return;
+
+    choosing = true;
+    chooser = std::make_unique<juce::FileChooser> ("Your own impulse response: choose a picture of the space", settings::loadPhotoFolder(),
+                                                   "*.jpg;*.jpeg;*.png;*.gif");
+
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                          [this] (const juce::FileChooser& fc)
+                          {
+                              const auto file = fc.getResult();
+                              choosing = false;
+
+                              if (file == juce::File())
+                                  return; // cancelled
+
+                              settings::savePhotoFolder (file.getParentDirectory());
+                              messages.ownPictureChosen (file);
+                          });
+}
+
 //==============================================================================
 void DrenchedEditor::valueTreePropertyChanged (juce::ValueTree& tree, const juce::Identifier& property)
 {
@@ -557,6 +591,7 @@ void DrenchedEditor::handleAsyncUpdate()
 
     if (uiDirty.exchange (false))
     {
+        messages.noticePicture();
         object->setProperty ("ui", uiValues());
         messages.noticeSpace();
     }

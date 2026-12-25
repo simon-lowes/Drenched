@@ -477,7 +477,7 @@ st.irs=false;st.irsList=[];st.irsFolder='';st.irsMissing=false;st.irsReading=tru
 var IRS_SHOWN=300,irsWant='';
 function onIrs(m){if(!m||typeof m!=='object')return;st.irsList=(Array.isArray(m.list)?m.list:[]).map(function(x){return {id:String(x&&x.id||''),name:String(x&&x.name||''),group:String(x&&x.group||'')};}).filter(function(x){return x.id&&x.name;});
  st.irsFolder=String(m.folder||'');st.irsMissing=!!m.missing;st.irsReading=!!m.reading;st.irsMore=!!m.more;st.irsCur=String(m.current||'');
- st.irsSaving=!!m.saving;if(m.said){st.irsMsg=String(m.said);st.irsBad=!!m.failed;}irsWant='';if(st.irs)renderLive();irsAsk();}
+ st.irsSaving=!!m.saving;if(m.said){st.irsMsg=String(m.said);st.irsBad=!!m.failed;if(m.failed&&!st.irs){errNote=st.note=esc(st.irsMsg);st.hint=null;renderLive();}}irsWant='';if(st.irs)renderLive();irsAsk();}
 /* what each file is and how long it rings, asked for only while it is shown: the plugin stops
    the last asking when the next comes, and a new list is asked for afresh (it remembers).
    Sorting by length asks for every file found. */
@@ -494,17 +494,28 @@ function irsUnknown(found){return st.irsSort?found.filter(function(x){return !st
    a file with no length to go by comes last */
 function irsOrdered(found){if(!st.irsSort||irsUnknown(found))return found;
  return found.slice().sort(function(a,b){var d=(st.irsInfo[a.id].decay||1e9)-(st.irsInfo[b.id].decay||1e9);return d||a.name.localeCompare(b.name,undefined,{numeric:true});});}
+/* The picture of the one that plays, which the plugin finds beside it (PageMessages::noticePicture)
+   or keeps there: chosen here, or a photograph dropped on this window or together with the file. */
+function irsPlays(){var u=st.sp===USER?SPACES[USER]:null;return u&&u.file?u:null;}
+function irsPicHTML(u){return '<div class="cft irx irp"><i class="'+phc(u)+'" aria-hidden="true"></i><span><b title="'+esc(u.name)+'">Picture of '+esc(u.name)+'</b><small title="'+esc(u.picName)+'">'+(u.picName?esc(u.picName)+(u.picOwn?'':', from its folder'):'None of its own yet. You can drop one here.')+'</small></span>'+
+  '<button class="lsm" data-act="irspic" data-fid="irspic">'+(u.picName?'Change picture\u2026':'Add a picture\u2026')+'</button>'+(u.picOwn?'<button class="lsm" data-act="irspicoff" data-fid="irspicoff">Remove</button>':'')+'</div>';}
+function irsPic(what){var u=irsPlays();st.irsMsg='';st.irsBad=false;if(u)JUCE.emitEvent('irsPicture',Object.assign({id:u.file},what));}
+/* sent as a JPEG file no larger than the largest window needs */
+function irsPhoto(f,id){st.irsBad=false;st.irsMsg='Reading '+f.name+'\u2026';
+ photoOf(f).then(function(im){var w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,1920/Math.max(w,h)),c=drawnPhoto(im,Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))),d=c.toDataURL('image/jpeg',0.9),at=d.indexOf(';base64,');
+   if(at<0)throw new Error();JUCE.emitEvent('irsPicture',{id:id,jpeg:d.slice(at+8)});}).catch(function(){st.irsMsg=f.name+' couldn\u2019t be read as a picture. Drenched reads JPEG, PNG and GIF.';st.irsBad=true;if(!st.irs)errNote=st.note=esc(st.irsMsg);schedule();});}
 function irsLoad(id){st.irsWas=st.irsCur;st.irsCur=st.irsAsked=id;st.irsBad=false;st.irsMsg='Loading\u2026';if(JUCE)JUCE.emitEvent('irsLoad',{id:id});}
 function irsHTML(){var found=irsFound(),left=irsUnknown(found),flat=st.irsSort&&!left,last=null,on=st.sp===USER;found=irsOrdered(found);var rows=found.slice(0,IRS_SHOWN).map(function(x){var h=!flat&&x.group!==last?'<h3>'+esc(x.group)+'</h3>':'';last=x.group;
   var d=st.irsInfo[x.id],dt=d?(d.decay?f1(d.decay)+' s':'')+(d.decay&&d.kind?', ':'')+(d.kind||'Can\u2019t be read'):'',fv=irsStarred(x.id);
   return h+'<div class="irw"><button class="irr" data-act="irsload" data-v="'+esc(x.id)+'" data-fid="irs-'+esc(x.id)+'"'+(dt?' aria-describedby="ird-'+esc(x.id)+'"':'')+' aria-current="'+(on&&x.id===st.irsCur)+'" title="'+esc(x.name+(flat?', in '+x.group:''))+'">'+esc(x.name)+'</button><span class="ird" id="ird-'+esc(x.id)+'">'+esc(dt)+'</span><button class="irv" data-act="irsfav" data-v="'+esc(x.id)+'" tabindex="-1" aria-pressed="'+fv+'" aria-label="Favourite '+esc(x.name)+'" title="'+(fv?'Remove from Favourites':'Add to Favourites')+'">'+STAR_ICON+'</button></div>';}).join('');
  var none=!JUCE?'Your files are listed inside the plugin.':st.irsReading?'Looking through your files\u2026':st.irsFav&&st.irsList.length&&!st.irsQ.trim()?'No favourites here yet. Click the star at the end of a file, or press '+(MAC?'Cmd':'Ctrl')+'+D on it.':st.irsQ.trim()&&st.irsList.length?'Nothing matches \u201c'+esc(st.irsQ.trim())+'\u201d.':'No impulse responses here yet. Choose the folder yours are in, or load a single file.';
  var said=st.irsMsg?esc(st.irsMsg):st.irsMissing?'That folder isn\u2019t there now. Connect its disk, or choose another.':left&&JUCE?'Measuring to sort them: '+(found.length-left)+' of '+found.length:found.length>IRS_SHOWN?(flat?'The shortest ':'The first ')+IRS_SHOWN+' of '+found.length+(st.irsMore?' or more':'')+'. Search to narrow them down.':st.irsMore?'There are too many to list them all. Choose a folder with fewer.':found.length?found.length+(found.length===1?' IR':' IRs'):'';
- return '<div class="cap scn irs" role="dialog" aria-modal="true" aria-labelledby="irs-h" tabindex="-1" data-fid="dlg-irs"><div class="cbox"><div class="chd"><h2 id="irs-h">Your own IRs</h2><button class="cx" data-act="irs" aria-label="Close">Close</button></div>'+
+ var plays=irsPlays();
+ return '<div class="cap scn irs'+(plays?' has':'')+'" role="dialog" aria-modal="true" aria-labelledby="irs-h" tabindex="-1" data-fid="dlg-irs"><div class="cbox"><div class="chd"><h2 id="irs-h">Your own IRs</h2><button class="cx" data-act="irs" aria-label="Close">Close</button></div>'+
   '<p>Impulse response files of your own: WAV, AIFF, FLAC, SOFA or .amb. Files that belong together, such as Hall L and Hall R, are one row. Click a row to play it. Its measured decay goes on the graph, and Undo brings back what you had.</p>'+
   '<div class="prs-new"><input id="irs-q" data-fid="irs-q" type="text" autocomplete="off" spellcheck="false" aria-label="Search your files" placeholder="Search by file or folder name" value="'+esc(st.irsQ)+'"><button class="irb" data-act="irsfavs" aria-pressed="'+st.irsFav+'" title="Show only the files you starred">Favourites</button><button class="irb" data-act="irssort" aria-pressed="'+st.irsSort+'" title="List the files that ring for the shortest time first">By length</button></div>'+
   (rows?'<div class="scl">'+rows+'</div>':'<p class="sce">'+none+'</p>')+
-  '<div class="irf" title="'+esc(st.irsFolder)+'">'+(st.irsFolder?'Folder: '+esc(st.irsFolder):'No folder chosen')+'</div>'+
+  '<div class="irf" title="'+esc(st.irsFolder)+'">'+(st.irsFolder?'Folder: '+esc(st.irsFolder):'No folder chosen')+'</div>'+(plays?irsPicHTML(plays):'')+
   '<div class="cft irx"><span>Save the reverb you hear as a file</span><button class="lsm" data-act="irssave" data-v="stereo"'+(st.irsSaving?' disabled':'')+'>Stereo</button><button class="lsm" data-act="irssave" data-v="true"'+(st.irsSaving?' disabled':'')+'>True stereo</button></div>'+
   '<div class="cft"><button class="lsm" data-act="irsfolder">'+(st.irsFolder?'Change folder\u2026':'Choose a folder\u2026')+'</button><button class="lsm" data-act="loadir">Load a file\u2026</button><span class="ct'+(st.irsBad?' err':'')+'" role="status">'+said+'</span></div></div></div>';}
 /* A and B: copies the snapshot in use over the other, which then can be put back until
@@ -1076,6 +1087,8 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'irsfavs':st.irsFav=!st.irsFav;break;
   case 'irssort':st.irsSort=!st.irsSort;irsTop();break;
   case 'irssave':if(st.irsSaving)break;st.irsBad=false;if(JUCE){st.irsSaving=true;st.irsMsg='Saving\u2026';JUCE.emitEvent('irsSave',{trueStereo:v==='true'});}else st.irsMsg='Files are saved inside the plugin.';break;
+  case 'irspic':irsPic({choose:true});break;
+  case 'irspicoff':irsPic({remove:true});break;
   case 'irsfolder':st.irsMsg='';st.irsBad=false;if(JUCE)JUCE.emitEvent('irsFolder',{});else st.irsMsg='The folder chooser opens inside the plugin.';break;
   case 'presets':st.prs=!st.prs;st.prsQ='';st.browse=false;st.hint=null;st.prsMsg='';st.prsBad=false;st.prsAsk='';if(st.prs&&JUCE)JUCE.emitEvent('presetsOpen',{});break;
   case 'prssave':presetSave();break;
@@ -1195,7 +1208,7 @@ var PREVIEW_LIBRARY=[
 var DROP_TYPES=/\.(wav|wave|amb|aif|aiff|flac|sofa)$/i,DROP_REC=/\.(wav|wave|amb|aif|aiff|flac|ogg|m4a|mp3|mp4|caf|aac|wma)$/i,DROP_PRESET=/\.drenchedpreset$/i,DROP_PHOTO=/\.(jpe?g|png|gif|webp|bmp)$/i,DROP_MAX=512*1024*1024,DROP_PIECE=3*1024*1024,dropping=null,dropDepth=0,dropVeil=document.getElementById('drop');
 function hasFiles(e){var t=e.dataTransfer&&e.dataTransfer.types;return !!t&&Array.prototype.indexOf.call(t,'Files')>=0;}
 function capWaits(){return st.capture&&st.cap.where==='away';} // for a recording to be dropped
-function showDrop(on){if(!dropVeil)return;if(on)dropVeil.firstElementChild.textContent=capWaits()?'Drop the recording to turn it into a space':'Drop an impulse response or a preset to load it';dropVeil.classList.toggle('on',on);}
+function showDrop(on){if(!dropVeil)return;if(on)dropVeil.firstElementChild.textContent=capWaits()?'Drop the recording to turn it into a space':st.irs&&irsPlays()?'Drop a picture for the space that plays, or an impulse response to load it':'Drop an impulse response or a preset to load it';dropVeil.classList.toggle('on',on);}
 document.addEventListener('dragenter',function(e){e.preventDefault();if(!hasFiles(e))return;dropDepth++;showDrop(true);});
 document.addEventListener('dragover',function(e){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect=hasFiles(e)?'copy':'none';});
 document.addEventListener('dragleave',function(e){if(!hasFiles(e))return;if(--dropDepth<=0){dropDepth=0;showDrop(false);}});
@@ -1203,7 +1216,7 @@ document.addEventListener('drop',function(e){e.preventDefault();dropDepth=0;show
 /* Presets someone sent, kept in the presets folder; one alone is loaded. An impulse response
    dropped with it is played if the plugin answers that the preset's own is missing (onPresets),
    and until the plugin has read it (dropPair) that one isn't announced as missing. */
-var dropWith=null,dropPair=false,dropSize=0,dropMany=false;
+var dropWith=null,dropPair=false,dropSize=0,dropMany=false,dropPic=null; // dropPic: a photograph dropped with an impulse response, for it
 function dropBytes(fs){return fs.reduce(function(all,f){return all+f.size;},0);}
 function dropName(fs){return fs[0].name+(fs.length<2?'':' and '+(fs.length>2?fs.length-1+' more':fs[1].name));}
 function dropPresets(ps,irs){var n=ps.length===1?ps[0].name:'These presets';dropWith=null;
@@ -1224,12 +1237,12 @@ function dropFiles(fs){var photo=null,ps=[],irs=[];for(var k=0;k<fs.length;k++){
  if(ps.length){dropPresets(ps,irs);return;}
  if(capWaits()){dropRecording(fs);return;}
  irs=st.prs&&lostAmong(irs)||irs;
- if(!irs.length&&photo){dropPhoto(photo);return;}
+ if(!irs.length&&photo){var u=st.irs?irsPlays():null;if(u){irsPhoto(photo,u.file);schedule();}else dropPhoto(photo);return;}
  if(!irs.length)dropBad(fs[0].name,'isn\u2019t an impulse response Drenched can load. Drop a WAV, AIFF, FLAC or SOFA file, a preset, or a photograph of a room.');
  else if(dropping)dropBad(dropping,dropBusy('next file'));
  else if(dropBytes(irs)>DROP_MAX)dropBad(dropName(irs),(irs.length>1?'are':'is')+' too large to drop. Use <b>Your own IRs</b> in Spaces instead.');
  else if(!JUCE)st.note='Dropping a file loads it in the plugin.';
- else sendDropped(irs,!!(spOf(st)&&spOf(st).missing));
+ else{sendDropped(irs,!!(spOf(st)&&spOf(st).missing));dropPic=photo?{f:photo,drop:dropId}:null;}
  schedule();}
 /* On the Capture window while it is set to a recorder or phone, a file is what that recorded. */
 function dropRecording(fs){if(capBusy())return;var f=null;for(var k=0;k<fs.length&&!f;k++)if(DROP_REC.test(fs[k].name))f=fs[k];
@@ -1239,23 +1252,25 @@ function dropRecording(fs){if(capBusy())return;var f=null;for(var k=0;k<fs.lengt
  else if(!JUCE)capFail('Recordings are loaded inside the plugin.');
  else sendDropped([f],false,st.cap.method);
  schedule();}
+/* A web view without createImageBitmap has it from a data: address, because a canvas may not
+   give back what an image from any other one put there. */
+function photoOf(f){return window.createImageBitmap?createImageBitmap(f):new Promise(function(ok,no){var r=new FileReader();r.onerror=no;r.onload=function(){var im=new Image();im.onload=function(){ok(im);};im.onerror=no;im.src=r.result;};r.readAsDataURL(f);});}
+function drawnPhoto(im,w,h){var c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(im,0,0,w,h);return c;}
 /* A photograph is scaled here to the 224 by 224 the plugin's scene model looks at, so only
    150 KB crosses to the plugin, and nothing leaves the computer. */
 function dropPhoto(f){var n=f.name.replace(/\.[^.]+$/,'');
  if(!JUCE){st.note='Dropping a photograph describes the room in the plugin.';schedule();return;}
- if(!window.createImageBitmap){errNote=st.note='<b>'+esc(f.name)+'</b> can\u2019t be read here. Use <b>Photograph</b> in Describe a room instead.';schedule();return;}
  st.descBusy=n;st.note='<b>Looking at '+esc(n)+'</b> for the kind of room it shows.';schedule();
- createImageBitmap(f).then(function(bm){var c=document.createElement('canvas');c.width=224;c.height=224;var g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(bm,0,0,224,224);
-   var d=g.getImageData(0,0,224,224).data,rgb=new Uint8Array(224*224*3);for(var i=0,j=0;i<d.length;i+=4){rgb[j++]=d[i];rgb[j++]=d[i+1];rgb[j++]=d[i+2];}
+ photoOf(f).then(function(im){var d=drawnPhoto(im,224,224).getContext('2d').getImageData(0,0,224,224).data,rgb=new Uint8Array(224*224*3);for(var i=0,j=0;i<d.length;i+=4){rgb[j++]=d[i];rgb[j++]=d[i+1];rgb[j++]=d[i+2];}
    JUCE.emitEvent('describePhoto',{name:n,rgb:base64(rgb)});},
   function(){st.descBusy=null;errNote=st.note='<b>'+esc(f.name)+'</b> couldn\u2019t be read as a picture. Drenched reads JPEG, PNG and GIF.';schedule();});}
-function onDropFailed(m){var rec=dropRec,n=m&&m.name||'The file';dropping=null;dropId=0;dropRec=dropPair=false;st.hint=null;
+function onDropFailed(m){var rec=dropRec,n=m&&m.name||'The file';dropping=dropPic=null;dropId=0;dropRec=dropPair=false;st.hint=null;
  if(rec)capFail(n+(m&&m.large?' is too large to drop here. Use Load the recording.':' didn\u2019t reach the plugin whole. Drop it again.'));
  else if(m&&m.why)dropBad('Those files','aren\u2019t one impulse response.',String(m.why)); // which it names where it matters, and the reason has to fit on the line
  else dropBad(n,m&&m.large?(dropMany?'are':'is')+' too large to drop here. Use <b>Your own IRs</b> in Spaces instead.':'didn\u2019t reach the plugin whole. Drop '+(dropMany?'them':'it')+' again.');schedule();}
 /* A dropped file has been read. The state that follows says so on the main display; this is
    for the Presets window, and for a file that something chosen since has left without a use. */
-function onDropRead(m){if(!m||typeof m!=='object')return;var n=String(m.name||'The file'),late=' isn\u2019t playing, because something else was chosen while it was read. It is in Your own IRs in Spaces.';dropPair=false;
+function onDropRead(m){if(!m||typeof m!=='object')return;var n=String(m.name||'The file'),late=' isn\u2019t playing, because something else was chosen while it was read. It is in Your own IRs in Spaces.',pic=dropPic&&dropPic.drop===+m.drop?dropPic.f:null;dropPair=false;if(pic){dropPic=null;if(!m.error&&m.plays&&m.id)irsPhoto(pic,String(m.id));}
  if(!m.error&&!m.plays){st.hint=null;st.note='<b>'+esc(n)+'</b>'+late;}
  if(st.prs){var lost=st.prsCur&&st.prsLost;st.prsBad=!!m.error;st.prsMsg=m.error?'That didn\u2019t load. '+m.error:!m.plays?n+late:
    n+' plays now'+(lost&&lost.bytes>0&&dropSize!==lost.bytes?', though it isn\u2019t the file the preset was saved with':'')+'.'+(lost?' Choose Update to keep it with the preset.':'');}

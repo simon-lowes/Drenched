@@ -2,7 +2,9 @@
 #include "PageTestHelpers.h"
 
 #include <LicenceManager.h>
+#include <OwnFiles.h>
 #include <PageMessages.h>
+#include <Photo.h>
 #include <Settings.h>
 
 #include <drenched/SceneNet.h>
@@ -16,6 +18,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <numeric>
 
 using namespace drenched;
 using Catch::Matchers::ContainsSubstring;
@@ -586,6 +589,104 @@ TEST_CASE ("The person's own impulse responses are listed for the page and playe
 
         b.send ("undo");
         CHECK (b.ui (UiIDs::spaceId).toString() == space);
+    }
+
+    SECTION ("the picture beside the one that plays is shown, and can be changed and taken away")
+    {
+        const auto photo = juce::File (DRENCHED_TEST_DATA_DIR).getChildFile ("scene").getChildFile ("chapel-sideways.jpg");
+        const auto beside = good.withFileExtension ("jpg");
+        const auto told = [&b] { return b.messages.withPicture (b.plugin->impulseResponseInfo()); };
+        const auto said = [&last] { return last()["said"].toString(); };
+        const auto failed = [&last] { return static_cast<bool> (last()["failed"]); };
+
+        // Another space has none, and the page can't ask for one.
+        b.messages.noticePicture();
+        CHECK (told().isVoid());
+        b.send ("irsPicture", R"({"id": "", "choose": true})");
+        CHECK (failed());
+        CHECK (b.window.chosen.size() == 1); // the folder, above
+
+        b.send ("irsLoad", "{\"id\": \"" + idOf (good.getFileName()) + "\"}");
+        REQUIRE (testing::pumpUntil ([&] { return b.plugin->playingOwnFile() == good; }));
+        const auto id = told()["id"].toString();
+        CHECK (id == idOf (good.getFileName()));
+        CHECK_FALSE (told().hasProperty ("picture"));
+
+        // One the person puts there shows when they look again.
+        REQUIRE (photo.copyFileTo (beside));
+        const auto changes = b.window.interface;
+        b.send ("irsOpen");
+        REQUIRE (testing::pumpUntil ([&] { return told().hasProperty ("picture"); }));
+        CHECK (b.window.interface == changes + 1);
+        CHECK (told()["picture"]["name"].toString() == beside.getFileName());
+        CHECK (static_cast<bool> (told()["picture"]["own"]));
+        const auto address = told()["picture"]["src"].toString();
+        REQUIRE (b.messages.pictureAt (address) != nullptr);
+        const auto shown = Photo::read (*b.messages.pictureAt (address), 4096);
+        CHECK (shown.width == 224);
+        CHECK (std::accumulate (shown.rgb.begin(), shown.rgb.end(), 0.0) / static_cast<double> (shown.rgb.size()) < 64.0);
+        CHECK (b.messages.pictureAt ("/own-picture/0.jpg") == nullptr);
+        CHECK (b.messages.pictureAt ({}) == nullptr);
+
+        // Looking again changes nothing.
+        b.send ("irsOpen");
+        testing::pumpFor (200);
+        CHECK (b.window.interface == changes + 1);
+        CHECK (told()["picture"]["src"].toString() == address);
+
+        // One dropped on the window comes as a JPEG file, and is kept as it comes.
+        REQUIRE (beside.deleteFile());
+        const auto bytesOf = [] (const juce::File& file)
+        {
+            juce::MemoryBlock bytes;
+            file.loadFileAsData (bytes);
+            return bytes;
+        };
+        const auto jpeg = bytesOf (photo);
+        const auto encoded = juce::Base64::toBase64 (jpeg.getData(), jpeg.getSize());
+        b.send ("irsPicture", "{\"id\": \"" + id + "\", \"jpeg\": \"" + encoded + "\"}");
+        CHECK (said().contains ("saved beside " + good.getFileName()));
+        CHECK_FALSE (failed());
+        CHECK ((bytesOf (beside) == jpeg));
+
+        // What isn't one changes nothing, nor does one meant for another file.
+        b.send ("irsPicture", "{\"id\": \"" + id + "\", \"jpeg\": \"AQIDBAU=\"}");
+        CHECK (said().contains ("whole"));
+        CHECK (failed());
+        b.send ("irsPicture", "{\"id\": \"" + id + "\"}");
+        CHECK (failed());
+        b.send ("irsPicture", "{\"id\": \"abc\", \"jpeg\": \"" + encoded + "\"}");
+        CHECK (failed());
+        b.send ("irsPicture", R"({"id": "abc", "remove": true})");
+        CHECK (failed());
+        CHECK ((bytesOf (beside) == jpeg));
+
+        // One the person chooses is copied upright, at a sensible size.
+        REQUIRE (beside.deleteFile());
+        b.send ("irsPicture", "{\"id\": \"" + id + "\", \"choose\": true}");
+        CHECK (b.window.chosen.back() == "picture");
+        b.messages.ownPictureChosen (folder.getChildFile ("Broken.wav"));
+        REQUIRE (testing::pumpUntil ([&] { return said().contains ("Broken.wav couldn't be used"); }));
+        CHECK (failed());
+        CHECK_FALSE (beside.exists());
+        b.messages.ownPictureChosen (photo);
+        REQUIRE (testing::pumpUntil ([&] { return beside.existsAsFile(); }));
+        CHECK (said().contains ("saved beside"));
+        CHECK (Photo::read (beside, 4096).width == 224);
+        REQUIRE (testing::pumpUntil ([&] { return static_cast<bool> (told()["picture"]["own"]); }));
+
+        // Taken away: it is in the bin, or where there is none it stays, and that is said.
+        b.send ("irsPicture", "{\"id\": \"" + id + "\", \"remove\": true}");
+        CHECK (failed() == beside.existsAsFile());
+        CHECK (said().contains (beside.getFileName()));
+        REQUIRE (testing::pumpUntil ([&] { return told().hasProperty ("picture") == beside.existsAsFile(); }));
+
+        // With another space, the picture is no longer to be had.
+        const auto lastAddress = told()["picture"]["src"].toString();
+        b.send ("ui", R"({"spaceId": "modelled-hall"})");
+        b.messages.noticePicture();
+        CHECK (b.plugin->playingOwnFile() == juce::File());
+        CHECK (b.messages.pictureAt (lastAddress) == nullptr);
     }
 
     SECTION ("the page is told how long each file it shows rings, and only of files it was given")

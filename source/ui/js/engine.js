@@ -56,8 +56,11 @@ function spaceIndex(id){for(var i=0;i<SPACES.length;i++)if(SPACES[i].id===id)ret
 /* A loaded impulse response joins the end of the list, described by the plugin: its
    measured decay and the room size its echo density implies. A missing file keeps its slot
    so the session still says what it used, and Spaces offers to find it. */
-function setUserSpace(ir){userRec=null;if(ir){var miss=!!ir.missing;
- userRec={id:'user',name:String(ir.name||'Your impulse response'),no:'Your IR',kind:'user',img:'user',place:miss?'File not found':'Your own impulse response',
+/* Its picture, if there is one beside it: the plugin finds it, darkens it like Drenched's own
+   and gives its address (PageMessages::noticePicture), which .pp-own draws. */
+function ownPic(p){var u=String(p&&p.src||'');return /^\/own-picture\/[0-9a-f]+\.jpg$|^data:image\/[a-z]+;base64,[A-Za-z0-9+\/=]+$/.test(u)?u:'';}
+function setUserSpace(ir){userRec=null;if(ir){var miss=!!ir.missing,pic=miss?'':ownPic(ir.picture);if(pic)document.documentElement.style.setProperty('--own-pic','url("'+pic+'")');
+ userRec={id:'user',name:String(ir.name||'Your impulse response'),no:'Your IR',kind:'user',img:'user',pic:pic?'own':'',picName:pic?String(ir.picture.name||'A picture'):'',picOwn:!!pic&&!!ir.picture.own,file:miss?'':String(ir.id||''),place:miss?'File not found':'Your own impulse response',
   W:+ir.W||10,D:+ir.D||14,H:+ir.H||5.5,mat:'Measured from the file',bands:(ir.bands||[1,1,1,1,1,1,1,1]).map(function(b){return clamp(+b||1,0.1,20);}),pre:0,
   rec:miss?'Find it in Spaces to hear it':(ir.bformat?(ir.trueSurround?'True-stereo ':'')+'B-format':ir.layout?(ir.trueSurround?'True ':'')+String(ir.layout)+' surround':+ir.ch===4?'True-stereo':+ir.ch===2?'Stereo':'Mono')+' file, '+Math.round(+ir.rate||48000)+' Hz',date:miss?'file missing':'by you',missing:miss,spatial:!miss&&!!ir.bformat};}
  composeSpaces();}

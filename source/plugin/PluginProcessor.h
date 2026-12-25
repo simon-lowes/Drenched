@@ -385,6 +385,10 @@ public:
         and room size, or whether its file is missing. Void when none is loaded. */
     juce::var impulseResponseInfo();
 
+    /** The impulse response of the person's own that is the space, once it has been read: a file,
+        or the path of a set (see SplitFiles.h). {} while any other space is, or its file is missing. */
+    juce::File playingOwnFile();
+
     /** The length in seconds the playing response was shortened to so it fits in a
         32-bit process, or 0 when it plays in full (see KernelBuilder). From any thread. */
     double shortenedSeconds() const noexcept { return builder->shortenedTo(); }

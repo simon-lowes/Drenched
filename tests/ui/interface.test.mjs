@@ -3793,6 +3793,210 @@ test ('Your own IRs: a folder of files is searched, played from the list and sho
     }
 });
 
+/* An impulse response of the person's own plays: what the plugin says of it, and of its picture. */
+const playOwn = (ir = {}) => fromPlugin ('state', { ui: { spaceId: 'user', ir: { id: 'f1', name: 'Hall far', ch: 2, rate: 48000, W: 20, D: 30, H: 10, bands: [2, 2, 2, 2, 2, 2, 2, 2], ...ir } } });
+
+/* Drops files on the window, of these sizes in bytes, or pictures of these sizes in pixels; the
+   left half of a picture is red and the right half blue. */
+const dropOn = (files) => page.evaluate (async files =>
+{
+    const data = new DataTransfer();
+
+    for (const { name, bytes, width, height } of files)
+    {
+        let content = new Uint8Array (bytes ?? 0);
+
+        if (width)
+        {
+            const canvas = Object.assign (document.createElement ('canvas'), { width, height }), g = canvas.getContext ('2d');
+            g.fillStyle = '#c02020';
+            g.fillRect (0, 0, width / 2, height);
+            g.fillStyle = '#2020c0';
+            g.fillRect (width / 2, 0, width / 2, height);
+            content = await new Promise (r => canvas.toBlob (r, 'image/png'));
+        }
+
+        data.items.add (new File ([content], name));
+    }
+
+    for (const type of ['dragenter', 'drop'])
+    {
+        document.querySelector ('#live .screen').dispatchEvent (new DragEvent (type, { bubbles: true, cancelable: true, dataTransfer: data }));
+        window.__veil = type === 'dragenter' ? document.getElementById ('drop').textContent.trim() : window.__veil;
+    }
+}, files);
+
+/* The pictures the page has sent the plugin for an impulse response: whose, how large, and the
+   colours a quarter from their left and right. */
+const picturesSent = () => page.evaluate (async () => Promise.all (window.__sent.filter (([n, p]) => n === 'irsPicture' && p.jpeg).map (async ([, p]) =>
+{
+    const image = new Image();
+    image.src = 'data:image/jpeg;base64,' + p.jpeg;
+    await image.decode();
+    const canvas = Object.assign (document.createElement ('canvas'), { width: image.width, height: image.height }), g = canvas.getContext ('2d');
+    g.drawImage (image, 0, 0);
+    const at = x => { const [r, , b] = g.getImageData (image.width * x | 0, image.height / 2 | 0, 1, 1).data; return r > 2 * b ? 'red' : b > 2 * r ? 'blue' : 'neither'; };
+    return { id: p.id, width: image.width, height: image.height, colours: [at (0.25), at (0.75)] };
+})));
+
+test ('An impulse response of your own shows the picture beside it, and its window changes or removes that', async () =>
+{
+    const src = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+    const long = 'Westwerk of the abbey church ' + 'with every door open '.repeat (6);
+    await open ('anodised');
+
+    for (const look of await page.evaluate (() => SKINS.map (s => s.id)))
+        for (const mode of ['studio', 'stage'])
+        {
+            const where = look + ' ' + mode;
+            await page.goto ('about:blank');
+            await open (look);
+            await page.evaluate (m => { st.mode = m; window.schedule(); window.__sent = []; }, mode);
+            const drawnAs = () => page.$$eval ('#live .phi:not(.ph-old)', l => l.map (e => getComputedStyle (e).backgroundImage).filter (b => b.includes ('user.jpg') || b.includes ('data:')).map (b => b.includes ('data:') ? 'own' : 'none'));
+            const row = () => page.$eval ('.irp', e => [e.querySelector ('b').textContent, e.querySelector ('small').textContent, ...Array.from (e.querySelectorAll ('button'), b => b.textContent)]);
+            const asked = () => page.evaluate (() => window.__sent.filter (([n]) => n === 'irsPicture').map (([, p]) => p));
+
+            // Without a picture it has the one every such file has.
+            await playOwn();
+            await drawn();
+            const none = await drawnAs();
+            assert.ok ((none.length > 0 || /^(section|signal) stage$/.test (where)) && none.every (x => x === 'none'), where + ': ' + none); // these two draw none
+
+            await playOwn ({ picture: { src, name: 'Hall far.jpg', own: true } });
+            await drawn();
+            const own = await drawnAs();
+            assert.ok (own.length === none.length && own.every (x => x === 'own'), where + ': ' + own);
+
+            // An address that isn't the plugin's own draws nothing.
+            await playOwn ({ picture: { src: 'https://example.com/x.jpg', name: 'x.jpg', own: true } });
+            await drawn();
+            assert.ok ((await drawnAs()).every (x => x === 'none'), where);
+
+            if (mode === 'stage')
+                continue;
+
+            // Its window says what it has, whole on the screen with the longest names.
+            await playOwn();
+            await page.$eval ('[data-act="browse"]', e => e.click());
+            await page.click ('[data-act="irs"]');
+            await fromPlugin ('irs', { list: Array.from ({ length: 40 }, (_, i) => ({ id: 'f' + i, name: 'Hall ' + i + '.wav', group: 'Mine' })), folder: '/Volumes/Audio', missing: false, reading: false, more: false, current: 'f1' });
+            await drawn();
+            assert.deepEqual (await row(), ['Picture of Hall far', 'None of its own yet. You can drop one here.', 'Add a picture\u2026'], where);
+            await page.click ('.irs [data-act="irspic"]');
+            assert.deepEqual (await asked(), [{ id: 'f1', choose: true }], where);
+
+            await playOwn ({ picture: { src, name: 'the nave.jpg', own: false } });
+            await drawn();
+            assert.deepEqual (await row(), ['Picture of Hall far', 'the nave.jpg, from its folder', 'Change picture\u2026'], where);
+
+            await playOwn ({ name: long, picture: { src, name: long + '.jpg', own: true } });
+            await drawn();
+            assert.deepEqual ((await row()).slice (1), [long + '.jpg', 'Change picture\u2026', 'Remove'], where);
+            const fits = await page.$eval ('.irs .cbox', e =>
+            {
+                const box = e.getBoundingClientRect(), inside = Array.from (e.querySelectorAll ('.irp *'), x => x.getBoundingClientRect());
+                return box.top >= 0 && box.bottom <= 760 && e.scrollWidth <= e.clientWidth && inside.every (r => r.left >= box.left && r.right <= box.right && r.width > 20)
+                    && Array.from (e.querySelectorAll ('.irp button')).every (b => b.scrollWidth <= b.clientWidth) && e.querySelector ('.scl').clientHeight > 180;
+            });
+            assert.ok (fits, where);
+
+            // Removed with the keyboard, which stays in the window, and what became of it is said.
+            await page.focus ('.irs [data-act="irspicoff"]');
+            await page.keyboard.press ('Enter');
+            assert.deepEqual ((await asked()).at (-1), { id: 'f1', remove: true }, where);
+            await fromPlugin ('irs', { list: [], folder: '', missing: false, reading: false, more: false, current: 'f1', said: 'Hall far.jpg is in the bin.', failed: false });
+            await playOwn();
+            await drawn();
+            assert.equal (await page.textContent ('.irs [role="status"]'), 'Hall far.jpg is in the bin.', where);
+            assert.ok (await page.evaluate (() => !! document.activeElement.closest ('.irs')), where);
+
+            // A missing one has no picture to ask for, nor has another space.
+            await playOwn ({ missing: true });
+            await drawn();
+            assert.equal (await page.locator ('.irp').count(), 0, where);
+            await fromPlugin ('state', { ui: { spaceId: 'modelled-hall' } });
+            await drawn();
+            assert.equal (await page.locator ('.irp').count(), 0, where);
+            assert.deepEqual (errors, [], where);
+        }
+});
+
+test ('A photograph dropped on the window of your own IRs, or with one, becomes its picture', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('aperture');
+    const sent = (name) => page.evaluate (n => window.__sent.filter (([m]) => m === n).map (([, p]) => p), name);
+    const until = async (check, what) => { for (let i = 0; i < 200; ++i) { if (await check()) return; await page.waitForTimeout (20); } assert.fail (what); };
+    await page.evaluate (() => { window.__sent = []; });
+
+    // With the window closed it describes a room, as ever.
+    await playOwn();
+    await dropOn ([{ name: 'nave.png', width: 300, height: 200 }]);
+    assert.equal (await page.evaluate (() => window.__veil), 'Drop an impulse response or a preset to load it');
+    await until (async () => (await sent ('describePhoto')).length === 1, 'described');
+    assert.deepEqual (await picturesSent(), []);
+
+    // On the window it is the picture of the one that plays: as it is, or no larger than needed.
+    await page.$eval ('[data-act="browse"]', e => e.click());
+    await page.click ('[data-act="irs"]');
+    await dropOn ([{ name: 'nave.PNG', width: 300, height: 200 }]);
+    assert.match (await page.evaluate (() => window.__veil), /^Drop a picture for the space that plays/);
+    await until (async () => (await sent ('irsPicture')).length === 1, 'sent');
+    await dropOn ([{ name: 'wide.png', width: 4000, height: 1000 }]);
+    await until (async () => (await sent ('irsPicture')).length === 2, 'the wide one');
+    assert.deepEqual (await picturesSent(), [{ id: 'f1', width: 300, height: 200, colours: ['red', 'blue'] }, { id: 'f1', width: 1920, height: 480, colours: ['red', 'blue'] }]);
+    assert.equal ((await sent ('describePhoto')).length, 1);
+
+    // One that is no picture is said there.
+    await dropOn ([{ name: 'broken.jpg', bytes: 50 }]);
+    await until (async () => /broken\.jpg couldn.t be read as a picture/.test (await page.textContent ('.irs [role="status"]')), 'said');
+    assert.equal (await page.locator ('.irs .ct.err').count(), 1);
+
+    // Dropped with an impulse response, it is for that one, once it plays.
+    const together = [{ name: 'Barn.wav', bytes: 5000 }, { name: 'barn door.png', width: 200, height: 300 }];
+    await page.evaluate (() => { st.irs = false; window.__sent = []; window.schedule(); });
+    await dropOn (together);
+    await until (async () => (await sent ('dropIr')).some (p => p.stage === 'end'), 'the file');
+    const drop = (await sent ('dropIr'))[0].id;
+    await fromPlugin ('dropRead', { drop: drop + 1, name: 'Other.wav', error: '', plays: true, id: 'f8' }); // of an earlier drop
+    await page.waitForTimeout (100);
+    assert.deepEqual (await picturesSent(), []);
+    await fromPlugin ('dropRead', { drop, name: 'Barn.wav', error: '', plays: true, id: 'f9' });
+    await until (async () => (await sent ('irsPicture')).length === 1, 'its picture');
+    assert.deepEqual (await picturesSent(), [{ id: 'f9', width: 200, height: 300, colours: ['red', 'blue'] }]);
+    await fromPlugin ('dropRead', { drop, name: 'Barn.wav', error: '', plays: true, id: 'f9' });
+    await page.waitForTimeout (100);
+    assert.equal ((await sent ('irsPicture')).length, 1, 'once');
+
+    // Not for one that can't be read, or that something chosen since has left without a use.
+    for (const read of [{ error: 'Barn.wav is empty.', plays: false, id: '' }, { error: '', plays: false, id: '' }])
+    {
+        await page.evaluate (() => { window.__sent = []; });
+        await dropOn (together);
+        await until (async () => (await sent ('dropIr')).some (p => p.stage === 'end'), 'the file');
+        await fromPlugin ('dropRead', { drop: (await sent ('dropIr'))[0].id, name: 'Barn.wav', ...read });
+        await page.waitForTimeout (100);
+        assert.deepEqual (await sent ('irsPicture'), []);
+    }
+
+    // With the window closed, a picture that couldn't be kept is said on the main display.
+    await fromPlugin ('irs', { list: [], folder: '', missing: false, reading: false, more: false, current: 'f9', said: '<Barn>.jpg couldn\'t be saved.', failed: true });
+    await drawn();
+    assert.match (await page.textContent ('#live .screen'), /<Barn>\.jpg couldn't be saved\./);
+
+    // A web view without createImageBitmap reads them too.
+    await page.evaluate (() => { window.createImageBitmap = undefined; window.__sent = []; st.irs = true; window.schedule(); });
+    await playOwn();
+    await dropOn ([{ name: 'nave.png', width: 300, height: 200 }]);
+    await until (async () => (await sent ('irsPicture')).length === 1, 'the old way');
+    assert.deepEqual (await picturesSent(), [{ id: 'f1', width: 300, height: 200, colours: ['red', 'blue'] }]);
+    await page.evaluate (() => { st.irs = false; window.schedule(); });
+    await dropOn ([{ name: 'nave.png', width: 300, height: 200 }]);
+    await until (async () => (await sent ('describePhoto')).length === 1, 'described');
+    assert.equal ((await sent ('describePhoto'))[0].rgb.length, 224 * 224 * 4);
+    assert.deepEqual (errors, []);
+});
+
 test ('Favourites: a starred space is kept by the plugin, filtered to, and starred from the keyboard', async () =>
 {
     for (const look of ['aperture', 'folio', 'signal', 'contact'])

@@ -116,6 +116,8 @@ target_sources(Drenched PRIVATE
     PluginEditor.cpp
     ExportedIr.cpp
     OwnFiles.cpp
+    OwnPicture.cpp
+    Photo.cpp
     Presets.cpp
     RecordedCapture.cpp
     ReadyMade.cpp

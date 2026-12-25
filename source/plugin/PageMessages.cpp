@@ -2,6 +2,8 @@
 
 #include <drenched/SceneNet.h>
 
+#include <juce_cryptography/juce_cryptography.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstring>
@@ -9,6 +11,8 @@
 #include <utility>
 
 #include "CrashReports.h"
+#include "OwnPicture.h"
+#include "Photo.h"
 #include "Presets.h"
 #include "ReadyMade.h"
 #include "Settings.h"
@@ -124,11 +128,13 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "historyPause", [] (M& m, V v) { m.historyPaused = static_cast<bool> (v.getProperty ("on", false)); } },
         // The person's own presets, listed when the page opens them and after each change.
         // The person's own impulse responses, a folder of them listed and played from the page.
-        { "irsOpen",   [] (M& m, V)   { m.listOwnIrs(); } },
+        { "irsOpen",   [] (M& m, V)   { m.listOwnIrs(); m.noticePicture (true); } },
         { "irsFolder", [] (M& m, V)   { m.window.chooseOwnIrFolder(); } },
         { "irsLoad",   [] (M& m, V v) { m.loadOwnIr (v.getProperty ("id", "").toString()); } },
         { "irsMeasure", [] (M& m, V v) { m.measureOwnIrs (v["ids"]); } },
         { "irsSave",   [] (M& m, V v) { m.saveAsIr (static_cast<bool> (v.getProperty ("trueStereo", false))); } },
+        // The picture of the one that plays: another one, or none.
+        { "irsPicture", [] (M& m, V v) { m.onPicture (v); } },
         { "presetsOpen",   [] (M& m, V)   { m.sendPresets(); } },
         { "presetsFolder", [] (M& m, V)   { m.presetFolder.createDirectory(); m.window.showFolder (m.presetFolder); } },
         { "presetSave",    [] (M& m, V v) { m.onPreset ("save", v); } },
@@ -548,7 +554,7 @@ void PageMessages::onDropIr (const juce::var& payload)
     {
         const auto inPlaceOf = dropped.keepsSettings() ? std::optional (droppedInPlaceOf) : std::nullopt;
         processor.importImpulseResponseAsync (dropped.takeAll(), inPlaceOf, importFolder,
-                                              [this, name, guard = std::weak_ptr<int> (alive)] (const juce::String& error, bool plays)
+                                              [this, name, id, guard = std::weak_ptr<int> (alive)] (const juce::String& error, bool plays)
         {
             if (guard.expired())
                 return;
@@ -557,9 +563,11 @@ void PageMessages::onDropIr (const juce::var& payload)
                 recordSpace (true);
 
             auto read = std::make_unique<juce::DynamicObject>();
+            read->setProperty ("drop", id);
             read->setProperty ("name", name);
             read->setProperty ("error", error);
             read->setProperty ("plays", plays);
+            read->setProperty ("id", plays ? ownFiles::idOf (processor.playingOwnFile()) : juce::String());
             window.send (PageEvents::dropRead, juce::var (read.release()));
         });
     }
@@ -834,6 +842,201 @@ void PageMessages::savedAsIr (const juce::String& message, bool failed)
     exportSaid = message;
     exportFailed = failed;
     listOwnIrs(); // tells the page, and finds the new file
+}
+
+//==============================================================================
+// The picture of the person's own impulse response
+
+void PageMessages::inBackground (std::function<void()> job)
+{
+    // Not the lister's thread, which may be measuring a few thousand files.
+    if (painter == nullptr)
+        painter = std::make_unique<juce::ThreadPool> (juce::ThreadPoolOptions{}.withThreadName ("Drenched pictures").withNumberOfThreads (1));
+
+    painter->addJob (std::move (job));
+}
+
+void PageMessages::noticePicture (bool again)
+{
+    const auto of = processor.playingOwnFile();
+    const auto event = static_cast<int> (processor.getUiState().getProperty (UiIDs::irEvent, 0));
+
+    if (! again && of == picture->of && event == pictureEvent)
+        return;
+
+    if (of != picture->of)
+    {
+        auto none = std::make_shared<Picture>();
+        none->of = of;
+        picture = std::move (none);
+    }
+
+    pictureEvent = event;
+    const auto asked = pictureAsked->fetch_add (1) + 1; // one still being looked for is of no more use
+
+    if (of == juce::File())
+        return;
+
+    const juce::Array<juce::File> ofAllSorts { settings::capturesFolder(), exportFolder, importFolder };
+
+    inBackground ([this, of, ofAllSorts, had = picture, asked, last = pictureAsked, guard = std::weak_ptr<int> (alive)]
+    {
+        if (asked != last->load())
+            return;
+
+        auto next = std::make_shared<Picture>();
+        next->of = of;
+
+        if (const auto found = ownPicture::find (of, ofAllSorts); found.file != juce::File())
+        {
+            next->changed = found.file.getLastModificationTime();
+            next->bytes = found.file.getSize();
+
+            if (found.file == had->file && next->changed == had->changed && next->bytes == had->bytes)
+            {
+                next->jpeg = had->jpeg;
+                next->address = had->address;
+            }
+            else
+            {
+                try
+                {
+                    // As large as the pictures of Drenched's own spaces, or a little larger; a
+                    // wide view keeps its length.
+                    next->jpeg = Photo::read (found.file, 4096, 1024, ownPicture::mostBytes).dimmed().toJpeg (0.85f);
+                    next->address = "/own-picture/" + juce::SHA256 (next->jpeg).toHexString() + ".jpg";
+                }
+                catch (const std::exception&)
+                {
+                    // One that can't be read is no picture.
+                }
+            }
+
+            if (! next->jpeg.isEmpty())
+            {
+                next->file = found.file;
+                next->own = found.own;
+            }
+        }
+
+        juce::MessageManager::callAsync ([this, guard, asked, next = std::shared_ptr<const Picture> (std::move (next))]
+        {
+            if (guard.expired() || asked != pictureAsked->load())
+                return;
+
+            const auto isNew = next->file != picture->file || next->address != picture->address || next->own != picture->own;
+            picture = next;
+
+            if (isNew)
+                window.interfaceChanged();
+        });
+    });
+}
+
+juce::var PageMessages::withPicture (juce::var impulseResponse)
+{
+    const auto playing = processor.playingOwnFile();
+    auto* object = impulseResponse.getDynamicObject();
+
+    if (object == nullptr || playing == juce::File())
+        return impulseResponse;
+
+    object->setProperty ("id", ownFiles::idOf (playing));
+
+    if (picture->of == playing && picture->file != juce::File())
+    {
+        auto shown = std::make_unique<juce::DynamicObject>();
+        shown->setProperty ("src", picture->address);
+        shown->setProperty ("name", picture->file.getFileName());
+        shown->setProperty ("own", picture->own);
+        object->setProperty ("picture", juce::var (shown.release()));
+    }
+
+    return impulseResponse;
+}
+
+const juce::MemoryBlock* PageMessages::pictureAt (const juce::String& path) const
+{
+    return path.isNotEmpty() && path == picture->address ? &picture->jpeg : nullptr;
+}
+
+void PageMessages::onPicture (const juce::var& payload)
+{
+    // The page names the impulse response it showed when the person asked.
+    const auto file = processor.playingOwnFile();
+
+    if (file == juce::File() || ownFiles::idOf (file) != payload["id"].toString())
+        return pictureSaid ("That impulse response doesn't play any more, so its picture wasn't changed.", true);
+
+    if (static_cast<bool> (payload.getProperty ("choose", false)))
+    {
+        pictureFor = file;
+        window.chooseOwnPicture();
+        return;
+    }
+
+    if (static_cast<bool> (payload.getProperty ("remove", false)))
+    {
+        juce::String why;
+        const auto name = picture->own ? picture->file.getFileName() : juce::String ("The picture");
+        const auto done = ownPicture::remove (file, why);
+        return pictureSaid (done ? name + " is in the bin." : why, ! done);
+    }
+
+    // A photograph dropped on the window, which the page has made a JPEG file of a sensible size.
+    juce::MemoryOutputStream bytes;
+    const auto decoded = juce::Base64::convertFromBase64 (bytes, payload["jpeg"].toString());
+    const auto header = readPictureHeader (static_cast<const std::uint8_t*> (bytes.getData()), bytes.getDataSize());
+
+    if (! decoded || header.format != PictureHeader::Format::jpeg || ! pictureCanBeRead (header))
+        return pictureSaid ("The picture didn't reach the plugin whole. Try again, or choose it with the button.", true);
+
+    keepPicture (file, bytes.getMemoryBlock());
+}
+
+void PageMessages::ownPictureChosen (const juce::File& chosen)
+{
+    inBackground ([this, chosen, of = pictureFor, guard = std::weak_ptr<int> (alive)]
+    {
+        juce::MemoryBlock jpeg;
+        juce::String why;
+
+        try
+        {
+            // Large enough for the largest window, and no larger: the photograph stays where it was.
+            jpeg = Photo::read (chosen, 4096, 1440).toJpeg (0.9f);
+        }
+        catch (const std::exception& e)
+        {
+            why = juce::String::fromUTF8 (e.what());
+        }
+
+        juce::MessageManager::callAsync ([this, guard, chosen, of, jpeg, why]
+        {
+            if (guard.expired())
+                return;
+
+            if (jpeg.isEmpty())
+                pictureSaid (chosen.getFileName() + " couldn't be used: " + (why.isNotEmpty() ? why : juce::String ("there isn't enough memory")) + ".", true);
+            else
+                keepPicture (of, jpeg);
+        });
+    });
+}
+
+void PageMessages::keepPicture (const juce::File& impulseResponse, const juce::MemoryBlock& jpeg)
+{
+    juce::String why;
+    const auto kept = ownPicture::keep (impulseResponse, jpeg, why);
+    pictureSaid (kept ? "The picture is saved beside " + splitFiles::labelOf (impulseResponse) + ", as " + splitFiles::nameOf (impulseResponse) + ".jpg." : why, ! kept);
+}
+
+void PageMessages::pictureSaid (const juce::String& message, bool failed)
+{
+    exportSaid = message;
+    exportFailed = failed;
+    sendOwnIrs();
+    noticePicture (true);
 }
 
 void PageMessages::loadOwnIr (const juce::String& id)
