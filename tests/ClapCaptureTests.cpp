@@ -109,6 +109,32 @@ TEST_CASE ("A clap recorded in a room gives back the room's decay", "[clap]")
     }
 }
 
+TEST_CASE ("A clap is cut out of every microphone's recording alike", "[clap]")
+{
+    auto mics = roomHears ({ { 1.0, 0.3f }, { 2.6, 0.2f } });
+    const auto two = extractClap (mics, rate);
+
+    // Two more, further off.
+    for (const auto m : { 1, 0 })
+    {
+        mics.push_back (mics[static_cast<std::size_t> (m)]);
+
+        for (auto& v : mics.back())
+            v *= 0.25f;
+    }
+
+    const auto four = extractClap (mics, rate);
+    REQUIRE (four.size() == 4);
+    CHECK (four[0].size() == two[0].size());
+
+    for (std::size_t c = 0; c < 4; ++c)
+        CHECK (four[c].size() == four[0].size());
+
+    const auto loudest = [] (const std::vector<float>& x) { return *std::max_element (x.begin(), x.end()); };
+    CHECK (std::abs (loudest (four[3]) / loudest (four[0]) - 0.25f) < 1.0e-3f);
+    CHECK (std::abs (loudest (four[2]) / loudest (four[1]) - 0.25f) < 1.0e-3f);
+}
+
 TEST_CASE ("Of several claps the loudest one that did not clip is used", "[clap]")
 {
     // The first clap clips; the second is clean; the third is quieter.

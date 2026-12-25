@@ -728,7 +728,11 @@ outputs. The Audio Unit (Logic, GarageBand) and the standalone app don’t, beca
 <h2 id="reverb-speakers">Reverb speakers</h2>
 <p>Sets the reverb’s level (Off to +12 dB) and delay (up to 100 ms) in each output speaker, with a meter for each: push the rears later and quieter for depth, or line up speakers at different distances. The dry sound is unchanged, and the LFE gets no reverb. <strong>Reset all</strong> clears it. Saved with the session, but not automatable. On an <a href="#ambisonic-output">Ambisonic output</a> there are no speakers to set, and the window says so.</p>
 <h2 id="capture-a-space">Capture a space</h2>
-<p>Records a real room as an impulse response. Put Drenched on a track whose input is the room microphone (in the standalone app, choose your interface’s input). One or two microphones are used.</p>
+<p>Records a real room as an impulse response. It is saved as a dated WAV in <strong>Documents/Drenched/Captures</strong> and plays straight away. Beside <strong>Record with</strong>, choose between:</p>
+<ul>
+<li><strong>This track</strong>, when Drenched is in the room: it plays the sweep and records the microphones itself.</li>
+<li><strong>A recorder or phone</strong>, when it isn’t: you take the sweep there as a sound file and bring back a recording.</li>
+</ul>
 <table>
 <thead>
 <tr class="header">
@@ -744,13 +748,13 @@ outputs. The Audio Unit (Logic, GarageBand) and the standalone app don’t, beca
 <td>A sweep is cleanest; a clap needs no speakers</td>
 </tr>
 <tr class="even">
-<td>Listen for (clap)</td>
+<td>Listen for (clap, this track)</td>
 <td>5, 10, 20 s</td>
 <td>Clap again if one goes wrong; the best clap is kept</td>
 </tr>
 <tr class="odd">
 <td>Speakers (sweep)</td>
-<td>Left only, Left, then right</td>
+<td>Left only, or One speaker; Left, then right</td>
 <td>Left, then right gives true stereo with two microphones</td>
 </tr>
 <tr class="even">
@@ -764,14 +768,31 @@ outputs. The Audio Unit (Logic, GarageBand) and the standalone app don’t, beca
 <td>Make it longer than the room takes to fall silent</td>
 </tr>
 <tr class="even">
-<td>Sweep level</td>
+<td>Sweep level (this track)</td>
 <td>-24, -18, -12, -6 dB</td>
 <td>Start low; aim for a mic peak around -12 dB</td>
 </tr>
 </tbody>
 </table>
-<p>For a sweep, turn input monitoring on and set the speakers to a comfortable level; while it runs, the outputs play only the sweep. For a clap, clap once sharply where the sound should come from, then keep still while the room rings out.</p>
-<p>Click <strong>Start capture</strong>; <strong>Stop capture</strong> cancels. The result is saved as a dated WAV in <strong>Documents/Drenched/Captures</strong> and loads straight away as your IR. Drenched tells you if the mic heard almost nothing or a sweep clipped. Changing audio settings mid-capture drops the take.</p>
+<h3 id="on-this-track">On this track</h3>
+<p>Put Drenched on a track whose input is the room microphone (in the standalone app, choose your interface’s input). One or two microphones are used. For a sweep, turn input monitoring on and set the speakers to a comfortable level; while it runs, the outputs play only the sweep. For a clap, clap once sharply where the sound should come from, then keep still while the room rings out.</p>
+<p>Click <strong>Start capture</strong>; <strong>Stop capture</strong> cancels. Drenched tells you if the mic heard almost nothing or a sweep clipped. Changing audio settings mid-capture drops the take.</p>
+<h3 id="with-a-recorder-or-phone">With a recorder or phone</h3>
+<ol type="1">
+<li>Click <strong>Save the sweep</strong>. Drenched saves it as a WAV in <strong>Documents/Drenched/Sweeps</strong> and shows you the folder. Copy it to whatever will play it in the room.</li>
+<li>In the room, stand the speaker where the sound should come from and the microphones where you would listen. Start recording, play the sweep as loud as the speaker stays clean, and stop once the last chirp has died away. If something interrupts it, just play it again: the best one is used.</li>
+<li>Back at Drenched, click <strong>Load the recording…</strong>, or drop the file on the Capture window. The window’s settings needn’t match the sweep’s, as Drenched can tell which one it hears.</li>
+</ol>
+<p>For a clap there is nothing to save: record a few, then load the recording. The loudest clap in the first three minutes that didn’t clip is used, so cut out anything louder, such as the recorder being put down.</p>
+<p>A few things make a better capture:</p>
+<ul>
+<li><strong>Turn off</strong> the recorder’s automatic level, noise reduction and voice processing, which change how the room fades. A phone’s own voice recorder often can’t; a recording app that can is worth having.</li>
+<li><strong>Record a WAV at 48 kHz</strong> if you can. WAV, AIFF and FLAC recordings load everywhere; on a Mac, so do a phone’s .m4a files.</li>
+<li><strong>One speaker</strong>’s sweep is a mono file, so play it from a single speaker, or switch the other one off. <strong>Left, then right</strong> is a stereo file for a pair.</li>
+<li><strong>More than two microphones</strong> play in a surround file’s order: front left and right, centre, LFE, then the surrounds. Three, five and seven leave out the LFE, and four are the front and rear pairs. With a sweep from two speakers they make two files, one for each speaker, and the left one’s plays.</li>
+<li><strong>An Ambisonic microphone</strong>’s recording needs to be B-format, with “AmbiX” or “FuMa” in its name.</li>
+</ul>
+<p>If the space could be better, because the recording was noisy, clipped or changed level by itself, the window stays open to say so and what to try.</p>
 <h2 id="match-a-room">Match a room</h2>
 <p>Hear a room’s decay in an ordinary recording. Click <strong>Match a room</strong> and choose a recording made in the room: a voice, a band or a drum kit, with pauses where the sound stops and the room rings on. Use WAV, AIFF or FLAC, at least five seconds long (only the first ten minutes are used).</p>
 <p>Drenched sets the decay graph to what it heard, switches to the closest space, and tells you which bands it had to estimate. Then drag the graph to adjust.</p>

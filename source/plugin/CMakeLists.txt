@@ -117,6 +117,7 @@ target_sources(Drenched PRIVATE
     ExportedIr.cpp
     OwnFiles.cpp
     Presets.cpp
+    RecordedCapture.cpp
     ReadyMade.cpp
     SettingsHistory.cpp
     RecordingCache.cpp

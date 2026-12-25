@@ -233,7 +233,7 @@ namespace settings
         file.saveIfNeeded();
     }
 
-    /** The folder recordings were last matched from (Match a room). */
+    /** The folder recordings of rooms were last chosen from (Match a room, Capture a space). */
     inline juce::File loadMatchFolder()
     {
         juce::PropertiesFile file (options());

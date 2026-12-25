@@ -28,6 +28,7 @@ add_executable(drenched_plugin_tests
     MovedFileTests.cpp
     DropTests.cpp
     CaptureSaveTests.cpp
+    RecordedCaptureTests.cpp
     RecordingCacheTests.cpp
     ClickTests.cpp
     AudioThreadTests.cpp

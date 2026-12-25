@@ -47,6 +47,10 @@ from the WAV channel mask, or the usual WAV order for the channel count. Or capt
 sweep from the left speaker (or left, then right, for true stereo) while
 recording the track's input, deconvolves it with the speaker's distortion
 removed, saves the result in Documents/Drenched/Captures and loads it.
+Away from the computer, a recorder or phone does as well: Drenched saves a
+sweep to play in the room and works the space out of what was recorded there,
+however long that is and whichever of the sweeps it holds, putting right a
+recorder's clock that ran at its own speed.
 With no speakers to hand, choose Hand clap: Drenched listens while you clap,
 keeps the loudest clap that didn't clip, and uses the room's ring-out after it.
 To match a room you only have a recording of, choose Match a room and pick

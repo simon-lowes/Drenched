@@ -35,8 +35,8 @@ std::vector<std::vector<float>> extractClap (const std::vector<std::vector<float
 {
     const ScopedFlushDenormals flush;
 
-    if (recordings.empty() || recordings.size() > 2 || ! (sampleRate >= 8000.0))
-        throw std::invalid_argument ("A clap needs one or two recordings and a sample rate.");
+    if (recordings.empty() || ! (sampleRate >= 8000.0))
+        throw std::invalid_argument ("A clap needs a recording and a sample rate.");
 
     const auto length = std::min_element (recordings.begin(), recordings.end(),
                                           [] (const auto& a, const auto& b) { return a.size() < b.size(); })->size();

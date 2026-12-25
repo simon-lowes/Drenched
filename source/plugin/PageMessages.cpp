@@ -120,6 +120,17 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "presetDelete",  [] (M& m, V v) { m.onPreset ("delete", v); } },
         { "startCapture",  [] (M& m, V v) { m.processor.startCapture (v); m.window.captureChanged(); } },
         { "cancelCapture", [] (M& m, V)   { m.processor.cancelCapture(); m.window.captureChanged(); } },
+        // Capturing with a recorder or phone: the sweep to play there, and what it recorded.
+        { "saveSweep",     [] (M& m, V v)
+          {
+              m.processor.saveSweepAsync (v, m.sweepFolder, [&m, guard = std::weak_ptr<int> (m.alive)]
+              {
+                  if (! guard.expired())
+                      m.window.showFolder (m.sweepFolder);
+              });
+              m.window.captureChanged();
+          } },
+        { "useRecording",  [] (M& m, V v) { m.window.chooseRecordingToCapture (v["method"].toString() == "clap"); } },
         { "licenceOpen",       [] (M& m, V)   { m.licence.open(); } },
         { "licenceActivate",   [] (M& m, V v) { m.licence.activate (v["licence"].toString()); } },
         { "licenceCode",       [] (M& m, V v) { m.licence.useCode (v["code"].toString()); } },
@@ -458,11 +469,17 @@ void PageMessages::onDropIr (const juce::var& payload)
     {
         ok = dropped.start (id, payload["name"].toString(), static_cast<juce::int64> (payload["size"]), static_cast<bool> (payload["keep"]));
         droppedInPlaceOf = processor.getUiState().getProperty (UiIDs::irPath).toString();
+        droppedRecording = payload["recording"].toString();
     }
     else if (stage == "piece")
         ok = dropped.add (id, payload["data"].toString());
     else if (stage == "cancel")
         dropped.cancel (id);
+    else if (stage == "end" && dropped.complete (id) && droppedRecording.isNotEmpty())
+    {
+        processor.useRecordingAsync (importFolder.getChildFile (juce::File::createLegalFileName (name)), droppedRecording == "clap", dropped.take());
+        window.captureChanged();
+    }
     else if (stage == "end" && dropped.complete (id))
     {
         const auto inPlaceOf = dropped.keepsSettings() ? std::optional (droppedInPlaceOf) : std::nullopt;

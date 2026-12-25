@@ -22,6 +22,7 @@ namespace testing
         juce::File ownIrFolder() override { return irFolder; }
         void chooseOwnIrFolder() override { chosen.push_back ("folder"); }
         void chooseRecordingToMatch() override { chosen.push_back ("match"); }
+        void chooseRecordingToCapture (bool clap) override { chosen.push_back (clap ? "clap" : "sweep"); }
         void choosePhoto() override { chosen.push_back ("photo"); }
         void lookChosen (const juce::String& skin) override { looks.add (skin); }
         void tipsSeen() override { ++tips; }

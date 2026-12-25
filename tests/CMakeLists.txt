@@ -30,6 +30,7 @@ add_executable(drenched_tests
     RingingTests.cpp
     ClapCaptureTests.cpp
     SweepCaptureTests.cpp
+    RecordedSweepTests.cpp
     SurroundTests.cpp
     SurroundFileTests.cpp
     AmbisonicTests.cpp

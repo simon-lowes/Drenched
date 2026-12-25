@@ -156,13 +156,17 @@ function problems (sent)
     return out;
 }
 
+/** What the Capture window starts with, and the same for a recording made away from here. */
+const HERE = { where: 'here', method: 'sweep', speakers: 1, sweep: 10, tail: 6, level: -12, listen: 10 };
+const AWAY = { ...HERE, where: 'away' };
+
 /** What the page shows in turn: each window open, Studio and Stage, All parameters. */
 const STATES = [
     {}, { adv: true }, { mode: 'stage' }, { mode: 'stage', adv: true }, { eq: true }, { wf: true }, { scn: true }, { prs: true, prsTab: 'own' }, { prs: true, prsTab: 'ready' }, { spk: true },
-    { capture: true }, { mics: true }, { lic: true }, { lic: true, licOff: true }, { credits: true }, { skins: true }, { browse: true },
+    { capture: true }, { capture: true, cap: AWAY }, { capture: true, cap: { ...AWAY, method: 'clap' } }, { mics: true }, { lic: true }, { lic: true, licOff: true }, { credits: true }, { skins: true }, { browse: true },
     { rep: true, repShow: true }, { rep: true, report: { state: 'idle', message: '', crash: '4 Nov 2026, 18:00', details: 'Drenched', steps: '', crashText: 'crashed' } },
 ];
-const CLOSED = { adv: false, mode: 'studio', eq: false, wf: false, mics: false, scn: false, prs: false, prsAsk: '', prsTab: 'own', spk: false, capture: false, lic: false, licOff: false, credits: false, skins: false, browse: false,
+const CLOSED = { adv: false, mode: 'studio', eq: false, wf: false, mics: false, scn: false, prs: false, prsAsk: '', prsTab: 'own', spk: false, capture: false, cap: HERE, lic: false, licOff: false, credits: false, skins: false, browse: false,
                  rep: false, repShow: false, report: { state: 'idle', message: '', crash: false, details: '', steps: '', crashText: '' } };
 
 /** Puts the page in one of STATES, in its look. */
@@ -335,7 +339,7 @@ test ('Every control clicked sends only what the plugin takes', async () =>
     assert.ok (clicked.length > 60, 'controls: ' + clicked.length);
 
     // The plugin heard from each of the buttons that are for it.
-    const wanted = ['params', 'ui', 'match', 'loadIr', 'copyReport', 'sceneStore', 'sceneRecall', 'sceneDelete', 'presetsOpen', 'presetSave', 'presetLoad', 'presetReady', 'presetStart', 'presetBack', 'presetsFolder', 'startCapture',
+    const wanted = ['params', 'ui', 'match', 'loadIr', 'copyReport', 'sceneStore', 'sceneRecall', 'sceneDelete', 'presetsOpen', 'presetSave', 'presetLoad', 'presetReady', 'presetStart', 'presetBack', 'presetsFolder', 'startCapture', 'saveSweep', 'useRecording',
                     'licenceOpen', 'licenceActivate', 'licenceCode', 'licencePage', 'copyText', 'pasteText', 'displays',
                     'reportOpen', 'reportSend', 'reportDismissCrash'];
     assert.deepEqual (wanted.filter (n => ! heard.has (n)), [], 'never sent; heard: ' + [...heard]);

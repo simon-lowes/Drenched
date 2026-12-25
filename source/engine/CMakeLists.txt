@@ -31,6 +31,7 @@ add_library(drenched_engine STATIC
     src/SpectrumTap.cpp
     src/ClapCapture.cpp
     src/SweepCapture.cpp
+    src/RecordedSweep.cpp
     src/SofaResponse.cpp
     src/SurroundResponse.cpp)
 
