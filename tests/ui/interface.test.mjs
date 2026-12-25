@@ -1577,6 +1577,94 @@ test ('On an Ambisonic output, Reverb speakers says there are no speakers to set
     assert.deepEqual (errors, []);
 });
 
+test ('Reverb speakers: Mute keeps a speaker\'s level, and Solo plays speakers alone while the window is open', async () =>
+{
+    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+    const solos = () => page.evaluate (() => window.__sent.filter (([m]) => m === 'speakerSolo').map (([, p]) => p.speakers));
+    const kept = async () => (await sentWith ('ui', 'speakers')).at (-1).speakers;
+    const outputs = names => names.map (name => ({ name, wet: name !== 'Lfe' }));
+    const surround = outputs (['L', 'R', 'C', 'Lfe', 'Ls', 'Rs']);
+
+    for (const look of looks)
+    {
+        const at = (act, i) => '.spkd [data-act="' + act + '"][data-i="' + i + '"]';
+        const pressed = (act, i) => page.getAttribute (at (act, i), 'aria-pressed');
+        const level = () => page.inputValue ('.spkd [data-fid="spl-4"]');
+        const off = () => page.$$eval ('.spkd .spr.off b', l => l.map (e => e.textContent));
+        const windowed = async on => { await page.evaluate (o => { st.spk = o; window.schedule(); }, on); await drawn(); };
+
+        await page.goto ('about:blank');
+        await open (look);
+        await fromPlugin ('state', { ui: { mode: 'studio', layout: '5.1', outputs: surround, speakers: '0 0;0 0;0 0;0 0;-3 20;0 0' } });
+        await windowed (true);
+        assert.equal (await page.locator ('.spkd [data-act="spkmute"]').count(), 5, look + ': none for the LFE');
+        assert.equal (await page.locator ('.spkd [data-act="spksolo"]').count(), 5, look);
+
+        // The headings stand over their fields, nothing is cut short, and the window fits.
+        assert.deepEqual (await page.evaluate (() =>
+        {
+            const box = s => document.querySelector (s).getBoundingClientRect();
+            const heads = [...document.querySelectorAll ('.spkd .sph span')].map (e => e.getBoundingClientRect().left);
+            const fields = ['.spkd .spr b', '.spkd .spr .bar', '.spkd [data-fid="spl-0"]', '.spkd [data-fid="spd-0"]'].map (s => box (s).left);
+            const cut = [...document.querySelectorAll ('.spkd .sph span, .spkd .spr b, .spkd .spr button, .spkd .spr input')].filter (e => e.scrollWidth > e.clientWidth + 1 && e.clientWidth > 0);
+            const c = box ('.spkd .cbox'), l = document.querySelector ('.spkd .spl'), label = document.createRange();
+            label.selectNodeContents (document.querySelector ('.spkd [data-act="spkreset"]'));
+            return { over: heads.every ((h, i) => Math.abs (h - fields[i]) < 1), cut: cut.map (e => e.textContent || e.value), wide: l.scrollWidth > l.clientWidth, inside: c.top >= 0 && c.bottom <= innerHeight, resetLines: label.getClientRects().length };
+        }), { over: true, cut: [], wide: false, inside: true, resetLines: 1 }, look);
+
+        // Muted, it is saved as off, which a Drenched from before Mute plays too, with its own level after.
+        await page.click (at ('spkmute', 4));
+        assert.equal (await kept(), '0 0;0 0;0 0;0 0;-60 20 -3;0 0', look);
+        assert.deepEqual ([await pressed ('spkmute', 4), await level(), await off()], ['true', '\u22123.0 dB', ['Ls']], look);
+
+        // A level typed meanwhile is the one it goes back to.
+        await page.fill ('.spkd [data-fid="spl-4"]', '-6');
+        await page.keyboard.press ('Enter');
+        assert.equal (await kept(), '0 0;0 0;0 0;0 0;-60 20 -6;0 0', look);
+        await page.click (at ('spkmute', 4));
+        assert.equal (await kept(), '0 0;0 0;0 0;0 0;-6 20;0 0', look);
+        assert.deepEqual ([await pressed ('spkmute', 4), await off()], ['false', []], look);
+
+        // Solos add up, are never saved, and dim the speakers that don't play.
+        const saves = (await sentWith ('ui', 'speakers')).length;
+        await page.click (at ('spksolo', 4));
+        assert.deepEqual ([await pressed ('spksolo', 4), await off()], ['true', ['L', 'R', 'C', 'Rs']], look);
+        assert.match (await page.textContent ('.spkd .cft .ct'), /^Only the reverb in Ls plays, without the dry sound/, look);
+        await page.click (at ('spksolo', 5));
+        assert.match (await page.textContent ('.spkd .cft .ct'), /^Only the reverb in 2 speakers plays/, look);
+        await page.click (at ('spksolo', 4));
+        assert.deepEqual (await solos(), [[4], [4, 5], [5]], look);
+        assert.equal ((await sentWith ('ui', 'speakers')).length, saves, look);
+
+        // It ends as the window closes, and stays off when it opens again.
+        await page.keyboard.press ('Escape');
+        await drawn();
+        assert.equal (await page.locator ('.spkd').count(), 0, look);
+        assert.deepEqual ((await solos()).at (-1), [], look);
+        await windowed (true);
+        assert.equal (await pressed ('spksolo', 5), 'false', look);
+
+        // Another layout ends it too: the same places are other speakers.
+        await page.click (at ('spksolo', 1));
+        await fromPlugin ('state', { ui: { layout: '2.0', outputs: outputs (['L', 'R']) } });
+        await drawn();
+        assert.deepEqual ([(await solos()).at (-1), await pressed ('spksolo', 1)], [[], 'false'], look);
+
+        // Reset all takes the mutes and the solo with the levels.
+        await page.click (at ('spkmute', 0));
+        await page.click (at ('spksolo', 1));
+        await page.click ('.spkd [data-act="spkreset"]');
+        assert.equal (await kept(), '', look);
+        assert.deepEqual ([(await solos()).at (-1), await pressed ('spkmute', 0), await pressed ('spksolo', 1)], [[], 'false', 'false'], look);
+
+        // A session saved with a mute shows it.
+        await fromPlugin ('state', { ui: { speakers: '0 0;-60 0 2.5' } });
+        await drawn();
+        assert.deepEqual ([await pressed ('spkmute', 1), await page.inputValue ('.spkd [data-fid="spl-1"]')], ['true', '+2.5 dB'], look);
+        assert.deepEqual (errors, [], look);
+    }
+});
+
 test ('A space this version doesn\'t have stays the session\'s space', async () =>
 {
     // A session saved by a newer Drenched may name a space this one lacks. The plugin plays
@@ -3023,6 +3111,27 @@ test ('Tips opened from the Spaces window light only controls on the screen, as 
         }
 
     assert.deepEqual (errors, []);
+});
+
+test ('A band soloed in the EQ window stops with it, however it is closed', async () =>
+{
+    const solos = () => page.evaluate (() => window.__sent.filter (([m]) => m === 'eqSolo').map (([, p]) => p.band));
+
+    for (const close of [() => page.keyboard.press ('Escape'), () => page.click ('.eqd .cx')])
+    {
+        await page.goto ('about:blank');
+        await open ('anodised');
+        await page.evaluate (() => { st.graph = 'decay'; st.eq = true; window.schedule(); });
+        await drawn();
+        await page.click ('.eqd [data-act="eqsolo"]');
+        await drawn();
+        assert.deepEqual (await solos(), [0]);
+        await close();
+        await drawn();
+        assert.equal (await page.locator ('.eqd').count(), 0);
+        assert.deepEqual (await solos(), [0, -1]);
+        assert.deepEqual (errors, []);
+    }
 });
 
 test ('The EQ is described as up to twelve bands, wherever its size is said', async () =>

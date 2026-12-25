@@ -961,6 +961,39 @@ TEST_CASE ("wetOnly mutes the dry sound until the page lets go or reloads, and i
     CHECK_FALSE (b.plugin->isWetOnly());
 }
 
+TEST_CASE ("speakerSolo hears speakers alone until the page lets go or reloads, and is never kept", "[bridge]")
+{
+    Bridge b;
+    Host host (*b.plugin);
+    CHECK (b.plugin->soloedSpeakers() == 0u);
+
+    REQUIRE (b.send ("speakerSolo", R"({"speakers": [0, 4]})"));
+    CHECK (b.plugin->soloedSpeakers() == 17u);
+    CHECK (host.changes.empty());
+    juce::MemoryBlock session;
+    b.plugin->getStateInformation (session);
+    const auto xml = juce::AudioProcessor::getXmlFromBinary (session.getData(), static_cast<int> (session.getSize()));
+    REQUIRE (xml != nullptr);
+    CHECK_FALSE (xml->toString().containsIgnoreCase ("solo"));
+
+    // Only the places an output can have.
+    b.send ("speakerSolo", R"({"speakers": [15, 16, -1, 1.5, "2", true, null, [3], 1e10]})");
+    CHECK (b.plugin->soloedSpeakers() == 1u << 15);
+
+    for (const auto* json : { R"({"speakers": []})", R"({"speakers": 3})", R"({"speakers": "1"})", R"({"speakers": null})", "{}" })
+    {
+        INFO (json);
+        b.send ("speakerSolo", R"({"speakers": [1]})");
+        REQUIRE (b.plugin->soloedSpeakers() == 2u);
+        b.send ("speakerSolo", json);
+        CHECK (b.plugin->soloedSpeakers() == 0u);
+    }
+
+    b.send ("speakerSolo", R"({"speakers": [1]})");
+    b.send ("ready");
+    CHECK (b.plugin->soloedSpeakers() == 0u);
+}
+
 TEST_CASE ("The window's own messages go to the window", "[bridge]")
 {
     Bridge b;

@@ -28,20 +28,38 @@ namespace
                 fn (prop.name.toString(), prop.value);
     }
 
-    /** The EQ band an eqSolo message names: a whole number from -1 (none) to the last band.
-        Anything else (out of range, a fraction, not a number) is no solo, never a guess. */
+    /** Which of `count` a solo message names: a whole number from 0. Anything else (out of
+        range, a fraction, not a number) is none of them, never a guess. */
+    std::optional<std::size_t> placeOf (const juce::var& named, std::size_t count)
+    {
+        if (! (named.isInt() || named.isInt64() || named.isDouble()))
+            return std::nullopt;
+
+        const auto value = static_cast<double> (named);
+
+        if (! std::isfinite (value) || value != std::floor (value) || value < 0.0 || value >= static_cast<double> (count))
+            return std::nullopt;
+
+        return static_cast<std::size_t> (value);
+    }
+
     int soloBandOf (const juce::var& band)
     {
-        if (! (band.isInt() || band.isInt64() || band.isDouble()))
-            return WetEqualiser::noSolo;
+        const auto place = placeOf (band, WetEqualiser::numBands);
+        return place.has_value() ? static_cast<int> (*place) : WetEqualiser::noSolo;
+    }
 
-        const auto value = static_cast<double> (band);
+    /** The speakers in a speakerSolo message's list, a bit for each. */
+    std::uint32_t soloSpeakersOf (const juce::var& list)
+    {
+        std::uint32_t speakers = 0;
 
-        if (! std::isfinite (value) || value != std::floor (value)
-            || value < 0.0 || value >= static_cast<double> (WetEqualiser::numBands))
-            return WetEqualiser::noSolo;
+        if (const auto* places = list.getArray())
+            for (const auto& named : *places)
+                if (const auto place = placeOf (named, maxChannels); place.has_value())
+                    speakers |= 1u << *place;
 
-        return static_cast<int> (value);
+        return speakers;
     }
 }
 
@@ -94,6 +112,8 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
               });
           } },
         { "wetOnly",  [] (M& m, V v) { const auto on = v.getProperty ("on", false); m.processor.setWetOnly (on.isBool() && static_cast<bool> (on)); } },
+        // Hear the reverb in some of the output's speakers alone, by their places (an empty list: all of them).
+        { "speakerSolo", [] (M& m, V v) { m.processor.setSpeakerSolo (soloSpeakersOf (v["speakers"])); } },
         { "sceneStore",  [] (M& m, V v) { m.onScene ("store", v); } },
         { "sceneRename", [] (M& m, V v) { m.onScene ("rename", v); } },
         { "sceneDelete", [] (M& m, V v) { m.onScene ("delete", v); } },
@@ -220,6 +240,7 @@ void PageMessages::onReady (const juce::var&)
     held.releaseAll();
     processor.setEqSolo (WetEqualiser::noSolo);
     processor.setWetOnly (false);
+    processor.setSpeakerSolo (0);
     window.pageReady();
 
     historyPaused = false;
@@ -1148,7 +1169,7 @@ void PageMessages::noteStep (const juce::String& name, const juce::var& payload)
 {
     juce::String what;
 
-    if (name == "gesture" || name == "copyText" || name == "pasteText" || name == "eqSolo" || name == "wetOnly" || name == "recent")
+    if (name == "gesture" || name == "copyText" || name == "pasteText" || name == "eqSolo" || name == "wetOnly" || name == "speakerSolo" || name == "recent")
         return;
 
     if (name == "params" || name == "ui")

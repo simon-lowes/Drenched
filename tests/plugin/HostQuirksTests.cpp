@@ -908,6 +908,128 @@ TEST_CASE ("Reverb only mutes the dry sound while the window asks, never in a bo
     CHECK (std::abs (buffer.getSample (0, 100) - 0.5f) < 1.0e-3f);
 }
 
+TEST_CASE ("A speaker's reverb is muted with the session, and soloed only while the window asks", "[plugin][host][speakers]")
+{
+    using Set = juce::AudioChannelSet;
+    constexpr double rate = 48000.0;
+    constexpr int block = 512, speakers = 6, lfe = 3, leftSurround = 4;
+    using Sound = std::vector<std::vector<float>>;
+
+    const auto burst = noiseBurst (static_cast<int> (rate / 2));
+
+    // What each speaker of a 5.1 output plays for a burst into both inputs, once every glide is over.
+    const auto playing = [&] (const char* set, std::uint32_t solo, bool bouncing = false, bool bypassed = false)
+    {
+        testing::Plugin p;
+
+        testing::onMessageThread ([&]
+        {
+            juce::AudioProcessor::BusesLayout layout;
+            layout.inputBuses.add (Set::stereo());
+            layout.inputBuses.add (Set::disabled()); // the sidechain
+            layout.outputBuses.add (Set::create5point1());
+
+            while (layout.outputBuses.size() < p->getBusCount (false))
+                layout.outputBuses.add (Set::disabled());
+
+            REQUIRE (p->setBusesLayout (layout));
+            p->setNonRealtime (bouncing);
+            p->getUiState().setProperty (UiIDs::speakers, set, nullptr);
+        });
+
+        setParameter (*p, ParamIDs::mix, 50.0f);
+        prepare (*p, rate, block);
+        p->setSpeakerSolo (solo);
+
+        Sound heard (static_cast<size_t> (speakers));
+        juce::MidiBuffer midi;
+        const auto lead = block * 20;
+
+        for (int pos = -lead; pos + block <= static_cast<int> (burst.size()); pos += block)
+        {
+            juce::AudioBuffer<float> buffer (speakers, block);
+            buffer.clear();
+
+            if (pos >= 0)
+                for (int c = 0; c < 2; ++c)
+                    buffer.copyFrom (c, 0, burst.data() + pos, block);
+
+            if (bypassed)
+                p->processBlockBypassed (buffer, midi);
+            else
+                p->processBlock (buffer, midi);
+
+            if (pos >= 0)
+                for (int c = 0; c < speakers; ++c)
+                    heard[static_cast<size_t> (c)].insert (heard[static_cast<size_t> (c)].end(), buffer.getReadPointer (c), buffer.getReadPointer (c) + block);
+        }
+
+        return heard;
+    };
+
+    const auto apart = [] (const std::vector<float>& a, const std::vector<float>& b, float gain)
+    {
+        auto most = 0.0f;
+
+        for (size_t i = 0; i < a.size(); ++i)
+            most = std::max (most, std::abs (a[i] - gain * b[i]));
+
+        return most;
+    };
+
+    const auto same = [&] (const Sound& a, const Sound& b)
+    {
+        for (size_t c = 0; c < a.size(); ++c)
+            if (apart (a[c], b[c], 1.0f) > 1.0e-5f)
+                return false;
+
+        return true;
+    };
+
+    const auto plain = playing ("", 0);
+
+    for (int c = 0; c < speakers; ++c)
+        CHECK ((energy (plain[static_cast<size_t> (c)], 0) > 1.0e-3) == (c != lfe));
+
+    // Muted, the left surround is silent, and nothing else has changed.
+    constexpr auto mutedSurround = "0 0;0 0;0 0;0 0;-60 0 -3;0 0";
+    const auto muted = playing (mutedSurround, 0);
+    CHECK (energy (muted[leftSurround], 0) == 0.0);
+
+    for (int c = 0; c < speakers; ++c)
+        if (c != leftSurround)
+            CHECK (apart (muted[static_cast<size_t> (c)], plain[static_cast<size_t> (c)], 1.0f) < 1.0e-5f);
+
+    // Muted, the left speaker still plays the dry sound.
+    const auto front = playing ("-60 0 0", 0);
+    CHECK (apart (front[0], burst, std::sqrt (0.5f)) < 1.0e-5f);
+
+    // Soloed, a muted speaker plays at the level it has without its mute, and is all there is.
+    const auto minus3 = std::pow (10.0f, -3.0f / 20.0f);
+    const auto soloed = playing (mutedSurround, 1u << leftSurround);
+    CHECK (apart (soloed[leftSurround], plain[leftSurround], minus3) < 1.0e-5f);
+
+    for (int c = 0; c < speakers; ++c)
+        if (c != leftSurround)
+            CHECK (energy (soloed[static_cast<size_t> (c)], 0) < 1.0e-9);
+
+    // Two at once, both as loud as they are set.
+    const auto pair = playing (mutedSurround, 1u << leftSurround | 1u << 2);
+    CHECK (apart (pair[leftSurround], plain[leftSurround], minus3) < 1.0e-5f);
+    CHECK (apart (pair[2], plain[2], 1.0f) < 1.0e-5f);
+    CHECK (energy (pair[0], 0) < 1.0e-9);
+
+    // A bounce plays the session. So does a solo of a speaker this output hasn't got, or of
+    // the LFE, which plays no reverb: never silence.
+    CHECK (same (playing (mutedSurround, 1u << 2, true), muted));
+    CHECK (same (playing (mutedSurround, 1u << 9), muted));
+    CHECK (same (playing (mutedSurround, 1u << lfe), muted));
+
+    // Bypassed, the dry sound plays whatever is soloed.
+    const auto bypassed = playing ("", 1u << leftSurround, false, true);
+    CHECK (apart (bypassed[0], burst, 1.0f) < 1.0e-5f);
+}
+
 TEST_CASE ("Bypassed, a soloed EQ band can't mute the dry sound", "[plugin][host]")
 {
     // A solo mutes the dry and plays one band of the reverberation; bypass (and the dry-only

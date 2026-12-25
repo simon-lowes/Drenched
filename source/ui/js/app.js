@@ -25,7 +25,7 @@ function paramValues(s){var o={};for(var k in PID)o[PID[k]]=k==='freeze'||k==='b
 function uiState(s){return {spaceId:SPACES[s.sp]?SPACES[s.sp].id:'',morphSpace:s.morphId||'',locks:Object.keys(s.locks).filter(function(k){return s.locks[k];}).join(','),mode:s.mode,view:s.view,graph:s.graph,skin:s.skin,speakers:speakersText(s)};}
 
 var lastSent={},lastUi={};
-function sync(){var cur=paramValues(st),out={},n=0,stale=false;for(var id in cur){if(lastSent[id]!==cur[id]){out[id]=cur[id];lastSent[id]=cur[id];n++;stale=stale||rebuilds(id);}}if(n&&JUCE)JUCE.emitEvent('params',out);if(stale&&JUCE)staleAnalysis();syncSolo();syncWet();}
+function sync(){var cur=paramValues(st),out={},n=0,stale=false;for(var id in cur){if(lastSent[id]!==cur[id]){out[id]=cur[id];lastSent[id]=cur[id];n++;stale=stale||rebuilds(id);}}if(n&&JUCE)JUCE.emitEvent('params',out);if(stale&&JUCE)staleAnalysis();syncSolo();syncWet();syncSpkSolo();}
 /* Reverb only, as a solo, is never saved, and never on without its button on the screen. */
 var lastWet=false;
 function syncWet(){if(st.wetOnly&&!live.querySelector('[data-act="wetonly"]'))st.wetOnly=false;if(st.wetOnly===lastWet)return;lastWet=st.wetOnly;if(JUCE)JUCE.emitEvent('wetOnly',{on:lastWet});}
@@ -33,6 +33,9 @@ function syncWet(){if(st.wetOnly&&!live.querySelector('[data-act="wetonly"]'))st
 var lastSolo=-1; /* the plugin starts with no solo (and forgets one when the page reloads) */
 function soloVisible(){return !!(st.eq||st.graph==='eq');}
 function syncSolo(){if(st.eqSolo!=null&&(!soloVisible()||!eqOn(st,st.eqSolo)))st.eqSolo=null;var v=st.eqSolo==null?-1:st.eqSolo;if(v===lastSolo)return;lastSolo=v;if(JUCE)JUCE.emitEvent('eqSolo',{band:v});}
+/* Speakers are soloed only while their window is open, and a solo of them is never saved either. */
+var lastSpkSolo='';
+function syncSpkSolo(){if(!st.spk||isAmbisonicOut(st))st.spkSolo=[];var v=st.spkSolo.join();if(v===lastSpkSolo)return;lastSpkSolo=v;if(JUCE)JUCE.emitEvent('speakerSolo',{speakers:st.spkSolo.slice()});}
 function syncUi(){var cur=uiState(st),out={},n=0;for(var k in cur){if(lastUi[k]!==cur[k]){out[k]=cur[k];lastUi[k]=cur[k];n++;}}if(n&&JUCE)JUCE.emitEvent('ui',out);if(out.spaceId!=null&&JUCE)staleAnalysis();}
 /* a change that rebuilds the response: the displays keep the last analysis, dimmed, until the new one arrives */
 function staleAnalysis(){if(!anaStale&&ana){anaStale=true;wfNote();}}
@@ -66,7 +69,7 @@ function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},fro
  if(u.view==='plan'||u.view==='section'){st.view=u.view;lastUi.view=u.view;}
  if(u.graph==='decay'||u.graph==='eq'){st.graph=u.graph;lastUi.graph=u.graph;}
  if(u.skin&&SKINS.some(function(x){return x.id===u.skin;})){st.skin=u.skin;lastUi.skin=u.skin;}
- if(Array.isArray(u.outputs)&&u.outputs.length)st.outputs=u.outputs.map(function(o){return {name:String(o&&o.name||''),wet:!!(o&&o.wet)};});
+ if(Array.isArray(u.outputs)&&u.outputs.length){var had=outputNames(st);st.outputs=u.outputs.map(function(o){return {name:String(o&&o.name||''),wet:!!(o&&o.wet)};});if(outputNames(st)!==had)st.spkSolo=[];}
  if(u.layout!=null)st.layout=String(u.layout);
  if(u.sidechain!=null)st.sidechain=String(u.sidechain);
  if(u.spotMoves!=null)st.spotMoves=!!u.spotMoves;
@@ -215,24 +218,28 @@ function creditsHTML(){var seen={},rows=[];LIBRARY.forEach(function(x){var k=x.c
  return '<div class="cap crd" role="dialog" aria-modal="true" aria-labelledby="crd-h" tabindex="-1" data-fid="dlg-crd"><div class="cbox"><div class="chd"><h2 id="crd-h">Recording credits</h2><button class="cx" data-act="credits" aria-label="Close">Close</button></div>'+
   '<p>The recorded spaces are used under the licences below. Thank you to everyone who made and shared them.</p>'+body+'<p>The scene model that reads photographs:</p>'+model+'<p>The pictures are photorealistic illustrations made with AI (Google Gemini) for Drenched, not photographs. Each recorded space\u2019s picture was made from a description of that room: an impression of it, not how it looks exactly. The modelled spaces, your own IR and the welcome show a kind of space.</p></div></div>';}
 
-/* ---- each speaker's reverb level and delay, with a meter per output ---- */
-st.spk=false;st.speakers=[];st.outputs=[{name:'L',wet:true},{name:'R',wet:true}];st.spkM=[];
+/* ---- each speaker's reverb level and delay, its mute and a solo, with a meter per output ---- */
+st.spk=false;st.speakers=[];st.spkSolo=[];st.outputs=[{name:'L',wet:true},{name:'R',wet:true}];st.spkM=[];
 var SPK_LEVEL={min:-60,max:12},SPK_DELAY={min:0,max:100};
-function parseSpeakers(t){return t?t.split(';').map(function(p){var v=p.trim().split(/\s+/);return [clamp(+v[0]||0,SPK_LEVEL.min,SPK_LEVEL.max),clamp(+v[1]||0,SPK_DELAY.min,SPK_DELAY.max)];}):[];}
-function speakerOf(s,i){return s.speakers[i]||[0,0];}
-function speakersText(s){var n=s.outputs.length,parts=[],any=false;for(var i=0;i<n;i++){var v=speakerOf(s,i);any=any||v[0]!==0||v[1]!==0;parts.push(v[0]+' '+v[1]);}return any?parts.join(';'):'';}
+/* saved as a level and a delay for each. A muted one's level is off, which is what a Drenched from before
+   Mute plays, and the level it has without its mute comes third. In st.speakers: level, delay, muted. */
+function parseSpeakers(t){return t?t.split(';').map(function(p){var v=p.trim().split(/\s+/),m=v.length>2;return [clamp(+v[m?2:0]||0,SPK_LEVEL.min,SPK_LEVEL.max),clamp(+v[1]||0,SPK_DELAY.min,SPK_DELAY.max),m];}):[];}
+function speakerOf(s,i){return s.speakers[i]||[0,0,false];}
+function setSpeaker(i,v){while(st.speakers.length<=i)st.speakers.push([0,0,false]);st.speakers[i]=v;}
+function outputNames(s){return s.outputs.map(function(o){return o.name;}).join();}
+function speakersText(s){var n=s.outputs.length,parts=[],any=false;for(var i=0;i<n;i++){var v=speakerOf(s,i);any=any||v[0]!==0||v[1]!==0||v[2];parts.push(v[2]?SPK_LEVEL.min+' '+v[1]+' '+v[0]:v[0]+' '+v[1]);}return any?parts.join(';'):'';}
 function spkLevelText(l){return l<=SPK_LEVEL.min?'Off':(l>0?'+':l<0?'\u2212':'')+Math.abs(l).toFixed(1)+' dB';}
 function isAmbisonicOut(s){return /^Ambisonics/.test(String(s.layout||''));}
 function speakersHTML(){if(isAmbisonicOut(st))return '<div class="cap spkd" role="dialog" aria-modal="true" aria-labelledby="spk-h" tabindex="-1" data-fid="dlg-spk"><div class="cbox"><div class="chd"><h2 id="spk-h">Reverb speakers</h2><button class="cx" data-act="speakers" aria-label="Close">Close</button></div>'+
   '<p>Your output is '+esc(st.layout)+', a sound field rather than speakers, so the reverb has no level or delay per speaker here. Your Ambisonic decoder or renderer places the speakers.</p></div></div>';
- var rows=st.outputs.map(function(o,i){var v=speakerOf(st,i),m=st.spkM[i]==null?-60:st.spkM[i],nm=esc(o.name||String(i+1));
-  return '<div class="spr"><b>'+nm+'</b><span class="bar" aria-hidden="true"><i data-spm="'+i+'" style="width:'+meterPct(m).toFixed(0)+'%"></i></span>'+
-   (o.wet?'<input data-fid="spl-'+i+'" data-spk="'+i+'" data-f="l" aria-label="'+nm+' reverb level" value="'+spkLevelText(v[0])+'"><input data-fid="spd-'+i+'" data-spk="'+i+'" data-f="d" aria-label="'+nm+' reverb delay" value="'+(+v[1]).toFixed(1)+' ms">'
+ var solo=st.spkSolo,rows=st.outputs.map(function(o,i){var v=speakerOf(st,i),m=st.spkM[i]==null?-60:st.spkM[i],nm=esc(o.name||String(i+1)),alone=solo.indexOf(i)>=0;
+  return '<div class="spr'+(o.wet&&(solo.length?!alone:v[2])?' off':'')+'"><b>'+nm+'</b><span class="bar" aria-hidden="true"><i data-spm="'+i+'" style="width:'+meterPct(m).toFixed(0)+'%"></i></span>'+
+   (o.wet?'<input data-fid="spl-'+i+'" data-spk="'+i+'" data-f="l" aria-label="'+nm+' reverb level" value="'+spkLevelText(v[0])+'"><input data-fid="spd-'+i+'" data-spk="'+i+'" data-f="d" aria-label="'+nm+' reverb delay" value="'+(+v[1]).toFixed(1)+' ms"><button data-act="spkmute" data-fid="spm-'+i+'" data-i="'+i+'" aria-pressed="'+!!v[2]+'" aria-label="Mute the reverb in '+nm+'">Mute</button><button data-act="spksolo" data-fid="sps-'+i+'" data-i="'+i+'" aria-pressed="'+alone+'" aria-label="Solo the reverb in '+nm+'">Solo</button>'
     :'<span class="spn">No reverb on the LFE</span>')+'</div>';}).join('');
  return '<div class="cap spkd" role="dialog" aria-modal="true" aria-labelledby="spk-h" tabindex="-1" data-fid="dlg-spk"><div class="cbox"><div class="chd"><h2 id="spk-h">Reverb speakers</h2><button class="cx" data-act="speakers" aria-label="Close">Close</button></div>'+
   '<p>Set the reverb\u2019s level and delay in each speaker: push the rears later and quieter for depth, or line the room up with speakers at different distances. The dry sound is not changed.</p>'+
   '<div class="sph"><span>Speaker</span><span>Output</span><span>Level</span><span>Delay</span></div><div class="spl">'+rows+'</div>'+
-  '<div class="cft"><button class="cgo stop" data-act="spkreset">Reset all</button><span class="ct">Levels from Off to +12 dB, delays up to 100 ms. Saved with the session.</span></div></div></div>';}
+  '<div class="cft"><button class="cgo stop" data-act="spkreset">Reset all</button><span class="ct">'+(solo.length?'Only the reverb in '+(solo.length>1?solo.length+' speakers':esc(st.outputs[solo[0]].name))+' plays, without the dry sound, until this window closes.':'Levels from Off to +12 dB, delays up to 100 ms. Saved with the session.')+'</span></div></div></div>';}
 
 /* ---- the wet EQ window: the same graph as the main display, with each band's values to type,
    its shape, Solo and Remove, and Add band. Twelve bands at most; a band off is not shown. ---- */
@@ -852,7 +859,7 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
  if(e.key==='Escape'&&st.noteOpen&&!dialogOpen()){st.noteOpen=null;e.preventDefault();renderLive();return;}
  if(st.tour!=null&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!(t.matches&&t.matches('input,textarea'))){if(e.key==='ArrowRight')tourNext();else tourBack();e.preventDefault();renderLive();sync();syncUi();return;}
  if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!dialogOpen()&&!(t.matches&&t.matches('input,textarea'))){openTour(false);e.preventDefault();renderLive();return;}
- if(e.key==='Escape'&&dialogOpen()){if(st.tour!=null)closeTour();else if(st.skins||st.browse){st.skins=false;st.browse=false;}else if(st.wf)st.wf=false;else if(st.mics)st.mics=false;else if(st.eq)st.eq=false;else if(st.prs)st.prs=false;else if(st.irs)st.irs=false;else if(st.scn)st.scn=false;else if(st.spk)st.spk=false;else if(st.credits)st.credits=false;else if(st.rep)st.rep=false;else if(st.lic)st.lic=false;else if(st.desc)st.desc=false;else st.capture=false;e.preventDefault();renderLive();return;}
+ if(e.key==='Escape'&&dialogOpen()){if(st.tour!=null)closeTour();else if(st.skins||st.browse){st.skins=false;st.browse=false;}else if(st.wf)st.wf=false;else if(st.mics)st.mics=false;else if(st.eq)st.eq=false;else if(st.prs)st.prs=false;else if(st.irs)st.irs=false;else if(st.scn)st.scn=false;else if(st.spk)st.spk=false;else if(st.credits)st.credits=false;else if(st.rep)st.rep=false;else if(st.lic)st.lic=false;else if(st.desc)st.desc=false;else st.capture=false;e.preventDefault();renderLive();sync();return;}
  // Undo and Redo, but in a text field, which has its own; with nothing to undo the key is left for the host
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!(t.matches&&t.matches('input,textarea'))){var zk=e.key.toLowerCase(),hs=zk==='z'?(e.shiftKey?'redo':'undo'):zk==='y'&&!e.shiftKey&&!MAC?'redo':'';
   if(hs&&st[hs]&&JUCE){JUCE.emitEvent(hs,{});e.preventDefault();return;}}
@@ -909,7 +916,7 @@ function onChange(e){var t=e.target;
  if(rigChange(t))return;
  if(t.matches('input[data-spk]')){var si=+t.getAttribute('data-spk'),lv=t.getAttribute('data-f')==='l',sr=t.value,sn=typedNumbers(sr),cur=speakerOf(st,si).slice();
   if(lv)cur[0]=/off/i.test(sr)?SPK_LEVEL.min:sn.length?clamp(Math.round(sn[0]*10)/10,SPK_LEVEL.min,SPK_LEVEL.max):cur[0];else if(sn.length)cur[1]=clamp(Math.round(sn[0]*typedScale('spkDelay',sr,sn[0])*10)/10,SPK_DELAY.min,SPK_DELAY.max);
-  while(st.speakers.length<=si)st.speakers.push([0,0]);st.speakers[si]=cur;renderLive();syncUi();return;}
+  setSpeaker(si,cur);renderLive();syncUi();return;}
  if(t.matches('input[data-scn]')){var rn=+t.getAttribute('data-scn'),nv=t.value.trim();if(nv)sceneAct('rename',rn,nv.slice(0,64));renderLive();return;}
  if(t.matches('input[data-prs]')){presetRename(t.getAttribute('data-prs'),t.value);renderLive();return;}
  if(!t.matches('input[data-type]'))return;var ty=t.getAttribute('data-type'),raw=t.value,nums=typedNumbers(raw,!!P[ty]&&P[ty].max>=1000);
@@ -1047,7 +1054,9 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'repcopy':if(JUCE){JUCE.emitEvent('copyReport',{description:st.repText,crash:!!st.report.crash});st.report=Object.assign({},st.report,{state:'idle',message:'Copied. Paste it into an email to whoever sent you Drenched.'});}else st.report=Object.assign({},st.report,{state:'failed',message:'Copying works inside the plugin.'});break;
   case 'repdismiss':if(JUCE)JUCE.emitEvent('reportDismissCrash',{});st.report=Object.assign({},st.report,{crash:false,crashText:''});st.rep=false;break;
   case 'speakers':st.spk=!st.spk;st.browse=false;st.hint=null;break;
-  case 'spkreset':st.speakers=[];break;
+  case 'spkreset':st.speakers=[];st.spkSolo=[];break;
+  case 'spkmute':var mi=+b.getAttribute('data-i'),mv=speakerOf(st,mi).slice();mv[2]=!mv[2];setSpeaker(mi,mv);break;
+  case 'spksolo':var oi=+b.getAttribute('data-i');st.spkSolo=st.spkSolo.indexOf(oi)>=0?st.spkSolo.filter(function(k){return k!==oi;}):st.spkSolo.concat(oi);break;
   case 'scenes':st.scn=!st.scn;st.browse=false;st.hint=null;break;
   case 'irs':st.irs=!st.irs;st.browse=false;st.hint=null;st.irsQ='';st.irsMsg='';st.irsBad=false;if(st.irs&&JUCE)JUCE.emitEvent('irsOpen',{});break;
   case 'irsload':irsLoad(v);break;

@@ -127,6 +127,7 @@ DrenchedEditor::~DrenchedEditor()
     messages.noticeUse (juce::Time::getMillisecondCounterHiRes(), true);
     processor.setEqSolo (WetEqualiser::noSolo); // a solo is a thing of the window
     processor.setWetOnly (false);
+    processor.setSpeakerSolo (0);
     cancelPendingUpdate();
     reports->removeChangeListener (this);
     processor.getLicence().removeChangeListener (this);
