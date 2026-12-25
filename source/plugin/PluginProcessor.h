@@ -96,6 +96,9 @@ public:
         naming a space this build doesn't have plays differently here; the interface says so.
         Its original values are kept when it is saved again. */
     bool savedByNewer();
+
+    /** Whether the host has loaded a session here, or this is a new instance. Message thread. */
+    bool hasSession() const noexcept { return sessionLoaded; }
     static bool knownSpaceId (const juce::String& id);
 
     /** The rates the plugin prepares at: a host's rate outside them is taken as the nearest. */
@@ -660,6 +663,7 @@ private:
     juce::ValueTree savedSession, pendingSession;
     std::atomic<bool> sessionChanged { true };
     mutable std::atomic<bool> newerSession { false }; // the loaded session asked for a newer reader
+    bool sessionLoaded = false;
     std::atomic<bool> sessionWaiting { false }; // pendingSession holds one
     void keepSessionForSaving();
 

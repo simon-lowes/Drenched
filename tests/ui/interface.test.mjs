@@ -3036,9 +3036,9 @@ test ('Pre-delay syncs to the host tempo from the note button beside it, in ever
             // The host's tempo changes what the note lasts, which the control tells a screen reader
             await fromPlugin ('tempo', { bpm: 90 });
             await drawn();
-            const text = await page.locator ('[data-knob="pre"][aria-valuetext], [data-knob="pre"] [aria-valuetext]').first().getAttribute ('aria-valuetext').catch (() => null);
-            if (text !== null)
-                assert.match (text, /^1\/2, 1333 ms at 90 BPM$/, where);
+            const valued = page.locator ('[data-knob="pre"][aria-valuetext], [data-knob="pre"] [aria-valuetext]');
+            if (await valued.count() > 0)
+                assert.match (await valued.first().getAttribute ('aria-valuetext'), /^1\/2, 1333 ms at 90 BPM$/, where);
 
             // Off again, it plays the milliseconds it had
             await button.click();
@@ -3188,6 +3188,84 @@ test ('Favourites: a starred space is kept by the plugin, filtered to, and starr
 
         const box = await page.$eval ('.brw .cbox', e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, over: e.scrollWidth - e.clientWidth }; });
         assert.ok (box.top >= 0 && box.bottom <= 760 && box.over <= 0, look + JSON.stringify (box));
+        assert.deepEqual (errors, [], look);
+    }
+});
+
+test ('Recent: the spaces used lately, asked of the plugin each time Spaces opens, the latest first', async () =>
+{
+    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+    const library = JSON.parse (fs.readFileSync (path.resolve (here, '../../library/library.json'), 'utf8'));
+
+    for (const look of looks)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        // With a file of their own loaded there is one kind more.
+        await fromPlugin ('state', { ui: { ir: { name: 'Barn', W: 14, D: 22, H: 9, ch: 2, rate: 48000, bands: [2, 2, 2, 2, 2, 2, 2, 2] }, spaceId: 'modelled-hall' } });
+        await drawn();
+        const names = () => page.$$eval ('[data-act="pick"] b', els => els.map (e => e.textContent));
+        const asked = () => page.evaluate (() => window.__sent.filter (([n]) => n === 'recent').length);
+        const nameOf = id => page.evaluate (i => SPACES.find (s => s.id === i).name, id);
+        const chip = '[data-act="brwkind"][data-v="recent"]';
+        const [hall, chapel, plate] = [await nameOf ('modelled-hall'), await nameOf ('modelled-chapel'), await nameOf ('algorithm-plate')];
+
+        await page.evaluate (() => { window.__sent = []; });
+        await page.$eval ('[data-act="browse"]', e => e.click());
+        assert.equal (await asked(), 1, look);
+        await page.click (chip);
+        assert.match (await page.textContent ('.brw-empty'), /^No recent spaces yet\. The ones you use are listed here/, look);
+
+        // One this copy doesn't have is left out. The keyboard starts on the space that plays.
+        await fromPlugin ('recent', ['modelled-chapel', 'gone-since', 'algorithm-plate', 'modelled-hall', 7, 'user']);
+        await drawn();
+        assert.deepEqual (await names(), [chapel, plate, hall], look);
+        assert.equal (await page.textContent (chip + ' em'), '3', look);
+        assert.equal (await page.textContent ('.brw-row.key [data-act="pick"] b'), hall, look);
+        assert.equal (await page.textContent ('.brw-hd span'), 'Latest first', look);
+
+        // A heading orders them as it does the rest, and then lets go.
+        await page.click ('[data-act="brwsort"][data-v="rt"]');
+        assert.deepEqual (await names(), [plate, hall, chapel], look);
+        assert.equal (await page.textContent ('.brw-hd span'), 'Space', look);
+        await page.click ('[data-act="brwsort"][data-v="rt"]');
+        await page.click ('[data-act="brwsort"][data-v="rt"]');
+        assert.deepEqual (await names(), [chapel, plate, hall], look);
+
+        // The search looks through them.
+        await page.fill ('#brw-q', 'plate');
+        await drawn();
+        assert.deepEqual (await names(), [plate], look);
+
+        // Picked, it plays; opened again, the browser asks again, as another window may have added one.
+        await page.focus ('#brw-q');
+        await page.keyboard.press ('Enter');
+        assert.equal (await page.evaluate (() => SPACES[st.sp].id), 'algorithm-plate', look);
+        await page.$eval ('[data-act="browse"]', e => e.click());
+        assert.equal (await asked(), 2, look);
+        await fromPlugin ('recent', ['algorithm-plate', 'modelled-chapel']);
+        await drawn();
+        assert.deepEqual (await names(), [plate, chapel], look);
+
+        // Anything but a list changes nothing.
+        await fromPlugin ('recent', { list: [] });
+        await drawn();
+        assert.equal ((await names()).length, 2, look);
+
+        // With the whole library, a full list and every space starred, the kinds are on one line.
+        await page.evaluate (ids => { st.favs = ids; }, library.map (s => s.id));
+        await fromPlugin ('library', library);
+        await fromPlugin ('recent', library.slice (0, 20).map (s => s.id));
+        await drawn();
+        assert.equal (await page.textContent (chip + ' em'), '20', look);
+        const kinds = await page.$$eval ('.brw-kinds button', l => l.map (e => ({ kind: e.dataset.v, top: e.getBoundingClientRect().top })));
+        assert.equal (kinds.length, 12, look);
+        assert.equal (new Set (kinds.map (k => k.top)).size, 1, look + ': the kinds on one line');
+
+        // Another kind's list starts at its first row, however far down the last one was.
+        await page.$eval ('.brw-list', l => { l.scrollTop = l.scrollHeight; });
+        await page.click ('[data-act="brwkind"][data-v="hall"]');
+        assert.equal (await page.$eval ('.brw-list', l => l.scrollTop), 0, look);
         assert.deepEqual (errors, [], look);
     }
 });

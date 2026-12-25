@@ -97,6 +97,48 @@ namespace settings
         file.setValue ("favourites", ids.joinIntoString ("\n"));
     }
 
+    /** The most spaces remembered as used lately. */
+    constexpr int maxRecent = 20;
+
+    /** The spaces used lately on this computer, by id, the latest first (PageMessages::noticeUse
+        says when one counts as used). */
+    inline juce::StringArray loadRecent (juce::PropertiesFile& file)
+    {
+        juce::StringArray ids;
+
+        for (const auto& id : juce::StringArray::fromLines (file.getValue ("recentSpaces")))
+            if (isSpaceId (id) && ids.size() < maxRecent)
+                ids.addIfNotAlreadyThere (id);
+
+        return ids;
+    }
+
+    /** Puts a space at the head of them. */
+    inline void keepRecent (juce::PropertiesFile& file, const juce::String& id)
+    {
+        auto ids = loadRecent (file);
+        ids.removeString (id);
+
+        if (isSpaceId (id))
+            ids.insert (0, id);
+
+        ids.removeRange (maxRecent, ids.size());
+        file.setValue ("recentSpaces", ids.joinIntoString ("\n"));
+    }
+
+    inline juce::StringArray loadRecent()
+    {
+        juce::PropertiesFile file (options());
+        return loadRecent (file);
+    }
+
+    inline void saveRecent (const juce::String& id)
+    {
+        juce::PropertiesFile file (options());
+        keepRecent (file, id);
+        file.saveIfNeeded();
+    }
+
     /** The interface's own preferences, kept per computer and never in a session: whether the
         help tags show beside a control (helpTags, on by default), and the tags the person hid one
         at a time (hiddenTips, the catalogue keys, none by default), and the ids of the spaces they
