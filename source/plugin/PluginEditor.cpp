@@ -351,23 +351,26 @@ void DrenchedEditor::chooseImpulseResponse (bool keep)
     // Finding a session's missing file keeps the session's settings; loading a new one
     // starts from the file's own decay.
     choosing = true;
-    chooser = std::make_unique<juce::FileChooser> (keep ? "Find this session's impulse response" : "Load an impulse response",
+    chooser = std::make_unique<juce::FileChooser> (keep ? "Find this session's impulse response" : "Load an impulse response, or all the files of a split one",
                                                    settings::loadIrFolder(), ownFiles::wildcard);
 
-    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems,
                           [this, keep] (const juce::FileChooser& fc)
                           {
                               // The chooser stays alive until the next one replaces it, since
                               // it may still be in use while this runs.
-                              const auto file = fc.getResult();
+                              const auto files = fc.getResults();
                               choosing = false;
 
-                              if (file == juce::File())
+                              if (files.isEmpty())
                                   return; // cancelled
 
-                              settings::saveIrFolder (file.getParentDirectory());
-                              settings::trustShareOf (file);
-                              processor.loadImpulseResponseAsync (file, keep);
+                              settings::saveIrFolder (files.getFirst().getParentDirectory());
+
+                              for (const auto& file : files)
+                                  settings::trustShareOf (file);
+
+                              processor.loadChosenFilesAsync ({ files.begin(), files.end() }, keep);
                           });
 }
 

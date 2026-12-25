@@ -16,7 +16,8 @@ namespace ownFiles
     inline constexpr const char* wildcard = "*.wav;*.wave;*.amb;*.aif;*.aiff;*.flac;*.sofa";
 
     inline constexpr int mostListed = 3000;
-    inline constexpr int mostLookedAt = 100000; // files of any kind, so a whole disk chosen by mistake ends
+    inline constexpr int mostGathered = 8 * mostListed; // before those of a set are put together, so none is cut in two
+    inline constexpr int mostLookedAt = 100000;         // files of any kind, so a whole disk chosen by mistake ends
 
     struct Folder
     {
@@ -26,7 +27,8 @@ namespace ownFiles
 
     struct Entry
     {
-        juce::File file;
+        juce::File file;    // or the path of a set that belongs together (see SplitFiles.h)
+        juce::String name;  // the file's, or for a set "Hall L+R.wav"
         juce::String group; // its folder's label, and the folder inside that it is in
     };
 

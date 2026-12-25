@@ -1,6 +1,7 @@
 #include "Spots.h"
 
 #include "Library.h"
+#include "WholeFile.h"
 
 #include <DrenchedLibrary.h>
 
@@ -322,13 +323,9 @@ juce::String check (int& added)
     // Kept, so the newer spots are there next time without a connection (and the check
     // waits a day). Only a listing that read cleanly replaces the last one.
     const auto kept = folder().getChildFile (keptName);
-    const auto temporary = kept.getSiblingFile (juce::String (keptName) + ".part");
 
-    if (! kept.getParentDirectory().createDirectory() || ! temporary.replaceWithText (received) || ! temporary.moveFileTo (kept))
-    {
-        temporary.deleteFile();
+    if (! kept.getParentDirectory().createDirectory() || ! wholeFile::write (kept, received))
         return "Drenched couldn't keep the list of spots. Check there is room on the disk.";
-    }
 
     return {};
 }
@@ -389,9 +386,6 @@ juce::String download (const Spot& spot, const std::function<bool (juce::int64, 
     if (! target.getParentDirectory().createDirectory())
         return "Drenched couldn't make a folder for " + spot.name + ".";
 
-    const auto temporary = target.getSiblingFile (target.getFileName() + ".part");
-    temporary.deleteFile();
-
     const auto url = juce::URL (from + spot.file);
     auto stream = url.createInputStream (juce::URL::InputStreamOptions (juce::URL::ParameterHandling::inAddress)
                                              .withConnectionTimeoutMs (15000));
@@ -429,11 +423,8 @@ juce::String download (const Spot& spot, const std::function<bool (juce::int64, 
                    ? "The download of " + spot.name + " stopped. Try again."
                    : spot.name + " isn't the file Drenched expects, so it wasn't kept.";
 
-    if (! temporary.replaceWithData (data.getData(), data.getSize()) || ! temporary.moveFileTo (target))
-    {
-        temporary.deleteFile();
+    if (! wholeFile::write (target, data))
         return "Drenched couldn't save " + spot.name + ". Check there is room on the disk.";
-    }
 
     return {};
 }

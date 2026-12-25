@@ -1,7 +1,7 @@
 #include "OwnFiles.h"
 
-#include "ChannelLayouts.h"
 #include "RecordingCache.h"
+#include "SplitFiles.h"
 
 #include <drenched/RecordedResponse.h>
 
@@ -27,20 +27,21 @@ Listing list (const std::vector<Folder>& folders, const std::atomic<bool>& stop)
     Listing out;
     std::set<juce::String> known;
     int lookedAt = 0;
+    size_t gathered = 0;
 
     for (const auto& [folder, label] : folders)
     {
         if (! folder.isDirectory())
             continue;
 
-        std::vector<Entry> found;
+        std::vector<juce::File> files;
 
         for (const auto& item : juce::RangedDirectoryIterator (folder, true, "*", juce::File::findFiles, juce::File::FollowSymlinks::noCycles))
         {
             if (stop.load())
                 return out;
 
-            if (++lookedAt > mostLookedAt || out.files.size() + found.size() >= static_cast<size_t> (mostListed))
+            if (++lookedAt > mostLookedAt || gathered + files.size() >= static_cast<size_t> (mostGathered))
             {
                 out.more = true;
                 break;
@@ -54,17 +55,34 @@ Listing list (const std::vector<Folder>& folders, const std::atomic<bool>& stop)
                 || ! known.insert (file.getFullPathName()).second)
                 continue;
 
+            files.push_back (file);
+        }
+
+        gathered += files.size();
+        std::vector<Entry> found;
+
+        for (const auto& file : splitFiles::gather (files))
+        {
             const auto inside = file.getParentDirectory() == folder
                                   ? juce::String()
                                   : file.getParentDirectory().getRelativePathFrom (folder).replaceCharacter ('\\', '/');
-            found.push_back ({ file, inside.isEmpty() ? label : label + "/" + inside });
+            found.push_back ({ file, splitFiles::labelOf (file), inside.isEmpty() ? label : label + "/" + inside });
         }
+
+        if (stop.load())
+            return out;
 
         std::sort (found.begin(), found.end(), [] (const Entry& a, const Entry& b)
         {
             const auto groups = a.group.compareNatural (b.group);
-            return groups != 0 ? groups < 0 : a.file.getFileName().compareNatural (b.file.getFileName()) < 0;
+            return groups != 0 ? groups < 0 : a.name.compareNatural (b.name) < 0;
         });
+
+        if (const auto room = static_cast<size_t> (mostListed) - out.files.size(); found.size() > room)
+        {
+            found.resize (room);
+            out.more = true;
+        }
 
         out.files.insert (out.files.end(), found.begin(), found.end());
 
@@ -85,24 +103,21 @@ namespace
         if (file.hasFileExtension ("sofa"))
             return { 0.0f, "SOFA" };
 
-        juce::AudioFormatManager formats;
-        formats.registerBasicFormats();
-        std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
-
-        // .amb files are WAV files under another name.
-        if (reader == nullptr)
-            reader.reset (formats.createReaderFor (file.createInputStream()));
+        juce::String error;
+        const auto opened = splitFiles::open (file, error);
+        const auto& reader = opened.reader;
 
         if (reader == nullptr || reader->numChannels == 0 || ! (reader->sampleRate > 0.0) || reader->lengthInSamples <= 0)
             return {};
 
         const auto channels = static_cast<int> (reader->numChannels);
-        const auto ambisonic = channelLayouts::bFormatOf (file, reader->metadataValues, channels).has_value();
+        const auto ambisonic = opened.bFormat.has_value();
+        const auto trueStereo = channels == 4 && ! ambisonic && opened.speakers.empty();
         Details details;
         details.kind = ambisonic       ? juce::String ("B-format")
                        : channels == 1 ? juce::String ("Mono")
                        : channels == 2 ? juce::String ("Stereo")
-                       : channels == 4 ? juce::String ("True stereo")
+                       : trueStereo    ? juce::String ("True stereo")
                                        : juce::String (channels) + " channels";
 
         // Too short to have a decay, or made for something else than sound.
@@ -112,7 +127,7 @@ namespace
             return details;
 
         // A B-format file's first channel hears every direction; of a surround file, the front pair.
-        const auto heard = ambisonic ? 1 : channels == 4 ? 4 : std::min (channels, 2);
+        const auto heard = ambisonic ? 1 : trueStereo ? 4 : std::min (channels, 2);
         juce::AudioBuffer<float> sound (heard, length);
 
         if (! reader->read (&sound, 0, length, 0, true, true))

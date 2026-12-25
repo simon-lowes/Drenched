@@ -563,7 +563,7 @@ std::shared_ptr<RecordedResponse> prepare (const std::vector<std::vector<float>>
     const ScopedFlushDenormals flush;
 
     const auto count = channels.size();
-    const auto surround = ! ambisonic && count != 1 && count != 2 && count != 4;
+    const auto surround = ! ambisonic && count != 1 && count != 2 && (count != 4 || ! layout.empty());
 
     if (count == 0 || count > maxChannels || (surround && layout.size() != count))
         throw std::invalid_argument ("Drenched loads mono, stereo, four-channel (true stereo) and surround impulse responses "

@@ -147,6 +147,40 @@ TEST_CASE ("A surround file keeps its channels and folds down to stereo", "[surr
     }
 }
 
+TEST_CASE ("Four channels are one source in surround with their speakers given, and true stereo without", "[surround][recorded]")
+{
+    const SpeakerLayout layout { { -30.0f, 0.0f }, { 30.0f, 0.0f }, { -110.0f, 0.0f }, { 110.0f, 0.0f } }; // L R Ls Rs
+    const auto file = surroundFile (layout);
+    const auto recorded = prepareRecordedResponse (file, rate, "4.0 room", layout);
+
+    REQUIRE (recorded->isSurround());
+    CHECK (recorded->channels == 4);
+    CHECK (recorded->layout == layout);
+    REQUIRE (recorded->speakers.size() == 4);
+
+    // One source, folded down: both inputs feed both sides, the left's being L in full
+    // with Ls 3 dB down.
+    const auto& paths = recorded->responses.paths;
+    CHECK ((paths[ImpulseResponseSet::leftToLeft] == paths[ImpulseResponseSet::rightToLeft]));
+    CHECK ((paths[ImpulseResponseSet::leftToRight] == paths[ImpulseResponseSet::rightToRight]));
+    const auto& sp = recorded->speakers;
+    float worst = 0.0f;
+
+    for (std::size_t n = 0; n < paths[0].size(); ++n)
+        worst = std::max (worst, std::abs (paths[ImpulseResponseSet::leftToLeft][n] - (sp[0][n] + std::sqrt (0.5f) * sp[2][n])));
+
+    CHECK (worst < 1.0e-5f);
+
+    const auto trueStereo = prepareRecordedResponse (file, rate, "true stereo");
+    CHECK_FALSE (trueStereo->isSurround());
+    CHECK (trueStereo->channels == 4);
+    const auto& own = trueStereo->responses.paths;
+    CHECK (correlation (own[ImpulseResponseSet::leftToLeft], sp[0]) > 0.99);
+    CHECK (correlation (own[ImpulseResponseSet::leftToRight], sp[1]) > 0.99);
+    CHECK (correlation (own[ImpulseResponseSet::rightToLeft], sp[2]) > 0.99);
+    CHECK (correlation (own[ImpulseResponseSet::rightToRight], sp[3]) > 0.99);
+}
+
 TEST_CASE ("A file with channels Drenched can't place is refused with a reason", "[surround][recorded]")
 {
     using Catch::Matchers::ContainsSubstring;

@@ -5,6 +5,9 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include <cmath>
+#include <limits>
+#include <utility>
+#include <vector>
 
 using namespace drenched;
 
@@ -138,6 +141,174 @@ TEST_CASE ("A dropped file is put together from its pieces", "[drop]")
     }
 }
 
+TEST_CASE ("The files of a set dropped together arrive as one drop", "[drop][split]")
+{
+    const auto whole = bytes ({ 1, 2, 3, 4, 5, 6, 7, 8, 9 });
+    const auto piece = [&whole] (size_t from, size_t to) { return base64 (juce::MemoryBlock (whole.begin() + from, to - from)); };
+    DroppedFile dropped;
+
+    SECTION ("each with its own bytes, wherever the pieces are cut")
+    {
+        for (const auto& cuts : std::vector<std::vector<size_t>> { { 0, 4, 9 }, { 0, 3, 6, 9 }, { 0, 9 }, { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9 }, { 0, 0, 5, 5, 9 } })
+        {
+            REQUIRE (dropped.start (3, "Hall L+R.wav", { { "Hall L.wav", 4 }, { "Hall R.wav", 5 } }, true));
+
+            for (size_t cut = 1; cut < cuts.size(); ++cut)
+            {
+                CHECK_FALSE (dropped.complete (3));
+                REQUIRE (dropped.add (3, piece (cuts[cut - 1], cuts[cut])));
+            }
+
+            REQUIRE (dropped.complete (3));
+            CHECK (dropped.fileName() == "Hall L+R.wav");
+            CHECK (dropped.keepsSettings());
+            const auto files = dropped.takeAll();
+            REQUIRE (files.size() == 2);
+            CHECK (files[0].name == "Hall L.wav");
+            CHECK (files[0].data == bytes ({ 1, 2, 3, 4 }));
+            CHECK (files[1].name == "Hall R.wav");
+            CHECK (files[1].data == bytes ({ 5, 6, 7, 8, 9 }));
+            CHECK_FALSE (dropped.isCurrent (3));
+        }
+    }
+
+    SECTION ("with files that have nothing in them")
+    {
+        REQUIRE (dropped.start (3, "Hall", { { "a", 0 }, { "b", 4 }, { "c", 0 }, { "d", 5 }, { "e", 0 } }, false));
+        REQUIRE (dropped.add (3, piece (0, 9)));
+        REQUIRE (dropped.complete (3));
+        const auto files = dropped.takeAll();
+        REQUIRE (files.size() == 5);
+        CHECK (files[1].data == bytes ({ 1, 2, 3, 4 }));
+        CHECK (files[3].data == bytes ({ 5, 6, 7, 8, 9 }));
+        CHECK (files[0].data.isEmpty());
+        CHECK (files[2].data.isEmpty());
+        CHECK (files[4].data.isEmpty());
+    }
+
+    SECTION ("refused when they are more than there is room for, or more arrives than they are")
+    {
+        CHECK_FALSE (dropped.start (3, "Hall", { { "a", DroppedFile::largest }, { "b", 1 } }, false));
+        CHECK_FALSE (dropped.isCurrent (3));
+        CHECK_FALSE (dropped.start (3, "Hall", { { "a", 1 }, { "b", std::numeric_limits<juce::int64>::max() } }, false));
+        CHECK_FALSE (dropped.start (3, "Hall", { { "a", 5 }, { "b", -1 } }, false));
+        CHECK_FALSE (dropped.start (3, "Hall", std::vector<std::pair<juce::String, juce::int64>> {}, false));
+        CHECK_FALSE (dropped.complete (3));
+        CHECK (dropped.takeAll().empty());
+
+        REQUIRE (dropped.start (3, "Hall", { { "a", 4 }, { "b", 4 } }, false));
+        CHECK_FALSE (dropped.add (3, piece (0, 9)));
+        CHECK_FALSE (dropped.isCurrent (3));
+    }
+}
+
+TEST_CASE ("A dropped set is kept together, under one name", "[drop][split]")
+{
+    const auto dir = testing::ownTempFile ("drenched-dropped-set");
+    const auto folder = dir.getChildFile ("Imported");
+    const auto a = bytes ({ 1, 2, 3 }), b = bytes ({ 4, 5, 6, 7 }), c = bytes ({ 8, 9 });
+    const auto files = [] (const juce::String& left, const juce::MemoryBlock& l, const juce::String& right, const juce::MemoryBlock& r)
+    {
+        return std::vector<FileBytes> { { left, l }, { right, r } };
+    };
+    const auto contents = [&folder] (const char* name)
+    {
+        juce::MemoryBlock read;
+        CHECK (folder.getChildFile (name).loadFileAsData (read));
+        return read;
+    };
+    const auto count = [&folder] { return folder.getNumberOfChildFiles (juce::File::findFiles); };
+    juce::String error;
+
+    const auto kept = DrenchedProcessor::keepImportedFiles (folder, files ("Hall R.wav", b, "Hall L.wav", a), error);
+    CHECK (error.isEmpty());
+    REQUIRE (kept == folder.getChildFile ("Hall {L,R}.wav"));
+    CHECK (count() == 2);
+    CHECK (contents ("Hall L.wav") == a);
+    CHECK (contents ("Hall R.wav") == b);
+
+    SECTION ("dropped again, the same files")
+    {
+        CHECK (DrenchedProcessor::keepImportedFiles (folder, files ("Hall L.wav", a, "Hall R.wav", b), error) == kept);
+        CHECK (count() == 2);
+
+        // One of them gone since, which is put back.
+        REQUIRE (folder.getChildFile ("Hall L.wav").deleteFile());
+        CHECK (DrenchedProcessor::keepImportedFiles (folder, files ("Hall L.wav", a, "Hall R.wav", b), error) == kept);
+        CHECK (contents ("Hall L.wav") == a);
+        CHECK (count() == 2);
+    }
+
+    SECTION ("others of the same names, numbered together though only one is another")
+    {
+        const auto second = DrenchedProcessor::keepImportedFiles (folder, files ("Hall L.wav", a, "Hall R.wav", c), error);
+        CHECK (second == folder.getChildFile ("Hall 2 {L,R}.wav"));
+        CHECK (contents ("Hall 2 L.wav") == a);
+        CHECK (contents ("Hall 2 R.wav") == c);
+        CHECK (contents ("Hall R.wav") == b);
+        CHECK (DrenchedProcessor::keepImportedFiles (folder, files ("Hall L.wav", a, "Hall R.wav", c), error) == second);
+        CHECK (DrenchedProcessor::keepImportedFiles (folder, files ("Hall L.wav", c, "Hall R.wav", c), error) == folder.getChildFile ("Hall 3 {L,R}.wav"));
+        CHECK (count() == 6);
+    }
+
+    SECTION ("a file that has the set's name is in its way")
+    {
+        REQUIRE (folder.getChildFile ("Barn {L,R}.wav").replaceWithText ("one file"));
+        CHECK (DrenchedProcessor::keepImportedFiles (folder, files ("Barn L.wav", a, "Barn R.wav", b), error) == folder.getChildFile ("Barn 2 {L,R}.wav"));
+        CHECK (contents ("Barn 2 L.wav") == a);
+        CHECK (contents ("Barn 2 R.wav") == b);
+    }
+
+    SECTION ("named only by which is which")
+    {
+        CHECK (DrenchedProcessor::keepImportedFiles (folder, files ("L.wav", a, "R.wav", b), error) == folder.getChildFile ("Dropped {L,R}.wav"));
+        CHECK (contents ("Dropped L.wav") == a);
+        CHECK (DrenchedProcessor::keepImportedFiles (folder, files ("R.wav", b, "L.wav", c), error) == folder.getChildFile ("Dropped 2 {L,R}.wav"));
+        CHECK (contents ("Dropped 2 L.wav") == c);
+        CHECK (contents ("Dropped 2 R.wav") == b);
+    }
+
+    SECTION ("by names that aren't plain file names")
+    {
+        CHECK (DrenchedProcessor::keepImportedFiles (folder, files ("../../Nave L.wav", a, "C:\\Users\\alice\\Nave R.wav", b), error) == folder.getChildFile ("Nave {L,R}.wav"));
+        CHECK (contents ("Nave L.wav") == a);
+        CHECK (dir.getNumberOfChildFiles (juce::File::findFiles) == 0);
+    }
+
+    SECTION ("or not at all")
+    {
+        CHECK (DrenchedProcessor::keepImportedFiles (folder, files ("Hall L.wav", a, "Plate.wav", b), error) == juce::File());
+        CHECK (error.startsWith ("Drenched can't tell from their names"));
+        CHECK (DrenchedProcessor::keepImportedFiles (folder, files ("Nave L.wav", a, "Nave R.wav", {}), error) == juce::File());
+        CHECK (error == "Nave R.wav is empty.");
+
+        const auto blocked = dir.getChildFile ("a file");
+        REQUIRE (blocked.replaceWithText ("x"));
+        error = {};
+        CHECK (DrenchedProcessor::keepImportedFiles (blocked.getChildFile ("Imported"), files ("Hall L.wav", a, "Hall R.wav", b), error) == juce::File());
+        CHECK (error.startsWith ("Drenched can't keep a copy of Hall L.wav and Hall R.wav in "));
+        CHECK (count() == 2);
+    }
+
+   #if JUCE_LINUX
+    SECTION ("nor half of it, when the disk is full")
+    {
+        const juce::MemoryBlock large (10000, true);
+
+        {
+            const testing::FullDisk full (5000);
+            CHECK (DrenchedProcessor::keepImportedFiles (folder, files ("Nave L.wav", a, "Nave R.wav", large), error) == juce::File());
+        }
+
+        CHECK (error == "Drenched can't keep a copy of Nave L.wav and Nave R.wav in " + folder.getFullPathName() + ". Is the disk full?");
+        CHECK (count() == 2);
+        CHECK (DrenchedProcessor::keepImportedFiles (folder, files ("Nave L.wav", a, "Nave R.wav", large), error) == folder.getChildFile ("Nave {L,R}.wav"));
+    }
+   #endif
+
+    dir.deleteRecursively();
+}
+
 TEST_CASE ("A dropped file is kept once, under its own name", "[drop]")
 {
     const auto dir = scratch ("drenched-dropped-files");
@@ -172,7 +343,7 @@ TEST_CASE ("A dropped file is kept once, under its own name", "[drop]")
 
     SECTION ("names that aren't plain file names")
     {
-        for (const auto* name : { "../../escape.wav", "C:\\Users\\alice\\plate.wav", "a:b*c?.wav", ".wav", "" })
+        for (const auto* name : { "../../escape.wav", "C:\\Users\\alice\\plate.wav", "a:b*c?.wav", ".wav", "", "~/escape.wav", "~escape.wav" })
         {
             INFO (name);
             const auto file = DrenchedProcessor::keepImportedFile (folder, name, b, error);
@@ -194,6 +365,19 @@ TEST_CASE ("A dropped file is kept once, under its own name", "[drop]")
         CHECK (DrenchedProcessor::keepImportedFile (blocked.getChildFile ("Imported"), "hall.wav", a, error) == juce::File());
         CHECK (error.isNotEmpty());
     }
+
+   #if JUCE_LINUX
+    SECTION ("nor part of it, when the disk is full")
+    {
+        {
+            const testing::FullDisk full (5000);
+            CHECK (DrenchedProcessor::keepImportedFile (folder, "large.wav", juce::MemoryBlock (10000, true), error) == juce::File());
+        }
+
+        CHECK (error == "Drenched can't keep a copy of large.wav in " + folder.getFullPathName() + ". Is the disk full?");
+        CHECK (folder.getNumberOfChildFiles (juce::File::findFilesAndDirectories) == 1);
+    }
+   #endif
 
     dir.deleteRecursively();
 }

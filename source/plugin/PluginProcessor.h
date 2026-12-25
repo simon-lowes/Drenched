@@ -5,6 +5,7 @@
 #endif
 
 #include "ChannelLayouts.h"
+#include "DroppedFile.h"
 #include "Library.h"
 #include "LicenceManager.h"
 #include "Parameters.h"
@@ -219,11 +220,21 @@ public:
         Message thread only. */
     void loadImpulseResponseAsync (const juce::File& file, bool keepSettings = false);
 
-    /** The same for a file dropped on the interface, which arrives as its name and bytes:
-        keeps a copy in folder (see keepImportedFile) and loads that. One dropped in place of
-        a missing file, given by the path the settings name it by, keeps the settings, and
-        plays only if they still name that path once it has been read. Then calls `done` with
-        why it can't be used ({} if it can) and whether it plays. Message thread only. */
+    /** The same for what the person picked in a file chooser: a file, or together the files of
+        a set (see SplitFiles.h). Any others together are refused, saying why where a file that
+        can't be read says it. Where a session's missing set is looked for, one of its files
+        stands for them all if the rest are beside it. */
+    void loadChosenFilesAsync (const std::vector<juce::File>& files, bool keepSettings);
+
+    /** The same for a file dropped on the interface, or the files of a set, which arrive as
+        their names and bytes: keeps a copy in folder (see keepImportedFiles) and loads that.
+        One dropped in place of a missing file, given by the path the settings name it by,
+        keeps the settings, and plays only if they still name that path once it has been read.
+        Then calls `done` with why it can't be used ({} if it can) and whether it plays.
+        Message thread only. */
+    void importImpulseResponseAsync (std::vector<FileBytes> files, std::optional<juce::String> inPlaceOf, const juce::File& folder,
+                                     std::function<void (const juce::String& error, bool plays)> done = {});
+
     void importImpulseResponseAsync (const juce::String& fileName, juce::MemoryBlock data,
                                      std::optional<juce::String> inPlaceOf, const juce::File& folder,
                                      std::function<void (const juce::String& error, bool plays)> done = {});
@@ -233,6 +244,14 @@ public:
         numbered when the name is taken. {} with error set when it can't be written. */
     static juce::File keepImportedFile (const juce::File& folder, const juce::String& fileName,
                                         const juce::MemoryBlock& data, juce::String& error);
+
+    /** The path in folder of the set that files of these names make there together, or {} with
+        why they don't in problem. Doesn't look at the disk. */
+    static juce::File importedPath (const juce::File& folder, const juce::StringArray& names, juce::String& problem);
+
+    /** The same as keepImportedFile for the files of a set, which stay together: when a name is
+        taken they are all numbered. Returns the set's path. */
+    static juce::File keepImportedFiles (const juce::File& folder, const std::vector<FileBytes>& files, juce::String& error);
 
     /** Writes an impulse response as a dated 32-bit float WAV file in folder, `name` before
         the date and `credit` in its details, which also say if it is B-format. {} when it

@@ -123,6 +123,7 @@ target_sources(Drenched PRIVATE
     RecordingCache.cpp
     ReportSender.cpp
     RigState.cpp
+    SplitFiles.cpp
     NewerSpaces.cpp
     Spots.cpp
     WebView.cpp)

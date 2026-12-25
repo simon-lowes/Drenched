@@ -279,7 +279,40 @@ again. <strong>Undo</strong> brings back the space and settings you had. Up to 3
 <li><strong>B-format</strong> (first-order ambisonics) is recognised by its metadata, the .amb type, or “AmbiX”, “B-format” or “FuMa” in the name. Higher-order AmbiX plays at first order. Your mics play at the spot it was captured (see Mics). Any other four-channel file is true stereo.</li>
 <li><strong>Surround files</strong> play their own channels on a surround track and fold down on a stereo one.</li>
 <li><strong>SOFA</strong> files play a pair of sources about 30 degrees either side of the listener as true stereo, or else the source closest to straight ahead. Ambisonic SOFA plays as B-format. The limit is 512 MB.</li>
+<li><strong>An impulse response split over several files</strong>, one for each microphone, speaker or ambisonic channel, plays as one. Drop all its files on the window together, or select them all in <strong>Load a file…</strong>. In the list they are one row, such as Hall L+R.wav.</li>
 </ul>
+<p>Drenched puts split files together by their names, which have to be alike but for the channel:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Names</th>
+<th>What they are</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Hall L, Hall R (or Left, Right)</td>
+<td>Stereo. If each is itself a stereo file, true stereo: the room as heard from the left source, then from the right</td>
+</tr>
+<tr class="even">
+<td>Hall LL, Hall LR, Hall RL, Hall RR</td>
+<td>True stereo: left to left, left to right, right to left, right to right</td>
+</tr>
+<tr class="odd">
+<td>Hall W, Hall X, Hall Y, Hall Z</td>
+<td>B-format: FuMa, or AmbiX if the names say so</td>
+</tr>
+<tr class="even">
+<td>Hall L, Hall R, Hall C, Hall LFE, Hall Ls, Hall Rs and so on</td>
+<td>Surround, for the speakers named. It needs at least the left and right</td>
+</tr>
+<tr class="odd">
+<td>Hall 1, Hall 2 and so on</td>
+<td>The channels of one file, in that order. The list keeps these apart, as they may be different places in the room, so select or drop them yourself</td>
+</tr>
+</tbody>
+</table>
+<p>Keep the files of one impulse response in one folder, all at the same sample rate.</p>
 <p>The session remembers where the file is, not the audio. A dropped file is copied to <strong>Documents/Drenched/Imported</strong> first, since the window can’t tell where it came from, and the session names the copy; files up to 512 MB can be dropped. If you move a file, Drenched looks for it where it most likely went; if it can’t find it, the space says “File not found”: choose <strong>Find</strong> <em>name</em>… in the browser, or drop the file on the window, and your settings stay as they were.</p>
 <h1 id="shaping-the-sound">Shaping the sound</h1>
 <h2 id="main-controls">Main controls</h2>
@@ -702,7 +735,7 @@ outputs. The Audio Unit (Logic, GarageBand) and the standalone app don’t, beca
 <li>Type in a name in the list to rename that preset.</li>
 <li>Freeze, Bypass, Low CPU and Level match aren’t kept, and the Scene parameter and the project’s scenes stay as they are.</li>
 <li><strong>Show the folder</strong> opens Documents/Drenched/Presets, where each preset is one file. Copy them to back them up, move them to another computer or send them to someone; put a preset file there and it’s in the list the next time you open the window.</li>
-<li><strong>Drop a preset file on Drenched’s window</strong> to add it to your presets and load it. If it plays someone’s own impulse response, drop that file with it; one <strong>Undo</strong> takes back both. If the name is taken, the new one is numbered. Drop several presets and they are all added, but none is loaded, and an impulse response dropped with them isn’t used.</li>
+<li><strong>Drop a preset file on Drenched’s window</strong> to add it to your presets and load it. If it plays someone’s own impulse response, drop that file with it, or all its files if it is split; one <strong>Undo</strong> takes back both. If the name is taken, the new one is numbered. Drop several presets and they are all added, but none is loaded, and an impulse response dropped with them isn’t used.</li>
 <li>A preset that plays your own impulse response keeps a copy of that file in the <strong>Impulse responses</strong> folder beside it, and plays the copy when the original has moved or changed. To take your presets to another computer, copy the whole Presets folder. To send one to someone, send its impulse response too, and they can drop both on Drenched’s window, then choose <strong>Update</strong> to keep the two together. If you have another file with the same name, Drenched tells it from theirs by its size, and asks for theirs rather than playing yours. Deleting a preset leaves the copy, because a project may still play it. A preset saved before this version has no copy until you <strong>Update</strong> it.</li>
 </ul>
 <p>A project never depends on a preset: it saves its own settings, so changing or deleting the preset later doesn’t change it. For different settings within one project, or to automate them, use <a href="#scenes">Scenes</a>.</p>

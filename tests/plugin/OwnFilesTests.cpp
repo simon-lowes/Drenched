@@ -3,11 +3,14 @@
 
 #include <OwnFiles.h>
 #include <PluginProcessor.h>
+#include <SplitFiles.h>
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <random>
+#include <tuple>
 
 using namespace drenched;
 
@@ -62,6 +65,41 @@ TEST_CASE ("The person's own impulse responses are listed by folder and by name,
     CHECK (ownFiles::list (folders, stopped).files.empty());
 }
 
+TEST_CASE ("The files of a split impulse response are one row of the list", "[ownfiles][split]")
+{
+    Folders f;
+
+    for (const auto* path : { "Mine/Hall R.wav", "Mine/Hall L.wav", "Mine/Barn.wav", "Mine/Hall 2 LR.wav", "Mine/Hall 2 RL.wav", "Mine/Hall 2 LL.wav",
+                              "Mine/Hall 2 RR.wav", "Mine/Old/Hall L.wav", "Mine/Hall 1.wav" })
+        f.add (path);
+
+    const std::atomic<bool> stop { false };
+    const auto listing = ownFiles::list ({ { f.root.getChildFile ("Mine"), "Mine" } }, stop);
+    juce::StringArray names;
+
+    for (const auto& entry : listing.files)
+        names.add (entry.group + ": " + entry.name);
+
+    CHECK (names == juce::StringArray { "Mine: Barn.wav", "Mine: Hall 1.wav", "Mine: Hall 2 LL+LR+RL+RR.wav", "Mine: Hall L+R.wav", "Mine/Old: Hall L.wav" });
+    CHECK (shown (listing)[2] == "Mine: Hall 2 {LL,LR,RL,RR}.wav");
+    CHECK_FALSE (listing.more);
+}
+
+TEST_CASE ("A list cut short has no part of a split impulse response in it", "[ownfiles][split]")
+{
+    Folders f;
+
+    for (int i = 0; i < ownFiles::mostListed + 5; ++i)
+        for (const auto* side : { " L.wav", " R.wav" })
+            f.root.getChildFile (juce::String (i) + side).create();
+
+    const std::atomic<bool> stop { false };
+    const auto listing = ownFiles::list ({ { f.root, "Many" } }, stop);
+    CHECK (listing.files.size() == static_cast<size_t> (ownFiles::mostListed));
+    CHECK (listing.more);
+    CHECK (std::all_of (listing.files.begin(), listing.files.end(), [] (const ownFiles::Entry& entry) { return entry.name.endsWith (" L+R.wav"); }));
+}
+
 TEST_CASE ("A folder with too many files lists as many as it may and says there are more", "[ownfiles]")
 {
     Folders f;
@@ -105,6 +143,36 @@ TEST_CASE ("A file's decay is measured, and measured again once the file changes
 
     REQUIRE (longer.copyFileTo (file));
     CHECK (ownFiles::detailsOf (file).kind == "True stereo");
+
+    // The files of a split one together, and again once any of them changes.
+    const auto part = [&] (const char* name, int channels, float seconds)
+    {
+        const auto into = f.root.getChildFile (name);
+        into.deleteFile();
+        REQUIRE (write (channels, seconds).moveFileTo (into));
+    };
+
+    for (const auto& [set, channels, kind] : { std::tuple { "Hall {L,R}.wav", 1, "Stereo" }, std::tuple { "Hall {Left,Right}.wav", 2, "True stereo" },
+                                               std::tuple { "Hall {LL,LR,RL,RR}.wav", 1, "True stereo" }, std::tuple { "Hall {W,X,Y,Z}.wav", 1, "B-format" },
+                                               std::tuple { "Hall {FL,FR,BL,BR}.wav", 1, "4 channels" }, std::tuple { "Hall {FL,FR,FC}.wav", 1, "3 channels" } })
+    {
+        INFO (set);
+
+        for (const auto& name : splitFiles::namesOf (set))
+            part (name.toRawUTF8(), channels, 0.8f);
+
+        const auto together = ownFiles::detailsOf (f.root.getChildFile (set));
+        CHECK (together.kind == kind);
+        CHECK (std::abs (together.decaySeconds - 0.8f) < 0.08f);
+    }
+
+    const auto split = f.root.getChildFile ("Hall {L,R}.wav");
+    part ("Hall R.wav", 2, 0.8f);
+    CHECK (ownFiles::detailsOf (split).kind.isEmpty()); // they don't fit together any more
+    part ("Hall L.wav", 2, 0.8f);
+    CHECK (ownFiles::detailsOf (split).kind == "True stereo");
+    REQUIRE (f.root.getChildFile ("Hall L.wav").deleteFile());
+    CHECK (ownFiles::detailsOf (split).kind.isEmpty());
 
     f.add ("Broken.wav");
     f.add ("Map.sofa");

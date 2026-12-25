@@ -53,8 +53,8 @@ struct RecordedResponse
       2: one source captured in stereo, so both inputs feed both outputs;
       4: true stereo, in the order left-to-left, left-to-right,
          right-to-left, right-to-right.
-    Any other count (3, or 5 to 16) is one source captured in surround, with
-    `layout` saying which speaker each channel is for. Its channels are kept
+    Any other count (3, or 5 to 16), and 4 with a `layout`, is one source captured
+    in surround, `layout` saying which speaker each channel is for. Its channels are kept
     for surround playback (see placeSpeakerResponses()), and folded down to
     stereo as a stereo capture for everything else: front channels panned
     between left and right, the rest 3 dB down on their side, the LFE left

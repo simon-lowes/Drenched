@@ -159,6 +159,19 @@ To play one file from somewhere else, choose **Load a file...** there, or drop t
 - **B-format** (first-order ambisonics) is recognised by its metadata, the .amb type, or "AmbiX", "B-format" or "FuMa" in the name. Higher-order AmbiX plays at first order. Your mics play at the spot it was captured (see Mics). Any other four-channel file is true stereo.
 - **Surround files** play their own channels on a surround track and fold down on a stereo one.
 - **SOFA** files play a pair of sources about 30 degrees either side of the listener as true stereo, or else the source closest to straight ahead. Ambisonic SOFA plays as B-format. The limit is 512 MB.
+- **An impulse response split over several files**, one for each microphone, speaker or ambisonic channel, plays as one. Drop all its files on the window together, or select them all in **Load a file...**. In the list they are one row, such as Hall L+R.wav.
+
+Drenched puts split files together by their names, which have to be alike but for the channel:
+
+| Names | What they are |
+| --- | --- |
+| Hall L, Hall R (or Left, Right) | Stereo. If each is itself a stereo file, true stereo: the room as heard from the left source, then from the right |
+| Hall LL, Hall LR, Hall RL, Hall RR | True stereo: left to left, left to right, right to left, right to right |
+| Hall W, Hall X, Hall Y, Hall Z | B-format: FuMa, or AmbiX if the names say so |
+| Hall L, Hall R, Hall C, Hall LFE, Hall Ls, Hall Rs and so on | Surround, for the speakers named. It needs at least the left and right |
+| Hall 1, Hall 2 and so on | The channels of one file, in that order. The list keeps these apart, as they may be different places in the room, so select or drop them yourself |
+
+Keep the files of one impulse response in one folder, all at the same sample rate.
 
 The session remembers where the file is, not the audio. A dropped file is copied to **Documents/Drenched/Imported** first, since the window can't tell where it came from, and the session names the copy; files up to 512 MB can be dropped. If you move a file, Drenched looks for it where it most likely went; if it can't find it, the space says "File not found": choose **Find** *name*... in the browser, or drop the file on the window, and your settings stay as they were.
 
@@ -364,7 +377,7 @@ A preset keeps a sound you can load in any project: every setting, the space and
 - Type in a name in the list to rename that preset.
 - Freeze, Bypass, Low CPU and Level match aren't kept, and the Scene parameter and the project's scenes stay as they are.
 - **Show the folder** opens Documents/Drenched/Presets, where each preset is one file. Copy them to back them up, move them to another computer or send them to someone; put a preset file there and it's in the list the next time you open the window.
-- **Drop a preset file on Drenched's window** to add it to your presets and load it. If it plays someone's own impulse response, drop that file with it; one **Undo** takes back both. If the name is taken, the new one is numbered. Drop several presets and they are all added, but none is loaded, and an impulse response dropped with them isn't used.
+- **Drop a preset file on Drenched's window** to add it to your presets and load it. If it plays someone's own impulse response, drop that file with it, or all its files if it is split; one **Undo** takes back both. If the name is taken, the new one is numbered. Drop several presets and they are all added, but none is loaded, and an impulse response dropped with them isn't used.
 - A preset that plays your own impulse response keeps a copy of that file in the **Impulse responses** folder beside it, and plays the copy when the original has moved or changed. To take your presets to another computer, copy the whole Presets folder. To send one to someone, send its impulse response too, and they can drop both on Drenched's window, then choose **Update** to keep the two together. If you have another file with the same name, Drenched tells it from theirs by its size, and asks for theirs rather than playing yours. Deleting a preset leaves the copy, because a project may still play it. A preset saved before this version has no copy until you **Update** it.
 
 A project never depends on a preset: it saves its own settings, so changing or deleting the preset later doesn't change it. For different settings within one project, or to automate them, use [Scenes](#scenes).

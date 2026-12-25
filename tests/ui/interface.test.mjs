@@ -610,8 +610,70 @@ test ('A dropped impulse response reaches the plugin whole, and nothing else is 
     assert.equal (result.otherSent, 0);
     assert.match (result.otherNote, /score\.pdf.*isn.t an impulse response.*photograph/);
     assert.match (result.failedNote, /Drop it again/);
-    assert.match (result.largeNote, /Huge\.wav.*too large to drop here.*Your own IRs/);
+    assert.match (result.largeNote, /Huge\.wav.*is too large to drop here.*Your own IRs/);
     assert.ok (page.url().includes ('index.html'));
+    assert.deepEqual (errors, []);
+});
+
+test ('Impulse responses dropped together go to the plugin as the files of one', async () =>
+{
+    await open ('field');
+    const drop = (files) => page.evaluate (async files =>
+    {
+        // Every byte says which file it is of, and those of a set follow one another.
+        const data = new DataTransfer();
+        files.forEach (([name, size], i) => data.items.add (new File ([new Uint8Array (size).fill (i + 1)], name)));
+        window.__sent = [];
+        document.querySelector ('#live .screen').dispatchEvent (new DragEvent ('drop', { bubbles: true, cancelable: true, dataTransfer: data }));
+        const at = st.note, sent = () => window.__sent.filter (([n]) => n === 'dropIr').map (([, p]) => p);
+
+        for (let wait = 0; wait < 200 && sent().length && ! sent().some (p => p.stage === 'end'); ++wait)
+            await new Promise (r => setTimeout (r, 20));
+
+        const [start] = sent();
+        return { note: at, start, stages: sent().map (p => p.stage), sameId: sent().every (p => p.id === start.id),
+                 pieces: sent().filter (p => p.stage === 'piece').map (p => { const b = atob (p.data); return [b.length, ...new Set (Array.from (b, c => c.charCodeAt (0)))]; }) };
+    }, files);
+
+    const piece = 3 * 1024 * 1024;
+    const pair = await drop ([['Hall R.wav', piece + 5], ['notes.txt', 9], ['Hall <L>.wav', 7]]);
+    assert.equal (pair.note, 'Reading <b>Hall R.wav and Hall &lt;L&gt;.wav</b>\u2026');
+    assert.deepEqual ({ ...pair.start, id: 0 }, { stage: 'start', id: 0, name: 'Hall R.wav and Hall <L>.wav', size: piece + 12, keep: false,
+                                                  files: [{ name: 'Hall R.wav', size: piece + 5 }, { name: 'Hall <L>.wav', size: 7 }] });
+    assert.deepEqual (pair.stages, ['start', 'piece', 'piece', 'piece', 'end']);
+    assert.deepEqual (pair.pieces, [[piece, 1], [5, 1], [7, 3]], 'no piece has two files in it');
+    assert.ok (pair.sameId);
+
+    // More than two are counted, and an empty one is still one of them, for the plugin to say so.
+    const four = await drop ([['W.wav', 4], ['X.wav', 0], ['Y.wav', 4], ['Z.wav', 0]]);
+    assert.equal (four.start.name, 'W.wav and 3 more');
+    assert.deepEqual (four.start.files.map (f => f.size), [4, 0, 4, 0]);
+    assert.deepEqual (four.pieces, [[4, 1], [4, 3]]);
+    assert.equal (four.stages.at (-1), 'end');
+
+    // One on its own says nothing of files.
+    assert.equal ('files' in (await drop ([['Hall L.wav', 4]])).start, false);
+
+    // Another drop while they are read, then what the plugin has to say of them.
+    const busy = await page.evaluate (() =>
+    {
+        const one = (names) => { const data = new DataTransfer(); names.forEach (n => data.items.add (new File (['RIFF'], n))); return data; };
+        const send = (names) => document.querySelector ('#live .screen').dispatchEvent (new DragEvent ('drop', { bubbles: true, cancelable: true, dataTransfer: one (names) }));
+        send (['Hall L.wav', 'Plate.wav']);
+        send (['Other.wav']);
+        const note = st.note;
+        window.__fromPlugin ('dropFailed', { name: 'Hall L.wav and Plate.wav', why: 'Name them "alike" <so>.', large: false });
+        const why = st.note;
+        window.__fromPlugin ('dropFailed', { name: 'Hall L.wav and Plate.wav', why: '', large: true });
+        const large = st.note;
+        window.__fromPlugin ('dropFailed', { name: 'Hall L.wav and Plate.wav', why: '', large: false });
+        return { note, why, large, whole: st.note };
+    });
+
+    assert.equal (busy.note, '<b>Hall L.wav and Plate.wav</b> are still being read. Drop the next file once they have loaded.');
+    assert.equal (busy.why, '<b>Those files</b> aren\u2019t one impulse response. Name them &quot;alike&quot; &lt;so&gt;.');
+    assert.match (busy.large, /are too large to drop here/);
+    assert.match (busy.whole, /didn.t reach the plugin whole\. Drop them again\./);
     assert.deepEqual (errors, []);
 });
 
@@ -3075,6 +3137,14 @@ test ('Your own IRs: a folder of files is searched, played from the list and sho
         await irs ({ list: [], missing: true });
         await drawn();
         assert.match (await page.textContent ('.irs .ct'), /Saved in|isn.t there now/);
+
+        // A split one is a row like any other, and starred, measured and played as one.
+        await page.evaluate (() => { st.irsQ = ''; st.irsMsg = ''; });
+        await irs ({ list: [{ id: 'f0', name: 'Barn.wav', group: 'Mine' }, { id: 'f1', name: 'Hall L+R.wav', group: 'Mine' }], current: 'f1' });
+        await drawn();
+        assert.equal (await page.textContent ('.irs .ct'), '2 IRs', look);
+        await page.click ('.irr[data-v="f1"]');
+        assert.deepEqual ((await sent ('irsLoad')).at (-1), { id: 'f1' }, look);
         await page.keyboard.press ('Escape');
         assert.equal (await page.locator ('.irs').count(), 0);
         assert.deepEqual (errors, [], look);
@@ -4495,7 +4565,7 @@ test ('Dropped presets are added, and an impulse response dropped with one plays
     await fromPlugin ('dropRead', { name: 'Hall "B".wav', error: '', plays: true });
     assert.deepEqual (await said(), ['Hall "B".wav plays now. Choose Update to keep it with the preset.', false]);
     await fromPlugin ('dropRead', { name: 'Hall "B".wav', error: 'Hall "B".wav is <empty>.', plays: false });
-    assert.deepEqual (await said(), ['That file didn\u2019t load. Hall "B".wav is <empty>.', true]);
+    assert.deepEqual (await said(), ['That didn\u2019t load. Hall "B".wav is <empty>.', true]);
     await fromPlugin ('dropRead', { name: 'Hall "B".wav', error: '', plays: false });
     assert.match ((await said())[0], /^Hall "B"\.wav isn.t playing, because something else was chosen/);
     await fromPlugin ('state', { ui: { irEvent: 3, irError: 'Drenched can\'t find Other.wav.' } });
@@ -4532,6 +4602,46 @@ test ('Dropped presets are added, and an impulse response dropped with one plays
         await fromPlugin ('dropRead', { name, error: '', plays: true });
         assert.equal (/isn.t the file the preset was saved with/.test ((await said())[0]), another, files.join());
     }
+
+    // All the files of a split one: by name whatever else came with them, the sender's copies
+    // first, or by their size together if they were renamed. Part of one is no use.
+    const split = { missing: ['Hall L.wav', 'Hall R.wav'], missingCopy: ['Hall 2 L.wav', 'Hall 2 R.wav'], missingBytes: 8 };
+    const splits = [
+        [split, ['Other.wav', 'hall r.wav', 'Hall L.wav'], ['Hall L.wav', 'hall r.wav'], false],
+        [{ ...split, missingBytes: 0 }, ['Hall L.wav', 'Hall 2 R.wav', 'Hall R.wav', 'Hall 2 L.wav'], ['Hall 2 L.wav', 'Hall 2 R.wav'], false],
+        [split, ['Hall R (1).wav', 'Hall L (1).wav'], ['Hall R (1).wav', 'Hall L (1).wav'], false],
+        [{ ...split, missingBytes: 9 }, ['Hall R.wav', 'Hall L.wav'], ['Hall L.wav', 'Hall R.wav'], true],
+        [split, ['Hall L.wav', 'Hall 2 R.wav', 'Other.wav'], null],
+        [split, ['Hall L.wav'], null],
+        [{ ...split, missingBytes: 4 }, ['Hall L.wav'], null]
+    ];
+
+    for (const [missing, files, sent, another] of splits)
+    {
+        await drop ([['Theirs.drenchedpreset', '<a>'], ...files.map (f => [f, 'RIFF'])]);
+        await fromPlugin ('presets', { ...answer, ...missing });
+
+        if (! sent)
+        {
+            assert.equal (await page.evaluate (() => window.__sent.filter (([n]) => n === 'dropIr').length), 0, files.join());
+            continue;
+        }
+
+        const [one] = await sentAs ('dropIr', 1);
+        assert.deepEqual (one.files.map (f => f.name), sent, files.join());
+        assert.equal (one.keep, true);
+        assert.deepEqual (await said(), ['Theirs is in your presets. Reading ' + sent.join (' and ') + '\u2026', false]);
+        await read();
+        await fromPlugin ('dropRead', { name: 'Hall L+R.wav', error: '', plays: true });
+        assert.equal ((await said())[0], 'Hall L+R.wav plays now' + (another ? ', though it isn\u2019t the file the preset was saved with' : '') + '. Choose Update to keep it with the preset.');
+    }
+
+    await fromPlugin ('presets', { ...answer, ...split });
+    await drop ([['Hall L.wav', 'RIFF'], ['Plate.wav', 'RIFF!']]);
+    assert.deepEqual ((await sentAs ('dropIr', 1))[0].files.map (f => f.name), ['Hall L.wav', 'Plate.wav'], 'for the plugin to refuse');
+    await read();
+    await fromPlugin ('dropFailed', { name: 'Hall L.wav and Plate.wav', why: 'Name them <alike>.', large: false });
+    assert.deepEqual (await said(), ['Those files aren\u2019t one impulse response. Name them <alike>.', true]);
 
     // Dropped afterwards, as the window asks, with what went wrong said there too.
     await fromPlugin ('presets', { ...answer, missing: 'plate.wav', missingCopy: '' });

@@ -1,5 +1,7 @@
 #include "NewerSpaces.h"
 
+#include "WholeFile.h"
+
 #include <DrenchedLibrary.h>
 #include <drenched/Spaces.h>
 
@@ -302,14 +304,7 @@ namespace
 
     bool keep (const juce::File& target, const juce::MemoryBlock& data)
     {
-        const auto temporary = target.getSiblingFile (target.getFileName() + ".part");
-
-        if (target.getParentDirectory().createDirectory() && temporary.replaceWithData (data.getData(), data.getSize())
-            && temporary.moveFileTo (target))
-            return true;
-
-        temporary.deleteFile();
-        return false;
+        return target.getParentDirectory().createDirectory() && wholeFile::write (target, data);
     }
 }
 

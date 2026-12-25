@@ -26,6 +26,7 @@ add_executable(drenched_plugin_tests
     HostQuirksTests.cpp
     LargeFileTests.cpp
     MovedFileTests.cpp
+    SplitFileTests.cpp
     DropTests.cpp
     CaptureSaveTests.cpp
     RecordedCaptureTests.cpp

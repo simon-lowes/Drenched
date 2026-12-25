@@ -1,5 +1,7 @@
 #pragma once
 
+#include "SplitFiles.h"
+
 #include <juce_core/juce_core.h>
 
 #if ! JUCE_WINDOWS
@@ -11,10 +13,10 @@ namespace drenched::movedFiles
     /** Longer than any system lets a path be. */
     inline constexpr int longestPath = 32767;
 
-    /** Whether an ordinary file is there, of this many bytes if that is known (above 0). Not a
-        folder, nor a device or a pipe, which a path from someone else could name (/dev/zero)
-        and which may have no end, or keep whoever opens it waiting. */
-    inline bool isFile (const juce::File& file, juce::int64 bytes = 0)
+    /** Whether an ordinary file is there. Not a folder, nor a device or a pipe, which a path
+        from someone else could name (/dev/zero) and which may have no end, or keep whoever
+        opens it waiting. */
+    inline bool isOrdinaryFile (const juce::File& file)
     {
        #if JUCE_LINUX
         struct stat64 info; // in 32 bits the plain one fails on a large disk
@@ -28,7 +30,18 @@ namespace drenched::movedFiles
             return false;
        #endif
 
-        return file.existsAsFile() && (bytes <= 0 || file.getSize() == bytes);
+        return file.existsAsFile();
+    }
+
+    /** Whether an impulse response is there, of this many bytes if that is known (above 0): an
+        ordinary file, or every file of a set (see SplitFiles.h). */
+    inline bool isFile (const juce::File& path, juce::int64 bytes = 0)
+    {
+        for (const auto& file : splitFiles::filesAt (path))
+            if (! isOrdinaryFile (file))
+                return false;
+
+        return bytes <= 0 || splitFiles::bytesOf (path) == bytes;
     }
 
     /** Whether a backslash-normalised path is a plain local Windows extended path
