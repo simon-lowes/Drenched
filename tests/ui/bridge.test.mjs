@@ -141,6 +141,11 @@ function problems (sent)
                     if (! op || ! rigOps.has (op.op))
                         out.push ('rig: an op the plugin doesn\'t take: ' + JSON.stringify (op));
         }
+        else if (name === 'listen')
+        {
+            if (payload.sound != null && ! (bridge.sounds.includes (payload.sound) && typeof payload.again === 'boolean'))
+                out.push ('listen: ' + JSON.stringify (payload));
+        }
         else if (/^preset(Save|Update|Load|Rename|Delete|Ready|Back)$/.test (name))
         {
             if (typeof payload.name !== 'string' || (name === 'presetRename') !== (typeof payload.to === 'string'))
@@ -187,6 +192,13 @@ test ('bridge.json lists the same parameters as the record of every one that has
 
     for (const [id, def, lo, hi] of shipped)
         assert.deepEqual ([params.get (id).default, params.get (id).min, params.get (id).max].map (v => +v.toPrecision (6)), [+def, +lo, +hi], id);
+});
+
+test ('The test sounds offered are the ones the plugin has, its first one first', async () =>
+{
+    await open ('anodised');
+    assert.deepEqual (await page.evaluate (() => SOUNDS.map (s => s[0])), bridge.sounds);
+    assert.equal (await page.evaluate (() => st.sound), bridge.sounds[0]);
 });
 
 test ('The page listens for every event the plugin sends, and only those', async () =>

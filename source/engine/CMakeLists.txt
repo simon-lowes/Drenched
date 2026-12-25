@@ -33,7 +33,8 @@ add_library(drenched_engine STATIC
     src/SweepCapture.cpp
     src/RecordedSweep.cpp
     src/SofaResponse.cpp
-    src/SurroundResponse.cpp)
+    src/SurroundResponse.cpp
+    src/TestSound.cpp)
 
 target_include_directories(drenched_engine PUBLIC include)
 

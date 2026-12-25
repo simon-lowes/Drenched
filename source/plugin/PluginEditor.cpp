@@ -129,6 +129,7 @@ DrenchedEditor::~DrenchedEditor()
     processor.setEqSolo (WetEqualiser::noSolo); // a solo is a thing of the window
     processor.setWetOnly (false);
     processor.setSpeakerSolo (0);
+    processor.stopTestSound();
     cancelPendingUpdate();
     reports->removeChangeListener (this);
     processor.getLicence().removeChangeListener (this);
@@ -636,9 +637,14 @@ void DrenchedEditor::changeListenerCallback (juce::ChangeBroadcaster* source)
 void DrenchedEditor::timerCallback()
 {
     if (! pageLoaded || ! web.isShowing())
+    {
+        // Some hosts keep a closed window, where nothing could stop the sound check.
+        processor.stopTestSound();
         return;
+    }
 
     sendCaptureStatus();
+    messages.refreshListening();
     sendDisplays();
     messages.refreshSpots();
     messages.refreshNewer();

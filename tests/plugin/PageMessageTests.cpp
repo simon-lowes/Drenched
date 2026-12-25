@@ -1095,6 +1095,60 @@ TEST_CASE ("speakerSolo hears speakers alone until the page lets go or reloads, 
     CHECK (b.plugin->soloedSpeakers() == 0u);
 }
 
+TEST_CASE ("listen plays a dry sound until the page stops it or reloads, and the page hears how it goes", "[bridge][soundcheck]")
+{
+    Bridge b;
+    Host host (*b.plugin);
+    const auto state = [&b] { return b.plugin->getSoundCheck().state(); };
+
+    /** What the page was told last, and how often it has been told anything. */
+    const auto told = [&b]
+    {
+        const auto& [event, payload] = b.window.sent.back();
+        return event == "listening" ? payload["state"].toString() + (static_cast<bool> (payload["again"]) ? " again" : "") : event;
+    };
+
+    REQUIRE (b.send ("listen", R"({"sound": "drums", "again": true})"));
+    CHECK (state() == SoundCheck::State::waiting);
+    CHECK (told() == "waiting again");
+    CHECK (host.changes.empty());
+
+    // Only news is sent, and it is sent from the window's timer.
+    const auto sent = b.window.sent.size();
+    b.messages.refreshListening();
+    CHECK (b.window.sent.size() == sent);
+    b.plugin->stopTestSound();
+    CHECK (b.window.sent.size() == sent);
+    b.messages.refreshListening();
+    CHECK (told() == "off again");
+
+    // Only true goes on for ever, and only a sound there is plays; the page is told either way.
+    for (const auto* json : { R"({"sound": "snare"})", R"({"sound": "snare", "again": 1})", R"({"sound": "snare", "again": "true"})", R"({"sound": "snare", "again": false})" })
+    {
+        INFO (json);
+        b.send ("listen", json);
+        CHECK (told() == "waiting");
+    }
+
+    for (const auto* json : { R"({"sound": "cowbell"})", R"({"sound": ""})", R"({"sound": null})", R"({"sound": ["drums"]})", R"({"again": true})", "{}", "3" })
+    {
+        INFO (json);
+        b.send ("listen", R"({"sound": "voice"})");
+        REQUIRE (state() == SoundCheck::State::waiting);
+        const auto count = b.window.sent.size();
+        b.send ("listen", json);
+        CHECK (state() == SoundCheck::State::off);
+        CHECK (b.window.sent.size() == count + 1);
+        CHECK (told() == "off");
+    }
+
+    // A page that starts afresh shows it off, and is told so once the window has sent it everything.
+    b.send ("listen", R"({"sound": "voice"})");
+    b.send ("ready");
+    CHECK (state() == SoundCheck::State::off);
+    CHECK (std::any_of (b.window.sent.end() - 2, b.window.sent.end(), [] (const auto& each) { return each.first == "listening" && each.second["state"] == "off"; }));
+}
+
 TEST_CASE ("The window's own messages go to the window", "[bridge]")
 {
     Bridge b;
@@ -1160,6 +1214,14 @@ TEST_CASE ("The window's own messages go to the window", "[bridge]")
     CHECK ((*kept)[1] == juce::var ("act:freeze"));
     REQUIRE (b.window.prefs[1]["hiddenTips"].getArray() != nullptr);
     CHECK (b.window.prefs[1]["hiddenTips"].getArray()->isEmpty());
+
+    // The dry sound spaces are heard with: only one there is.
+    b.window.prefs.clear();
+    b.send ("prefs", R"({"sound": "speech"})");
+    b.send ("prefs", R"({"sound": "cowbell"})");
+    b.send ("prefs", R"({"sound": 3})");
+    REQUIRE (b.window.prefs.size() == 1);
+    CHECK (b.window.prefs[0]["sound"] == "speech");
 
     // One space starred or not; what is not a space's id never gets through.
     b.window.prefs.clear();
@@ -2135,6 +2197,7 @@ TEST_CASE ("The record the interface tests follow is up to date", "[bridge]")
     lines.add ("  \"toPlugin\": " + list (PageMessages::names()) + ",");
     lines.add ("  \"toPage\": " + list (PageEvents::all()) + ",");
     lines.add ("  \"interfaceKeys\": " + list (PageMessages::interfaceKeys()) + ",");
+    lines.add ("  \"sounds\": " + list ({ drySounds::ids.data(), static_cast<int> (drySounds::ids.size()) }) + ",");
     lines.add ("  \"rigOps\": " + list (rig::opNames()) + ",");
     lines.add ("  \"rigErrors\": " + list (rig::errorCodes()));
     lines.add ("}");

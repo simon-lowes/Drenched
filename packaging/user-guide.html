@@ -172,7 +172,7 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 <p>The first time Drenched opens on a computer it offers the <strong>Tips</strong>: twelve short cards, one at a time, each lighting the control it is about (the space, the decay graph, typing a value, Freeze, Bypass, A and B, locks, All parameters, the windows, the strip and the look), in the look you have open. <strong>Show me</strong> starts them, <strong>Not now</strong> skips them, and they are not offered again. Next, Back, the arrow keys and Escape move through them. To see them again at any time, press <strong>?</strong> or click <strong>Tips</strong> in the Spaces window’s tools; in Stage view the tips are about Stage.</p>
 <p>The screen has four parts:</p>
 <ul>
-<li><strong>The space</strong>: its name and a picture or drawing. Click its description to open the Spaces browser; the arrows beside it step through spaces.</li>
+<li><strong>The space</strong>: its name and a picture or drawing. Click its description to open the Spaces browser; the arrows beside it step through spaces, and the play button next to them lets you hear one <a href="#hearing-a-space-without-your-daw-playing">without your DAW playing</a>.</li>
 <li><strong>The decay graph</strong>: decay time in eight octave bands, 63 Hz to 8 kHz. <strong>EQ</strong> beside it puts the wet EQ on the display instead (see <a href="#wet-eq">Wet EQ</a>); <strong>Decay</strong> brings the graph back.</li>
 <li><strong>The main controls</strong>: Mix, Decay, Pre-delay, Size, Brightness, Early/Late and Distance, plus <strong>Freeze</strong>, <strong>Match a room</strong>, <strong>All parameters</strong>, <strong>Wet EQ</strong> and <strong>Waterfall</strong> (some looks say More, Match or EQ).</li>
 <li><strong>The top bar</strong>: <strong>Studio</strong> and <strong>Stage</strong>, <strong>A</strong> and <strong>B</strong>, and <strong>Bypass</strong> (see <a href="#bypass">Bypass</a>).</li>
@@ -251,15 +251,59 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 <li><strong>Search</strong> by name, place, kind (“church”, “tunnel”) or microphone (“ORTF”).</li>
 <li><strong>Kind buttons</strong> filter the list and show their counts. <strong>Your IR</strong> appears once you have loaded a file.</li>
 <li>Each row shows the RT60, the volume and eight small bars of decay by band.</li>
+<li><strong>Play</strong>: the button on a row’s picture chooses that space and plays a short dry recording through it, so you can compare spaces with your DAW stopped (see <a href="#hearing-a-space-without-your-daw-playing">Hearing a space without your DAW playing</a>).</li>
 <li>Click <strong>RT60</strong> or <strong>Volume</strong> above the list to put the shortest or smallest first; click again for the longest or biggest first, and once more for the usual order.</li>
 <li><strong>Similar</strong>: the button at the end of a row lists the spaces that sound most like it, closest first, saying how each differs (longer, darker, bigger). <strong>Similar to this space</strong> does it for the current space; <strong>Sounding like …</strong> returns to the whole list.</li>
 <li><strong>Favourites</strong>: the star at the end of a row keeps that space under <strong>Favourites</strong>, beside <strong>All</strong>; click it again to take it off. Ctrl+D (Cmd+D on a Mac) stars the highlighted space. Favourites are kept on this computer, for every session. Your own IR and a described room have no star.</li>
 <li><strong>Recent</strong>: the last 20 spaces you used on this computer, in any session, the latest first. A space counts once it has been chosen for five seconds with the window open, or when you close the window on it, so those you only step past are left out. Your own IRs and described rooms aren’t listed.</li>
 <li><strong>Morph to</strong>: the two-circle button beside a space makes it the morph space (see <a href="#morphing-to-a-second-space">Morphing to a second space</a>); pressed again, it clears it. The current space, your own IR and a described room have none.</li>
-<li>Keys: arrows move, Enter picks, Shift+Enter lists the spaces like the highlighted one.</li>
+<li>Keys: arrows move, Enter picks, Ctrl+Enter (Cmd+Enter on a Mac) picks and plays, Shift+Enter lists the spaces like the highlighted one.</li>
 <li><strong>New spaces</strong>: recorded spaces published after your copy of Drenched are listed under the list, free, with their size and a <strong>Download</strong> button; no update to install. Once one arrives it joins the list like any other, is credited under Recording credits and plays offline from then on. Opening Spaces looks for them once a day (it fetches only the list, and sends nothing about you). A session that uses one you haven’t got fetches it by itself, and plays it when it arrives.</li>
 </ul>
 <p>Along the bottom of the browser are the tools: <strong>Presets…</strong>, <strong>Your own IRs…</strong>, <strong>Describe a room…</strong>, <strong>Capture a space…</strong>, <strong>Reverb speakers…</strong>, <strong>Wet EQ…</strong>, <strong>Waterfall…</strong>, <strong>Scenes…</strong> and <strong>Recording credits…</strong>.</p>
+<h2 id="hearing-a-space-without-your-daw-playing">Hearing a space without your DAW playing</h2>
+<p>You can listen to spaces with your DAW stopped, before there is anything on the track. A play button puts a short dry recording through the reverb:</p>
+<ul>
+<li><strong>On a row of the Spaces browser</strong> it chooses that space and plays the recording once, then lets the room ring out.</li>
+<li><strong>Beside the arrows</strong>, in Studio and in Stage, it repeats the recording until you press it again, with a pause of up to four seconds for the room to ring. Step through spaces, turn a control or move a mic while it goes on. A space you change to is heard once it has loaded.</li>
+</ul>
+<p><strong>Test sound</strong>, at the top of the Spaces browser, chooses what plays, and the choice is kept on this computer:</p>
+<table>
+<thead>
+<tr class="header">
+<th>Sound</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Drums</td>
+<td>One bar of a plain beat, ending on the snare</td>
+</tr>
+<tr class="even">
+<td>Snare</td>
+<td>One hit</td>
+</tr>
+<tr class="odd">
+<td>Guitar</td>
+<td>A phrase on an acoustic guitar</td>
+</tr>
+<tr class="even">
+<td>Voice</td>
+<td>A soprano’s phrase from an opera by Verdi</td>
+</tr>
+<tr class="odd">
+<td>Speech</td>
+<td>One spoken sentence</td>
+</tr>
+<tr class="even">
+<td>Orchestra</td>
+<td>Four bars from the same opera</td>
+</tr>
+</tbody>
+</table>
+<p>They are real recordings with little or no room of their own, so the room you hear is the one you chose. The sound goes in where your track does and through everything you have set, Mix included. <a href="#hearing-the-reverb-alone">Reverb only</a> takes the dry sound away, and <a href="#level-match">Level match</a> makes comparing spaces fair. While <strong>Bypass</strong> is on you hear only the dry sound.</p>
+<p>It is only for listening. It stops when your DAW starts to play and when you close Drenched’s window, it is left out when your DAW bounces offline, and it isn’t saved with the project. Some DAWs run no audio through plug-ins while they are stopped, or stop after a while: nothing can be heard then, and Drenched says <strong>Your DAW is resting</strong>. Press play in the DAW, then press the button again.</p>
 <h2 id="level-match">Level match</h2>
 <p>Spaces differ in how loud they play music, by up to 15 dB, because some keep far more bass than others. Louder usually sounds better, so that makes a fair choice hard. Turn on <strong>Level match</strong> at the top of the Spaces browser and each plays at about the level of the sound going in. Every space then sits within about 2 dB of the others. It goes by the room and how you have shaped it, not by what is playing, so it never pumps. It is off to begin with, so your projects sound as they did, and it belongs to the project: presets and scenes leave it as it is. Your own files are matched too.</p>
 <h2 id="what-changes-when-you-change-space">What changes when you change space</h2>
@@ -845,7 +889,7 @@ marble, metal, foam, books), what is in it (empty, furnished, cluttered, full of
 <p><strong>Photograph.</strong> Click <strong>Photograph…</strong> and choose a JPEG, PNG or GIF of the room, or drop the picture anywhere on the window (but not on <strong>Your own IRs</strong>, where it becomes the picture of the file that plays). Drenched looks at it for a second or two and says what it took the room for (“Looked like church/indoor (93%)”) and what it is made of, then plays that room. The picture is read on your computer; nothing is sent anywhere. The looking uses the Places scene recognition model from MIT (see Recording credits for its licence), which knows 365 kinds of place and a hundred surfaces and qualities. It judges the whole picture, so a photograph that shows the room rather than the people in it works best; if it guesses wrong, describe the room in words instead.</p>
 <p>The described room is a modelled space: its decay is worked out from its size and surfaces (Eyring’s formula, with air absorption at the top), and then it is yours to shape like any other space, with the graph, Size, Pre-delay and the rest. It is named for your words or the picture, and shows in the browser under <strong>Modelled</strong>. Sessions and scenes keep the room as described, so it comes back exactly, and describing another room replaces it.</p>
 <h2 id="recording-credits">Recording credits</h2>
-<p>Lists who made each recorded space, its licence, and any changes made to it (such as resampling or trimming). It also says where the pictures come from: most are photorealistic illustrations made with AI, not photographs. A recorded space’s picture is an impression of that room, made from a description of it, unless the credits name it as a photograph of the place itself; the modelled spaces show a kind of space.</p>
+<p>Lists who made each recorded space, its licence, and any changes made to it (such as resampling or trimming), and the same for the recordings behind the <a href="#hearing-a-space-without-your-daw-playing">test sounds</a>. It also says where the pictures come from: most are photorealistic illustrations made with AI, not photographs. A recorded space’s picture is an impression of that room, made from a description of it, unless the credits name it as a photograph of the place itself; the modelled spaces show a kind of space.</p>
 <h1 id="looks">Looks</h1>
 <p>Click the <strong>Drenched</strong> name in any look to open <strong>Choose a look</strong>. Every value stays where it is. The look is saved with the instance and becomes the default for new ones.</p>
 <table>
