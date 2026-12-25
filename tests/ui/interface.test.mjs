@@ -114,7 +114,8 @@ function pluginMessage (rnd, pick)
                                   { bands: decays(), heard: Array.from ({ length: 8 }, () => pick ([0, 3, 40])), spaceId: pick (['no-such', 'user']), spaceName: name, file: name, seconds: pick ([5, 600]) }])];
 
     if (r < 0.75)
-        return ['capture', { stage: pick (['idle', 'playing', 'working', 'failed']), progress: pick ([0, 0.5, 1]), peakDb: pick ([-100, -6, 0]), message: name }];
+        return ['capture', { stage: pick (['idle', 'playing', 'working', 'failed']), progress: pick ([0, 0.5, 1]), peakDb: pick ([-100, -6, 0]), message: name,
+                             recording: rnd() < 0.5, loaded: rnd() < 0.5, remark: pick (['', name]) }];
 
     if (r < 0.85)
         return ['licence', { state: pick (['beta', 'licensed', 'trial', 'ended']), name, licence: pick (['', 'DRN-1234']), daysLeft: pick ([0, 13]), machine: 'ABC',
@@ -614,6 +615,231 @@ test ('A dropped impulse response reaches the plugin whole, and nothing else is 
     assert.deepEqual (errors, []);
 });
 
+/** Opens Capture a space as it first is, set to be recorded here or away from here, and by which method. */
+const openCapture = async (where, method) =>
+{
+    await page.evaluate (() =>
+    {
+        Object.assign (st, { capture: false, note: null, cap: { where: 'here', method: 'sweep', speakers: 1, sweep: 10, tail: 6, level: -12, listen: 10 } });
+        window.__fromPlugin ('capture', { stage: 'idle', message: '' });
+        window.__sent = [];
+        st.capture = true;
+        window.schedule();
+    });
+    await drawn();
+
+    for (const [k, v] of [['where', where], ['method', method]])
+    {
+        await page.click ('.cpt [data-act="capopt"][data-k="' + k + '"][data-v="' + v + '"]');
+        await drawn();
+    }
+};
+
+/** What the Capture window shows: its rows, its buttons, and what it says about the capture. */
+const captureShown = () => page.evaluate (() =>
+{
+    const text = (sel) => [...document.querySelectorAll ('.cpt ' + sel)].map (e => e.textContent);
+    return { rows: [...document.querySelectorAll ('.cpt .cr [role="radiogroup"]')].map (e => e.querySelector ('button').getAttribute ('data-k')),
+             buttons: [...document.querySelectorAll ('.cpt .cft button')].map (e => e.getAttribute ('data-act')), says: text ('.cst > span'), wrong: text ('.cst .err') };
+});
+
+test ('Capture a space asks only for what the way it is recorded needs, and each button sends that', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('anodised');
+    const choose = async (k, v) => { await page.click ('.cpt [data-act="capopt"][data-k="' + k + '"][data-v="' + v + '"]'); await drawn(); };
+
+    for (const [where, method, rows, buttons] of [
+        ['here', 'sweep', ['where', 'method', 'speakers', 'sweep', 'tail', 'level'], ['capstart']],
+        ['here', 'clap', ['where', 'method', 'listen'], ['capstart']],
+        ['away', 'sweep', ['where', 'method', 'speakers', 'sweep', 'tail'], ['capsave', 'capload']],
+        ['away', 'clap', ['where', 'method'], ['capload']],
+    ])
+    {
+        await openCapture (where, method);
+        const shown = await captureShown();
+        assert.deepEqual ([shown.rows, shown.buttons], [rows, buttons], where + ' ' + method);
+    }
+
+    // A clap's recording is asked for as one.
+    await page.click ('.cpt [data-act="capload"]');
+    assert.deepEqual (await sentAs ('useRecording', 1), [{ method: 'clap' }]);
+
+    // The sweep is saved as it is set, and the window says how long its file plays.
+    await openCapture ('away', 'sweep');
+    assert.match (await page.$eval ('.cpt .cft .ct', e => e.textContent), /^It plays for 19 seconds\./);
+    await choose ('speakers', 2);
+    await choose ('sweep', 20);
+    await choose ('tail', 12);
+    assert.match (await page.$eval ('.cpt .cft .ct', e => e.textContent), /^It plays for 69 seconds\./);
+    await page.click ('.cpt [data-act="capsave"]');
+    assert.deepEqual (await sentAs ('saveSweep', 1), [{ speakers: 2, sweepSeconds: 20, tailSeconds: 12 }]);
+    await page.click ('.cpt [data-act="capload"]');
+    assert.deepEqual (await sentAs ('useRecording', 1), [{ method: 'sweep' }]);
+
+    // Where it was saved stays to be read while its lengths are looked at, but not over a clap.
+    await fromPlugin ('capture', { stage: 'idle', message: 'Saved as Sweep.wav in /home/me/Documents/Drenched/Sweeps.' });
+    await drawn();
+    assert.deepEqual ((await captureShown()).says, ['Saved as Sweep.wav in /home/me/Documents/Drenched/Sweeps.']);
+    await choose ('tail', 6);
+    assert.deepEqual ((await captureShown()).says, ['Saved as Sweep.wav in /home/me/Documents/Drenched/Sweeps.']);
+    await choose ('method', 'clap');
+    assert.deepEqual ((await captureShown()).says, []);
+    assert.deepEqual (errors, []);
+});
+
+test ('Capture a space shows how far a recording has been read, and what there is to say about the space stays', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('vitrine');
+    await openCapture ('away', 'sweep');
+    const working = { stage: 'working', recording: true, message: 'Looking for the sweep in Church <1>.wav.' };
+    const progress = () => page.evaluate (() => [document.querySelector ('.cpt [data-cap="p"]').style.width, document.querySelector ('.cpt [data-cap="pk"]').textContent]);
+
+    await fromPlugin ('capture', { ...working, progress: 0.1 });
+    await drawn();
+    assert.deepEqual (await progress(), ['10%', '10%']);
+    assert.deepEqual ((await captureShown()).says, [working.message]);
+    assert.deepEqual ((await captureShown()).buttons, ['capstop']);
+    assert.ok (await page.$$eval ('.cpt [data-act="capopt"]', es => es.length > 0 && es.every (e => e.disabled)), 'nothing to choose meanwhile');
+
+    // How far it is comes often: the window isn't drawn again for it, so the keyboard keeps its place.
+    await page.evaluate (() => { document.querySelector ('.cpt').kept = true; });
+    await fromPlugin ('capture', { ...working, progress: 0.426 });
+    await drawn();
+    assert.deepEqual (await progress(), ['42.6%', '42%']);
+    assert.equal (await page.$eval ('.cpt', e => e.kept), true);
+    await page.click ('.cpt [data-act="capstop"]');
+    assert.equal ((await sentAs ('cancelCapture', 1)).length, 1);
+    await fromPlugin ('capture', { stage: 'idle', message: 'Stopped.' });
+    await drawn();
+    assert.equal (await page.evaluate (() => st.capture), true, 'stopped, so nothing has loaded to look at');
+
+    // A space that turned out well is shown, with nothing in front of it.
+    await fromPlugin ('capture', { ...working, progress: 0.9 });
+    await fromPlugin ('capture', { stage: 'idle', loaded: true, message: 'Saved as Church.wav in /home/me.' });
+    await drawn();
+    assert.equal (await page.evaluate (() => st.capture), false);
+
+    // One there is something to say about keeps the window open to say it.
+    const remark = 'The recording is noisy: a louder sweep would catch more of the room\'s decay.';
+    const loaded = { stage: 'idle', loaded: true, message: 'Saved as Church.wav in /home/me.', remark };
+    await openCapture ('away', 'sweep');
+    await fromPlugin ('capture', { ...working, progress: 0.9 });
+    await fromPlugin ('capture', loaded);
+    await drawn();
+    assert.deepEqual ((await captureShown()).says, [loaded.message, remark]);
+    assert.equal (await page.evaluate (() => document.getElementById ('say').textContent), loaded.message + ' ' + remark);
+
+    // The window closed meanwhile: the main display says it, and the window when it is opened again.
+    await openCapture ('away', 'sweep');
+    await fromPlugin ('capture', { ...working, progress: 0.9 });
+    await page.click ('.cpt [data-act="capture"]');
+    await fromPlugin ('capture', loaded);
+    await drawn();
+    assert.equal (await page.evaluate (() => st.capture), false);
+    assert.equal (await page.evaluate (() => { const e = document.createElement ('p'); e.innerHTML = st.note; return e.textContent; }), 'Captured. ' + remark);
+    await page.evaluate (() => { document.querySelector ('[data-act="browse"]').click(); });
+    await drawn();
+    await page.click ('.brw [data-act="capture"]');
+    await drawn();
+    assert.deepEqual ((await captureShown()).says, [loaded.message, remark]);
+
+    await openCapture ('away', 'sweep');
+    await fromPlugin ('capture', { ...working, progress: 0.9 });
+    await page.click ('.cpt [data-act="capture"]');
+    await fromPlugin ('capture', { stage: 'failed', message: 'There is no Drenched sweep in this recording.' });
+    await drawn();
+    assert.equal (await page.evaluate (() => { const e = document.createElement ('p'); e.innerHTML = st.note; return e.textContent; }), 'No space captured. There is no Drenched sweep in this recording.');
+    assert.deepEqual (errors, []);
+});
+
+test ('A recording dropped on Capture a space is sent to become one, and can be stopped on its way', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('strata');
+
+    /** Drags files over the window and drops them, and returns what the window said of them meanwhile. */
+    const drop = (files) => page.evaluate (async files =>
+    {
+        const data = new DataTransfer(), send = (type) => document.querySelector ('#live .screen').dispatchEvent (new DragEvent (type, { bubbles: true, cancelable: true, dataTransfer: data }));
+        files.forEach (([name, size]) => data.items.add (new File ([new Uint8Array (size)], name)));
+        window.__sent = [];
+        send ('dragenter');
+        const veil = document.getElementById ('drop').textContent.trim();
+        send ('drop');
+        await window.__frame();
+        return veil;
+    }, files);
+    await page.evaluate (() => { window.__frame = () => new Promise (r => requestAnimationFrame (() => requestAnimationFrame (r))); });
+    const stages = async () => (await page.evaluate (() => window.__sent.filter (([n]) => n === 'dropIr').map (([, p]) => p.stage)));
+    const ended = () => page.waitForFunction (() => window.__sent.some (([n, p]) => n === 'dropIr' && p.stage === 'end'));
+
+    // Recorded here, there is no recording to wait for: a file is an impulse response, as anywhere else.
+    await openCapture ('here', 'sweep');
+    assert.match (await drop ([['Hall.wav', 10]]), /^Drop an impulse response/);
+    await ended();
+    assert.equal ('recording' in (await sentAs ('dropIr', 1))[0], false);
+
+    for (const [method, name] of [['sweep', 'New Recording 4.m4a'], ['clap', 'Claps.WAV']])
+    {
+        await openCapture ('away', method);
+        assert.equal (await drop ([['notes.txt', 3], [name, 10]]), 'Drop the recording to turn it into a space');
+        await ended();
+        const [start] = await sentAs ('dropIr', 1);
+        assert.deepEqual ([start.name, start.size, start.keep, start.recording], [name, 10, false, method]);
+        assert.deepEqual (await stages(), ['start', 'piece', 'end']);
+
+        // The plugin takes it from there.
+        await fromPlugin ('capture', { stage: 'working', recording: true, progress: 0.5, message: 'Looking in ' + name + '.' });
+        await drawn();
+        assert.deepEqual ((await captureShown()).says, ['Looking in ' + name + '.']);
+        await page.click ('.cpt [data-act="capstop"]');
+        assert.equal ((await sentAs ('cancelCapture', 1)).length, 1, 'it is the plugin\'s to stop now');
+        await fromPlugin ('capture', { stage: 'idle', message: 'Stopped.' });
+    }
+
+    // One that is still on its way is stopped here: the plugin is told to forget it, and is sent no more.
+    await openCapture ('away', 'sweep');
+    await page.evaluate (() =>
+    {
+        const read = Blob.prototype.arrayBuffer;
+        window.__pieces = [];
+        Blob.prototype.arrayBuffer = function() { return new Promise (r => window.__pieces.push (() => r (read.call (this)))); };
+        window.__restore = () => { Blob.prototype.arrayBuffer = read; };
+    });
+    await drop ([['Long.wav', 7 * 1024 * 1024]]);
+    await page.evaluate (async () => { window.__pieces.shift()(); while (window.__pieces.length === 0) await window.__frame(); await window.__frame(); });
+    assert.deepEqual ((await captureShown()).says, ['Reading Long.wav\u2026']);
+    assert.equal (await page.$eval ('.cpt [data-cap="pk"]', e => e.textContent), '42%');
+    assert.deepEqual (await stages(), ['start', 'piece']);
+    await page.click ('.cpt [data-act="capstop"]');
+    await page.evaluate (async () => { window.__pieces.shift()(); for (let i = 0; i < 5; ++i) await window.__frame(); window.__restore(); });
+    assert.deepEqual (await stages(), ['start', 'piece', 'cancel']);
+    const ids = (await sentAs ('dropIr', 3)).map (p => p.id);
+    assert.ok (ids.every (id => id === ids[0]));
+    assert.equal (await page.evaluate (() => window.__sent.some (([n]) => n === 'cancelCapture')), false);
+    assert.deepEqual ((await captureShown()).says, ['Stopped.']);
+    assert.deepEqual ((await captureShown()).buttons, ['capsave', 'capload']);
+
+    // What is wrong with a recording is said in the window, which it was dropped on.
+    await drop ([['score.pdf', 3]]);
+    assert.deepEqual ((await captureShown()).wrong, ['score.pdf isn\u2019t a recording Drenched can read. Use WAV, AIFF or FLAC.']);
+    assert.deepEqual (await stages(), []);
+    await drop ([['Church.wav', 10]]);
+    await ended();
+    await fromPlugin ('dropFailed', { name: 'Church.wav' });
+    await drawn();
+    assert.deepEqual ((await captureShown()).wrong, ['Church.wav didn\u2019t reach the plugin whole. Drop it again.']);
+    await drop ([['Church.wav', 10]]);
+    await ended();
+    await fromPlugin ('dropFailed', { name: 'Church.wav', large: true });
+    await drawn();
+    assert.deepEqual ((await captureShown()).wrong, ['Church.wav is too large to drop here. Use Load the recording.']);
+    assert.equal (await page.evaluate (() => st.note), null, 'nothing about it on the main display, which the window covers');
+    assert.deepEqual (errors, []);
+});
+
 test ('Describe a room: words are previewed and applied, a photograph is sent scaled, and the room is a space', async () =>
 {
     await page.goto ('about:blank');
@@ -826,7 +1052,7 @@ test ('A window holds the keyboard, and gives it back to the control that opened
     await page.waitForTimeout (50);
     await fromPlugin ('capture', { stage: 'working', progress: 1, peakDb: -12, message: '' });
     await page.waitForTimeout (50);
-    await fromPlugin ('capture', { stage: 'idle', progress: 0, peakDb: -100, message: '' });
+    await fromPlugin ('capture', { stage: 'idle', progress: 0, peakDb: -100, message: '', loaded: true });
     await page.waitForTimeout (50);
     assert.deepEqual (await page.evaluate (() => [st.capture, document.activeElement.getAttribute ('data-act')]), [false, 'browse']);
     assert.deepEqual (errors, []);

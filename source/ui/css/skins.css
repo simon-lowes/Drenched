@@ -137,6 +137,13 @@ body{font:14px system-ui,sans-serif;color:#eee}
 .cap .cgo.stop{background:transparent;color:var(--tx);border:1px solid var(--ln)}
 .cap .cgo:disabled{opacity:.6;cursor:default}
 .cap .ct{color:var(--tx2);font-size:11.5px}
+/* The Capture window is the tallest: with a long remark in the widest type it scrolls. */
+.cpt .cbox{box-sizing:border-box;width:672px;max-height:calc(100% - 16px);overflow:auto}
+.cpt p{max-width:none}
+.cpt .cr{margin-top:11px}
+.cpt .cgo{white-space:nowrap}
+.cpt .cst .rmk{color:var(--tx)}
+.cpt .cst span{overflow-wrap:anywhere}
 /* Describe a room: the words, and what was made of them */
 .dsc .cbox{width:640px}
 .dsc .dsc-q{display:block;width:100%;box-sizing:border-box;margin-top:16px;padding:11px 14px;border:1px solid var(--ln);border-radius:var(--rad,6px);background:var(--r);color:var(--tx);font:17px/1.3 var(--fdisp,var(--fui))}

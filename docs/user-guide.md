@@ -399,20 +399,43 @@ Sets the reverb's level (Off to +12 dB) and delay (up to 100 ms) in each output 
 
 ### Capture a space
 
-Records a real room as an impulse response. Put Drenched on a track whose input is the room microphone (in the standalone app, choose your interface's input). One or two microphones are used.
+Records a real room as an impulse response. It is saved as a dated WAV in **Documents/Drenched/Captures** and plays straight away. Beside **Record with**, choose between:
+
+- **This track**, when Drenched is in the room: it plays the sweep and records the microphones itself.
+- **A recorder or phone**, when it isn't: you take the sweep there as a sound file and bring back a recording.
 
 | Option | Choices | Notes |
 | --- | --- | --- |
 | Method | Sine sweep, Hand clap | A sweep is cleanest; a clap needs no speakers |
-| Listen for (clap) | 5, 10, 20 s | Clap again if one goes wrong; the best clap is kept |
-| Speakers (sweep) | Left only, Left, then right | Left, then right gives true stereo with two microphones |
+| Listen for (clap, this track) | 5, 10, 20 s | Clap again if one goes wrong; the best clap is kept |
+| Speakers (sweep) | Left only, or One speaker; Left, then right | Left, then right gives true stereo with two microphones |
 | Sweep length | 5, 10, 20 s | Longer rises further above background noise |
 | Ring-out | 3, 6, 12 s | Make it longer than the room takes to fall silent |
-| Sweep level | -24, -18, -12, -6 dB | Start low; aim for a mic peak around -12 dB |
+| Sweep level (this track) | -24, -18, -12, -6 dB | Start low; aim for a mic peak around -12 dB |
 
-For a sweep, turn input monitoring on and set the speakers to a comfortable level; while it runs, the outputs play only the sweep. For a clap, clap once sharply where the sound should come from, then keep still while the room rings out.
+#### On this track
 
-Click **Start capture**; **Stop capture** cancels. The result is saved as a dated WAV in **Documents/Drenched/Captures** and loads straight away as your IR. Drenched tells you if the mic heard almost nothing or a sweep clipped. Changing audio settings mid-capture drops the take.
+Put Drenched on a track whose input is the room microphone (in the standalone app, choose your interface's input). One or two microphones are used. For a sweep, turn input monitoring on and set the speakers to a comfortable level; while it runs, the outputs play only the sweep. For a clap, clap once sharply where the sound should come from, then keep still while the room rings out.
+
+Click **Start capture**; **Stop capture** cancels. Drenched tells you if the mic heard almost nothing or a sweep clipped. Changing audio settings mid-capture drops the take.
+
+#### With a recorder or phone
+
+1. Click **Save the sweep**. Drenched saves it as a WAV in **Documents/Drenched/Sweeps** and shows you the folder. Copy it to whatever will play it in the room.
+2. In the room, stand the speaker where the sound should come from and the microphones where you would listen. Start recording, play the sweep as loud as the speaker stays clean, and stop once the last chirp has died away. If something interrupts it, just play it again: the best one is used.
+3. Back at Drenched, click **Load the recording...**, or drop the file on the Capture window. The window's settings needn't match the sweep's, as Drenched can tell which one it hears.
+
+For a clap there is nothing to save: record a few, then load the recording. The loudest clap in the first three minutes that didn't clip is used, so cut out anything louder, such as the recorder being put down.
+
+A few things make a better capture:
+
+- **Turn off** the recorder's automatic level, noise reduction and voice processing, which change how the room fades. A phone's own voice recorder often can't; a recording app that can is worth having.
+- **Record a WAV at 48 kHz** if you can. WAV, AIFF and FLAC recordings load everywhere; on a Mac, so do a phone's .m4a files.
+- **One speaker**'s sweep is a mono file, so play it from a single speaker, or switch the other one off. **Left, then right** is a stereo file for a pair.
+- **More than two microphones** play in a surround file's order: front left and right, centre, LFE, then the surrounds. Three, five and seven leave out the LFE, and four are the front and rear pairs. With a sweep from two speakers they make two files, one for each speaker, and the left one's plays.
+- **An Ambisonic microphone**'s recording needs to be B-format, with "AmbiX" or "FuMa" in its name.
+
+If the space could be better, because the recording was noisy, clipped or changed level by itself, the window stays open to say so and what to try.
 
 ### Match a room
 

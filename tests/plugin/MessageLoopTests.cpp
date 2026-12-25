@@ -22,6 +22,12 @@
 #include <optional>
 #include <set>
 
+#if JUCE_LINUX
+ #include <fcntl.h>
+ #include <sys/stat.h>
+ #include <unistd.h>
+#endif
+
 using namespace drenched;
 
 /*  What the plugin finishes on the message thread: a library space read in the background
@@ -717,6 +723,190 @@ TEST_CASE ("A captured space is saved, then plays", "[plugin][messageloop][captu
 
     p.releaseResources();
     file.deleteFile();
+
+    if (! folderExisted)
+        folder.deleteRecursively();
+}
+
+TEST_CASE ("A recording made with the saved sweep becomes a space, and plays", "[plugin][messageloop][capture][sweepfile]")
+{
+    DRENCHED_NEEDS_MESSAGE_LOOP();
+
+    ScopedHome home;
+    const auto folder = settings::capturesFolder();
+    const auto folderExisted = folder.isDirectory();
+    const auto dir = scratch ("drenched-recorded-sweep");
+    juce::Array<juce::File> made; // in the person's own folder where HOME isn't the test's
+
+    testing::Plugin plugin;
+    auto& p = *plugin;
+    p.prepareToPlay (48000.0, 512);
+    settle (p);
+
+    const auto status = [&p] { return p.captureStatus(); };
+    const auto stage = [&] { return status()["stage"].toString(); };
+    const auto done = [&] { return stage() != "working"; };
+
+    auto options = std::make_unique<juce::DynamicObject>();
+    options->setProperty ("sweepSeconds", 5);
+    options->setProperty ("tailSeconds", 3);
+    options->setProperty ("speakers", 1);
+    auto saved = 0;
+    p.saveSweepAsync (juce::var (options.release()), dir.getChildFile ("Sweeps"), [&saved] { ++saved; });
+    REQUIRE (testing::pumpUntil ([&saved] { return saved > 0; }));
+
+    const auto sweeps = dir.getChildFile ("Sweeps").findChildFiles (juce::File::findFiles, false);
+    REQUIRE (sweeps.size() == 1);
+    CHECK (stage() == "idle");
+    CHECK (status()["message"].toString() == "Saved as " + sweeps[0].getFileName() + " in " + sweeps[0].getParentDirectory().getFullPathName() + ".");
+    CHECK (status()["loaded"] == juce::var (false));
+
+    // Played in a room with a few reflections, and recorded from a second before to a second
+    // after. In a noisy room, there is something to say about it.
+    const auto recorded = [&] (const juce::String& name, float noise)
+    {
+        juce::WavAudioFormat wav;
+        const std::unique_ptr<juce::AudioFormatReader> reader (wav.createReaderFor (sweeps[0].createInputStream().release(), true));
+        REQUIRE (reader != nullptr);
+        const auto length = static_cast<int> (reader->lengthInSamples);
+        juce::AudioBuffer<float> sweep (1, length), room (1, length + 96000);
+        REQUIRE (reader->read (&sweep, 0, length, 0, true, false));
+        room.clear();
+
+        for (int tap = 0; tap < 12; ++tap)
+            room.addFrom (0, 48000 + tap * 700 + (tap * 131) % 400, sweep, 0, 0, length, 0.5f * std::pow (0.6f, static_cast<float> (tap)));
+
+        juce::Random random (5);
+
+        for (int n = 0; n < room.getNumSamples(); ++n)
+            room.addSample (0, n, noise * (random.nextFloat() - 0.5f));
+
+        const auto file = dir.getChildFile (name);
+        std::unique_ptr<juce::OutputStream> stream = file.createOutputStream();
+        const auto writer = wav.createWriterFor (stream, juce::AudioFormatWriterOptions{}.withSampleRate (48000.0).withNumChannels (1).withBitsPerSample (24));
+        REQUIRE (writer != nullptr);
+        REQUIRE (writer->writeFromAudioSampleBuffer (room, 0, room.getNumSamples()));
+        return file;
+    };
+
+    const auto newest = [&]
+    {
+        const auto path = p.getUiState().getProperty (UiIDs::irPath).toString();
+        made.addIfNotAlreadyThere (juce::File (path));
+        return juce::File (path);
+    };
+
+    const auto quiet = recorded ("Nave.wav", 0.0f);
+
+    SECTION ("chosen, then a noisy one")
+    {
+        p.useRecordingAsync (quiet, false);
+        CHECK (stage() == "working");
+        CHECK (status()["recording"] == juce::var (true));
+        CHECK (status()["message"].toString() == "Looking for the sweep in Nave.wav.");
+
+        // It says how far it has come, and never goes back.
+        auto furthest = 0.0;
+        auto forwards = true;
+        REQUIRE (testing::pumpUntil ([&]
+        {
+            const auto now = static_cast<double> (status()["progress"]);
+            forwards = forwards && (now >= furthest || done());
+            furthest = std::max (furthest, now);
+            return done();
+        }, 60000));
+        CHECK (forwards);
+        CHECK (furthest <= 1.0);
+
+        INFO (status()["message"].toString());
+        REQUIRE (stage() == "idle");
+        CHECK (status()["loaded"] == juce::var (true));
+        CHECK (status()["remark"].toString().isEmpty());
+        REQUIRE (testing::pumpUntil ([&] { return p.getUiState().getProperty (UiIDs::irName).toString().startsWith ("Nave 20"); }));
+        const auto first = newest();
+        CHECK (first.getParentDirectory() == folder);
+        CHECK (status()["message"].toString() == "Saved as " + first.getFileName() + " in " + folder.getFullPathName() + ".");
+        REQUIRE (testing::pumpUntil ([&] { return playingName (p) == first.getFileNameWithoutExtension(); }));
+
+        p.useRecordingAsync (recorded ("Street.wav", 0.2f), false);
+        REQUIRE (testing::pumpUntil (done, 60000));
+        INFO (status()["message"].toString());
+        CHECK (status()["loaded"] == juce::var (true));
+        CHECK (status()["remark"].toString().isNotEmpty());
+        REQUIRE (testing::pumpUntil ([&] { return p.getUiState().getProperty (UiIDs::irName).toString().startsWith ("Street 20"); }));
+        newest();
+
+        // What was said about it is gone once something else is captured.
+        p.useRecordingAsync (dir.getChildFile ("gone.wav"), true);
+        CHECK (status()["remark"].toString().isEmpty());
+        REQUIRE (testing::pumpUntil (done, 60000));
+        CHECK (stage() == "failed");
+        CHECK (status()["message"].toString().contains ("gone.wav"));
+        CHECK (status()["loaded"] == juce::var (false));
+        settle (p);
+        CHECK (playingName (p).startsWith ("Street 20"));
+    }
+
+    SECTION ("dropped, which gives only its name and bytes")
+    {
+        juce::MemoryBlock bytes;
+        REQUIRE (quiet.loadFileAsData (bytes));
+        p.useRecordingAsync (dir.getChildFile ("not there").getChildFile ("Dropped.wav"), false, std::move (bytes));
+        REQUIRE (testing::pumpUntil (done, 60000));
+        INFO (status()["message"].toString());
+        CHECK (status()["loaded"] == juce::var (true));
+        REQUIRE (testing::pumpUntil ([&] { return playingName (p).startsWith ("Dropped 20"); }));
+        newest();
+    }
+
+   #if JUCE_LINUX
+    SECTION ("while it is worked out, another space can be chosen")
+    {
+        // A pipe is a file that keeps whoever reads it waiting until something is written to it.
+        const auto pipe = dir.getChildFile ("Long.wav");
+        REQUIRE (::mkfifo (pipe.getFullPathName().toRawUTF8(), 0600) == 0);
+        const auto end = ::open (pipe.getFullPathName().toRawUTF8(), O_RDWR);
+        REQUIRE (end >= 0);
+
+        p.useRecordingAsync (pipe, false);
+        p.loadImpulseResponseAsync (quiet);
+        const auto played = testing::pumpUntil ([&] { return playingName (p) == "Nave"; });
+        CHECK (played);
+        CHECK (stage() == "working");
+
+        const char nothing[64] {};
+        CHECK (::write (end, nothing, sizeof (nothing)) == static_cast<ssize_t> (sizeof (nothing)));
+        const auto over = testing::pumpUntil (done);
+        ::close (end);
+        REQUIRE (over);
+        CHECK (stage() == "failed");
+    }
+   #endif
+
+    SECTION ("stopped, or let go with the plugin")
+    {
+        const auto before = folder.getNumberOfChildFiles (juce::File::findFiles);
+        p.useRecordingAsync (quiet, false);
+        p.cancelCapture();
+        REQUIRE (testing::pumpUntil (done, 60000));
+        CHECK (stage() == "idle");
+        CHECK (status()["message"].toString() == "Stopped.");
+        CHECK (status()["loaded"] == juce::var (false));
+
+        {
+            testing::Plugin other;
+            other->useRecordingAsync (quiet, false);
+        }
+
+        testing::dispatchWaiting();
+        CHECK (folder.getNumberOfChildFiles (juce::File::findFiles) == before);
+    }
+
+    p.releaseResources();
+    dir.deleteRecursively();
+
+    for (const auto& file : made)
+        file.deleteFile();
 
     if (! folderExisted)
         folder.deleteRecursively();

@@ -437,6 +437,33 @@ void DrenchedEditor::chooseRecordingToMatch()
                           });
 }
 
+void DrenchedEditor::chooseRecordingToCapture (bool clap)
+{
+    if (choosing)
+        return;
+
+    juce::AudioFormatManager formats;
+    formats.registerBasicFormats();
+
+    choosing = true;
+    chooser = std::make_unique<juce::FileChooser> ("Capture a space: choose the recording you made in it", settings::loadMatchFolder(),
+                                                   formats.getWildcardForAllFormats());
+
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+                          [this, clap] (const juce::FileChooser& fc)
+                          {
+                              const auto file = fc.getResult();
+                              choosing = false;
+
+                              if (file == juce::File())
+                                  return; // cancelled
+
+                              settings::saveMatchFolder (file.getParentDirectory());
+                              processor.useRecordingAsync (file, clap);
+                              sendCaptureStatus();
+                          });
+}
+
 void DrenchedEditor::choosePhoto()
 {
     if (choosing)

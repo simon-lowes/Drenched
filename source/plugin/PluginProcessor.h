@@ -235,11 +235,11 @@ public:
                                         const juce::MemoryBlock& data, juce::String& error);
 
     /** Writes an impulse response as a dated 32-bit float WAV file in folder, `name` before
-        the date and `credit` in its details. {} when it can't be written whole, leaving no
-        file behind. */
+        the date and `credit` in its details, which also say if it is B-format. {} when it
+        can't be written whole, leaving no file behind. */
     static juce::File writeCapture (const std::vector<std::vector<float>>& channels, double sampleRate,
                                     const juce::File& folder, const juce::String& name = "Capture",
-                                    const juce::String& credit = {});
+                                    const juce::String& credit = {}, std::optional<AmbisonicFormat> bFormat = {});
 
     /** The same for a scene's file: plays it without changing the decay graph, and only if
         the session still wants that file when it has loaded. Until then the room stays as it
@@ -426,11 +426,23 @@ public:
         Message thread only. */
     void startCapture (const juce::var& options);
 
-    /** Stops a capture that is playing. Message thread only. */
+    /** Keeps the sweep to capture a space with a recorder or phone in folder (options:
+        speakers, sweepSeconds and tailSeconds; see SweepFile), says so in captureStatus and
+        calls done if it was kept. Message thread only. */
+    void saveSweepAsync (const juce::var& options, const juce::File& folder, std::function<void()> done);
+
+    /** Works out a space from a recording made with one, of that sweep or (clap) of a hand
+        clap, then saves and loads it as startCapture does. For a recording dropped on the
+        interface, `dropped` is its bytes and `recording` only names it. Message thread only. */
+    void useRecordingAsync (const juce::File& recording, bool clap, std::optional<juce::MemoryBlock> dropped = {});
+
+    /** Stops a capture that is playing, or working out a recording. Message thread only. */
     void cancelCapture();
 
     /** Where a capture is up to, for the interface: stage (idle, playing, working or
-        failed), progress from 0 to 1, the loudest input so far in dB, and a message. */
+        failed), progress from 0 to 1 while playing or working out a recording, the loudest
+        input so far in dB, a message, and once a space is loaded, loaded and what could
+        have been better about it (remark). */
     juce::var captureStatus() const;
 
     /** Peak input and output levels since the last call, in linear gain, then reset to zero.
@@ -706,8 +718,19 @@ private:
     enum class CaptureStage { idle, playing, working, failed };
     CaptureRecorder capture;
     CaptureStage captureStage = CaptureStage::idle;
-    juce::String captureMessage;
+    juce::String captureMessage, captureRemark;
+    bool captureLoaded = false; // the message is about a space that was loaded
+    bool captureFromRecording = false;
     std::atomic<bool> captureInterrupted { false };
+    std::atomic<float> recordingProgress { 0.0f };
+    std::atomic<bool> recordingStopped { false };
+
+    /** Works out recordings made elsewhere. A long one takes a while, which the loader's
+        spaces shouldn't wait for. Made when first wanted. */
+    std::unique_ptr<juce::ThreadPool> recordingReader;
+
+    /** Sets where a capture is up to. Message thread. */
+    void setCapture (CaptureStage stage, const juce::String& message);
 
     juce::SharedResourcePointer<LicenceManager> licence;
 

@@ -1158,6 +1158,12 @@ TEST_CASE ("Capture messages start and stop a capture, and the window shows it",
 
     b.send ("cancelCapture");
     CHECK (b.window.capture == 2);
+
+    // With a recorder or phone, the window asks which recording.
+    b.send ("useRecording", R"({"method": "sweep"})");
+    b.send ("useRecording", R"({"method": "clap"})");
+    b.send ("useRecording");
+    CHECK (b.window.chosen == std::vector<juce::String> { "sweep", "clap", "sweep" });
 }
 
 TEST_CASE ("The licence messages go to the licence manager", "[bridge][licence]")
@@ -1276,6 +1282,57 @@ namespace
         b.send ("dropIr", "{\"stage\": \"piece\", \"id\": 8, \"data\": \"" + piece (half, data.getSize()) + "\"}");
         b.send ("dropIr", R"({"stage": "end", "id": 8})");
     }
+}
+
+TEST_CASE ("The sweep is saved beside the other folders, which is then shown", "[bridge][capture][messageloop]")
+{
+    DRENCHED_NEEDS_MESSAGE_LOOP();
+    Bridge b;
+    const auto folder = b.importFolder.getSiblingFile ("Sweeps");
+
+    b.send ("saveSweep", R"({"speakers": 2, "sweepSeconds": 5, "tailSeconds": 3})");
+    REQUIRE (testing::pumpUntil ([&] { return ! b.window.opened.isEmpty(); }));
+    CHECK (b.window.opened == juce::StringArray { folder.getFullPathName() });
+    CHECK (folder.getChildFile ("Drenched sweep 5 s - ring-out 3 s - left then right.wav").existsAsFile());
+    CHECK (b.plugin->captureStatus()["message"].toString().startsWith ("Saved as Drenched sweep 5 s"));
+
+    // Saved again, the page is told so again.
+    b.send ("saveSweep", R"({"speakers": 2, "sweepSeconds": 5, "tailSeconds": 3})");
+    CHECK (b.window.capture == 2);
+    CHECK (b.plugin->captureStatus()["message"].toString().isEmpty());
+    REQUIRE (testing::pumpUntil ([&] { return b.window.opened.size() == 2; }));
+    CHECK (b.plugin->captureStatus()["message"].toString().startsWith ("Saved as Drenched sweep 5 s"));
+    CHECK (folder.getNumberOfChildFiles (juce::File::findFiles) == 1); // the same file
+
+    // One there is no sweep like is said to have failed, and shows no folder.
+    b.send ("saveSweep", R"({"speakers": 1, "sweepSeconds": 7, "tailSeconds": 3})");
+    REQUIRE (testing::pumpUntil ([&] { return b.plugin->captureStatus()["stage"] == "failed"; }));
+    CHECK (b.window.opened.size() == 2);
+}
+
+TEST_CASE ("A recording dropped for a capture is worked out, not loaded as it is", "[bridge][drop][capture][messageloop]")
+{
+    DRENCHED_NEEDS_MESSAGE_LOOP();
+    Bridge b;
+    const auto spaceBefore = b.plugin->chosenSpaceId();
+
+    b.send ("dropIr", R"({"stage": "start", "id": 3, "name": "../Nave: one.wav", "size": 5, "recording": "clap"})");
+    b.send ("dropIr", R"({"stage": "piece", "id": 3, "data": "AQIDBAU="})");
+    CHECK (b.window.capture == 0);
+    b.send ("dropIr", R"({"stage": "end", "id": 3})");
+    CHECK (b.window.capture == 1);
+    CHECK (b.plugin->captureStatus()["stage"] == "working");
+    CHECK (b.plugin->captureStatus()["message"] == "Looking for the clap in ..Nave one.wav.");
+
+    REQUIRE (testing::pumpUntil ([&] { return b.plugin->captureStatus()["stage"] == "failed"; }));
+    CHECK (b.plugin->captureStatus()["message"].toString().contains ("isn't an audio file Drenched can read"));
+    CHECK (b.window.sent.empty());
+    CHECK_FALSE (b.importFolder.exists()); // nothing of it is kept
+    CHECK (b.plugin->chosenSpaceId() == spaceBefore);
+
+    // The next drop is a file like any other again.
+    dropPlate (b, smallPlate(), false);
+    CHECK (testing::pumpUntil ([&] { return b.plugin->impulseResponseInfo()["name"].toString().contains ("plate"); }));
 }
 
 TEST_CASE ("A whole dropped file is kept in the import folder and loaded", "[bridge][drop][messageloop]")

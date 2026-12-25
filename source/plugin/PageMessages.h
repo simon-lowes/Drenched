@@ -96,6 +96,10 @@ public:
         /** Opens the file chooser for a recording to match a room from. */
         virtual void chooseRecordingToMatch() = 0;
 
+        /** Opens the file chooser for a recording, of the sweep Drenched saves or a hand
+            clap, to capture a space from. */
+        virtual void chooseRecordingToCapture (bool clap) = 0;
+
         /** Opens the file chooser for a photograph to describe a room from. */
         virtual void choosePhoto() = 0;
 
@@ -224,6 +228,7 @@ private:
     Window& window;
     const juce::File importFolder, crashFolder, presetFolder;
     const juce::File exportFolder { importFolder.getSiblingFile ("Exports") }; // reverbs saved as files
+    const juce::File sweepFolder { importFolder.getSiblingFile ("Sweeps") };   // sweeps to play elsewhere
     juce::String presetChosen; // the preset last loaded or saved in this window
     juce::String readyChosen;  // or the ready-made one (ReadyMade.h)
     juce::ValueTree beforePreset; // the settings the last preset loaded replaced
@@ -251,6 +256,7 @@ private:
     juce::String sentHistory { "\n" }; // what Undo and Redo last said: at first, nothing to do
     DroppedFile dropped;
     juce::String droppedInPlaceOf; // the missing file it stands in for, if it keeps the settings
+    juce::String droppedRecording; // "sweep" or "clap" for a recording to capture a space from, else {}
     std::shared_ptr<int> alive = std::make_shared<int> (0); // guards what is handed back later, once the window may have closed
     bool settingInterface = false;
     juce::String lastStep;

@@ -4,6 +4,7 @@
 #include "Settings.h"
 #include "ChannelLayouts.h"
 #include "MovedFiles.h"
+#include "RecordedCapture.h"
 #include "RecordingCache.h"
 #include "Spots.h"
 
@@ -23,6 +24,7 @@
 #include <limits>
 #include <numbers>
 #include <stdexcept>
+#include <unordered_map>
 #include <utility>
 
 namespace drenched
@@ -246,6 +248,11 @@ DrenchedProcessor::~DrenchedProcessor()
     // A capture still being worked out reads the recorder through this, so it has to end
     // before the recorder does: waiting for ever is better than freeing it under the job.
     loader.removeAllJobs (true, -1);
+    recordingStopped.store (true);
+
+    if (recordingReader != nullptr)
+        recordingReader->removeAllJobs (true, -1);
+
     spotsClosing.store (true);
     downloader.removeAllJobs (true, -1);
     builder.reset();
@@ -2329,6 +2336,14 @@ void DrenchedProcessor::applyLoadedImpulseResponse (const juce::File& file, std:
 }
 
 //==============================================================================
+namespace
+{
+    juce::String savedAs (const juce::String& names, const juce::File& file)
+    {
+        return "Saved as " + names + " in " + file.getParentDirectory().getFullPathName() + ".";
+    }
+}
+
 void DrenchedProcessor::startCapture (const juce::var& options)
 {
     if (captureStage == CaptureStage::playing || captureStage == CaptureStage::working)
@@ -2340,8 +2355,7 @@ void DrenchedProcessor::startCapture (const juce::var& options)
 
     if (rate <= 0.0 || inputs < 1 || outputs < 1)
     {
-        captureStage = CaptureStage::failed;
-        captureMessage = "This track has no audio input. Put Drenched on a track that records the room's microphone.";
+        setCapture (CaptureStage::failed, "This track has no audio input. Put Drenched on a track that records the room's microphone.");
         return;
     }
 
@@ -2355,14 +2369,12 @@ void DrenchedProcessor::startCapture (const juce::var& options)
         }
         catch (const std::exception&)
         {
-            captureStage = CaptureStage::failed;
-            captureMessage = "There isn't enough memory to listen this long. Try a shorter time.";
+            setCapture (CaptureStage::failed, "There isn't enough memory to listen this long. Try a shorter time.");
             return;
         }
 
         captureInterrupted.store (false);
-        captureStage = CaptureStage::playing;
-        captureMessage = "Listening. Clap once, sharply, where the sound would come from, then stay quiet while it dies away.";
+        setCapture (CaptureStage::playing, "Listening. Clap once, sharply, where the sound would come from, then stay quiet while it dies away.");
         capture.start();
         return;
     }
@@ -2381,23 +2393,29 @@ void DrenchedProcessor::startCapture (const juce::var& options)
     }
     catch (const std::exception&)
     {
-        captureStage = CaptureStage::failed;
-        captureMessage = "There isn't enough memory for a capture this long. Try a shorter sweep.";
+        setCapture (CaptureStage::failed, "There isn't enough memory for a capture this long. Try a shorter sweep.");
         return;
     }
 
     captureInterrupted.store (false);
-    captureStage = CaptureStage::playing;
-    captureMessage = speakers == 2 ? "Playing the sweep from the left speaker, then the right." : "Playing the sweep from the left speaker.";
+    setCapture (CaptureStage::playing, speakers == 2 ? "Playing the sweep from the left speaker, then the right." : "Playing the sweep from the left speaker.");
     capture.start();
+}
+
+void DrenchedProcessor::setCapture (CaptureStage stage, const juce::String& message)
+{
+    captureStage = stage;
+    captureMessage = message;
+    captureRemark = {};
+    captureLoaded = captureFromRecording = false;
 }
 
 void DrenchedProcessor::cancelCapture()
 {
-    if (captureStage != CaptureStage::playing)
-        return;
-
-    capture.cancel();
+    if (captureStage == CaptureStage::playing)
+        capture.cancel();
+    else if (captureFromRecording)
+        recordingStopped.store (true);
 }
 
 juce::var DrenchedProcessor::captureStatus() const
@@ -2406,9 +2424,13 @@ juce::var DrenchedProcessor::captureStatus() const
 
     auto object = std::make_unique<juce::DynamicObject>();
     object->setProperty ("stage", stages[static_cast<int> (captureStage)]);
-    object->setProperty ("progress", static_cast<double> (captureStage == CaptureStage::playing ? capture.progress() : 0.0f));
+    object->setProperty ("progress", static_cast<double> (captureStage == CaptureStage::playing ? capture.progress()
+                                                          : captureFromRecording ? recordingProgress.load() : 0.0f));
     object->setProperty ("peakDb", static_cast<double> (juce::Decibels::gainToDecibels (capture.inputPeak(), -100.0f)));
     object->setProperty ("message", captureMessage);
+    object->setProperty ("recording", captureFromRecording);
+    object->setProperty ("loaded", captureLoaded);
+    object->setProperty ("remark", captureRemark);
     return juce::var (object.release());
 }
 
@@ -2421,24 +2443,19 @@ void DrenchedProcessor::pollCapture()
 
     if (recorderState == CaptureRecorder::State::cancelled)
     {
-        captureStage = CaptureStage::idle;
-        captureMessage = "Capture stopped.";
+        setCapture (CaptureStage::idle, "Capture stopped.");
         return;
     }
 
     if (recorderState != CaptureRecorder::State::finished)
     {
         if (recorderState == CaptureRecorder::State::idle && captureInterrupted.exchange (false))
-        {
-            captureStage = CaptureStage::failed;
-            captureMessage = "The audio settings changed during the capture. Please capture again.";
-        }
+            setCapture (CaptureStage::failed, "The audio settings changed during the capture. Please capture again.");
 
         return;
     }
 
-    captureStage = CaptureStage::working;
-    captureMessage = "Working out the impulse response.";
+    setCapture (CaptureStage::working, "Working out the impulse response.");
 
     std::weak_ptr<int> alive = lifetime;
     const auto peak = capture.inputPeak();
@@ -2492,20 +2509,119 @@ void DrenchedProcessor::pollCapture()
 
             if (error.isNotEmpty())
             {
-                captureStage = CaptureStage::failed;
-                captureMessage = error;
+                setCapture (CaptureStage::failed, error);
                 return;
             }
 
-            captureStage = CaptureStage::idle;
-            captureMessage = "Saved as " + file.getFileName() + " in " + file.getParentDirectory().getFullPathName() + ".";
+            setCapture (CaptureStage::idle, savedAs (file.getFileName(), file));
+            captureLoaded = true;
+            loadImpulseResponseAsync (file);
+        });
+    });
+}
+
+void DrenchedProcessor::saveSweepAsync (const juce::var& options, const juce::File& folder, std::function<void()> done)
+{
+    SweepFile sweep;
+    sweep.speakers = static_cast<int> (options.getProperty ("speakers", sweep.speakers));
+    sweep.sweepSeconds = static_cast<double> (options.getProperty ("sweepSeconds", sweep.sweepSeconds));
+    sweep.tailSeconds = static_cast<double> (options.getProperty ("tailSeconds", sweep.tailSeconds));
+    std::weak_ptr<int> alive = lifetime;
+
+    // What the last one came to goes, so that the same words after this one are news.
+    if (captureStage != CaptureStage::playing && captureStage != CaptureStage::working)
+        setCapture (CaptureStage::idle, {});
+
+    loader.addJob ([this, alive, sweep, folder, done = std::move (done)]() mutable
+    {
+        juce::String error;
+        juce::File file;
+
+        try
+        {
+            file = recordedCapture::saveSweep (sweep, folder, error);
+        }
+        catch (const std::exception&)
+        {
+            error = "There isn't enough memory to save the sweep.";
+        }
+
+        juce::MessageManager::callAsync ([this, alive, file, error, done = std::move (done)]
+        {
+            if (alive.expired())
+                return;
+
+            // Unless a capture has started meanwhile, which has more to say.
+            if (captureStage != CaptureStage::playing && captureStage != CaptureStage::working)
+                setCapture (error.isEmpty() ? CaptureStage::idle : CaptureStage::failed,
+                            error.isEmpty() ? savedAs (file.getFileName(), file) : error);
+
+            if (error.isEmpty())
+                done();
+        });
+    });
+}
+
+void DrenchedProcessor::useRecordingAsync (const juce::File& recording, bool clap, std::optional<juce::MemoryBlock> dropped)
+{
+    if (captureStage == CaptureStage::playing || captureStage == CaptureStage::working)
+        return;
+
+    setCapture (CaptureStage::working, "Looking for the " + juce::String (clap ? "clap" : "sweep") + " in " + recording.getFileName() + ".");
+    captureFromRecording = true;
+    recordingProgress.store (0.0f);
+    recordingStopped.store (false);
+    std::weak_ptr<int> alive = lifetime;
+
+    if (recordingReader == nullptr)
+        recordingReader = std::make_unique<juce::ThreadPool> (juce::ThreadPoolOptions{}.withThreadName ("Drenched recordings").withNumberOfThreads (1));
+
+    recordingReader->addJob ([this, alive, recording, clap, folder = settings::capturesFolder(), dropped = std::move (dropped)]
+    {
+        recordedCapture::Result result;
+
+        try
+        {
+            result = recordedCapture::workOut (recording, dropped.has_value() ? &*dropped : nullptr, clap, folder, [this] (double progress)
+            {
+                recordingProgress.store (static_cast<float> (progress));
+                return ! recordingStopped.load();
+            });
+        }
+        catch (const std::exception&)
+        {
+            result.error = "There isn't enough memory to work out the room from " + recording.getFileName() + ".";
+        }
+
+        juce::MessageManager::callAsync ([this, alive, result]
+        {
+            if (alive.expired())
+                return;
+
+            if (result.error.isNotEmpty())
+            {
+                setCapture (CaptureStage::failed, result.error);
+                return;
+            }
+
+            if (result.files.isEmpty())
+            {
+                setCapture (CaptureStage::idle, "Stopped.");
+                return;
+            }
+
+            const auto file = result.files[0];
+            setCapture (CaptureStage::idle, savedAs (result.files.size() == 1 ? file.getFileName() : file.getFileName() + ", which plays now, and " + result.files[1].getFileName(), file));
+            captureLoaded = true;
+            captureRemark = result.remark;
             loadImpulseResponseAsync (file);
         });
     });
 }
 
 juce::File DrenchedProcessor::writeCapture (const std::vector<std::vector<float>>& channels, double sampleRate,
-                                           const juce::File& folder, const juce::String& name, const juce::String& credit)
+                                           const juce::File& folder, const juce::String& name, const juce::String& credit,
+                                           std::optional<AmbisonicFormat> bFormat)
 {
     if (channels.empty() || channels.front().empty() || folder.createDirectory().failed())
         return {};
@@ -2516,16 +2632,27 @@ juce::File DrenchedProcessor::writeCapture (const std::vector<std::vector<float>
     juce::MemoryBlock data;
 
     {
-        juce::WavAudioFormat wav;
-        auto options = juce::AudioFormatWriterOptions{}
-                           .withSampleRate (sampleRate)
-                           .withNumChannels (static_cast<int> (channels.size()))
-                           .withBitsPerSample (32)
-                           .withSampleFormat (juce::AudioFormatWriterOptions::SampleFormat::floatingPoint);
+        std::unordered_map<juce::String, juce::String> details;
 
         if (credit.isNotEmpty())
-            options = options.withMetadataValues ({ { juce::WavAudioFormat::riffInfoCopyright, credit },
-                                                    { juce::WavAudioFormat::riffInfoComment2, credit } });
+            details = { { juce::WavAudioFormat::riffInfoCopyright, credit },
+                        { juce::WavAudioFormat::riffInfoComment2, credit } };
+
+        if (bFormat.has_value()) // read back by channelLayouts::bFormatOf
+        {
+            const auto fuMa = *bFormat == AmbisonicFormat::fuMa;
+            details[juce::WavAudioFormat::aswgAmbisonicFormat] = "B-format";
+            details[juce::WavAudioFormat::aswgAmbisonicChnOrder] = fuMa ? "FuMa" : "ACN";
+            details[juce::WavAudioFormat::aswgAmbisonicNorm] = fuMa ? "MaxN" : *bFormat == AmbisonicFormat::ambiXN3D ? "N3D" : "SN3D";
+        }
+
+        juce::WavAudioFormat wav;
+        const auto options = juce::AudioFormatWriterOptions{}
+                                 .withSampleRate (sampleRate)
+                                 .withNumChannels (static_cast<int> (channels.size()))
+                                 .withBitsPerSample (32)
+                                 .withSampleFormat (juce::AudioFormatWriterOptions::SampleFormat::floatingPoint)
+                                 .withMetadataValues (details);
 
         std::unique_ptr<juce::OutputStream> stream = std::make_unique<juce::MemoryOutputStream> (data, false);
         auto writer = wav.createWriterFor (stream, options);

@@ -1,7 +1,6 @@
 #include "drenched/SweepCapture.h"
 #include "Denormals.h"
-
-#include <pffft/pffft.h>
+#include "Fft.h"
 
 #include <algorithm>
 #include <cmath>
@@ -30,48 +29,6 @@ namespace
         t = std::clamp (t, 0.0, 1.0);
         return 0.5 - 0.5 * std::cos (std::numbers::pi * t);
     }
-
-    std::size_t fftSizeFor (std::size_t length)
-    {
-        std::size_t n = 32;
-
-        while (n < length)
-            n *= 2;
-
-        return n;
-    }
-
-    struct Fft
-    {
-        explicit Fft (std::size_t n)
-            : size (n),
-              setup (pffft_new_setup (static_cast<int> (n), PFFFT_REAL), pffft_destroy_setup),
-              work (static_cast<float*> (pffft_aligned_malloc (n * sizeof (float))), pffft_aligned_free)
-        {
-            if (setup == nullptr || work == nullptr)
-                throw std::bad_alloc();
-        }
-
-        using Buffer = std::unique_ptr<float, void (*) (void*)>;
-
-        Buffer buffer() const
-        {
-            Buffer b (static_cast<float*> (pffft_aligned_malloc (size * sizeof (float))), pffft_aligned_free);
-
-            if (b == nullptr)
-                throw std::bad_alloc();
-
-            std::fill (b.get(), b.get() + size, 0.0f);
-            return b;
-        }
-
-        void forward (float* data) { pffft_transform_ordered (setup.get(), data, data, work.get(), PFFFT_FORWARD); }
-        void backward (float* data) { pffft_transform_ordered (setup.get(), data, data, work.get(), PFFFT_BACKWARD); }
-
-        std::size_t size;
-        std::unique_ptr<PFFFT_Setup, void (*) (PFFFT_Setup*)> setup;
-        Buffer work;
-    };
 }
 
 //==============================================================================

@@ -62,6 +62,7 @@ private:
     juce::File ownIrFolder() override;
     void chooseOwnIrFolder() override;
     void chooseRecordingToMatch() override;
+    void chooseRecordingToCapture (bool clap) override;
     void choosePhoto() override;
     void lookChosen (const juce::String& skin) override;
     void tipsSeen() override;

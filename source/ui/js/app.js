@@ -52,7 +52,7 @@ function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},fro
  if('scenes' in u)setScenes(u.scenes);
  if(p.scene!=null){var sn=Math.round(+p.scene);if(sceneSeen&&sn!==st.scene&&sn>0&&sceneOf(sn)){st.hint=null;settle=true;st.note='<b>'+esc(sceneOf(sn).name)+'</b> recalled: scene '+sn+', '+esc(sceneOf(sn).space)+'.';}st.scene=isFinite(sn)?sn:0;sceneSeen=true;}
  if(u.irEvent!=null){var ev=+u.irEvent;if(irEvent!==null&&ev!==irEvent&&!(u.irError&&dropPair)){st.hint=null;settle=true;
-   st.note=u.irError?'<b>That file didn\u2019t load.</b> '+esc(u.irError):'<b>'+esc(SPACES[USER]?SPACES[USER].name:'Your IR')+'</b> loaded. The graph shows its measured decay; drag a band to reshape it.';if(u.irError)errNote=st.note;
+   st.note=u.irError?'<b>That file didn\u2019t load.</b> '+esc(u.irError):'<b>'+esc(SPACES[USER]?SPACES[USER].name:'Your IR')+'</b> loaded. '+(esc(capRemark())||'The graph shows its measured decay; drag a band to reshape it.');if(u.irError)errNote=st.note;
    st.irsBad=!!u.irError;st.irsMsg=u.irError?String(u.irError):(SPACES[USER]?SPACES[USER].name+' is playing.':'');if(u.irError&&st.irsCur===st.irsAsked)st.irsCur=st.irsWas;}
   irEvent=ev;}
  // a value that isn't a number arrives as null, which + would read as 0
@@ -119,32 +119,57 @@ function pickerHTML(){var ts=Object.assign({},st,{browse:false,adv:false,skins:f
   '<div class="grid">'+SKINS.map(function(x){return '<div class="sk" role="button" tabindex="0" data-act="skin" data-v="'+x.id+'" aria-current="'+(x.id===st.skin)+'" aria-label="'+x.name+', '+x.tag.toLowerCase()+'"><div class="fr" inert>'+thumb(x)+'</div><div class="t"><b>'+x.name+'</b><span>'+x.tag+'</span></div></div>';}).join('')+'</div>'+
   '<div class="ft">Click the Drenched name in any look to come back here. The look is saved with this instance and becomes the default for new ones.</div></div>';}
 
-/* ---- capturing a space: the plugin plays a sweep and records the room ---- */
-st.capture=false;st.cap={method:'sweep',speakers:1,sweep:10,tail:6,level:-12,listen:10};st.capStatus={stage:'idle',progress:0,peakDb:-100,message:''};
-var CAP_OPTS={method:[['sweep','Sine sweep'],['clap','Hand clap']],listen:[[5,'5 s'],[10,'10 s'],[20,'20 s']],speakers:[[1,'Left only'],[2,'Left, then right']],sweep:[[5,'5 s'],[10,'10 s'],[20,'20 s']],tail:[[3,'3 s'],[6,'6 s'],[12,'12 s']],level:[[-24,'\u221224 dB'],[-18,'\u221218 dB'],[-12,'\u221212 dB'],[-6,'\u22126 dB']]};
-var CAP_ROWS=[['method','Method','A sweep gives the cleanest result. A clap needs no speakers and is quick to try.'],['listen','Listen for','Long enough to clap and let the room fall silent. Clap again if one goes wrong; the best clap is kept.'],['speakers','Speakers','Left, then right gives true stereo when you record with two microphones.'],['sweep','Sweep length','A longer sweep rises further above background noise.'],['tail','Ring-out','Make it longer than the room takes to fall silent.'],['level','Sweep level','Start low. Aim for a mic peak around \u221212 dB.']];
+/* ---- capturing a space: the plugin plays a sweep and records the room, or is given what a
+   recorder or phone recorded there, of a sweep it saved or of a clap ---- */
+st.capture=false;st.cap={where:'here',method:'sweep',speakers:1,sweep:10,tail:6,level:-12,listen:10};st.capStatus=capStage('idle','');
+var CAP_OPTS={where:[['here','This track'],['away','A recorder or phone']],method:[['sweep','Sine sweep'],['clap','Hand clap']],listen:[[5,'5 s'],[10,'10 s'],[20,'20 s']],speakers:[[1,'Left only'],[2,'Left, then right']],sweep:[[5,'5 s'],[10,'10 s'],[20,'20 s']],tail:[[3,'3 s'],[6,'6 s'],[12,'12 s']],level:[[-24,'\u221224 dB'],[-18,'\u221218 dB'],[-12,'\u221212 dB'],[-6,'\u22126 dB']]};
+var CAP_ROWS=[['where','Record with','A recorder or phone needs no computer in the room.'],['method','Method','A sweep gives the cleanest result. A clap needs no speakers and is quick to try.'],['listen','Listen for','Long enough to clap and let the room fall silent. Clap again if one goes wrong; the best clap is kept.'],['speakers','Speakers','Left, then right gives true stereo when you record with two microphones.'],['sweep','Sweep length','A longer sweep rises further above background noise.'],['tail','Ring-out','Make it longer than the room takes to fall silent.'],['level','Sweep level','Start low. Aim for a mic peak around \u221212 dB.']];
+var CAP_SHOWN={here:{sweep:['speakers','sweep','tail','level'],clap:['listen']},away:{sweep:['speakers','sweep','tail'],clap:[]}};
+/* the file for one speaker is mono, so which one plays it is up to whoever plays it */
+function capOpts(k){return k==='speakers'&&st.cap.where==='away'?[[1,'One speaker'],CAP_OPTS[k][1]]:CAP_OPTS[k];}
+function capStage(stage,message){return {stage:stage,progress:0,peakDb:-100,message:message,recording:false,loaded:false,remark:''};}
 function capBusy(){var g=st.capStatus.stage;return g==='playing'||g==='working';}
-function capPeak(){var p=+st.capStatus.peakDb;return p<=-99?'Mic peak: nothing yet':'Mic peak '+dbText(p)+' dB';}
-function capRows(){return CAP_ROWS.filter(function(r){return r[0]==='method'||(st.cap.method==='clap')===(r[0]==='listen');});}
-function captureHTML(){var c=st.cap,cs=st.capStatus,busy=capBusy(),clap=c.method==='clap',secs=clap?c.listen:c.speakers*(c.sweep+c.tail);
- var rows=capRows().map(function(r){return '<div class="cr"><span class="cl" id="cl-'+r[0]+'">'+r[1]+'</span><span class="seg" role="radiogroup" aria-labelledby="cl-'+r[0]+'">'+CAP_OPTS[r[0]].map(function(o){return '<button role="radio" data-act="capopt" data-k="'+r[0]+'" data-v="'+o[0]+'" aria-checked="'+(c[r[0]]===o[0])+'"'+(busy?' disabled':'')+'>'+o[1]+'</button>';}).join('')+'</span><small>'+r[2]+'</small></div>';}).join('');
- var status=cs.stage==='playing'?'<div class="cpr"><span class="bar"><i data-cap="p" style="width:'+(clamp(+cs.progress||0,0,1)*100).toFixed(1)+'%"></i></span><em data-cap="pk">'+capPeak()+'</em></div><span>'+esc(cs.message)+'</span>'
+/* whether the progress bar is moving: the sweep plays, or a recording is being gone through */
+function capMoving(){var cs=st.capStatus;return cs.stage==='playing'||(cs.stage==='working'&&cs.recording);}
+function capDone(){return (clamp(st.capStatus.progress,0,1)*100).toFixed(1)+'%';}
+function capReads(){var cs=st.capStatus,p=cs.peakDb;return cs.recording?Math.floor(clamp(cs.progress,0,1)*100)+'%':p<=-99?'Mic peak: nothing yet':'Mic peak '+dbText(p)+' dB';}
+function capRows(){return CAP_ROWS.filter(function(r){return r[0]==='where'||r[0]==='method'||CAP_SHOWN[st.cap.where][st.cap.method].indexOf(r[0])>=0;});}
+function capIntro(away,clap){return (away?clap?
+   ['Record a hand clap in the room with anything, then load the recording. Drenched turns the best clap in its first three minutes into an impulse response for this instance.','Clap sharply where the sound should come from, then keep still and quiet while the room rings out. Turn off the recorder\u2019s automatic level and noise reduction.']:
+   ['Save the sweep, play it in the room from any speaker and record it there. Then load the recording, and Drenched turns it into an impulse response for this instance.','Start recording before the sweep and stop once its last chirp has died away. Turn off the recorder\u2019s automatic level and noise reduction, and record a WAV at 48 kHz if you can.']:clap?
+   ['Drenched listens through your microphone while you clap once where the sound should come from, then turns the best clap into an impulse response for this instance.','Put Drenched on a track whose input is the room microphone. Clap sharply, keep still and quiet while the room rings out.']:
+   ['Drenched plays a sweep through your speakers, records it with your microphone and turns the recording into an impulse response for this instance.','Put Drenched on a track whose input is the room microphone, turn input monitoring on, and set your speakers to a comfortable level.']).map(function(p){return '<p>'+p+'</p>';}).join('');}
+/* how long the saved file plays, with its chirps and the silence round them (see sweepFileSignal) */
+function capFileSeconds(c){return Math.round(c.speakers*(c.sweep+c.tail)+(c.speakers===2?5.45:3.1));}
+function captureHTML(){var c=st.cap,cs=st.capStatus,busy=capBusy(),clap=c.method==='clap',away=c.where==='away';
+ var rows=capRows().map(function(r){return '<div class="cr"><span class="cl" id="cl-'+r[0]+'">'+r[1]+'</span><span class="seg" role="radiogroup" aria-labelledby="cl-'+r[0]+'">'+capOpts(r[0]).map(function(o){return '<button role="radio" data-act="capopt" data-k="'+r[0]+'" data-v="'+o[0]+'" aria-checked="'+(c[r[0]]===o[0])+'"'+(busy?' disabled':'')+'>'+o[1]+'</button>';}).join('')+'</span><small>'+r[2]+'</small></div>';}).join('');
+ var status=capMoving()?'<div class="cpr"><span class="bar"><i data-cap="p" style="width:'+capDone()+'"></i></span><em data-cap="pk">'+capReads()+'</em></div><span>'+esc(cs.message)+'</span>'
   :cs.stage==='working'?'<span>Working out the impulse response.</span>'
-  :cs.message?'<span class="'+(cs.stage==='failed'?'err':'')+'">'+esc(cs.message)+'</span>':'';
+  :cs.message?'<span class="'+(cs.stage==='failed'?'err':'')+'">'+esc(cs.message)+'</span>'+(cs.remark?'<span class="rmk">'+esc(cs.remark)+'</span>':'')
+  :away&&!clap?'<span>To load a recording, leave these as they are: Drenched can tell which sweep it holds.</span>':'';
  var action=cs.stage==='playing'?'<button class="cgo stop" data-act="capstop">Stop capture</button>'
+  :capMoving()?'<button class="cgo stop" data-act="capstop">Stop</button>'
   :cs.stage==='working'?'<button class="cgo" disabled>Working\u2026</button>'
-  :'<button class="cgo" data-act="capstart">Start capture</button><span class="ct">Takes '+secs+' seconds. Captures are saved in Documents, Drenched, Captures.</span>';
- return '<div class="cap" role="dialog" aria-modal="true" aria-labelledby="cap-h" tabindex="-1" data-fid="dlg-cap"><div class="cbox"><div class="chd"><h2 id="cap-h">Capture a space</h2><button class="cx" data-act="capture" aria-label="Close">Close</button></div>'+
-  (clap?'<p>Drenched listens through your microphone while you clap once where the sound should come from, then turns the best clap into an impulse response for this instance.</p>'+
-  '<p>Put Drenched on a track whose input is the room microphone. Clap sharply, keep still and quiet while the room rings out.</p>'
-  :'<p>Drenched plays a sweep through your speakers, records it with your microphone and turns the recording into an impulse response for this instance.</p>'+
-  '<p>Put Drenched on a track whose input is the room microphone, turn input monitoring on, and set your speakers to a comfortable level.</p>')+
-  rows+'<div class="cst">'+status+'</div><div class="cft">'+action+'</div></div></div>';}
-/* capture progress arrives often; it updates in place unless the stage changes */
-function onCapture(m){if(!m)return;var was=st.capStatus.stage,msgWas=st.capStatus.message;st.capStatus={stage:String(m.stage||'idle'),progress:+m.progress||0,peakDb:m.peakDb==null?-100:+m.peakDb,message:String(m.message||'')};
- if(was==='playing'&&st.capStatus.stage==='playing'&&msgWas===st.capStatus.message){var bar=live.querySelector('[data-cap="p"]'),pk=live.querySelector('[data-cap="pk"]');if(bar)bar.style.width=(clamp(st.capStatus.progress,0,1)*100).toFixed(1)+'%';if(pk)pk.textContent=capPeak();return;}
- // A finished capture loads straight away: close, so the room and its decay are in view.
- if(was==='working'&&st.capStatus.stage==='idle')st.capture=false;
+  :away?(clap?'':'<button class="cgo" data-act="capsave">Save the sweep</button>')+'<button class="cgo'+(clap?'':' stop')+'" data-act="capload">Load the recording\u2026</button><span class="ct">'+(clap?'You can also drop the recording on the window.':'It plays for '+capFileSeconds(c)+' seconds. You can also drop the recording on the window.')+'</span>'
+  :'<button class="cgo" data-act="capstart">Start capture</button><span class="ct">Takes '+(clap?c.listen:c.speakers*(c.sweep+c.tail))+' seconds. Captures are saved in Documents, Drenched, Captures.</span>';
+ return '<div class="cap cpt" role="dialog" aria-modal="true" aria-labelledby="cap-h" tabindex="-1" data-fid="dlg-cap"><div class="cbox"><div class="chd"><h2 id="cap-h">Capture a space</h2><button class="cx" data-act="capture" aria-label="Close">Close</button></div>'+
+  capIntro(away,clap)+rows+'<div class="cst">'+status+'</div><div class="cft">'+action+'</div></div></div>';}
+/* progress arrives often, so it is drawn in place */
+function capMove(){var bar=live.querySelector('[data-cap="p"]'),pk=live.querySelector('[data-cap="pk"]');if(bar)bar.style.width=capDone();if(pk)pk.textContent=capReads();}
+/* what a capture came to: on the main display if its window has been closed meanwhile */
+function capTell(){var cs=st.capStatus;if(st.capture)return;
+ if(cs.stage==='failed'){st.hint=null;errNote=st.note='<b>No space captured.</b> '+esc(cs.message);}
+ else if(cs.remark){cs.unseen=true;st.hint=null;st.note='<b>Captured.</b> '+esc(cs.remark);}}
+function capFail(message){st.capStatus=capStage('failed',message);capTell();}
+/* what there is to say about the space that has just loaded, if it is the one captured last */
+function capRemark(){var cs=st.capStatus,u=SPACES[USER];return cs.loaded&&cs.remark&&u&&cs.message.indexOf(u.name)>=0?cs.remark:'';}
+function onCapture(m){if(!m)return;var was=st.capStatus,wasBusy=capBusy(),cs=st.capStatus=capStage(String(m.stage||'idle'),String(m.message||''));dropRec=false;
+ cs.progress=+m.progress||0;cs.peakDb=m.peakDb==null?-100:+m.peakDb;cs.recording=!!m.recording;cs.loaded=!!m.loaded;cs.remark=String(m.remark||'');
+ if(capMoving()&&was.stage===cs.stage&&was.message===cs.message){capMove();return;}
+ // A finished capture loads straight away: close, so the room and its decay are in view, unless
+ // there is something to say about it.
+ if(was.stage==='working'&&cs.loaded&&!cs.remark)st.capture=false;
+ if(wasBusy&&!capBusy())capTell();
  renderLive();}
 
 /* ---- Describe a room: a few words, or a photograph, become a modelled space. The plugin reads
@@ -668,7 +693,7 @@ function say(text,err){var el=err?sayAlert:sayPolite,other=err?sayPolite:sayAler
  // the same words again are a new message: a no-break space makes them differ
  el.textContent=el.textContent===text?text+'\u00a0':text;}
 function announce(){if(st.note!==saidNote){saidNote=st.note;if(st.note)say(plain(st.note),st.note===errNote);}
- var cs=st.capStatus,c=st.capture?(cs.stage==='working'?'Working out the impulse response.':cs.message):'';if(c!==saidCap){saidCap=c;if(c)say(c,cs.stage==='failed');}
+ var cs=st.capStatus,c=st.capture?(cs.stage==='working'&&!cs.recording?'Working out the impulse response.':cs.message+(cs.remark?' '+cs.remark:'')):'';if(c!==saidCap){saidCap=c;if(c)say(c,cs.stage==='failed');}
  var L=st.licence,l=st.lic&&L.message||'';if(l!==saidLic){saidLic=l;if(l)say(l,!!L.error);}
  var R=st.report,r=st.rep&&R.message||'';if(r!==saidRep){saidRep=r;if(r)say(r,R.state==='failed');}
  if(!st.wf)saidWf='';}
@@ -1041,14 +1066,16 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'scupdate':sceneAct('store',+v,'');st.hint=null;st.note='<b>'+esc((sceneOf(+v)||{}).name||'Scene '+v)+'</b> now holds the current settings.';break;
   case 'screcall':sceneAct('recall',+v,'');break;
   case 'scdelete':sceneAct('delete',+v,'');st.hint=null;st.note='<b>Scene '+v+' deleted.</b> The others keep their numbers, so their automation still works.';break;
-  case 'capture':st.capture=!st.capture;st.hint=null;if(st.capture&&!capBusy()&&st.capStatus.stage!=='failed')st.capStatus.message='';break;
+  case 'capture':st.capture=!st.capture;st.hint=null;if(st.capture&&!capBusy()&&st.capStatus.stage!=='failed'){if(st.capStatus.unseen)st.capStatus.unseen=false;else st.capStatus=capStage('idle','');}break;
   case 'describe':st.desc=!st.desc;st.hint=null;if(st.desc){if(!st.descWords.trim()&&DESCRIBED>=0)st.descWords=SPACES[DESCRIBED].words;descSent=null;descPreview();}break;
   case 'describego':descApply();break;
   case 'photo':st.hint=null;if(JUCE){JUCE.emitEvent('describePhoto',{});st.note='Choose a JPEG, PNG or GIF picture of the room. It is read on this computer.';}else st.note='<b>Photograph</b> opens a file chooser in the plugin.';break;
-  case 'capopt':var ck=b.getAttribute('data-k');if(CAP_OPTS[ck]&&!capBusy())st.cap[ck]=ck==='method'?v:+v;break;
-  case 'capstart':if(JUCE){st.capStatus={stage:'playing',progress:0,peakDb:-100,message:''};JUCE.emitEvent('startCapture',{method:st.cap.method,listenSeconds:st.cap.listen,speakers:st.cap.speakers,sweepSeconds:st.cap.sweep,tailSeconds:st.cap.tail,levelDb:st.cap.level});}
-   else st.capStatus={stage:'failed',progress:0,peakDb:-100,message:'Capturing works inside the plugin, where Drenched can reach your speakers and microphone.'};break;
-  case 'capstop':if(JUCE)JUCE.emitEvent('cancelCapture',{});break;
+  case 'capopt':var ck=b.getAttribute('data-k'),cw=ck==='where'||ck==='method';if(CAP_OPTS[ck]&&!capBusy()){if(cw&&st.cap[ck]!==v)st.capStatus=capStage('idle','');st.cap[ck]=cw?v:+v;}break;
+  case 'capstart':if(JUCE){st.capStatus=capStage('playing','');JUCE.emitEvent('startCapture',{method:st.cap.method,listenSeconds:st.cap.listen,speakers:st.cap.speakers,sweepSeconds:st.cap.sweep,tailSeconds:st.cap.tail,levelDb:st.cap.level});}
+   else capFail('Capturing works inside the plugin, where Drenched can reach your speakers and microphone.');break;
+  case 'capsave':if(JUCE)JUCE.emitEvent('saveSweep',{speakers:st.cap.speakers,sweepSeconds:st.cap.sweep,tailSeconds:st.cap.tail});else capFail('The sweep is saved from inside the plugin.');break;
+  case 'capload':if(JUCE)JUCE.emitEvent('useRecording',{method:st.cap.method});else capFail('Recordings are loaded inside the plugin.');break;
+  case 'capstop':if(dropRec)dropStop();else if(JUCE)JUCE.emitEvent('cancelCapture',{});break;
   case 'licence':st.lic=!st.lic;st.hint=null;if(st.lic){st.licence.message='';if(JUCE)JUCE.emitEvent('licenceOpen',{});}break;
   case 'licgo':licActivate();break;
   case 'liccode':if(JUCE)JUCE.emitEvent('licenceCode',{code:st.licCode});break;
@@ -1130,9 +1157,10 @@ var PREVIEW_LIBRARY=[
 ];
 /* ---- files dropped on the window: an impulse response goes to the plugin in pieces, which
    keeps a copy and loads it. Nothing dropped may open in place of the interface. ---- */
-var DROP_TYPES=/\.(wav|wave|amb|aif|aiff|flac|sofa)$/i,DROP_PRESET=/\.drenchedpreset$/i,DROP_PHOTO=/\.(jpe?g|png|gif|webp|bmp)$/i,DROP_MAX=512*1024*1024,DROP_PIECE=3*1024*1024,dropping=null,dropDepth=0,dropVeil=document.getElementById('drop');
+var DROP_TYPES=/\.(wav|wave|amb|aif|aiff|flac|sofa)$/i,DROP_REC=/\.(wav|wave|amb|aif|aiff|flac|ogg|m4a|mp3|mp4|caf|aac|wma)$/i,DROP_PRESET=/\.drenchedpreset$/i,DROP_PHOTO=/\.(jpe?g|png|gif|webp|bmp)$/i,DROP_MAX=512*1024*1024,DROP_PIECE=3*1024*1024,dropping=null,dropDepth=0,dropVeil=document.getElementById('drop');
 function hasFiles(e){var t=e.dataTransfer&&e.dataTransfer.types;return !!t&&Array.prototype.indexOf.call(t,'Files')>=0;}
-function showDrop(on){if(dropVeil)dropVeil.classList.toggle('on',on);}
+function capWaits(){return st.capture&&st.cap.where==='away';} // for a recording to be dropped
+function showDrop(on){if(!dropVeil)return;if(on)dropVeil.firstElementChild.textContent=capWaits()?'Drop the recording to turn it into a space':'Drop an impulse response or a preset to load it';dropVeil.classList.toggle('on',on);}
 document.addEventListener('dragenter',function(e){e.preventDefault();if(!hasFiles(e))return;dropDepth++;showDrop(true);});
 document.addEventListener('dragover',function(e){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect=hasFiles(e)?'copy':'none';});
 document.addEventListener('dragleave',function(e){if(!hasFiles(e))return;if(--dropDepth<=0){dropDepth=0;showDrop(false);}});
@@ -1154,6 +1182,7 @@ function dropBad(n,why){errNote=st.note='<b>'+esc(n)+'</b> '+why;if(st.prs){st.p
 function dropFiles(fs){var photo=null,ps=[],irs=[];for(var k=0;k<fs.length;k++){if(DROP_PRESET.test(fs[k].name))ps.push(fs[k]);else if(DROP_TYPES.test(fs[k].name))irs.push(fs[k]);else if(!photo&&DROP_PHOTO.test(fs[k].name))photo=fs[k];}
  st.hint=null;st.browse=false;
  if(ps.length){dropPresets(ps,irs);return;}
+ if(capWaits()){dropRecording(fs);return;}
  var f=st.prs&&lostAmong(irs)||irs[0];
  if(!f&&photo){dropPhoto(photo);return;}
  if(!f)dropBad(fs[0].name,'isn\u2019t an impulse response Drenched can load. Drop a WAV, AIFF, FLAC or SOFA file, a preset, or a photograph of a room.');
@@ -1161,6 +1190,14 @@ function dropFiles(fs){var photo=null,ps=[],irs=[];for(var k=0;k<fs.length;k++){
  else if(f.size>DROP_MAX)dropBad(f.name,'is too large to drop. Use <b>Your own IRs</b> in Spaces instead.');
  else if(!JUCE)st.note='Dropping a file loads it in the plugin.';
  else sendDropped(f,!!(spOf(st)&&spOf(st).missing));
+ schedule();}
+/* On the Capture window while it is set to a recorder or phone, a file is what that recorded. */
+function dropRecording(fs){if(capBusy())return;var f=null;for(var k=0;k<fs.length&&!f;k++)if(DROP_REC.test(fs[k].name))f=fs[k];
+ if(!f)capFail(fs[0].name+' isn\u2019t a recording Drenched can read. Use WAV, AIFF or FLAC.');
+ else if(dropping)capFail(dropping+' is still being read. Drop the recording once it has loaded.');
+ else if(f.size>DROP_MAX)capFail(f.name+' is too large to drop. Use Load the recording.');
+ else if(!JUCE)capFail('Recordings are loaded inside the plugin.');
+ else sendDropped(f,false,st.cap.method);
  schedule();}
 /* A photograph is scaled here to the 224 by 224 the plugin's scene model looks at, so only
    150 KB crosses to the plugin, and nothing leaves the computer. */
@@ -1172,8 +1209,9 @@ function dropPhoto(f){var n=f.name.replace(/\.[^.]+$/,'');
    var d=g.getImageData(0,0,224,224).data,rgb=new Uint8Array(224*224*3);for(var i=0,j=0;i<d.length;i+=4){rgb[j++]=d[i];rgb[j++]=d[i+1];rgb[j++]=d[i+2];}
    JUCE.emitEvent('describePhoto',{name:n,rgb:base64(rgb)});},
   function(){st.descBusy=null;errNote=st.note='<b>'+esc(f.name)+'</b> couldn\u2019t be read as a picture. Drenched reads JPEG, PNG and GIF.';schedule();});}
-function onDropFailed(m){dropping=null;dropPair=false;st.hint=null;
- dropBad(m&&m.name||'The file',m&&m.large?'is too large to drop here. Use <b>Your own IRs</b> in Spaces instead.':'didn\u2019t reach the plugin whole. Drop it again.');schedule();}
+function onDropFailed(m){var rec=dropRec,n=m&&m.name||'The file';dropping=null;dropId=0;dropRec=dropPair=false;st.hint=null;
+ if(rec)capFail(n+(m&&m.large?' is too large to drop here. Use Load the recording.':' didn\u2019t reach the plugin whole. Drop it again.'));
+ else dropBad(n,m&&m.large?'is too large to drop here. Use <b>Your own IRs</b> in Spaces instead.':'didn\u2019t reach the plugin whole. Drop it again.');schedule();}
 /* A dropped file has been read. The state that follows says so on the main display; this is
    for the Presets window, and for a file that something chosen since has left without a use. */
 function onDropRead(m){if(!m||typeof m!=='object')return;var n=String(m.name||'The file'),late=' isn\u2019t playing, because something else was chosen while it was read. It is in Your own IRs in Spaces.';dropPair=false;
@@ -1183,12 +1221,15 @@ function onDropRead(m){if(!m||typeof m!=='object')return;var n=String(m.name||'T
  schedule();}
 function base64(bytes){var s='';for(var i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s);}
 /* A session whose file is missing keeps its settings when a file is dropped, as Find does. */
-function sendDropped(f,keep){var id=Date.now()%1e9,at=0;dropping=f.name;dropSize=f.size;
- JUCE.emitEvent('dropIr',{stage:'start',id:id,name:f.name,size:f.size,keep:keep});st.note='Reading <b>'+esc(f.name)+'</b>\u2026';if(st.prs){st.prsMsg='Reading '+f.name+'\u2026';st.prsBad=false;}
- (function next(){if(at>=f.size){JUCE.emitEvent('dropIr',{stage:'end',id:id});dropping=null;return;}
+var dropId=0,dropRec=false; // the file being sent, and whether it is a recording for Capture a space: method says of what
+function dropStop(){JUCE.emitEvent('dropIr',{stage:'cancel',id:dropId});dropping=null;dropId=0;dropRec=false;st.capStatus=capStage('idle','Stopped.');}
+function sendDropped(f,keep,method){var id=Date.now()%1e9,at=0,start={stage:'start',id:id,name:f.name,size:f.size,keep:keep};dropping=f.name;dropSize=f.size;dropId=id;dropRec=!!method;if(dropRec)start.recording=method;
+ JUCE.emitEvent('dropIr',start);
+ if(dropRec){st.capStatus=capStage('working','Reading '+f.name+'\u2026');st.capStatus.recording=true;}else st.note='Reading <b>'+esc(f.name)+'</b>\u2026';if(st.prs){st.prsMsg='Reading '+f.name+'\u2026';st.prsBad=false;}
+ (function next(){if(dropId!==id)return;if(dropRec){st.capStatus.progress=at/f.size;capMove();}if(at>=f.size){JUCE.emitEvent('dropIr',{stage:'end',id:id});dropping=null;return;}
   var end=Math.min(f.size,at+DROP_PIECE);
-  f.slice(at,end).arrayBuffer().then(function(b){JUCE.emitEvent('dropIr',{stage:'piece',id:id,data:base64(new Uint8Array(b))});at=end;next();},
-   function(){JUCE.emitEvent('dropIr',{stage:'cancel',id:id});dropping=null;dropPair=false;dropBad(f.name,'couldn\u2019t be read.');schedule();});})();}
+  f.slice(at,end).arrayBuffer().then(function(b){if(dropId!==id)return;JUCE.emitEvent('dropIr',{stage:'piece',id:id,data:base64(new Uint8Array(b))});at=end;next();},
+   function(){if(dropId!==id)return;var rec=dropRec;JUCE.emitEvent('dropIr',{stage:'cancel',id:id});dropping=null;dropRec=dropPair=false;if(rec)capFail(f.name+' couldn\u2019t be read.');else dropBad(f.name,'couldn\u2019t be read.');schedule();});})();}
 var init=null;
 try{var d=window.__JUCE__&&window.__JUCE__.initialisationData&&window.__JUCE__.initialisationData.drenched;if(d&&d.length)init=d[0];}catch(_){}
 if(init){setLibrary(init.library);Object.assign(st,{sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});applyFromHost(init);if(init.licence)Object.assign(st.licence,init.licence);if(init.report){Object.assign(st.report,init.report);if(init.report.crash)st.rep=true;}st.bits=+init.bits||64;if(init.prefs&&init.prefs.helpTags===false)st.helpTags=false;if(init.prefs&&Array.isArray(init.prefs.hiddenTips))st.tipsHidden=init.prefs.hiddenTips.filter(function(k){return typeof k==='string'&&HELP[k];});if(init.prefs&&Array.isArray(init.prefs.favourites))st.favs=init.prefs.favourites.filter(function(k){return typeof k==='string';});if(init.tipsSeen===false&&!st.rep)openTour(true);}
