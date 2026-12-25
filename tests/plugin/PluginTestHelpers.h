@@ -13,6 +13,11 @@
 #include <type_traits>
 #include <utility>
 
+#if JUCE_LINUX
+ #include <csignal>
+ #include <sys/resource.h>
+#endif
+
 namespace testing
 {
     /** A file or folder in the temporary folder that nothing else uses, not made yet. CTest
@@ -60,6 +65,36 @@ namespace testing
     {
         return p.waitForBuilder (static_cast<int> (buildTimeout.count()));
     }
+
+   #if JUCE_LINUX
+    /** While one lives, no file can be written past this many bytes, so a larger one fails
+        part way as it does on a full disk. */
+    class FullDisk
+    {
+    public:
+        explicit FullDisk (rlim_t mostBytes)
+        {
+            getrlimit (RLIMIT_FSIZE, &before);
+            auto tight = before;
+            tight.rlim_cur = mostBytes;
+            handler = std::signal (SIGXFSZ, SIG_IGN); // or the first write that fails ends the process
+            setrlimit (RLIMIT_FSIZE, &tight);
+        }
+
+        ~FullDisk()
+        {
+            setrlimit (RLIMIT_FSIZE, &before);
+            std::signal (SIGXFSZ, handler);
+        }
+
+        FullDisk (const FullDisk&) = delete;
+        FullDisk& operator= (const FullDisk&) = delete;
+
+    private:
+        rlimit before {};
+        void (*handler) (int) = SIG_DFL;
+    };
+   #endif
 
     /** Runs fn on the message thread and waits for its result. The tests themselves run
         on the message thread (see Main.cpp), so this normally just calls it. */

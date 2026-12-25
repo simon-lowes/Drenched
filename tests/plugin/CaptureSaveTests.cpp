@@ -69,6 +69,18 @@ TEST_CASE ("A capture is saved whole, or not at all", "[capture]")
         CHECK (blocked.loadFileAsString() == "x");
     }
 
+   #if JUCE_LINUX
+    SECTION ("a full disk")
+    {
+        {
+            const testing::FullDisk full (50000);
+            CHECK (DrenchedProcessor::writeCapture (channels, 48000.0, folder) == juce::File());
+        }
+
+        CHECK (folder.getNumberOfChildFiles (juce::File::findFilesAndDirectories) == 0);
+    }
+   #endif
+
     SECTION ("nothing to save")
     {
         CHECK (DrenchedProcessor::writeCapture ({}, 48000.0, folder) == juce::File());

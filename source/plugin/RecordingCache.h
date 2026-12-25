@@ -1,5 +1,7 @@
 #pragma once
 
+#include "SplitFiles.h"
+
 #include <drenched/RecordedResponse.h>
 
 #include <juce_core/juce_core.h>
@@ -35,11 +37,16 @@ namespace drenched
         static juce::String keyOf (const juce::String& libraryId)  { return "library:" + libraryId; }
 
         /** What a file is kept under: changing the file (or replacing it with another of the
-            same name) changes its key, so it is read again. */
-        static juce::String keyOf (const juce::File& file)
+            same name) changes its key, so it is read again. The same for any file of a set
+            (see SplitFiles.h). */
+        static juce::String keyOf (const juce::File& path)
         {
-            return "file:" + file.getFullPathName() + "|" + juce::String (file.getSize())
-                 + "|" + changeStampOf (file);
+            auto key = "file:" + path.getFullPathName();
+
+            for (const auto& file : splitFiles::filesAt (path))
+                key << "|" << juce::String (file.getSize()) << "|" << changeStampOf (file);
+
+            return key;
         }
 
         /** Something that changes whenever the file's content can have. JUCE's modification

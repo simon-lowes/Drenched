@@ -1230,6 +1230,39 @@ TEST_CASE ("A drop the plugin can't take is refused, and the page told", "[bridg
         CHECK (b.window.sent.size() == 1);
     }
 
+    SECTION ("files that aren't one impulse response, with why")
+    {
+        b.send ("dropIr", R"({"stage": "start", "id": 5, "name": "Hall L.wav and Plate.wav", "size": 7, "files": [{"name": "Hall L.wav", "size": 3}, {"name": "Plate.wav", "size": 4}]})");
+        REQUIRE (b.window.sent.size() == 1);
+        CHECK (b.window.sent[0].first == "dropFailed");
+        CHECK (b.window.sent[0].second["name"] == "Hall L.wav and Plate.wav");
+        CHECK (b.window.sent[0].second["why"].toString().startsWith ("Drenched can't tell from their names"));
+        CHECK_FALSE (static_cast<bool> (b.window.sent[0].second["large"]));
+
+        // Nothing it sends after that is for anything.
+        b.send ("dropIr", R"({"stage": "piece", "id": 5, "data": "AQID"})");
+        b.send ("dropIr", R"({"stage": "end", "id": 5})");
+        CHECK (b.window.sent.size() == 1);
+        CHECK_FALSE (b.importFolder.exists());
+    }
+
+    SECTION ("a set too large to send, or of files that don't say what they are")
+    {
+        b.send ("dropIr", R"({"stage": "start", "id": 5, "name": "Hall", "size": 600000000, "files": [{"name": "Hall L.wav", "size": 300000000}, {"name": "Hall R.wav", "size": 300000000}]})");
+        REQUIRE (b.window.sent.size() == 1);
+        CHECK (static_cast<bool> (b.window.sent[0].second["large"]));
+        CHECK (b.window.sent[0].second["why"].toString().isEmpty());
+
+        for (const auto* files : { "[]", "[1, null]", "[{}, {}]", R"([{"name": ["Hall L.wav"], "size": "x"}, {"size": 4}])", R"([{"name": "Hall L.wav", "size": -1}, {"name": "Hall R.wav", "size": 4}])" })
+        {
+            INFO (files);
+            b.window.sent.clear();
+            b.send ("dropIr", R"({"stage": "start", "id": 5, "name": "Hall", "files": )" + juce::String (files) + "}");
+            REQUIRE (b.window.sent.size() == 1);
+            CHECK (b.window.sent[0].first == "dropFailed");
+        }
+    }
+
     SECTION ("cancelled")
     {
         b.send ("dropIr", R"({"stage": "start", "id": 5, "name": "hall.wav", "size": 3})");
@@ -1251,17 +1284,17 @@ TEST_CASE ("A drop the plugin can't take is refused, and the page told", "[bridg
 
 namespace
 {
-    /** A tenth of a second of decaying noise as a stereo WAV file's bytes. */
-    juce::MemoryBlock smallPlate()
+    /** A tenth of a second of decaying noise as a WAV file's bytes. */
+    juce::MemoryBlock smallPlate (int channels = 2, int seed = 3)
     {
         juce::MemoryBlock data;
         juce::WavAudioFormat format;
-        std::unique_ptr<juce::AudioFormatWriter> writer (format.createWriterFor (new juce::MemoryOutputStream (data, false), 48000.0, 2, 24, {}, 0));
+        std::unique_ptr<juce::AudioFormatWriter> writer (format.createWriterFor (new juce::MemoryOutputStream (data, false), 48000.0, static_cast<unsigned int> (channels), 24, {}, 0));
         REQUIRE (writer != nullptr);
-        juce::AudioBuffer<float> ir (2, 4800);
-        juce::Random random (3);
+        juce::AudioBuffer<float> ir (channels, 4800);
+        juce::Random random (seed);
 
-        for (int ch = 0; ch < 2; ++ch)
+        for (int ch = 0; ch < channels; ++ch)
             for (int n = 0; n < ir.getNumSamples(); ++n)
                 ir.setSample (ch, n, (random.nextFloat() - 0.5f) * std::exp (-n / 800.0f));
 
@@ -1282,6 +1315,109 @@ namespace
         b.send ("dropIr", "{\"stage\": \"piece\", \"id\": 8, \"data\": \"" + piece (half, data.getSize()) + "\"}");
         b.send ("dropIr", R"({"stage": "end", "id": 8})");
     }
+}
+
+namespace
+{
+    /** Sends files as the page does those dropped together: a start that names each, then the
+        bytes of all of them, in pieces. */
+    void dropTogether (Bridge& b, const std::vector<FileBytes>& files, bool keepSettings)
+    {
+        juce::Array<juce::var> list;
+        juce::MemoryBlock all;
+
+        for (const auto& file : files)
+        {
+            auto entry = std::make_unique<juce::DynamicObject>();
+            entry->setProperty ("name", file.name);
+            entry->setProperty ("size", static_cast<juce::int64> (file.data.getSize()));
+            list.add (juce::var (entry.release()));
+            all.append (file.data.getData(), file.data.getSize());
+        }
+
+        auto start = std::make_unique<juce::DynamicObject>();
+        start->setProperty ("stage", "start");
+        start->setProperty ("id", 9);
+        start->setProperty ("name", "those");
+        start->setProperty ("size", static_cast<juce::int64> (all.getSize()));
+        start->setProperty ("files", list);
+        start->setProperty ("keep", keepSettings);
+        b.send ("dropIr", juce::JSON::toString (juce::var (start.release())));
+
+        for (size_t at = 0; at < all.getSize(); at += 10000)
+            b.send ("dropIr", "{\"stage\": \"piece\", \"id\": 9, \"data\": \""
+                                  + juce::Base64::toBase64 (static_cast<const char*> (all.getData()) + at, std::min<size_t> (10000, all.getSize() - at)) + "\"}");
+
+        b.send ("dropIr", R"({"stage": "end", "id": 9})");
+    }
+}
+
+TEST_CASE ("The files of a set dropped together are kept together and played as one", "[bridge][drop][split][messageloop]")
+{
+    DRENCHED_NEEDS_MESSAGE_LOOP();
+    Bridge b;
+    const auto left = smallPlate (1, 1), right = smallPlate (1, 2);
+    dropTogether (b, { { "Hall R.wav", right }, { "Hall L.wav", left } }, false);
+    CHECK (b.window.sent.empty());
+    REQUIRE (testing::pumpUntil ([&] { return ! b.window.sent.empty(); }));
+
+    CHECK (b.window.sent[0].first == "dropRead");
+    CHECK (b.window.sent[0].second["name"] == "Hall L+R.wav");
+    CHECK (b.window.sent[0].second["error"].toString().isEmpty());
+    CHECK (static_cast<bool> (b.window.sent[0].second["plays"]));
+    CHECK (b.ui (UiIDs::irPath).toString() == b.importFolder.getChildFile ("Hall {L,R}.wav").getFullPathName());
+    CHECK (b.plugin->impulseResponseInfo()["name"].toString() == "Hall");
+    CHECK (static_cast<int> (b.plugin->impulseResponseInfo()["ch"]) == 2);
+
+    juce::MemoryBlock keptLeft, keptRight;
+    CHECK (b.importFolder.getChildFile ("Hall L.wav").loadFileAsData (keptLeft));
+    CHECK (b.importFolder.getChildFile ("Hall R.wav").loadFileAsData (keptRight));
+    CHECK (keptLeft == left);
+    CHECK (keptRight == right);
+}
+
+TEST_CASE ("A preset that plays a split impulse response asks for all of its files, and takes them together", "[bridge][drop][split][presets][messageloop]")
+{
+    DRENCHED_NEEDS_MESSAGE_LOOP();
+    Bridge b;
+    b.send ("ready");
+    const auto left = smallPlate (1, 1), right = smallPlate (1, 2);
+    const auto bytes = juce::String (static_cast<juce::int64> (left.getSize() + right.getSize()));
+    const auto add = [&b] (const juce::String& scene)
+    {
+        b.window.sent.clear();
+        b.send ("presetAdd", "{\"files\": [{\"name\": \"Theirs\", \"text\": \"<DrenchedPreset format=\\\"1\\\"><scene spaceId=\\\"user\\\" "
+                                 + scene.replace ("\"", "\\\"") + "/></DrenchedPreset>\"}]}");
+
+        for (const auto& [event, payload] : b.window.sent)
+            if (event == "presets")
+                return payload;
+
+        return juce::var();
+    };
+    const auto namesIn = [] (const juce::var& list)
+    {
+        juce::StringArray names;
+
+        for (int n = 0; n < list.size(); ++n)
+            names.add (list[n].toString());
+
+        return names;
+    };
+
+    const auto asked = add ("irPath=\"/nowhere/Hall {L,R}.wav\" irCopy=\"Hall 2 {L,R}.wav\" irBytes=\"" + bytes + "\"");
+    CHECK (namesIn (asked["missing"]) == juce::StringArray { "Hall L.wav", "Hall R.wav" });
+    CHECK (namesIn (asked["missingCopy"]) == juce::StringArray { "Hall 2 L.wav", "Hall 2 R.wav" });
+    CHECK (asked["missingBytes"].toString() == bytes);
+    CHECK_THAT (asked["message"].toString().toStdString(),
+                ContainsSubstring ("The impulse response it plays, Hall L.wav and Hall R.wav, or its copies Hall 2 L.wav and Hall 2 R.wav, couldn't be found on this computer. "
+                                   "Drop those files on this window together, then choose Update to keep them with the preset."));
+    REQUIRE (static_cast<bool> (b.plugin->impulseResponseInfo()["missing"]));
+
+    dropTogether (b, { { "Hall 2 L.wav", left }, { "Hall 2 R.wav", right } }, true);
+    REQUIRE (testing::pumpUntil ([&] { return ! static_cast<bool> (b.plugin->impulseResponseInfo()["missing"]); }));
+    CHECK (b.plugin->impulseResponseInfo()["name"].toString() == "Hall 2");
+    CHECK (b.ui (UiIDs::irPath).toString() == b.importFolder.getChildFile ("Hall 2 {L,R}.wav").getFullPathName());
 }
 
 TEST_CASE ("The sweep is saved beside the other folders, which is then shown", "[bridge][capture][messageloop]")

@@ -1,0 +1,95 @@
+#pragma once
+
+#include <drenched/Ambisonics.h>
+#include <drenched/SpeakerLayout.h>
+
+#include <juce_audio_formats/juce_audio_formats.h>
+
+#include <memory>
+#include <optional>
+#include <vector>
+
+namespace drenched
+{
+
+/** An impulse response kept in several files, one for each microphone, speaker or ambisonic
+    channel, as many libraries and Pro Tools have them: "Hall L.wav" with "Hall R.wav".
+
+    Such a set goes by one path, that of its files with what tells them apart in braces:
+    "Hall {L,R}.wav". There is no file of that name, but whatever names a file (a session, a
+    scene, a preset, the list of the person's own files) can name a set by it, and nothing
+    has to be copied or joined first. A file that does have such a name is just a file.
+
+    What a set is comes from its names alone, in any order, and sessions rely on it: a name
+    understood one way must always be understood that way (see SplitFileTests.cpp).
+      LL LR RL RR   true stereo, a file from each side's source to each side's microphone;
+      W X Y Z       B-format, taken as FuMa, or as AmbiX if the rest of the name says so;
+      L R           stereo or, when each is a stereo file, true stereo;
+      L R C LFE...  surround, any speakers that include the left and right;
+      1 2 3...      the channels of one file, in that order. */
+namespace splitFiles
+{
+    /** The names of a set's files, in the order they are named; empty for the name of anything
+        else. */
+    juce::StringArray namesOf (const juce::String& fileName);
+
+    /** The files of a set, the same way. Doesn't look at the disk. */
+    std::vector<juce::File> filesOf (const juce::File& path);
+
+    /** What there is to open for a path: the file itself, or a set's files. Looks at the
+        disk, but only for a path that reads as a set's. */
+    std::vector<juce::File> filesAt (const juce::File& path);
+
+    /** The size of the file, or of a set's files together. */
+    juce::int64 bytesOf (const juce::File& path);
+
+    /** A name without its extension and, for a set's, without what tells its files apart
+        either: "Hall". Empty if that leaves nothing. */
+    juce::String stemOf (const juce::String& fileName);
+
+    /** What the space is called: its stem or, if that is empty, its folder's name. Looks at
+        the disk, but only for a path that reads as a set's. */
+    juce::String nameOf (const juce::File& path);
+
+    /** The name to list it under: a file's own, or for a set "Hall L+R.wav". */
+    juce::String labelOf (const juce::File& path);
+
+    /** A file's name as a sentence has it: for a set, "Hall L.wav and Hall R.wav". */
+    juce::String inWords (const juce::String& fileName);
+
+    /** The same for those of its files that aren't there. Looks at the disk. */
+    juce::String missingInWords (const juce::File& path);
+
+    /** A name that may have come from anyone, cut to the longest any file has. A set's stays
+        whole: it can be longer, but not without end. */
+    juce::String clipped (const juce::String& fileName);
+
+    /** Another name for a set of the same kind, its files in the same order: "New {L,R}.wav".
+        For a file, New with its extension. Empty if a set can't have that name. */
+    juce::String renamed (const juce::String& fileName, const juce::String& name);
+
+    /** The path for files chosen together to be one impulse response: a set's, or the file's
+        own if there is only one. {} when they aren't a set, with the reason for the person. */
+    juce::File pathFor (const std::vector<juce::File>& files, juce::String& problem);
+
+    /** The files given, with those that clearly belong together as sets in their place. Less
+        is taken for a set here than in pathFor(), as nobody has said that these belong
+        together: "Church Front" and "Church Rear", or 1 and 2, may be two places in it.
+        Names decide, but the first file of a surround set is looked into as well: with one
+        channel it is a microphone's, and with two a recording from there. Reads the disk:
+        not on the message thread. */
+    std::vector<juce::File> gather (const std::vector<juce::File>& files);
+
+    /** An impulse response opened for reading: one file, or a set as if it were one. */
+    struct Opened
+    {
+        std::unique_ptr<juce::AudioFormatReader> reader; // null if it can't be read
+        std::optional<AmbisonicFormat> bFormat;          // when it is a B-format recording
+        SpeakerLayout speakers;                          // whose channels a surround set has; empty for anything else
+    };
+
+    /** Opens it, or says why it can't be read. Reads the disk: not on the message thread. */
+    Opened open (const juce::File& path, juce::String& error);
+}
+
+} // namespace drenched

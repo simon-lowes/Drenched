@@ -13,6 +13,7 @@
 #include "ReadyMade.h"
 #include "Settings.h"
 #include "SettingsHistory.h"
+#include "SplitFiles.h"
 
 namespace drenched
 {
@@ -465,9 +466,31 @@ void PageMessages::onDropIr (const juce::var& payload)
     const auto name = dropped.fileName();
     auto ok = true;
 
+    juce::String why; // the files dropped together aren't one impulse response
+
     if (stage == "start")
     {
-        ok = dropped.start (id, payload["name"].toString(), static_cast<juce::int64> (payload["size"]), static_cast<bool> (payload["keep"]));
+        const auto keep = static_cast<bool> (payload["keep"]);
+
+        if (const auto* files = payload["files"].getArray())
+        {
+            juce::StringArray names;
+            std::vector<std::pair<juce::String, juce::int64>> wanted;
+
+            for (const auto& file : *files)
+            {
+                names.add (file["name"].toString());
+                wanted.push_back ({ file["name"].toString(), static_cast<juce::int64> (file["size"]) });
+            }
+
+            const auto set = DrenchedProcessor::importedPath (importFolder, names, why);
+            ok = set != juce::File() && dropped.start (id, splitFiles::labelOf (set), wanted, keep);
+        }
+        else
+        {
+            ok = dropped.start (id, payload["name"].toString(), static_cast<juce::int64> (payload["size"]), keep);
+        }
+
         droppedInPlaceOf = processor.getUiState().getProperty (UiIDs::irPath).toString();
         droppedRecording = payload["recording"].toString();
     }
@@ -483,7 +506,7 @@ void PageMessages::onDropIr (const juce::var& payload)
     else if (stage == "end" && dropped.complete (id))
     {
         const auto inPlaceOf = dropped.keepsSettings() ? std::optional (droppedInPlaceOf) : std::nullopt;
-        processor.importImpulseResponseAsync (name, dropped.take(), inPlaceOf, importFolder,
+        processor.importImpulseResponseAsync (dropped.takeAll(), inPlaceOf, importFolder,
                                               [this, name, guard = std::weak_ptr<int> (alive)] (const juce::String& error, bool plays)
         {
             if (guard.expired())
@@ -507,7 +530,8 @@ void PageMessages::onDropIr (const juce::var& payload)
         dropped.cancel (id);
         auto reply = std::make_unique<juce::DynamicObject>();
         reply->setProperty ("name", stage == "start" ? payload["name"].toString() : name);
-        reply->setProperty ("large", stage == "start"); // no room for it: the file chooser reads only what it needs
+        reply->setProperty ("why", why);
+        reply->setProperty ("large", stage == "start" && why.isEmpty()); // no room for it: the file chooser reads only what it needs
         window.send (PageEvents::dropFailed, juce::var (reply.release()));
     }
 }
@@ -565,6 +589,17 @@ void PageMessages::onDescribePhoto (const juce::var& payload)
     });
 }
 
+namespace
+{
+    /** The name of a missing file, for the page to know it by when it is dropped, or the
+        names of a set's files. */
+    juce::var namesToMatch (const juce::String& fileName)
+    {
+        const auto names = splitFiles::namesOf (fileName);
+        return names.isEmpty() ? juce::var (fileName) : juce::var (names);
+    }
+}
+
 void PageMessages::sendPresets (const juce::String& message, bool failed, const MissingFile& missing)
 {
     juce::Array<juce::var> list;
@@ -602,8 +637,8 @@ void PageMessages::sendPresets (const juce::String& message, bool failed, const 
     object->setProperty ("back", beforePreset.isValid());
     object->setProperty ("message", message);
     object->setProperty ("failed", failed);
-    object->setProperty ("missing", missing.name);
-    object->setProperty ("missingCopy", missing.copy);
+    object->setProperty ("missing", namesToMatch (missing.name));
+    object->setProperty ("missingCopy", namesToMatch (missing.copy));
     object->setProperty ("missingBytes", missing.bytes);
     window.send (PageEvents::presets, juce::var (object.release()));
 }
@@ -664,7 +699,7 @@ void PageMessages::sendOwnIrs()
     {
         auto row = std::make_unique<juce::DynamicObject>();
         row->setProperty ("id", ownFiles::idOf (entry.file));
-        row->setProperty ("name", entry.file.getFileName());
+        row->setProperty ("name", entry.name);
         row->setProperty ("group", entry.group);
         list.add (juce::var (row.release()));
     }
@@ -840,15 +875,24 @@ void PageMessages::loadPreset (const juce::ValueTree& settings, const juce::Stri
     if (missing.name.isNotEmpty())
     {
         // The sender's copy has another name when they had two files of the same one.
-        missing.copy = settings.getProperty (SceneIDs::irCopy).toString().substring (0, 255);
+        missing.copy = splitFiles::clipped (settings.getProperty (SceneIDs::irCopy).toString());
         missing.bytes = static_cast<juce::int64> (settings.getProperty (SceneIDs::irBytes, 0));
         auto byName = settings.createCopy();
         byName.removeProperty (SceneIDs::irBytes, nullptr);
+        const auto several = ! splitFiles::namesOf (missing.name).isEmpty();
 
-        lacking << " The impulse response it plays, " << missing.name
-                << (missing.copy.isEmpty() || missing.copy.equalsIgnoreCase (missing.name) ? juce::String() : " or its copy " + missing.copy)
-                << ", couldn't be found on this computer" << (DrenchedProcessor::missingFileOf (byName).isEmpty() ? ", which has another file of that name" : "")
-                << ". Drop that file on this window, then choose Update to keep it with the preset.";
+        lacking << " The impulse response it plays, " << splitFiles::inWords (missing.name);
+
+        if (missing.copy.isNotEmpty() && ! missing.copy.equalsIgnoreCase (missing.name))
+            lacking << (several ? ", or its copies " : " or its copy ") << splitFiles::inWords (missing.copy);
+
+        lacking << ", couldn't be found on this computer";
+
+        if (DrenchedProcessor::missingFileOf (byName).isEmpty())
+            lacking << (several ? ", which has other files of those names" : ", which has another file of that name");
+
+        lacking << (several ? ". Drop those files on this window together, then choose Update to keep them with the preset."
+                            : ". Drop that file on this window, then choose Update to keep it with the preset.");
     }
 
     sendPresets (name + (added ? " is in your presets, and loaded." : " loaded.")

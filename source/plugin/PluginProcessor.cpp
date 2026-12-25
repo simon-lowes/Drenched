@@ -6,7 +6,9 @@
 #include "MovedFiles.h"
 #include "RecordedCapture.h"
 #include "RecordingCache.h"
+#include "SplitFiles.h"
 #include "Spots.h"
+#include "WholeFile.h"
 
 #include <drenched/ClapCapture.h>
 #include <drenched/Mix.h>
@@ -1061,15 +1063,19 @@ std::shared_ptr<const RecordedResponse> DrenchedProcessor::readImpulseResponse (
 {
     // A session or scene from someone else may name a file on their computer; looking at it
     // would sign in to that computer as this person. Shares chosen from here are fine.
+    const auto name = splitFiles::inWords (file.getFileName());
+    const auto several = splitFiles::filesOf (file).size() > 1;
+
     if (! movedFiles::mayOpen (file.getFullPathName(), settings::loadTrustedShares()))
     {
-        error = file.getFileName() + " is on a network share Drenched hasn't been used with on this computer. Load it once yourself to use it.";
+        error = name + (several ? " are" : " is") + " on a network share Drenched hasn't been used with on this computer. Load "
+              + (several ? "them once yourself to use them." : "it once yourself to use it.");
         return nullptr;
     }
 
     if (! movedFiles::isFile (file))
     {
-        error = "Drenched can't find " + file.getFileName() + ".";
+        error = "Drenched can't find " + splitFiles::missingInWords (file) + ".";
         return nullptr;
     }
 
@@ -1088,7 +1094,7 @@ std::shared_ptr<const RecordedResponse> DrenchedProcessor::readImpulseResponse (
     }
     catch (const std::exception&)
     {
-        error = file.getFileName() + " is too large to load.";
+        error = name + (several ? " are" : " is") + " too large to load.";
         return nullptr;
     }
 }
@@ -1098,22 +1104,13 @@ std::shared_ptr<const RecordedResponse> DrenchedProcessor::readImpulseResponseFi
     if (file.hasFileExtension ("sofa"))
         return readSofaFile (file, error);
 
-    juce::AudioFormatManager formats;
-    formats.registerBasicFormats();
-    std::unique_ptr<juce::AudioFormatReader> reader (formats.createReaderFor (file));
+    const auto opened = splitFiles::open (file, error);
 
-    // .amb files are WAV files under another name.
-    if (reader == nullptr)
-        reader.reset (formats.createReaderFor (file.createInputStream()));
-
-    if (reader == nullptr)
-    {
-        error = file.getFileName() + " isn't an audio file Drenched can read. Use WAV, AIFF, FLAC or SOFA.";
+    if (opened.reader == nullptr)
         return nullptr;
-    }
 
-    return prepareFromReader (*reader, file.getFileNameWithoutExtension(), file.getFileName(), error,
-                              channelLayouts::bFormatOf (file, reader->metadataValues, static_cast<int> (reader->numChannels)));
+    return prepareFromReader (*opened.reader, splitFiles::nameOf (file), splitFiles::inWords (file.getFileName()), error,
+                              opened.bFormat, false, opened.speakers);
 }
 
 namespace
@@ -1532,7 +1529,7 @@ juce::var DrenchedProcessor::spotsInfo (const juce::String& room)
 void DrenchedProcessor::loadImpulseResponseAsync (const juce::File& file, bool keepSettings)
 {
     crashReports::step ("loading an impulse response (" + file.getFileExtension() + ", "
-                        + juce::String (file.getSize() / 1024) + " KB)");
+                        + juce::String (splitFiles::bytesOf (file) / 1024) + " KB)");
     std::weak_ptr<int> alive = lifetime;
 
     loader.addJob ([this, file, alive, keepSettings]
@@ -1548,13 +1545,46 @@ void DrenchedProcessor::loadImpulseResponseAsync (const juce::File& file, bool k
     });
 }
 
+void DrenchedProcessor::loadChosenFilesAsync (const std::vector<juce::File>& files, bool keepSettings)
+{
+    if (files.empty())
+        return;
+
+    juce::String problem;
+    auto path = splitFiles::pathFor (files, problem);
+
+    if (path == juce::File())
+        return applyLoadedImpulseResponse ({}, nullptr, problem, false);
+
+    if (keepSettings && files.size() == 1)
+    {
+        const auto missing = missingFileOf (currentSettings());
+
+        if (splitFiles::namesOf (missing).contains (path.getFileName()))
+            if (const auto set = path.getSiblingFile (missing); movedFiles::isFile (set))
+                path = set;
+    }
+
+    loadImpulseResponseAsync (path, keepSettings);
+}
+
 void DrenchedProcessor::importImpulseResponseAsync (const juce::String& fileName, juce::MemoryBlock data,
                                                     std::optional<juce::String> inPlaceOf, const juce::File& folder,
                                                     std::function<void (const juce::String&, bool)> done)
 {
+    std::vector<FileBytes> files;
+    files.push_back ({ fileName, std::move (data) });
+    importImpulseResponseAsync (std::move (files), std::move (inPlaceOf), folder, std::move (done));
+}
+
+void DrenchedProcessor::importImpulseResponseAsync (std::vector<FileBytes> files, std::optional<juce::String> inPlaceOf, const juce::File& folder,
+                                                    std::function<void (const juce::String&, bool)> done)
+{
     std::weak_ptr<int> alive = lifetime;
 
-    loader.addJob ([this, fileName, data = std::move (data), folder, alive, inPlaceOf = std::move (inPlaceOf), done = std::move (done)]() mutable
+    // Shared, as a job is copied and what it holds may be large.
+    loader.addJob ([this, files = std::make_shared<const std::vector<FileBytes>> (std::move (files)), folder, alive,
+                    inPlaceOf = std::move (inPlaceOf), done = std::move (done)]() mutable
     {
         juce::String error;
         juce::File file;
@@ -1562,12 +1592,12 @@ void DrenchedProcessor::importImpulseResponseAsync (const juce::String& fileName
 
         try
         {
-            file = keepImportedFile (folder, fileName, data, error);
+            file = keepImportedFiles (folder, *files, error);
             loaded = file != juce::File() ? readImpulseResponse (file, error) : nullptr;
         }
         catch (const std::exception&) // std::bad_alloc, comparing with a large file kept before
         {
-            error = fileName + " is too large to load.";
+            error = files->front().name + " is too large to load.";
         }
 
         juce::MessageManager::callAsync ([this, file, alive, loaded = std::move (loaded), error,
@@ -1591,14 +1621,47 @@ void DrenchedProcessor::importImpulseResponseAsync (const juce::String& fileName
     });
 }
 
+namespace
+{
+    /** What a dropped file is kept as: its name, less anything that isn't a plain file's (a
+        leading ~ is somebody's home folder). */
+    juce::String importedName (const juce::String& fileName)
+    {
+        const auto name = juce::File::createLegalFileName (fileName.fromLastOccurrenceOf ("/", false, false)
+                                                                   .fromLastOccurrenceOf ("\\", false, false)).trim();
+
+        return name.isEmpty() || name.startsWithChar ('.') || name.startsWithChar ('~') ? "Dropped" + name : name;
+    }
+
+    bool holds (const juce::File& file, const juce::MemoryBlock& data)
+    {
+        juce::MemoryBlock existing;
+
+        return file.existsAsFile() && file.getSize() == static_cast<juce::int64> (data.getSize())
+            && file.loadFileAsData (existing) && existing == data;
+    }
+
+    /** Whether a folder to keep `name` in is there or could be made, or why not. */
+    bool canKeepIn (const juce::File& folder, const juce::String& name, juce::String& error)
+    {
+        const auto made = folder.createDirectory();
+
+        if (made.failed())
+            error = "Drenched can't keep a copy of " + name + " in " + folder.getFullPathName() + ": " + made.getErrorMessage();
+
+        return made.wasOk();
+    }
+
+    juce::String notKept (const juce::File& folder, const juce::String& name)
+    {
+        return "Drenched can't keep a copy of " + name + " in " + folder.getFullPathName() + ". Is the disk full?";
+    }
+}
+
 juce::File DrenchedProcessor::keepImportedFile (const juce::File& folder, const juce::String& fileName,
                                                 const juce::MemoryBlock& data, juce::String& error)
 {
-    auto name = juce::File::createLegalFileName (fileName.fromLastOccurrenceOf ("/", false, false)
-                                                         .fromLastOccurrenceOf ("\\", false, false)).trim();
-
-    if (name.isEmpty() || name.startsWithChar ('.'))
-        name = "Dropped" + name;
+    const auto name = importedName (fileName);
 
     if (data.isEmpty())
     {
@@ -1606,33 +1669,112 @@ juce::File DrenchedProcessor::keepImportedFile (const juce::File& folder, const 
         return {};
     }
 
-    if (const auto made = folder.createDirectory(); made.failed())
-    {
-        error = "Drenched can't keep a copy of " + name + " in " + folder.getFullPathName() + ": " + made.getErrorMessage();
+    if (! canKeepIn (folder, name, error))
         return {};
-    }
 
     const auto plain = folder.getChildFile (name);
     auto file = plain;
 
     for (int n = 2; file.exists(); ++n)
     {
-        juce::MemoryBlock existing;
-
-        if (file.existsAsFile() && file.getSize() == static_cast<juce::int64> (data.getSize())
-            && file.loadFileAsData (existing) && existing == data)
+        if (holds (file, data))
             return file;
 
         file = folder.getChildFile (plain.getFileNameWithoutExtension() + " " + juce::String (n) + plain.getFileExtension());
     }
 
-    if (! file.replaceWithData (data.getData(), data.getSize()))
+    if (! wholeFile::write (file, data))
     {
-        error = "Drenched can't keep a copy of " + name + " in " + folder.getFullPathName() + ". Is the disk full?";
+        error = notKept (folder, name);
         return {};
     }
 
     return file;
+}
+
+juce::File DrenchedProcessor::importedPath (const juce::File& folder, const juce::StringArray& names, juce::String& problem)
+{
+    std::vector<juce::File> files;
+
+    for (const auto& name : names)
+        files.push_back (folder.getChildFile (importedName (name)));
+
+    return splitFiles::pathFor (files, problem);
+}
+
+juce::File DrenchedProcessor::keepImportedFiles (const juce::File& folder, const std::vector<FileBytes>& files, juce::String& error)
+{
+    if (files.size() == 1)
+        return keepImportedFile (folder, files.front().name, files.front().data, error);
+
+    juce::StringArray names;
+
+    for (const auto& file : files)
+    {
+        names.add (importedName (file.name));
+
+        if (file.data.isEmpty())
+        {
+            error = names[names.size() - 1] + " is empty.";
+            return {};
+        }
+    }
+
+    const auto set = importedPath (folder, names, error);
+
+    if (set == juce::File() || ! canKeepIn (folder, splitFiles::inWords (set.getFileName()), error))
+        return {};
+
+    // What is in each of the set's files, in its order.
+    std::vector<const juce::MemoryBlock*> data;
+
+    for (const auto& name : splitFiles::namesOf (set.getFileName()))
+        data.push_back (&files[static_cast<size_t> (names.indexOf (name))].data);
+
+    // "L.wav" and "R.wav" are given a name, as one that was all ending is.
+    const auto stem = splitFiles::stemOf (set.getFileName());
+    const auto name = stem.isNotEmpty() ? stem : juce::String ("Dropped");
+    auto fileName = stem.isNotEmpty() ? set.getFileName() : splitFiles::renamed (set.getFileName(), name);
+
+    for (int n = 2; fileName.isNotEmpty(); ++n)
+    {
+        const auto path = folder.getChildFile (fileName);
+        const auto parts = splitFiles::filesOf (path);
+        std::vector<size_t> toWrite;
+        auto free = ! path.exists();
+
+        for (size_t p = 0; p < parts.size() && free; ++p)
+        {
+            if (! parts[p].exists())
+                toWrite.push_back (p);
+            else
+                free = holds (parts[p], *data[p]);
+        }
+
+        if (! free)
+        {
+            fileName = splitFiles::renamed (set.getFileName(), name + " " + juce::String (n));
+            continue;
+        }
+
+        for (size_t w = 0; w < toWrite.size(); ++w)
+        {
+            if (wholeFile::write (parts[toWrite[w]], *data[toWrite[w]]))
+                continue;
+
+            // Not half of a set, which would be taken for an impulse response of its own.
+            for (size_t written = 0; written < w; ++written)
+                parts[toWrite[written]].deleteFile();
+
+            error = notKept (folder, splitFiles::inWords (fileName));
+            return {};
+        }
+
+        return path;
+    }
+
+    error = notKept (folder, splitFiles::inWords (set.getFileName()));
+    return {};
 }
 
 void DrenchedProcessor::loadSceneImpulseResponseAsync (const juce::File& file)
@@ -2314,7 +2456,7 @@ void DrenchedProcessor::applyLoadedImpulseResponse (const juce::File& file, std:
     ui.removeProperty (UiIDs::irError, nullptr);
     ui.removeProperty (UiIDs::irBytes, nullptr);
     ui.setProperty (UiIDs::irPath, file.getFullPathName(), nullptr);
-    ui.setProperty (UiIDs::irName, file.getFileNameWithoutExtension(), nullptr);
+    ui.setProperty (UiIDs::irName, splitFiles::nameOf (file), nullptr);
 
     // The graph opens on the room's own decay, so editing it reshapes from there; a
     // scene brings its own.
@@ -2672,13 +2814,7 @@ juce::File DrenchedProcessor::writeCapture (const std::vector<std::vector<float>
     const auto file = folder.getNonexistentChildFile (juce::File::createLegalFileName (name).substring (0, 100) + " " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H-%M-%S"),
                                                       ".wav", false);
 
-    if (! file.replaceWithData (data.getData(), data.getSize()))
-    {
-        file.deleteFile();
-        return {};
-    }
-
-    return file;
+    return wholeFile::write (file, data) ? file : juce::File();
 }
 
 void DrenchedProcessor::restoreImpulseResponse (juce::ValueTree ui)
@@ -2873,9 +3009,8 @@ juce::String DrenchedProcessor::missingFileOf (const juce::ValueTree& settings)
     if (settings.getProperty (SceneIDs::spaceId).toString() != "user" || findImpulseResponse (settings) != juce::File())
         return {};
 
-    // No file name is longer, whatever the settings say.
-    const auto name = settings.getProperty (SceneIDs::irPath).toString().replaceCharacter ('\\', '/').fromLastOccurrenceOf ("/", false, false).substring (0, 255);
-    return name.isNotEmpty() ? name : juce::String ("a file with no name");
+    const auto name = settings.getProperty (SceneIDs::irPath).toString().replaceCharacter ('\\', '/').fromLastOccurrenceOf ("/", false, false);
+    return name.isNotEmpty() ? splitFiles::clipped (name) : juce::String ("a file with no name");
 }
 
 juce::var DrenchedProcessor::sceneList()
@@ -3164,7 +3299,7 @@ void DrenchedProcessor::applySettings (const juce::ValueTree& scene, bool loadNo
             // In the words of a file that couldn't be read, once: not at each Undo after it.
             if (! known)
             {
-                ui.setProperty (UiIDs::irError, "Drenched can't find " + missingFileOf (scene) + ".", nullptr);
+                ui.setProperty (UiIDs::irError, "Drenched can't find " + splitFiles::inWords (missingFileOf (scene)) + ".", nullptr);
                 ui.setProperty (UiIDs::irEvent, static_cast<int> (ui.getProperty (UiIDs::irEvent, 0)) + 1, nullptr);
             }
         }

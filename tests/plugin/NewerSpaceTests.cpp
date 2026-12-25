@@ -237,6 +237,16 @@ TEST_CASE ("A newer space that isn't the file listed is never kept, and one kept
     CHECK (newerSpaces::download ("newer-damaged", [] (juce::int64, juce::int64) { return false; }) == "Stopped.");
     CHECK_FALSE (folders.store.getChildFile ("newer-damaged.flac").exists());
 
+   #if JUCE_LINUX
+    // No room for it on the disk: said so, and nothing kept.
+    {
+        const testing::FullDisk full (1000);
+        CHECK (newerSpaces::download ("newer-damaged", {}).isNotEmpty());
+    }
+
+    CHECK (folders.store.getNumberOfChildFiles (juce::File::findFilesAndDirectories) == 0);
+   #endif
+
     // Files already in the folder (downloaded in an earlier session) join the library with
     // no connection; a damaged one is deleted so it can be fetched again.
     REQUIRE (folders.store.getChildFile ("newer-kept.flac").replaceWithData (file.getData(), file.getSize()));

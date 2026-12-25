@@ -201,6 +201,7 @@ body{font:14px system-ui,sans-serif;color:#eee}
 .prs-new input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
 .prs .ct.err{color:var(--warn,#E5654F)}
 .prs .ct{overflow-wrap:anywhere}
+.prs .cft .lsm,.irs .cft .lsm{flex:none;white-space:nowrap}
 .irs .scl{height:262px;max-height:none;margin-top:10px}
 .irs h3{margin:0;padding:14px 8px 4px;font:600 11.5px var(--fui);color:var(--tx2);overflow-wrap:anywhere}
 .irs .irw{display:flex;align-items:center}

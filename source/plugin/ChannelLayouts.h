@@ -308,6 +308,24 @@ namespace channelLayouts
         return false;
     }
 
+    /** Which B-format convention a file's name says it is in, if any (see bFormatOf()). */
+    inline std::optional<AmbisonicFormat> bFormatNamed (const juce::String& fileName)
+    {
+        if (fileName.endsWithIgnoreCase (".amb"))
+            return AmbisonicFormat::fuMa;
+
+        const auto name = fileName.upToLastOccurrenceOf (".", false, false).toLowerCase();
+
+        if (name.contains ("ambix"))
+            return AmbisonicFormat::ambiX;
+
+        for (const auto* hint : { "fuma", "b-format", "bformat", "b_format", "b format" })
+            if (name.contains (hint))
+                return AmbisonicFormat::fuMa;
+
+        return {};
+    }
+
     /** Whether a file is a B-format (ambisonic) recording, and in which
         convention: from its ASWG ambisonic metadata, then the B-format type of
         an extensible WAV or an .amb extension (both FuMa), then its name
@@ -330,19 +348,7 @@ namespace channelLayouts
             return norm.containsIgnoreCase ("n3d") && ! norm.containsIgnoreCase ("sn3d") ? AmbisonicFormat::ambiXN3D : AmbisonicFormat::ambiX;
         }
 
-        if (hasBFormatType (file) || file.hasFileExtension ("amb"))
-            return AmbisonicFormat::fuMa;
-
-        const auto name = file.getFileNameWithoutExtension().toLowerCase();
-
-        if (name.contains ("ambix"))
-            return AmbisonicFormat::ambiX;
-
-        for (const auto* hint : { "fuma", "b-format", "bformat", "b_format", "b format" })
-            if (name.contains (hint))
-                return AmbisonicFormat::fuMa;
-
-        return {};
+        return hasBFormatType (file) ? AmbisonicFormat::fuMa : bFormatNamed (file.getFileName());
     }
 }
 

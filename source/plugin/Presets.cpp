@@ -3,8 +3,11 @@
 #include "MovedFiles.h"
 #include "Parameters.h"
 #include "Settings.h"
+#include "SplitFiles.h"
+#include "WholeFile.h"
 
 #include <algorithm>
+#include <vector>
 
 namespace drenched::presets
 {
@@ -32,6 +35,26 @@ namespace
             return true;
 
         return stem.length() == 4 && (stem.startsWith ("COM") || stem.startsWith ("LPT")) && juce::String::fromUTF8 ("0123456789\xc2\xb9\xc2\xb2\xc2\xb3").containsChar (stem[3]); // superscript 1 to 3 count too
+    }
+
+    /** Whether some system refuses the character in a file's name. */
+    bool isRefused (juce::juce_wchar character)
+    {
+        return character < 32 || character == 127 || juce::String ("\\/:*?\"<>|").containsChar (character);
+    }
+
+    /** Whether a name from someone else is only that, for a file in the folder it is looked
+        for in: not a path, a device, a hidden file or somebody's home folder. */
+    bool isPlainName (const juce::String& name)
+    {
+        if (name.isEmpty() || name != splitFiles::clipped (name) || name.startsWithChar ('.') || name.startsWithChar ('~') || isDeviceName (name))
+            return false;
+
+        for (auto c = name.getCharPointer(); ! c.isEmpty(); ++c)
+            if (isRefused (*c))
+                return false;
+
+        return true;
     }
 
     juce::File fileFor (const juce::File& folder, const juce::String& name)
@@ -68,8 +91,9 @@ namespace
     juce::File copyNamed (const juce::File& folder, const juce::ValueTree& settings)
     {
         const auto name = settings.getProperty (SceneIDs::irCopy).toString();
+        const auto parts = splitFiles::namesOf (name);
 
-        if (name.isEmpty() || name != juce::File::createLegalFileName (name) || name.startsWithChar ('.') || name.startsWithChar ('~') || isDeviceName (name))
+        if (! isPlainName (name) || ! std::all_of (parts.begin(), parts.end(), isPlainName))
             return {};
 
         const auto file = folder.getChildFile (copies).getChildFile (name);
@@ -77,28 +101,54 @@ namespace
     }
 
     /** Keeps a copy of source in folder, or finds the one already there, and returns its name;
-        {} if it can't be written. A file that isn't the same is never written over. */
+        {} if it can't be written. A file that isn't the same is never written over. The files
+        of a set (see SplitFiles.h) are kept under one name. */
     juce::String keepCopy (const juce::File& source, const juce::File& folder)
     {
         if (! folder.createDirectory())
             return {};
 
-        const auto ending = source.getFileExtension();
-        const auto name = usableName (source.getFileNameWithoutExtension());
+        const auto files = splitFiles::filesAt (source);
+        const auto isSet = files.size() > 1;
+        const auto stem = usableName (splitFiles::nameOf (source));
 
         for (int number = 1; number <= mostListed; ++number)
         {
-            const auto file = folder.getChildFile (name + (number > 1 ? " " + juce::String (number) : juce::String()) + ending);
+            const auto numbered = number > 1 ? stem + " " + juce::String (number) : stem;
+            const auto name = isSet ? splitFiles::renamed (source.getFileName(), numbered) : numbered + source.getFileExtension();
 
-            if (file == source || (file.existsAsFile() && file.getSize() == source.getSize() && file.hasIdenticalContentTo (source)))
-                return file.getFileName();
+            if (name.isEmpty())
+                return {};
 
-            if (file.exists())
+            const auto copy = folder.getChildFile (name);
+            const auto parts = isSet ? splitFiles::filesOf (copy) : std::vector<juce::File> { copy };
+            std::vector<size_t> toWrite;
+            auto taken = isSet && copy.exists();
+
+            for (size_t n = 0; n < parts.size() && ! taken; ++n)
+            {
+                if (! parts[n].exists())
+                    toWrite.push_back (n);
+                else
+                    taken = parts[n] != files[n] && ! (parts[n].existsAsFile() && parts[n].getSize() == files[n].getSize() && parts[n].hasIdenticalContentTo (files[n]));
+            }
+
+            if (taken)
                 continue;
 
-            // Under another name until it is whole.
-            const juce::TemporaryFile part (file);
-            return source.copyFileTo (part.getFile()) && part.overwriteTargetFileWithTemporary() ? file.getFileName() : juce::String();
+            for (size_t w = 0; w < toWrite.size(); ++w)
+            {
+                if (wholeFile::copy (files[toWrite[w]], parts[toWrite[w]]))
+                    continue;
+
+                // Not half of a set.
+                for (size_t written = 0; written < w; ++written)
+                    parts[toWrite[written]].deleteFile();
+
+                return {};
+            }
+
+            return name;
         }
 
         return {};
@@ -112,8 +162,7 @@ juce::String usableName (const juce::String& wanted)
     for (auto c = wanted.getCharPointer(); ! c.isEmpty(); ++c)
     {
         const auto character = *c;
-        const auto refused = character < 32 || character == 127 || juce::String ("\\/:*?\"<>|").containsChar (character);
-        name += refused ? juce::juce_wchar ('-') : character;
+        name += isRefused (character) ? juce::juce_wchar ('-') : character;
     }
 
     name = name.trim().substring (0, longestName);
@@ -268,7 +317,7 @@ juce::ValueTree read (const juce::File& file, juce::String& problem)
 
     if (found.isValid() && playsOwnFile (found))
         if (const auto copy = copyNamed (file.getParentDirectory(), found); copy != juce::File())
-            if (const auto named = namedFile (found); named == juce::File() || named.getSize() != copy.getSize())
+            if (const auto named = namedFile (found); named == juce::File() || splitFiles::bytesOf (named) != splitFiles::bytesOf (copy))
                 found.setProperty (SceneIDs::irPath, copy.getFullPathName(), nullptr);
 
     return found;
@@ -303,7 +352,7 @@ juce::File add (const juce::File& folder, const juce::String& name, const juce::
     if (same != juce::File())
         return same;
 
-    if (file.exists() || ! folder.createDirectory() || ! file.replaceWithData (text.toRawUTF8(), text.getNumBytesAsUTF8()))
+    if (file.exists() || ! folder.createDirectory() || ! wholeFile::write (file, text))
     {
         problem = "The preset couldn't be added. Check there is room on the disk, and that Drenched may write to " + folder.getFullPathName() + ".";
         return {};
@@ -324,7 +373,7 @@ bool write (const juce::File& file, const juce::ValueTree& settings)
     {
         if (const auto source = namedFile (kept); source != juce::File())
         {
-            kept.setProperty (SceneIDs::irBytes, source.getSize(), nullptr);
+            kept.setProperty (SceneIDs::irBytes, splitFiles::bytesOf (source), nullptr);
 
             if (const auto name = keepCopy (source, file.getSiblingFile (copies)); name.isNotEmpty())
                 kept.setProperty (SceneIDs::irCopy, name, nullptr);
@@ -338,8 +387,7 @@ bool write (const juce::File& file, const juce::ValueTree& settings)
     if (xml == nullptr)
         return false;
 
-    const auto text = xml->toString();
-    return file.replaceWithData (text.toRawUTF8(), text.getNumBytesAsUTF8());
+    return wholeFile::write (file, xml->toString());
 }
 
 bool lacksCopy (const juce::File& file)

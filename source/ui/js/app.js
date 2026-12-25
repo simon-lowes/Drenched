@@ -52,7 +52,7 @@ function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},fro
  if('scenes' in u)setScenes(u.scenes);
  if(p.scene!=null){var sn=Math.round(+p.scene);if(sceneSeen&&sn!==st.scene&&sn>0&&sceneOf(sn)){st.hint=null;settle=true;st.note='<b>'+esc(sceneOf(sn).name)+'</b> recalled: scene '+sn+', '+esc(sceneOf(sn).space)+'.';}st.scene=isFinite(sn)?sn:0;sceneSeen=true;}
  if(u.irEvent!=null){var ev=+u.irEvent;if(irEvent!==null&&ev!==irEvent&&!(u.irError&&dropPair)){st.hint=null;settle=true;
-   st.note=u.irError?'<b>That file didn\u2019t load.</b> '+esc(u.irError):'<b>'+esc(SPACES[USER]?SPACES[USER].name:'Your IR')+'</b> loaded. '+(esc(capRemark())||'The graph shows its measured decay; drag a band to reshape it.');if(u.irError)errNote=st.note;
+   st.note=u.irError?'<b>That didn\u2019t load.</b> '+esc(u.irError):'<b>'+esc(SPACES[USER]?SPACES[USER].name:'Your IR')+'</b> loaded. '+(esc(capRemark())||'The graph shows its measured decay; drag a band to reshape it.');if(u.irError)errNote=st.note;
    st.irsBad=!!u.irError;st.irsMsg=u.irError?String(u.irError):(SPACES[USER]?SPACES[USER].name+' is playing.':'');if(u.irError&&st.irsCur===st.irsAsked)st.irsCur=st.irsWas;}
   irEvent=ev;}
  // a value that isn't a number arrives as null, which + would read as 0
@@ -413,15 +413,21 @@ function onPresets(m){if(!m||typeof m!=='object')return;st.presets=(Array.isArra
  if(Array.isArray(m.ready))st.prsReady=m.ready.map(function(x){return {name:String(x&&x.name||''),group:String(x&&x.group||''),space:String(x&&x.space||'')};});
  st.prsCurReady=String(m.currentReady||'');st.prsStart=String(m.start||'');st.prsStartReady=String(m.startReady||'');st.prsBack=!!m.back;if(!st.prsTab)st.prsTab=st.presets.length||!st.prsReady.length?'own':'ready';
  st.prsCur=String(m.current||'');st.prsMsg=String(m.message||'');st.prsBad=!!m.failed;st.prsAsk='';
- /* how to know the impulse response it lacks: the name of the sender's copy, or its own, and its size */
- var names=[m.missingCopy,m.missing].filter(Boolean).map(nameKey);st.prsLost=names.length?{names:names,bytes:+m.missingBytes||0}:null;
+ /* how to know the impulse response it lacks: the name of the sender's copy, or its own (for
+    one split over several files, the names of them all), and its size */
+ var names=[m.missingCopy,m.missing].map(function(x){return [].concat(x||[]).map(nameKey);}).filter(function(x){return x.length;});st.prsLost=names.length?{names:names,bytes:+m.missingBytes||0}:null;
  var w=dropWith,f=w&&lostAmong(w.irs);dropWith=null;
  if(w&&w.many&&w.irs.length)st.prsMsg+=' An impulse response is only used when it is dropped with one preset.';
- if(f&&!dropping&&f.size<=DROP_MAX){sendDropped(f,true);st.prsMsg=st.prsCur+' is in your presets. Reading '+f.name+'\u2026';dropPair=true;}
+ if(f&&!dropping&&dropBytes(f)<=DROP_MAX){sendDropped(f,true);st.prsMsg=st.prsCur+' is in your presets. Reading '+dropName(f)+'\u2026';dropPair=true;}
  if(st.prs)renderLive();}
-/* The dropped file that the preset lacks, if one is: best by name and size, then by size under
-   any name (a download is often renamed), then by name. */
-function lostAmong(fs){var l=st.prsLost,best=null,least=9;if(l)fs.forEach(function(f){var n=l.names.indexOf(nameKey(f.name)),same=l.bytes>0&&f.size===l.bytes,rank=same?(n<0?1:0):n<0?9:2+n;if(rank<least){least=rank;best=f;}});return best;}
+/* What was dropped of what the preset lacks, a file or all the files of a split one, if it is
+   there: best by name and size, then by size under any name (a download is often renamed), then
+   by name. */
+function lostAmong(fs){var l=st.prsLost,best=null,least=9;if(l)l.names.forEach(function(names,i){
+  var named=names.map(function(n){return fs.filter(function(f){return nameKey(f.name)===n;})[0];}),tries=names.length>1?[fs]:fs.map(function(f){return [f];});
+  if(named.every(Boolean))tries=[named].concat(tries);
+  tries.forEach(function(t){var own=t===named,same=l.bytes>0&&t.length===names.length&&dropBytes(t)===l.bytes,rank=same?(own?0:1):own?2+i:9;if(rank<least){least=rank;best=t;}});});
+ return best;}
 /* A Mac may give an accent as a character of its own. */
 function nameKey(n){n=String(n);return (n.normalize?n.normalize('NFC'):n).toLowerCase();}
 function presetIn(list,n){n=n.toLowerCase();for(var i=0;i<list.length;i++)if(list[i].name.toLowerCase()===n)return list[i];return null;}
@@ -468,9 +474,9 @@ function irsHTML(){var found=irsFound(),left=irsUnknown(found),flat=st.irsSort&&
   var d=st.irsInfo[x.id],dt=d?(d.decay?f1(d.decay)+' s':'')+(d.decay&&d.kind?', ':'')+(d.kind||'Can\u2019t be read'):'',fv=irsStarred(x.id);
   return h+'<div class="irw"><button class="irr" data-act="irsload" data-v="'+esc(x.id)+'" data-fid="irs-'+esc(x.id)+'"'+(dt?' aria-describedby="ird-'+esc(x.id)+'"':'')+' aria-current="'+(on&&x.id===st.irsCur)+'" title="'+esc(x.name+(flat?', in '+x.group:''))+'">'+esc(x.name)+'</button><span class="ird" id="ird-'+esc(x.id)+'">'+esc(dt)+'</span><button class="irv" data-act="irsfav" data-v="'+esc(x.id)+'" tabindex="-1" aria-pressed="'+fv+'" aria-label="Favourite '+esc(x.name)+'" title="'+(fv?'Remove from Favourites':'Add to Favourites')+'">'+STAR_ICON+'</button></div>';}).join('');
  var none=!JUCE?'Your files are listed inside the plugin.':st.irsReading?'Looking through your files\u2026':st.irsFav&&st.irsList.length&&!st.irsQ.trim()?'No favourites here yet. Click the star at the end of a file, or press '+(MAC?'Cmd':'Ctrl')+'+D on it.':st.irsQ.trim()&&st.irsList.length?'Nothing matches \u201c'+esc(st.irsQ.trim())+'\u201d.':'No impulse responses here yet. Choose the folder yours are in, or load a single file.';
- var said=st.irsMsg?esc(st.irsMsg):st.irsMissing?'That folder isn\u2019t there now. Connect its disk, or choose another.':left&&JUCE?'Measuring to sort them: '+(found.length-left)+' of '+found.length:found.length>IRS_SHOWN?(flat?'The shortest ':'The first ')+IRS_SHOWN+' of '+found.length+(st.irsMore?' or more':'')+'. Search to narrow them down.':st.irsMore?'There are too many to list them all. Choose a folder with fewer.':found.length?found.length+(found.length===1?' file':' files'):'';
+ var said=st.irsMsg?esc(st.irsMsg):st.irsMissing?'That folder isn\u2019t there now. Connect its disk, or choose another.':left&&JUCE?'Measuring to sort them: '+(found.length-left)+' of '+found.length:found.length>IRS_SHOWN?(flat?'The shortest ':'The first ')+IRS_SHOWN+' of '+found.length+(st.irsMore?' or more':'')+'. Search to narrow them down.':st.irsMore?'There are too many to list them all. Choose a folder with fewer.':found.length?found.length+(found.length===1?' IR':' IRs'):'';
  return '<div class="cap scn irs" role="dialog" aria-modal="true" aria-labelledby="irs-h" tabindex="-1" data-fid="dlg-irs"><div class="cbox"><div class="chd"><h2 id="irs-h">Your own IRs</h2><button class="cx" data-act="irs" aria-label="Close">Close</button></div>'+
-  '<p>Impulse response files of your own: WAV, AIFF, FLAC, SOFA or .amb. Click one to play it. Its measured decay goes on the graph, and Undo brings back what you had.</p>'+
+  '<p>Impulse response files of your own: WAV, AIFF, FLAC, SOFA or .amb. Files that belong together, such as Hall L and Hall R, are one row. Click a row to play it. Its measured decay goes on the graph, and Undo brings back what you had.</p>'+
   '<div class="prs-new"><input id="irs-q" data-fid="irs-q" type="text" autocomplete="off" spellcheck="false" aria-label="Search your files" placeholder="Search by file or folder name" value="'+esc(st.irsQ)+'"><button class="irb" data-act="irsfavs" aria-pressed="'+st.irsFav+'" title="Show only the files you starred">Favourites</button><button class="irb" data-act="irssort" aria-pressed="'+st.irsSort+'" title="List the files that ring for the shortest time first">By length</button></div>'+
   (rows?'<div class="scl">'+rows+'</div>':'<p class="sce">'+none+'</p>')+
   '<div class="irf" title="'+esc(st.irsFolder)+'">'+(st.irsFolder?'Folder: '+esc(st.irsFolder):'No folder chosen')+'</div>'+
@@ -1024,7 +1030,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'brwget':if(JUCE)JUCE.emitEvent('spaceGet',{id:v});break;
   case 'brwclear':st.brwQ='';st.brwKind='all';st.brwCur=0;break;
   case 'findir':st.browse=false;st.hint=null;if(JUCE){JUCE.emitEvent('loadIr',{keep:true});st.note='Choose the file this session used. Your decay and other settings stay as they are.';}else st.note='<b>Find</b> opens a file chooser in the plugin.';break;
-  case 'loadir':st.browse=false;st.irs=false;st.hint=null;if(JUCE){JUCE.emitEvent('loadIr',{});st.note='Choose a WAV, AIFF, FLAC or SOFA impulse response: mono, stereo, true stereo, surround up to 9.1.6, or B-format.';}else st.note='<b>Load your own IR</b> opens a file chooser in the plugin.';break;
+  case 'loadir':st.browse=false;st.irs=false;st.hint=null;if(JUCE){JUCE.emitEvent('loadIr',{});st.note='Choose a WAV, AIFF, FLAC or SOFA impulse response: mono, stereo, true stereo, surround up to 9.1.6, or B-format. If it is split by channel, such as Hall L and Hall R, select all its files.';}else st.note='<b>Load your own IR</b> opens a file chooser in the plugin.';break;
   case 'credits':st.credits=!st.credits;st.browse=false;st.hint=null;break;
   case 'loadclear':st.loadOver=0;st.loadNear=0;st.loadLog=[];st.note='The CPU warning is cleared. Nothing was changed for you.';break;
   case 'report':st.rep=!st.rep;st.browse=false;st.hint=null;if(st.rep){st.report.message='';st.report.state='idle';if(JUCE)JUCE.emitEvent('reportOpen',{});}break;
@@ -1168,36 +1174,41 @@ document.addEventListener('drop',function(e){e.preventDefault();dropDepth=0;show
 /* Presets someone sent, kept in the presets folder; one alone is loaded. An impulse response
    dropped with it is played if the plugin answers that the preset's own is missing (onPresets),
    and until the plugin has read it (dropPair) that one isn't announced as missing. */
-var dropWith=null,dropPair=false,dropSize=0;
-function dropPresets(ps,irs){var all=0,n=ps.length===1?ps[0].name:'These presets';ps.forEach(function(p){all+=p.size;});dropWith=null;
+var dropWith=null,dropPair=false,dropSize=0,dropMany=false;
+function dropBytes(fs){return fs.reduce(function(all,f){return all+f.size;},0);}
+function dropName(fs){return fs[0].name+(fs.length<2?'':' and '+(fs.length>2?fs.length-1+' more':fs[1].name));}
+function dropPresets(ps,irs){var n=ps.length===1?ps[0].name:'These presets';dropWith=null;
  if(!JUCE){st.note='Dropping a preset adds it in the plugin.';schedule();return;}
- if(all>DROP_PIECE||ps.length>200){dropBad(n,ps.length===1?'is too large to be a preset.':'are too many at once. Drop fewer.');schedule();return;}
+ if(dropBytes(ps)>DROP_PIECE||ps.length>200){dropBad(n,ps.length===1?'is too large to be a preset.':'are too many at once. Drop fewer.');schedule();return;}
  Promise.all(ps.map(function(p){return p.text();})).then(function(ts){
    dropWith={irs:irs,many:ps.length>1};st.wf=st.mics=st.eq=st.irs=st.scn=st.spk=st.credits=st.rep=st.desc=st.skins=false;if(st.tour!=null)closeTour();st.prs=true;st.prsTab='own';st.prsQ='';st.prsMsg='';st.prsBad=false;st.prsAsk='';
    JUCE.emitEvent('presetAdd',{files:ps.map(function(p,i){return {name:p.name.replace(/\.[^.]+$/,''),text:ts[i]};})});schedule();},
   function(){dropBad(n,'couldn\u2019t be read.');schedule();});}
 /* What is wrong with a dropped file, on the main display and in the Presets window, which may
-   be open over it and asks for files to be dropped. */
-function dropBad(n,why){errNote=st.note='<b>'+esc(n)+'</b> '+why;if(st.prs){st.prsMsg=n+' '+why.replace(/<[^>]*>/g,'');st.prsBad=true;}}
+   be open over it and asks for files to be dropped. more is the plugin's own words. */
+function dropBad(n,why,more){more=more?' '+more:'';errNote=st.note='<b>'+esc(n)+'</b> '+why+esc(more);if(st.prs){st.prsMsg=n+' '+why.replace(/<[^>]*>/g,'')+more;st.prsBad=true;}}
+function dropBusy(next){return (dropMany?'are':'is')+' still being read. Drop the '+next+' once '+(dropMany?'they have':'it has')+' loaded.';}
+/* Several impulse responses dropped at once are taken for the files of one, split by channel:
+   the plugin knows by their names, or says why they aren't. */
 function dropFiles(fs){var photo=null,ps=[],irs=[];for(var k=0;k<fs.length;k++){if(DROP_PRESET.test(fs[k].name))ps.push(fs[k]);else if(DROP_TYPES.test(fs[k].name))irs.push(fs[k]);else if(!photo&&DROP_PHOTO.test(fs[k].name))photo=fs[k];}
  st.hint=null;st.browse=false;
  if(ps.length){dropPresets(ps,irs);return;}
  if(capWaits()){dropRecording(fs);return;}
- var f=st.prs&&lostAmong(irs)||irs[0];
- if(!f&&photo){dropPhoto(photo);return;}
- if(!f)dropBad(fs[0].name,'isn\u2019t an impulse response Drenched can load. Drop a WAV, AIFF, FLAC or SOFA file, a preset, or a photograph of a room.');
- else if(dropping)dropBad(dropping,'is still being read. Drop the next file once it has loaded.');
- else if(f.size>DROP_MAX)dropBad(f.name,'is too large to drop. Use <b>Your own IRs</b> in Spaces instead.');
+ irs=st.prs&&lostAmong(irs)||irs;
+ if(!irs.length&&photo){dropPhoto(photo);return;}
+ if(!irs.length)dropBad(fs[0].name,'isn\u2019t an impulse response Drenched can load. Drop a WAV, AIFF, FLAC or SOFA file, a preset, or a photograph of a room.');
+ else if(dropping)dropBad(dropping,dropBusy('next file'));
+ else if(dropBytes(irs)>DROP_MAX)dropBad(dropName(irs),(irs.length>1?'are':'is')+' too large to drop. Use <b>Your own IRs</b> in Spaces instead.');
  else if(!JUCE)st.note='Dropping a file loads it in the plugin.';
- else sendDropped(f,!!(spOf(st)&&spOf(st).missing));
+ else sendDropped(irs,!!(spOf(st)&&spOf(st).missing));
  schedule();}
 /* On the Capture window while it is set to a recorder or phone, a file is what that recorded. */
 function dropRecording(fs){if(capBusy())return;var f=null;for(var k=0;k<fs.length&&!f;k++)if(DROP_REC.test(fs[k].name))f=fs[k];
  if(!f)capFail(fs[0].name+' isn\u2019t a recording Drenched can read. Use WAV, AIFF or FLAC.');
- else if(dropping)capFail(dropping+' is still being read. Drop the recording once it has loaded.');
+ else if(dropping)capFail(dropping+' '+dropBusy('recording'));
  else if(f.size>DROP_MAX)capFail(f.name+' is too large to drop. Use Load the recording.');
  else if(!JUCE)capFail('Recordings are loaded inside the plugin.');
- else sendDropped(f,false,st.cap.method);
+ else sendDropped([f],false,st.cap.method);
  schedule();}
 /* A photograph is scaled here to the 224 by 224 the plugin's scene model looks at, so only
    150 KB crosses to the plugin, and nothing leaves the computer. */
@@ -1211,24 +1222,26 @@ function dropPhoto(f){var n=f.name.replace(/\.[^.]+$/,'');
   function(){st.descBusy=null;errNote=st.note='<b>'+esc(f.name)+'</b> couldn\u2019t be read as a picture. Drenched reads JPEG, PNG and GIF.';schedule();});}
 function onDropFailed(m){var rec=dropRec,n=m&&m.name||'The file';dropping=null;dropId=0;dropRec=dropPair=false;st.hint=null;
  if(rec)capFail(n+(m&&m.large?' is too large to drop here. Use Load the recording.':' didn\u2019t reach the plugin whole. Drop it again.'));
- else dropBad(n,m&&m.large?'is too large to drop here. Use <b>Your own IRs</b> in Spaces instead.':'didn\u2019t reach the plugin whole. Drop it again.');schedule();}
+ else if(m&&m.why)dropBad('Those files','aren\u2019t one impulse response.',String(m.why)); // which it names where it matters, and the reason has to fit on the line
+ else dropBad(n,m&&m.large?(dropMany?'are':'is')+' too large to drop here. Use <b>Your own IRs</b> in Spaces instead.':'didn\u2019t reach the plugin whole. Drop '+(dropMany?'them':'it')+' again.');schedule();}
 /* A dropped file has been read. The state that follows says so on the main display; this is
    for the Presets window, and for a file that something chosen since has left without a use. */
 function onDropRead(m){if(!m||typeof m!=='object')return;var n=String(m.name||'The file'),late=' isn\u2019t playing, because something else was chosen while it was read. It is in Your own IRs in Spaces.';dropPair=false;
  if(!m.error&&!m.plays){st.hint=null;st.note='<b>'+esc(n)+'</b>'+late;}
- if(st.prs){var lost=st.prsCur&&st.prsLost;st.prsBad=!!m.error;st.prsMsg=m.error?'That file didn\u2019t load. '+m.error:!m.plays?n+late:
+ if(st.prs){var lost=st.prsCur&&st.prsLost;st.prsBad=!!m.error;st.prsMsg=m.error?'That didn\u2019t load. '+m.error:!m.plays?n+late:
    n+' plays now'+(lost&&lost.bytes>0&&dropSize!==lost.bytes?', though it isn\u2019t the file the preset was saved with':'')+'.'+(lost?' Choose Update to keep it with the preset.':'');}
  schedule();}
 function base64(bytes){var s='';for(var i=0;i<bytes.length;i+=0x8000)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));return btoa(s);}
 /* A session whose file is missing keeps its settings when a file is dropped, as Find does. */
 var dropId=0,dropRec=false; // the file being sent, and whether it is a recording for Capture a space: method says of what
 function dropStop(){JUCE.emitEvent('dropIr',{stage:'cancel',id:dropId});dropping=null;dropId=0;dropRec=false;st.capStatus=capStage('idle','Stopped.');}
-function sendDropped(f,keep,method){var id=Date.now()%1e9,at=0,start={stage:'start',id:id,name:f.name,size:f.size,keep:keep};dropping=f.name;dropSize=f.size;dropId=id;dropRec=!!method;if(dropRec)start.recording=method;
+function sendDropped(fs,keep,method){var id=Date.now()%1e9,n=dropName(fs),all=dropBytes(fs),sent=0,k=0,at=0,start={stage:'start',id:id,name:n,size:all,keep:keep};dropping=n;dropMany=fs.length>1;dropSize=all;dropId=id;dropRec=!!method;if(dropRec)start.recording=method;
+ if(dropMany)start.files=fs.map(function(f){return {name:f.name,size:f.size};}); // their bytes follow one another
  JUCE.emitEvent('dropIr',start);
- if(dropRec){st.capStatus=capStage('working','Reading '+f.name+'\u2026');st.capStatus.recording=true;}else st.note='Reading <b>'+esc(f.name)+'</b>\u2026';if(st.prs){st.prsMsg='Reading '+f.name+'\u2026';st.prsBad=false;}
- (function next(){if(dropId!==id)return;if(dropRec){st.capStatus.progress=at/f.size;capMove();}if(at>=f.size){JUCE.emitEvent('dropIr',{stage:'end',id:id});dropping=null;return;}
-  var end=Math.min(f.size,at+DROP_PIECE);
-  f.slice(at,end).arrayBuffer().then(function(b){if(dropId!==id)return;JUCE.emitEvent('dropIr',{stage:'piece',id:id,data:base64(new Uint8Array(b))});at=end;next();},
+ if(dropRec){st.capStatus=capStage('working','Reading '+n+'\u2026');st.capStatus.recording=true;}else st.note='Reading <b>'+esc(n)+'</b>\u2026';if(st.prs){st.prsMsg='Reading '+n+'\u2026';st.prsBad=false;}
+ (function next(){if(dropId!==id)return;if(dropRec){st.capStatus.progress=sent/all;capMove();}while(k<fs.length&&at>=fs[k].size){k++;at=0;}if(k===fs.length){JUCE.emitEvent('dropIr',{stage:'end',id:id});dropping=null;return;}
+  var f=fs[k],end=Math.min(f.size,at+DROP_PIECE);
+  f.slice(at,end).arrayBuffer().then(function(b){if(dropId!==id)return;JUCE.emitEvent('dropIr',{stage:'piece',id:id,data:base64(new Uint8Array(b))});sent+=end-at;at=end;next();},
    function(){if(dropId!==id)return;var rec=dropRec;JUCE.emitEvent('dropIr',{stage:'cancel',id:id});dropping=null;dropRec=dropPair=false;if(rec)capFail(f.name+' couldn\u2019t be read.');else dropBad(f.name,'couldn\u2019t be read.');schedule();});})();}
 var init=null;
 try{var d=window.__JUCE__&&window.__JUCE__.initialisationData&&window.__JUCE__.initialisationData.drenched;if(d&&d.length)init=d[0];}catch(_){}
