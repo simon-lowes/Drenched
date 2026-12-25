@@ -646,17 +646,19 @@ var REGIONS={anodised:[['.an-top','Space'],['.an-win','Decay'],['.an-deck','Cont
  stage:[['.stg-top','Space'],['.stg-nums','Readouts'],['.stg-met','Output meters'],['.stg-dec','Decay'],['.stg-ct','Controls']]};
 function landmarks(){var sc=live.querySelector('.screen');if(!sc)return;(REGIONS[sc.classList.contains('stage')?'stage':st.skin]||[]).forEach(function(r){var n=sc.querySelector(':scope>'+r[0])||sc.querySelector(r[0]);if(n&&!n.hasAttribute('role')){n.setAttribute('role','region');n.setAttribute('aria-label',r[1]);}});}
 // Text that a person sets wider or taller (text spacing, a bigger system font) must not run over its
-// neighbours on the fixed 1200 x 760 screen. Each entry is [box, text in it]: while the box overflows,
-// the text is set smaller, down to 60 %. A column that still overflows scrolls instead of spilling.
+// neighbours on the fixed 1200 x 760 screen. Each entry is [box, text in it, which way]: while the box overflows,
+// the text is set smaller, down to 60 % or the entry's own share. A column that still overflows scrolls instead of spilling.
+// While Freeze is on, the ring around it reaches 3 px past the button, and that much doesn't count.
 // At the designed sizes nothing overflows, so none of this changes how a look is drawn.
-var FIT=[['.si-space','.si-space .nm','h'],['.rt-side','.rt-side h3','h'],['.ma-head h3','.ma-head h3','w'],['input.ro','input.ro','w']],
+var FIT=[['.si-space','.si-space .nm','h'],['.rt-side','.rt-side h3','h'],['.ma-head h3','.ma-head h3','w'],['.vi-name h3','.vi-name h3','h',0.5],['.an-name b','.an-name b','w'],['.ap-name h3','.ap-name h3','w'],
+  ['.ca-long','.ca-long','h'],['.co-cap h3','.co-cap h3','h'],['.st-name h3','.st-name h3','h'],['.fo-title h3','.fo-title h3','h'],['input.ro','input.ro','w']],
  SPILL='.rt-side,.co-right,.fo-col,.si-rail,.vi-rail,.ma-ctl,.fi-rail';
-function over(e,m){return m!=='h'&&e.scrollWidth>e.clientWidth+1||m!=='w'&&e.scrollHeight>e.clientHeight+1;}
+function over(e,m){return m!=='h'&&e.scrollWidth>e.clientWidth+1||m!=='w'&&e.scrollHeight>e.clientHeight+(e.querySelector('[data-act="freeze"][aria-pressed="true"]')?3:1);}
 function fitText(){var sc=live.querySelector('.screen');if(!sc)return;
  sc.querySelectorAll('[data-fitted]').forEach(function(t){t.style.fontSize='';t.removeAttribute('data-fitted');});
  FIT.forEach(function(f){sc.querySelectorAll(f[0]).forEach(function(box){if(!over(box,f[2]))return;var t=box.matches(f[1])?box:box.querySelector(f[1]);if(!t)return;
-  var fs=parseFloat(getComputedStyle(t).fontSize),min=fs*0.6;while(over(box,f[2])&&fs>min){fs*=0.93;t.style.fontSize=fs.toFixed(2)+'px';t.setAttribute('data-fitted','');}});});
- sc.querySelectorAll(SPILL).forEach(function(c){c.classList.toggle('spill',c.scrollHeight>c.clientHeight+1);});}
+  var fs=parseFloat(getComputedStyle(t).fontSize),min=fs*(f[3]||0.6);while(over(box,f[2])&&fs>min){fs*=0.93;t.style.fontSize=fs.toFixed(2)+'px';t.setAttribute('data-fitted','');}});});
+ sc.querySelectorAll(SPILL).forEach(function(c){c.classList.toggle('spill',over(c,'h'));});}
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',function(){fitText();});
 function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,fid=af?af.getAttribute('data-fid'):null,bl=live.querySelector('.brw-list,.scl'),blt=bl?bl.scrollTop:0;
  var text=!!af&&af.matches('input,textarea'),v=text?af.value:'',s0=text?af.selectionStart:0,s1=text?af.selectionEnd:0,all=text&&s0===0&&s1===v.length,typed=text&&af!==committed&&v!==af.defaultValue?af:null;

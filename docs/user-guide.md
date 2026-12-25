@@ -197,7 +197,7 @@ The **headphones** button beside Mix, and after the groups in All parameters, is
 
 ### Pre-delay in time with the song
 
-The small **note button** beside the Pre-delay value, in every look and in Stage, locks the pre-delay to your host's tempo. Lit, Pre-delay reads as a note instead of milliseconds, and turning it (dragging, the wheel or the arrow keys) steps through the note values, shortest to longest:
+The small **note button** beside Pre-delay, in every look and in Stage, locks the pre-delay to your host's tempo. Lit, Pre-delay reads as a note instead of milliseconds, and turning it (dragging, the wheel or the arrow keys) steps through the note values, shortest to longest:
 
 1/64, 1/32T, 1/32, 1/16T, 1/32D, 1/16, 1/8T, 1/16D, 1/8, 1/4T, 1/8D, 1/4, 1/2T, 1/4D, 1/2
 
