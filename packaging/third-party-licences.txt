@@ -187,30 +187,18 @@ real room. The originals, with their prompts and Content Credentials (C2PA),
 are kept outside the plugin; the copies here are re-encoded, so they no longer
 carry that metadata.
 
-Thirteen pictures are photographs of the places themselves. Three are
-`sp-salzburg-crypt.jpg`, `sp-frohnburg-hall.jpg` and `sp-scharfling-tunnel.jpg`
-in `source/ui/spaces/rooms/`. They come with the recordings of those places, in the
-[AIRCHIVE IR library](https://zenodo.org/records/23091674) by Noh Seung Ju (2026,
-`photo_DK_O02.jpg`, `photo_FB_O02.jpg` and `photo_TN_O03.jpg`), under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: cropped to a
-square, scaled, toned.
+Twenty-five pictures in `source/ui/spaces/rooms/` are photographs of the places themselves,
+used under these licences:
 
-Nine are of Chatham Historic Dockyard: `sp-chatham-ropery.jpg`,
-`sp-chatham-yarn-store.jpg`, `sp-chatham-slip.jpg`, `sp-chatham-destroyer.jpg`,
-`sp-chatham-landing.jpg`, `sp-chatham-drawing-room.jpg`,
-`sp-chatham-billiard-room.jpg`, `sp-chatham-cellar.jpg` and
-`sp-chatham-shelter.jpg`. They come with the recordings of those places, in the
-[Sonic Palimpsest Impulse Response library](https://research.kent.ac.uk/sonic-palimpsest/impulse-responses/)
-© 2022 by the Sonic Palimpsest team, University of Kent, under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: cropped,
-toned and a little grain added, and all but the shelter's enlarged, partly with an
-upscaling model (Swin2SR, which is not part of Drenched).
-
-`sp-chatham-submarine.jpg` is the control room of HMS Ocelot, there too:
-[Ocelot-Periscopes.JPG](https://commons.wikimedia.org/wiki/File:Ocelot-Periscopes.JPG)
-by ClemRutter (Wikimedia Commons, April 2007), used under
-[CC BY 2.5](https://creativecommons.org/licenses/by/2.5/), one of the licences it is
-offered under. Changes: scaled, toned, a little grain added.
+| Pictures | Source | Licence | Changes |
+|---|---|---|---|
+| `sp-salzburg-crypt.jpg`, `sp-frohnburg-hall.jpg`, `sp-scharfling-tunnel.jpg` | With the recordings of those places, in the [AIRCHIVE IR library](https://zenodo.org/records/23091674) by Noh Seung Ju (2026): `photo_DK_O02.jpg`, `photo_FB_O02.jpg`, `photo_TN_O03.jpg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cropped to a square, scaled, toned |
+| `sp-chatham-ropery.jpg`, `sp-chatham-yarn-store.jpg`, `sp-chatham-slip.jpg`, `sp-chatham-destroyer.jpg`, `sp-chatham-landing.jpg`, `sp-chatham-drawing-room.jpg`, `sp-chatham-billiard-room.jpg`, `sp-chatham-cellar.jpg`, `sp-chatham-shelter.jpg` | With the recordings of those places, in the [Sonic Palimpsest Impulse Response library](https://research.kent.ac.uk/sonic-palimpsest/impulse-responses/) © 2022 by the Sonic Palimpsest team, University of Kent | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cropped, toned and a little grain added, and all but the shelter's enlarged, partly with an upscaling model (Swin2SR, which is not part of Drenched) |
+| `sp-chatham-submarine.jpg` | The control room of HMS Ocelot: [Ocelot-Periscopes.JPG](https://commons.wikimedia.org/wiki/File:Ocelot-Periscopes.JPG) by ClemRutter (Wikimedia Commons, April 2007) | [CC BY 2.5](https://creativecommons.org/licenses/by/2.5/), one of the licences it is offered under | Scaled, toned, a little grain added |
+| `sp-otakaari-stair-hall.jpg`, `sp-otakaari-stairwell.jpg`, `sp-otakaari-corridor.jpg`, `sp-otakaari-lecture-hall.jpg`, `sp-otakaari-lecture-room.jpg`, `sp-otakaari-washroom.jpg` | With the recordings of those rooms, in the [OK5 dataset](https://zenodo.org/records/18622201) by Sergio de las Heras, Nils Meyer-Kahlen, Tapio Lokki and Johannes M. Arend, Aalto University (2026): `pictures.zip` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Scaled, toned; three of them cropped, and the maker's name on the washroom's soap dispenser smoothed out |
+| `sp-ilmenau-hallway.jpg`, `sp-ilmenau-doorway.jpg` | With the recordings of that place, in the [IOT-SRIR dataset](https://zenodo.org/records/24275634) by Paul Popp, Lukas Treybig, Georg Stolz, Johannes Fried, Florian Klein and Stephan Werner, Technische Universität Ilmenau: `Kirchhoff_indoor_2.jpg`, `Kirchhoff_outdoor.jpg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Scaled, toned |
+| `sp-anu-studio-felt.jpg`, `sp-anu-studio-wood.jpg` | With the recordings of that studio, in the [RSoANU dataset](https://zenodo.org/records/10720345) by Grace Chesworth, Amy Bastine and Thushara Abhayapala, Australian National University (2024): the two panoramas of its documentation | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cropped to a part of the panorama, scaled, toned |
+| `sp-motus-bare.jpg`, `sp-motus-furnished.jpg` | With the recordings of that room, in the [Motus dataset](https://zenodo.org/records/4923187) by Georg Götz, Sebastian J. Schlecht and Ville Pulkki, Aalto University (2021): the 360-degree photographs `0171_sph_img.jpeg` and `0020_sph_img.jpeg`. The first is of another of the room's layouts, with a carpet on the floor and absorbers that are out of the picture | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | An ordinary view made from a part of each, toned |
 
 The pixel drawings in `source/ui/spaces/px/` were made for this project.
 

@@ -1897,103 +1897,200 @@ test ('The listener and source handles on the room drawing say every way they mo
     assert.deepEqual (errors, []);
 });
 
+/** The words on the page as it is drawn now that are too faint: WCAG 1.4.3 asks for 4.5:1, or 3:1
+    when they are large. Each text's own colour is measured against the page drawn with every text
+    made transparent, so a photo, a graph line or a panel behind it counts. One pixel in ten may be
+    lower (antialiased edges, a single bright highlight); a halo drawn round SVG text (paint-order
+    stroke) is what that text sits on. Text inside value fields is not measured. within: only the
+    words in there. */
+async function faintWords (within = 'body')
+{
+    const texts = await page.evaluate ((part) =>
+    {
+        const rgb = s => { const m = /rgba?\(([^)]+)\)/.exec (s); return m ? m[1].split (',').map (Number) : null; };
+        const out = [], seen = new Set();
+        const walk = document.createTreeWalker (document.body, NodeFilter.SHOW_TEXT);
+
+        for (let n; (n = walk.nextNode());)
+        {
+            const el = n.parentElement;
+
+            if (! n.nodeValue.trim() || seen.has (el) || ! el.closest (part) || el.closest ('[inert], [aria-hidden="true"], .vh, #say, #say-err'))
+                continue;
+
+            seen.add (el);
+            const cs = getComputedStyle (el), svg = el instanceof SVGElement, col = rgb (svg ? cs.fill : cs.color);
+            let alpha = col ? (col[3] ?? 1) : 0;
+
+            for (let e = el; e && e !== document.body; e = e.parentElement)
+                alpha *= +getComputedStyle (e).opacity;
+
+            const range = document.createRange();
+            range.selectNodeContents (el);
+            const r = range.getBoundingClientRect();
+
+            if (! col || alpha === 0 || cs.visibility === 'hidden' || r.width < 2 || r.height < 2 || r.right < 0 || r.bottom < 0 || r.left > 1200 || r.top > 760)
+                continue;
+
+            const size = parseFloat (cs.fontSize), weight = +cs.fontWeight || 400;
+            out.push ({ text: n.nodeValue.trim().slice (0, 30), col: col.slice (0, 3), alpha,
+                        x: r.left, y: r.top, w: r.width, h: r.height,
+                        need: size >= 24 || (size >= 18.66 && weight >= 700) ? 3 : 4.5,
+                        halo: svg && parseFloat (cs.strokeWidth) >= 2 && cs.paintOrder.startsWith ('stroke') ? rgb (cs.stroke) : null });
+        }
+
+        return out;
+    }, within);
+
+    assert.ok (texts.length > 0, 'no words in ' + within);
+
+    const hide = await page.addStyleTag ({ content: '*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important}text,tspan{fill:transparent!important;stroke:transparent!important}' });
+    await page.waitForTimeout (50);
+    const shot = (await page.screenshot()).toString ('base64');
+    await hide.evaluate (n => n.remove());
+
+    return await page.evaluate (async ([png, list]) =>
+    {
+        const bitmap = await createImageBitmap (new Blob ([Uint8Array.from (atob (png), c => c.charCodeAt (0))], { type: 'image/png' }));
+        const ctx = new OffscreenCanvas (bitmap.width, bitmap.height).getContext ('2d');
+        ctx.drawImage (bitmap, 0, 0);
+        const px = ctx.getImageData (0, 0, bitmap.width, bitmap.height).data;
+        const lum = (c) => c.map (v => (v /= 255) <= 0.03928 ? v / 12.92 : Math.pow ((v + 0.055) / 1.055, 2.4)).reduce ((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const out = [];
+
+        for (const t of list)
+        {
+            const ratios = [];
+
+            for (let y = Math.max (0, Math.floor (t.y)); y <= Math.min (bitmap.height - 1, Math.ceil (t.y + t.h)); ++y)
+                for (let x = Math.max (0, Math.floor (t.x)); x <= Math.min (bitmap.width - 1, Math.ceil (t.x + t.w)); ++x)
+                {
+                    const i = (y * bitmap.width + x) * 4, back = t.halo || [px[i], px[i + 1], px[i + 2]];
+                    const a = lum (t.col.map ((v, k) => v * t.alpha + back[k] * (1 - t.alpha))), b = lum (back);
+                    ratios.push ((Math.max (a, b) + 0.05) / (Math.min (a, b) + 0.05));
+                }
+
+            ratios.sort ((p, q) => p - q);
+            const r = ratios[Math.floor (ratios.length / 10)];
+
+            if (r < t.need)
+                out.push ('"' + t.text + '" ' + r.toFixed (2) + ':1');
+        }
+
+        return out;
+    }, [shot, texts]);
+}
+
 test ('Text reads at 4.5:1 or more against what is behind it (3:1 when large), in every look, Studio and Stage', async () =>
 {
-    // WCAG 1.4.3. Each text's own colour is measured against the page drawn with every text
-    // made transparent, so a photo, a graph line or a panel behind it counts. One pixel in ten
-    // may be lower (antialiased edges, a single bright highlight); a halo drawn round SVG text
-    // (paint-order stroke) is what that text sits on. Text inside value fields is not measured.
-    await open ('anodised');
-    const looks = await page.evaluate (() => SKINS.map (s => s.id));
+    // Over the opening space's picture, then over a plain one as light as any picture is let be
+    // (library/README.md), which stands for all the others; and in the list of a room's recordings.
     const low = [];
 
-    for (const look of looks)
+    // Away from the controls: a help tag would open under a mouse an earlier test left on one, over the words.
+    await page.mouse.move (0, 0);
+
+    for (const look of everyLook)
     {
         for (const mode of ['studio', 'stage'])
         {
+            const read = async (how, changes, within) =>
+            {
+                await page.evaluate ((c) => { Object.assign (st, c); window.schedule(); }, changes);
+                await page.waitForTimeout (200);
+                (await faintWords (within)).forEach (f => low.push (look + ' ' + mode + how + ': ' + f));
+            };
+
             await page.goto ('about:blank');
             await open (look);
-            await page.evaluate ((m) => { st.mode = m; window.schedule(); }, mode);
-            await page.waitForTimeout (150);
-
-            const texts = await page.evaluate (() =>
-            {
-                const rgb = s => { const m = /rgba?\(([^)]+)\)/.exec (s); return m ? m[1].split (',').map (Number) : null; };
-                const out = [], seen = new Set();
-                const walk = document.createTreeWalker (document.body, NodeFilter.SHOW_TEXT);
-
-                for (let n; (n = walk.nextNode());)
-                {
-                    const el = n.parentElement;
-
-                    if (! n.nodeValue.trim() || seen.has (el) || el.closest ('[inert], [aria-hidden="true"], .vh, #say, #say-err'))
-                        continue;
-
-                    seen.add (el);
-                    const cs = getComputedStyle (el), svg = el instanceof SVGElement, col = rgb (svg ? cs.fill : cs.color);
-                    let alpha = col ? (col[3] ?? 1) : 0;
-
-                    for (let e = el; e && e !== document.body; e = e.parentElement)
-                        alpha *= +getComputedStyle (e).opacity;
-
-                    const range = document.createRange();
-                    range.selectNodeContents (el);
-                    const r = range.getBoundingClientRect();
-
-                    if (! col || alpha === 0 || cs.visibility === 'hidden' || r.width < 2 || r.height < 2 || r.right < 0 || r.bottom < 0 || r.left > 1200 || r.top > 760)
-                        continue;
-
-                    const size = parseFloat (cs.fontSize), weight = +cs.fontWeight || 400;
-                    out.push ({ text: n.nodeValue.trim().slice (0, 30), col: col.slice (0, 3), alpha,
-                                x: r.left, y: r.top, w: r.width, h: r.height,
-                                need: size >= 24 || (size >= 18.66 && weight >= 700) ? 3 : 4.5,
-                                halo: svg && parseFloat (cs.strokeWidth) >= 2 && cs.paintOrder.startsWith ('stroke') ? rgb (cs.stroke) : null });
-                }
-
-                return out;
-            });
-
-            const hide = await page.addStyleTag ({ content: '*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important}text,tspan{fill:transparent!important;stroke:transparent!important}' });
-            await page.waitForTimeout (50);
-            const shot = (await page.screenshot()).toString ('base64');
-            await hide.evaluate (n => n.remove());
-
-            const found = await page.evaluate (async ([png, list]) =>
-            {
-                const bitmap = await createImageBitmap (new Blob ([Uint8Array.from (atob (png), c => c.charCodeAt (0))], { type: 'image/png' }));
-                const ctx = new OffscreenCanvas (bitmap.width, bitmap.height).getContext ('2d');
-                ctx.drawImage (bitmap, 0, 0);
-                const px = ctx.getImageData (0, 0, bitmap.width, bitmap.height).data;
-                const lum = (c) => c.map (v => (v /= 255) <= 0.03928 ? v / 12.92 : Math.pow ((v + 0.055) / 1.055, 2.4)).reduce ((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
-                const out = [];
-
-                for (const t of list)
-                {
-                    const ratios = [];
-
-                    for (let y = Math.max (0, Math.floor (t.y)); y <= Math.min (bitmap.height - 1, Math.ceil (t.y + t.h)); ++y)
-                        for (let x = Math.max (0, Math.floor (t.x)); x <= Math.min (bitmap.width - 1, Math.ceil (t.x + t.w)); ++x)
-                        {
-                            const i = (y * bitmap.width + x) * 4, back = t.halo || [px[i], px[i + 1], px[i + 2]];
-                            const a = lum (t.col.map ((v, k) => v * t.alpha + back[k] * (1 - t.alpha))), b = lum (back);
-                            ratios.push ((Math.max (a, b) + 0.05) / (Math.min (a, b) + 0.05));
-                        }
-
-                    ratios.sort ((p, q) => p - q);
-                    const r = ratios[Math.floor (ratios.length / 10)];
-
-                    if (r < t.need)
-                        out.push ('"' + t.text + '" ' + r.toFixed (2) + ':1');
-                }
-
-                return out;
-            }, [shot, texts]);
-
-            found.forEach (f => low.push (look + ' ' + mode + ': ' + f));
+            await read ('', { mode });
+            await page.addStyleTag ({ content: lightestPicture });
+            await read (', lightest picture', {});
+            await read (', list of recordings', { posOpen: true }, '.pc-menu');
         }
     }
 
     assert.deepEqual (low, []);
+    assert.deepEqual (errors, []);
+});
+
+test ('Material, whose colours follow the kind of space, keeps its text readable with each kind', async () =>
+{
+    await page.mouse.move (0, 0); // as above
+    await lookOver ('material');
+    await page.addStyleTag ({ content: lightestPicture });
+
+    const kinds = await page.evaluate (() => Object.keys (MAT)), low = [];
+    let lists = 0;
+
+    for (const kind of kinds)
+    {
+        for (const [changes, within] of [[{ mode: 'studio' }], [{ mode: 'stage' }], [{ mode: 'studio', posOpen: true }, '.pc-menu']])
+        {
+            // One of a room's several recordings, where the kind has such a room
+            const shown = await page.evaluate (async ([k, c]) =>
+            {
+                const of = SPACES.map ((s, i) => i).filter (i => SPACES[i].kind === k && SPACES[i].recorded), several = of.find (i => roomSpaces (SPACES[i]).length > 1);
+                await window.__show (k === 'user' ? 'My hall.wav' : several ?? of[0], c);
+                return { kind: spOf (st).kind, list: !! document.querySelector ('.pc-menu') };
+            }, [kind, changes]);
+
+            assert.equal (shown.kind, kind);
+
+            if (within && ! shown.list)
+                continue;
+
+            lists += shown.list;
+            await page.waitForTimeout (450);
+            (await faintWords (within)).forEach (f => low.push (kind + ' ' + JSON.stringify (changes) + ': ' + f));
+        }
+    }
+
+    assert.ok (kinds.length >= 7 && lists >= 4, kinds.length + ' kinds, ' + lists + ' lists');
+    assert.deepEqual (low, []);
+    assert.deepEqual (errors, []);
+});
+
+test ("Section's note beside the curve is clear of it and inside the drawing, for every space and band", async () =>
+{
+    await lookOver ('section');
+
+    const wrong = await page.evaluate (() =>
+    {
+        const out = [];
+
+        for (let i = 0; i < SPACES.length; ++i)
+        {
+            if (! SPACES[i].bands || SPACES[i].kind === 'user')
+                continue;
+
+            for (let band = 0; band < 8; ++band)
+            {
+                for (const link of [true, false])
+                {
+                    Object.assign (st, { mode: 'studio', sp: i, bands: SPACES[i].bands.slice(), rbands: SPACES[i].bands.map (v => v * 1.2), lastBand: band, link });
+                    rigEnv.render();
+
+                    const note = document.querySelector ('.dimt'), svg = note.ownerSVGElement, curve = svg.querySelector ('.dg-cur');
+                    const n = note.getBoundingClientRect(), all = svg.getBoundingClientRect(), long = curve.getTotalLength(), to = curve.getScreenCTM();
+                    let crossed = false;
+
+                    for (let k = 0; k <= 300; ++k)
+                    {
+                        const p = curve.getPointAtLength (long * k / 300).matrixTransform (to);
+                        crossed = crossed || (p.x > n.left && p.x < n.right && p.y > n.top + 2 && p.y < n.bottom - 2);
+                    }
+
+                    if (crossed || n.left < all.left || n.right > all.right + 0.5 || n.top < all.top || n.bottom > all.bottom)
+                        out.push (SPACES[i].id + ', band ' + band + (link ? '' : ', one side') + (crossed ? ': crossed' : ': cut off'));
+                }
+            }
+        }
+
+        return out;
+    });
+
+    assert.deepEqual (wrong, []);
     assert.deepEqual (errors, []);
 });
 
@@ -2245,6 +2342,9 @@ async function lookOver (look)
         };
     }, library);
 }
+
+/** Every picture as light as one may be, all over: nothing in them is lighter than 0.65. */
+const lightestPicture = '.phi{background:rgb(166,166,166)!important}';
 
 const everyLook = ['anodised', 'section', 'catalogue', 'field', 'vitrine', 'signal', 'aperture', 'contact', 'strata', 'rotunda', 'material', 'folio'];
 
@@ -4564,7 +4664,7 @@ test ('Recording credits names the place in every photograph that NOTICE.md list
 
     // Each listed photograph is of a space, and is here
     assert.deepEqual ([...pictures].filter (name => ! shown.some (space => space.pic === name) || ! fs.existsSync (path.resolve (here, '../../source/ui/spaces/rooms', 'sp-' + name + '.jpg'))), []);
-    assert.ok (pictures.size >= 13, 'NOTICE.md lists ' + pictures.size + ' photographs');
+    assert.ok (pictures.size >= 25, 'NOTICE.md lists ' + pictures.size + ' photographs');
 
     await open ('anodised');
     await page.evaluate (() => { st.credits = true; window.schedule(); });
