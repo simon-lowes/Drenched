@@ -146,7 +146,7 @@ Sessions and scenes keep the morph space. A scene saved before Morph existed lea
 
 ### Captured positions
 
-Three rooms were recorded from several places or with several microphone setups: St Paul's Hall (five recordings), Detmold Konzerthaus (two) and WDR Großer Sendesaal (two). One control beside the space names where the current recording was made, the distance from the stage where known, and the microphones used. Click it to see the others and choose one to move there; the old position rings out as the new one takes over.
+Three rooms were recorded from several places or with several microphone setups: St Paul's Hall (five recordings), Detmold Konzerthaus (two) and WDR Großer Sendesaal (two). One control beside the space names where the current recording was made, the distance from the stage where known, and the microphones used. Click it to see the others and choose one to move there; the old position rings out as the new one takes over. Two rooms among the downloads in Spaces have two positions each: Salzburg Cathedral Crypt and Frohnburg Palace Hall.
 
 ### Your own impulse responses
 
@@ -476,7 +476,7 @@ The described room is a modelled space: its decay is worked out from its size an
 
 ### Recording credits
 
-Lists who made each recorded space, its licence, and any changes made to it (such as resampling or trimming). It also says where the pictures come from: they are photorealistic illustrations made with AI, not photographs. Each recorded space's picture is an impression of that room, made from a description of it; the modelled spaces show a kind of space.
+Lists who made each recorded space, its licence, and any changes made to it (such as resampling or trimming). It also says where the pictures come from: most are photorealistic illustrations made with AI, not photographs. A recorded space's picture is an impression of that room, made from a description of it, unless the credits name it as a photograph of the place itself; the modelled spaces show a kind of space.
 
 ## Looks
 

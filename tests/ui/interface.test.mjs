@@ -2203,11 +2203,11 @@ function brokenOnScreen()
     return [...out];
 }
 
-/** Puts the real library in the open look, and window.__show, which sets the page's state afresh with
-    some values changed, draws it, and says what is broken on it. */
+/** Puts the real library, with the spaces published since downloaded, in the open look, and window.__show,
+    which sets the page's state afresh with some values changed, draws it, and says what is broken on it. */
 async function lookOver (look)
 {
-    const library = JSON.parse (fs.readFileSync (path.resolve (here, '../../library/library.json'), 'utf8'));
+    const library = ['library.json', 'newer.json'].flatMap (name => JSON.parse (fs.readFileSync (path.resolve (here, '../../library', name), 'utf8')));
 
     await page.goto ('about:blank');
     await open (look);
@@ -2269,6 +2269,7 @@ test ('No look cuts off, covers or mixes up its words, whatever the space is cal
             // The names and places that take the most room, the rooms whose drawings differ the most,
             // and files' names: with spaces, without any, and longer than is ever shown
             for (const space of new Set ([longest, most (s => s.place.length), most (size), most (s => -size (s)), most (s => -s.D), most (s => roomSpaces (s).length),
+                                          most (s => roomSpaces (s).length > 1 ? s.name.length : 0),
                                           ownName, 'StBartholomewTheGreat_ChoirStallsToTheCrossing_48k_24bit_take12', 'ST_BARTHOLOMEW_THE_GREAT_CHOIR_STALLS_TO_THE_CROSSING_48K_24BIT_L+R', 'x'.repeat (200)]))
                 await check (space, {}, 'as it opens');
 
@@ -2367,6 +2368,26 @@ test ('Stage\'s decay graph has its frequencies and seconds, and is a line, in e
     }
 
     assert.deepEqual (errors, []);
+});
+
+test ('Recordings of one room each have a place or microphones of their own, and share one size where it is known', () =>
+{
+    const library = ['library.json', 'newer.json'].flatMap (name => JSON.parse (fs.readFileSync (path.resolve (here, '../../library', name), 'utf8')));
+    const rooms = Map.groupBy (library.filter (s => s.room), s => s.room);
+
+    assert.ok (rooms.size > 0);
+
+    for (const [room, spaces] of rooms)
+    {
+        const set = f => new Set (spaces.map (f));
+
+        assert.ok (spaces.length > 1, room + ' has one recording, so there is nothing to choose from');
+        assert.equal (set (s => s.position + ', ' + s.mics).size, spaces.length, room);
+        assert.ok (spaces.every (s => s.position && s.mics), room);
+
+        if (spaces.every (s => s.fixedSize))
+            assert.equal (set (s => [s.W, s.D, s.H].join (' x ')).size, 1, room);
+    }
 });
 
 test ('Section marks each place a room was captured from in its own colour, and lights the one in use', async () =>
@@ -4354,6 +4375,13 @@ test ('Spaces: spaces published since this build are offered for download, and j
     assert.deepEqual (await sent ('spaceGet'), [{ id: 'newer-hall' }]);
     assert.notEqual (await page.$ ('.brw'), null, 'the browser stays open');
 
+    // A picture of its own, where this build has it. What comes from the network never writes markup.
+    const picture = () => page.$eval ('.brw .brw-new .brw-ph i', e => ({ kind: e.className, parts: e.attributes.length }));
+    assert.deepEqual (await picture(), { kind: 'ph-' + newer.img + ' pp-' + newer.pic, parts: 1 });
+    await page.evaluate ((x) => window.__fromPlugin ('newer', { canDownload: true, spaces: [{ ...x, pic: 'x" onclick="y', bytes: 2400000 }] }), newer);
+    await drawn();
+    assert.deepEqual (await picture(), { kind: 'ph-' + newer.img, parts: 1 });
+
     // While it downloads, how far; a failed one says why and offers to try again.
     await page.evaluate ((x) => window.__fromPlugin ('newer', { canDownload: true, spaces: [{ ...x, bytes: 2400000, going: true, done: 1200000 }] }), newer);
     await drawn();
@@ -4375,6 +4403,45 @@ test ('Spaces: spaces published since this build are offered for download, and j
     await page.evaluate ((l) => window.__fromPlugin ('library', l), [first, newer]);
     await drawn();
     assert.equal (await page.evaluate (() => SPACES[st.sp].id), 'newer-hall');
+    assert.deepEqual (errors, []);
+});
+
+test ('Recording credits stays on the screen, and its list is read to the end from the keyboard, in every look', async () =>
+{
+    const library = ['library.json', 'newer.json'].flatMap (name => JSON.parse (fs.readFileSync (path.resolve (here, '../../library', name), 'utf8')));
+    const list = () => page.$eval ('.crd .crl', e => ({ at: Math.round (e.scrollTop), end: e.scrollHeight - e.clientHeight, shows: e.clientHeight }));
+
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.evaluate (l => setLibrary (l), library);
+        await page.evaluate (() => { st.browse = true; window.schedule(); });
+        await drawn();
+        await page.$eval ('.brw [data-act="credits"]', e => e.click());
+        await drawn();
+
+        const box = await page.$eval ('.crd .cbox', e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
+        assert.ok (box.top >= 20 && box.bottom <= 740, look + ': the window runs from ' + box.top + ' to ' + box.bottom);
+        assert.ok ((await list()).shows >= 200, look + ': the list shows ' + (await list()).shows + ' px');
+
+        // From Close, which has the keyboard when the window opens, the list is the next stop
+        await page.keyboard.press ('Tab');
+        assert.equal (await page.evaluate (() => document.activeElement.getAttribute ('data-fid')), 'crd-list', look);
+        await page.keyboard.press ('End');
+        await page.waitForFunction (() => { const e = document.querySelector ('.crd .crl'); return e.scrollTop > 0 && e.scrollTop >= e.scrollHeight - e.clientHeight - 1; });
+
+        // Drawn again, as when the host moves a control, it stays where it was read to. (The
+        // browser glides there, so its last pixel may still be on its way.)
+        const before = await list();
+        await page.evaluate (() => { st.mix = 41; window.schedule(); });
+        await drawn();
+        const after = await list();
+        assert.ok (after.at >= after.end - 1, look + ': drawn again, the list is at ' + after.at + ' of ' + after.end);
+        assert.deepEqual ([after.end, after.shows], [before.end, before.shows], look);
+        assert.equal (await page.evaluate (() => document.activeElement.getAttribute ('data-fid')), 'crd-list', look);
+    }
+
     assert.deepEqual (errors, []);
 });
 

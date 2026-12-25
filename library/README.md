@@ -13,7 +13,8 @@ out, and so is anything made for or taken from another reverb product.
   (any bare concrete or industrial space, listed as industrial), `outdoor`
   (open to the sky) or `underground` (a tunnel, mine, cave, kiln or buried
   hall). `pic` names the room's own picture, `source/ui/spaces/rooms/sp-<pic>.jpg`
-  (an AI impression of that room; see NOTICE.md), shown over the kind's
+  (an AI impression of that room, or for the Salzburg spaces a photograph of
+  it; see NOTICE.md), shown over the kind's
   picture. `fixedSize` keeps the size given
   instead of the measured one (the real dimensions, or a shoebox of the
   volume the source publishes). The `id` is saved in sessions: never change or
@@ -141,6 +142,22 @@ What the script does to each kind of source:
   door. The array is too wide for B-format above about 1.7 kHz, so there is no spatial
   original: the centre omnis of two positions a metre apart make a spaced pair
   (`omni_pair`), lined up on the direct sound and matched in level.
+- AIRCHIVE (Salzburg; published after a release, in `newer.json`): a recorder's own
+  coincident pair, so there is no spatial original. Such a pair is narrow (in the
+  reverberation of the crypt and the hall its side lies 12 dB under its middle, against
+  3 dB for the supercardioid pairs above), so the side is raised by 9 dB, the same for
+  every file: the tunnel, narrower than the rooms, stays so. Two recordings of a room
+  with the source in different places make true stereo, each brought to one level of
+  reverberation (`coincident`). Crypt: sweeps 1 and 2 in the main room, sweep 5 in the
+  room beside it, burst 5 at the entrance. Hall: sweeps 5 and 2, which the notes call
+  one set-up although their first reflections differ, and bursts 1 and 3 at the far
+  end. Tunnel: bursts 2 and 3. A bursting balloon is duller than a loudspeaker's sweep
+  (8 dB down at 4 kHz, measured in the crypt and the hall, which have both), so its
+  colour is taken out (`BURST_COLOUR`), and what else was heard after a burst (a piece
+  of the balloon landing) is turned down to the reverberation around it
+  (`without_strays`). Middle and side each go through `outlast_noise`. The sizes are
+  estimated from the photographs that come with the recordings. The makes of the
+  recorder and the loudspeaker are never named.
 - TH Köln (Audimax and classroom): each loudspeaker measured at 2702 points on a
   rigid sphere 8.75 cm in radius, one point at a time. A constant and a dipole
   fitted over the points give the first order, equalised for the rigid sphere as
@@ -204,6 +221,7 @@ What the script does to each kind of source:
 | Stairwell, Corridor, Lecture Hall, Lecture Room and Washroom, Otakaari 5, Espoo (published after a release: `newer.json`) | Sergio de las Heras, Nils Meyer-Kahlen, Tapio Lokki and Johannes M. Arend, Aalto University: [OK5, spatial room impulse responses from 25 spaces in our work environment](https://zenodo.org/records/18622201) (2026). Changes: six omnis in opposed pairs made into first-order B-format (their mean and the pairs' integrated differences, the differences' noise in the late tail held to the reverberant field), decoded to a coincident pair of virtual supercardioids 110 degrees apart, each third octave's decay carried on below the background noise at its own rate, cut after the tail, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Ancient Theatre of Tyndaris, Sicily (published after a release: `newer.json`) | Arianna Astolfi, Elena Bo and Louena Shtrepi, Politecnico di Torino: [Acoustic measurements in the ancient open-air theatre of Tyndaris](https://zenodo.org/records/7928804) (Astolfi, Bo, Aletta and Shtrepi, "Measurements of Acoustical Parameters in the Ancient Open-Air Theatre of Tyndaris (Sicily, Italy)", Applied Sciences 10(16), 5680, 2020). Changes: mono responses from two seats combined into stereo, each third octave's decay carried on below the background noise at its own rate, cut after the tail, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | University Hallway and Outside the Hallway Door, Ilmenau (published after a release: `newer.json`) | Paul Popp, Lukas Treybig, Georg Stolz, Johannes Fried, Florian Klein and Stephan Werner, Technische Universität Ilmenau: [IOT-SRIR: A Dataset of Spatial Room Impulse Responses Across an Indoor-Outdoor Transition](https://zenodo.org/records/24275634) (2026). Changes: one omni of the array at two positions combined into stereo, lined up in time and level, each third octave's decay carried on below the background noise at its own rate, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Salzburg Cathedral Crypt (main room, side room, entrance), Frohnburg Palace Hall (near, far end) and Scharfling Railway Tunnel (published after a release: `newer.json`) | Noh Seung Ju: [AIRCHIVE IR library](https://zenodo.org/records/23091674) (2026), https://doi.org/10.5281/zenodo.23066420. The crypt was measured and recorded with kind permission of the Dom zu Salzburg. Changes: the recorder's coincident stereo pair made wider (the difference of its two sides raised by 9 dB), two sources of a room combined into a true-stereo file at one level of reverberation, a balloon's colour and the stray sounds after its burst taken out, each third octave's decay carried on below the background noise at its own rate, cut after the tail, level normalised. Their pictures are photographs from the same collection, cropped and toned. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Maida Vale Studio 4 and Studio 5, London | Gavin Kearney, Helena Daffern, Patrick Cairns, Anthony Hunt, Ben Lee, Jacob Cooper, Panos Tsagkarakis, Tomasz Rudzki and Daniel Johnston, University of York, with BBC R&D: [BBC Maida Vale impulse response dataset](https://zenodo.org/records/10020866) (Kearney et al., "Measuring the Acoustical Properties of the BBC Maida Vale Recording Studios for Virtual Reality", Acoustics 4(3), 2022). Changes: first order taken from third-order Ambisonic responses, turned to face the source and decoded to a pair of virtual supercardioids, silence after the tail removed, level normalised. | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
 ## Extra captured spots (spots.json)
