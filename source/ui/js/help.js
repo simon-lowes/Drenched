@@ -106,7 +106,7 @@ var HELP={
  'act:eqsolo':{n:'Solo',tip:'Plays this band\u2019s part of the reverb alone, with the dry sound muted.',on:'Lets the dry sound and the other bands play again; Solo is never saved.'},
  'act:eqremove':{n:'Remove',tip:'Takes this band off the graph and returns its gain to 0 dB.'},
  'act:wf':{n:'Waterfall',tip:'Draws the response you are hearing as it decays across frequency.'},
- 'act:mics':{n:'Mics',tip:'Places your own mics in the room and shows where they stand on a plan.',more:'They play in modelled rooms.'},
+ 'act:mics':{n:'Mics',tip:'Places your own mics in the room and shows where they stand on a plan.',more:'They play in modelled rooms and in recorded rooms marked Spot mics.'},
  'act:browse':{n:'Spaces',tip:'Opens every space: recorded rooms, modelled rooms and your own files.'},
  'act:prev':{n:'Previous space',tip:'Loads the space before this one in the list, keeping locked values.'},
  'act:next':{n:'Next space',tip:'Loads the space after this one in the list, keeping locked values.'},

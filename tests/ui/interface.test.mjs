@@ -2491,6 +2491,37 @@ test ('Nothing on the main screen is cut off, squashed or drawn over its neighbo
     assert.deepEqual (errors, []);
 });
 
+test ('The list of a room\'s recordings shows whole in every look, in Studio and in Stage', async () =>
+{
+    const cut = [];
+
+    for (const look of everyLook)
+    {
+        await lookOver (look);
+
+        for (const mode of ['studio', 'stage'])
+        {
+            // The hall with the most recordings, and the longest name of a place
+            await page.evaluate (m => window.__show (SPACES.findIndex (s => s.id === 'stpauls-ortf'), { mode: m }), mode);
+            await page.click ('[data-act="posmenu"]');
+            await page.evaluate (() => Promise.all (document.querySelector ('.pc-menu').getAnimations().map (a => a.finished)));
+
+            // Each row can be seen, and clicked, at both its ends, and no word runs out of it
+            const rows = await page.$$eval ('.pc-menu .pc-i, .pc-menu .pc-gl', all => all.map (row =>
+            {
+                const r = row.getBoundingClientRect(), y = (r.top + r.bottom) / 2, seen = [r.left + 2, r.right - 2].every (x => row.contains (document.elementFromPoint (x, y)));
+                return { words: row.textContent, whole: seen && row.scrollWidth <= row.clientWidth };
+            }));
+
+            assert.ok (rows.length > 5, look + ' lists ' + rows.length + ' rows');
+            cut.push (...rows.filter (row => ! row.whole).map (row => look + ', ' + mode + ': ' + row.words));
+        }
+    }
+
+    assert.deepEqual (cut, []);
+    assert.deepEqual (errors, []);
+});
+
 test ('Decay points take Page Up, Page Down, Home and End, and say which keys they take', async () =>
 {
     await open ('aperture');
@@ -4216,7 +4247,13 @@ test ('Mics: in a recorded room captured in B-format every mic stands at the spo
     assert.equal (await page.$ ('.rg-plan.off'), null, 'the mics play there');
     assert.match (await page.$eval ('.rmd', e => e.textContent), /captured in B-format at one spot/);
     assert.match (await page.$eval ('.rmd .rp', e => e.textContent), /Captured spot/);
-    assert.deepEqual (await page.$$eval ('.rmd input[data-rig="x"], .rmd input[data-rig="y"], .rmd input[data-rig="z"]', l => l.map (e => e.disabled)), [true, true, true]);
+    assert.match (await page.evaluate (() => st.note), /at the captured spot/);
+
+    // It is set by where it points: it has no place of its own to type, and the window makes none up.
+    // An array of omnis would be one mic there, so those wait for a modelled room.
+    assert.deepEqual (await page.$$eval ('.rmd .rg-fs input', l => l.map (e => e.dataset.rig)), ['az', 'el', 'pan', 'delay']);
+    assert.match (await page.$eval ('.rmd .mg.sel', e => e.getAttribute ('aria-label')), /at the captured spot, aimed 0 degrees/);
+    assert.deepEqual (await page.$$eval ('.rmd .rg-arr option:disabled', l => l.map (o => o.value)), ['spaced', 'tree']);
 
     // An arrow key says why the mic stays put; ] still turns it. A drag doesn't move it.
     const sel = await page.evaluate (() => st.micSel);
@@ -4258,6 +4295,56 @@ test ('Mics: in a recorded room captured in B-format every mic stands at the spo
 
     // The Spaces window marks such rooms, and finds them.
     assert.deepEqual (await page.evaluate (() => browseResults ({ brwQ: 'spot mics', brwKind: 'all' }).rows.map (r => r.sp.id)), ['edinburgh-tunnel']);
+    assert.deepEqual (errors, []);
+});
+
+test ('Mics: a stereo recording leads to the same room\'s recording with spot mics', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('aperture');
+    const library = JSON.parse (fs.readFileSync (path.resolve (here, '../../library/library.json'), 'utf8')).filter (x => x.room === 'stpauls');
+    const spotMics = library.map (x => ({ ...x, spatial: x.id === 'stpauls-pair' }));
+    const openMics = async (spaces) =>
+    {
+        await page.evaluate ((l) => { setLibrary (l); st.sp = SPACES.findIndex (x => x.id === 'stpauls-ortf'); st.mics = false; window.__sent = []; }, spaces);
+        await page.$eval ('[data-act="mics"]', e => e.click());
+        await drawn();
+    };
+
+    // The opening hall in stereo: the plan is greyed, and one button goes to where mics play.
+    await openMics (spotMics);
+    assert.notEqual (await page.$ ('.rg-plan.off'), null, 'the mics are silent there');
+    assert.match (await page.$eval ('.rmd p', e => e.textContent), /Another recording of the same room has Spot mics/);
+    assert.equal (await page.$eval ('.rmd [data-act="pos"]', e => e.textContent), 'Switch to St Paul\'s Hall, Coincident pair');
+    await page.focus ('.rmd [data-act="pos"]');
+    await page.keyboard.press ('Enter');
+    await drawn();
+    assert.equal (await page.evaluate (() => spOf (st).id), 'stpauls-pair');
+    assert.equal (await page.$ ('.rg-plan.off'), null, 'the mics play there');
+    assert.equal (await page.$ ('.rmd [data-act="pos"]'), null, 'nowhere better to go');
+    assert.equal (await page.evaluate (() => document.activeElement.dataset.act), 'micadd', 'the keyboard goes to the next thing to do');
+    assert.deepEqual (await page.evaluate (() => window.__sent.filter (([n]) => n === 'spots').map (([, p]) => p.room).filter (Boolean)), ['stpauls-pair'], 'and the window asks for its spots');
+
+    // With mics already placed, the keyboard goes to the chosen one
+    await page.keyboard.press ('Enter');
+    await openMics (spotMics);
+    await page.focus ('.rmd [data-act="pos"]');
+    await page.keyboard.press ('Enter');
+    await drawn();
+    assert.equal (await page.evaluate (() => document.activeElement.dataset.mic === st.micSel && st.rig.mics.length), 1);
+
+    // A room with no such recording says where mics do play, and has no button.
+    await openMics (library.filter (x => x.id !== 'stpauls-pair'));
+    assert.equal (await page.$ ('.rmd [data-act="pos"]'), null);
+    assert.match (await page.$eval ('.rmd p', e => e.textContent), /in recorded rooms marked Spot mics/);
+
+    // The list of the room's recordings marks it too.
+    await page.goto ('about:blank');
+    await open ('aperture');
+    await page.evaluate ((l) => { setLibrary (l); st.sp = SPACES.findIndex (x => x.id === 'stpauls-ortf'); window.schedule(); }, spotMics);
+    await drawn();
+    await page.click ('[data-act="posmenu"]');
+    assert.deepEqual (await page.$$eval ('.pc-menu .pc-i', l => l.map (e => e.textContent).filter (t => /Spot mics/.test (t))), ['Coincident pair \u00b7 Spot mics']);
     assert.deepEqual (errors, []);
 });
 
