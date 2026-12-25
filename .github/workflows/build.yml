@@ -394,12 +394,15 @@ jobs:
           mkdir dmg
           cp "$NAME.pkg" dmg/
           cp packaging/user-guide.html "dmg/User guide.html"
-          hdiutil create -volname "Drenched $VERSION build $GITHUB_RUN_NUMBER" -srcfolder dmg -fs HFS+ -format UDZO -ov "$NAME.dmg"
+          # macOS scans a new volume as it appears, and one being scanned can't be let go of
+          # ("Resource busy"). It is over in moments, so try again.
+          again() { for wait in 5 10 20 40; do "$@" && return; echo "Trying again in $wait s."; sleep "$wait"; done; "$@"; }
+          again hdiutil create -volname "Drenched $VERSION build $GITHUB_RUN_NUMBER" -srcfolder dmg -fs HFS+ -format UDZO -ov "$NAME.dmg"
           hdiutil verify "$NAME.dmg"
           hdiutil attach -nobrowse -mountpoint dmg-check "$NAME.dmg"
           ls -la dmg-check
           [ -f "dmg-check/$NAME.pkg" ] && [ -f "dmg-check/User guide.html" ] || { echo "disk image is missing a file"; exit 1; }
-          hdiutil detach dmg-check
+          again hdiutil detach dmg-check
 
       # Uploaded as the file itself rather than zipped, so it downloads as a .dmg.
       - name: Upload disk image (macOS)
