@@ -305,7 +305,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .rmd .rp-d,.rmd .rp-src path{fill:none;stroke:var(--tx2);stroke-width:1.2}
 .rmd .rp-src circle{fill:none;stroke:var(--tx);stroke-width:1.5}
 .rmd .rp-main circle{fill:var(--tx2)}
-.rmd .rp-t{fill:var(--tx2);font:11.5px var(--fnum,var(--fui))}
+.rmd .rp-t{fill:var(--tx2);font:11.5px var(--fnum,var(--fui))}.rmd .rp-sp{paint-order:stroke;stroke:var(--g);stroke-width:4px;stroke-linejoin:round}
 .rmd .mg{cursor:grab}
 .rmd .mg:focus{outline:none}
 .rmd .mg-hit{fill:transparent}
@@ -361,7 +361,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .rmd .rg-ia{display:flex;gap:8px;justify-content:flex-end}
 .rmd .cft{justify-content:space-between;margin-top:10px}
 .rmd .rg-cf{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--tx2)}
-.rmd .rg-spot{display:flex;align-items:flex-end;gap:12px;margin:0 0 10px;flex-wrap:wrap}.rmd .rg-spot .rg-f{min-width:220px;max-width:340px}.rmd .rg-spot select{height:28px}.rmd .rg-spot small{flex:1;min-width:200px;font-size:11.5px;color:var(--tx2);line-height:1.4}.rmd .rg-spot small .rg-b{margin-right:6px}
+.rmd .rg-spot{display:flex;align-items:flex-end;gap:12px;margin:8px 0 10px;flex-wrap:wrap}.rmd .rg-spot .rg-f{min-width:220px;max-width:340px}.rmd .rg-spot select{height:28px}.rmd .rg-spot small{flex:1;min-width:200px;font-size:11.5px;color:var(--tx2);line-height:1.4}.rmd .rg-spot small .rg-b{margin-right:6px}.rmd .rg-twin{align-items:center}.rmd .rg-twin .rg-b{flex:none}
 .rmd .rg-cf .ro{width:96px;height:26px;font-size:12.5px;text-align:center;border-color:var(--ln)}
 .wfd p{max-width:none}
 .wfd .wfg{display:grid;grid-template-columns:1fr 292px;grid-template-rows:auto auto auto;gap:14px 18px;margin-top:14px}
@@ -590,7 +590,8 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .stg-bot>div{background:var(--p);border:1px solid var(--ln);border-radius:var(--rad2);overflow:hidden;display:flex;flex-direction:column}
 .stg-dec{padding:10px 0 0}.stg-dec .lbl{padding:0 14px}
 .stg-dec .lbl .dlk{margin-left:auto}
-.stg-th .cap{padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--tx2)}.stg-th .cap b{font-size:14px;color:var(--tx);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+.stg-bot>.stg-th.out{overflow:visible}.stg-th.out>:first-child{border-radius:calc(var(--rad2) - 1px) calc(var(--rad2) - 1px) 0 0}/* its list of recordings is open, and is wider than it */
+.stg-th .cap{padding:10px 12px;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--tx2)}.stg-th .cap>b{font-size:14px;color:var(--tx);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .stg-ct{padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;align-content:start}
 .stg-ct .row{display:flex;justify-content:space-between;align-items:center;font-size:12px;border-bottom:1px solid var(--ln);height:24px}
 .stg-ct .row>span:first-child,.adv .row>span:first-child{margin-right:auto}
@@ -770,6 +771,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .ca-nav .ca-link{font-size:13px}
 /* the details give way first: should they ever outgrow the plate, they scroll in their own box */
 .ca-dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;font-size:13px;margin:-4px -4px 12px;padding:4px;min-height:0;overflow-y:auto}
+.ca-dl.out{overflow:visible}/* its list of recordings is open, and hangs below it */
 .ca-dl dt{color:var(--tx2)}.ca-dl dd{margin:0}
 .ca-fig{display:flex;flex-direction:column;gap:2px;margin-top:10px}
 .ca-fig .fh{font-size:13px;display:flex;gap:10px}.ca-fig .fh b{color:var(--ac);font-weight:500}

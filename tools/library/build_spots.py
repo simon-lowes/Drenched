@@ -133,6 +133,8 @@ def spots_of (room, recipe, files):
 # Maida Vale keeps the bundled grid and loudspeaker; a receiver where the loudspeaker
 # stood is left out. The make of the array in its file names stays a wildcard.
 ZENODO = {
+    "stpauls-pair": (r"360-BRIR-FOAIR-database/FOA/B Format \(AmbiX\)/(C|L|LW)(\d)m\.wav",
+                     lambda m: (f"{m[1].lower()}{m[2]}", f"{dict (C='Centre', L='Left', LW='Far left')[m[1]]}, {m[2]} m from stage")),
     "aachen-stnicholas": (r"Nikolauskapelle_Source(\d)_BRIR/S\d-Do_R(\d+)\.wav",
                           lambda m: (f"s{m[1]}-r{m[2]}", f"Spot {m[2]}, source {m[1]}")),
     "taull-climent": (r"ImpulseResponses/Church/B-Format/Source(\d)_Receiver(\d)\.wav",

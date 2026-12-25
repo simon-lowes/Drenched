@@ -224,6 +224,15 @@ def airchive (name, md5):
     return zenodo (23091674, "AIRCHIVE_IR_library_v1.4.1.zip", f"AIRCHIVE_IR_library_v1.4.1/ir/{name}_xy.wav", md5)
 
 
+# 360-degree BRIR database (Bacila and Lee, University of Huddersfield, CC BY 4.0, in the
+# zip too): St Paul's Hall (its poster at the AES 146th Convention names the hall) in
+# first-order AmbiX (ACN, SN3D) at thirteen places on a grid, the microphone facing the
+# stage at each, the loudspeaker in the middle of the stage close to its front (by the
+# directions and times the direct sound arrives from and at).
+def hall_grid (name, md5):
+    return zenodo (2641166, "360-BRIR-FOAIR-database.zip", f"360-BRIR-FOAIR-database/FOA/B Format (AmbiX)/{name}", md5)
+
+
 # Stage positions (MAIR guide, Fig. 2): S3 and S6 are front-row speakers either
 # side of centre, S10 and S13 the far corners of the back row.
 SOURCES = {
@@ -235,6 +244,8 @@ SOURCES = {
     "stpauls-back":   {"left": decca ("S10"), "right": decca ("S13")},
     "stpauls-hall":   {"stereo": [mair ("AmbienceArrays/Hamasaki06", "Amb_Hamasaki06", "M01", "S01", "FL"),
                                   mair ("AmbienceArrays/Hamasaki06", "Amb_Hamasaki06", "M02", "S01", "FR")]},
+    # The same hall in B-format, so it has spot mics: 4 m from the stage, beside the arrays above.
+    "stpauls-pair":   {"bformat": hall_grid ("C4m.wav", "e8f78eeed0c95a42e4730c44164834cd"), "acn": 4, "quieten": (3.6, 4.7)},
 
     # OpenAIR. B-format files are FuMa order (W, X, Y, Z); the level of W against
     # X, Y and Z is taken from each file's diffuse tail, since it differs between captures.
@@ -759,12 +770,14 @@ def first_order (path, recipe):
     """W, X, Y, Z of a space's B-format file and its sample rate: a first-order file in
     that order, or the first four channels of a higher-order AmbiX file ("acn": its
     channel count; ACN order W, Y, Z, X). "turn" turns the microphone that many
-    degrees to the left, so a source at that azimuth ends up straight ahead."""
+    degrees to the left, so a source at that azimuth ends up straight ahead. "quieten"
+    carries the tail on below its noise (outlast_noise)."""
     audio, rate = read (path, recipe.get ("acn", 4))
     w, x, y, z = (audio[0], audio[3], audio[1], audio[2]) if "acn" in recipe else audio
     angle = np.radians (recipe.get ("turn", 0))
     x, y = np.cos (angle) * x + np.sin (angle) * y, np.cos (angle) * y - np.sin (angle) * x
-    return [w, x, y, z], rate
+    wxyz = [w, x, y, z]
+    return (outlast_noise (wxyz, rate, quiet=recipe["quieten"]) if "quieten" in recipe else wxyz), rate
 
 
 def decode_bformat (wxyz, rate):

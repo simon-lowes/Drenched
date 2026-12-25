@@ -48,7 +48,7 @@ and AIR files come from audEERING's public copies of those databases
 original servers were not reachable from the build machine; each file is
 checked against the MD5 sum in the database's own file table. The Detmold,
 ARVERIR, ChurchIR, WDR, St Nicholas Chapel, Maida Vale, Sant Climent de Taüll,
-Motus, TH Köln and RSoANU files come from their
+Motus, TH Köln and RSoANU files, and St Paul's Hall's B-format ones, come from their
 Zenodo records: the script
 reads only the files it needs out of each zip, using HTTP range requests (TH Köln's
 are single files, fetched whole), and checks each against the MD5 sum recorded
@@ -167,9 +167,20 @@ What the script does to each kind of source:
   the same spot, turned to face the front (the Audimax sphere 5 degrees), decoded
   as for OpenAIR, the left and right loudspeakers made into true stereo, and kept
   as the captured spot, so both rooms have spot mics.
+- St Paul's Hall in B-format (the 360° BRIR database): first-order AmbiX at
+  thirteen places on a grid, facing the stage, with one loudspeaker in the middle
+  of the stage near its front. The database calls it a concert hall; its authors'
+  poster at the AES 146th Convention names it, and its decay is within 3 per cent
+  of the ORTF recording's from 250 Hz to 2 kHz. The tail sinks into the
+  recording's noise before it has died away, so each third octave is carried on
+  below the noise at its own rate. The place 4 m from the stage, beside the MAIR
+  arrays, is bundled and decoded as for OpenAIR; the other twelve are extra spots.
+  The recording Drenched opens on (ORTF) stays stereo only: given a B-format
+  original, it would start to play the mics saved in old sessions, which are
+  silent there, and sound different on Ambisonic tracks.
 - Files above 48 kHz are resampled to 48 kHz (soxr). Every space except St
-  Paul's Hall is cut a quarter of a second after its tail sinks into the noise
-  floor (or 100 dB below its loudest). Elveden Hall's Smoking Room and Gill
+  Paul's Hall's MAIR recordings is cut a quarter of a second after its tail
+  sinks into the noise floor (or 100 dB below its loudest). Elveden Hall's Smoking Room and Gill
   Heads Mine, whose noise floors wander too much for that test, are cut at 1.5
   and 2.5 s, where their tails have reached the floor. Every file is
   peak-normalised to -1 dBFS.
@@ -179,6 +190,7 @@ What the script does to each kind of source:
 | Space | Recording | Licence |
 | --- | --- | --- |
 | St Paul's Hall, Huddersfield (ORTF, spaced omnis, Decca tree, back of stage, in the hall) | Hyunkook Lee and Connor Millns, Applied Psychoacoustics Lab, University of Huddersfield: [MAIR library](https://github.com/APL-Huddersfield/MAIR-Library-and-Renderer) (Lee and Millns, "Microphone Array Impulse Response (MAIR) Library for Spatial Audio Research", AES 143rd Convention, 2017). Changes: mono responses combined into stereo and true-stereo files, the Decca tree's centre folded into both sides, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| St Paul's Hall, Huddersfield (coincident pair, and the hall's spot mics) | Bogdan Bacila and Hyunkook Lee, Applied Psychoacoustics Lab, University of Huddersfield: [360° Binaural Room Impulse Response (BRIR) Database for 6DOF spatial perception research](https://zenodo.org/records/2641166) (Bacila and Lee, AES 146th Convention, e-Brief 513, 2019). Changes: first-order B-format decoded to a coincident pair of virtual supercardioids 110 degrees apart, each third octave's decay carried on below the background noise at its own rate, cut after the tail, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Jack Lyons Concert Hall, University of York | Alex Duffell, Aishwarya Sridhar and Zhong Li, Audiolab, University of York: [OpenAIR library](https://www.openair.hosted.york.ac.uk/?page_id=571) (www.openairlib.net). Changes: B-format decoded to stereo, resampled from 96 to 48 kHz, silence after the tail removed, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Spokane Woman's Club | James Cadwallader: [OpenAIR library](https://www.openair.hosted.york.ac.uk/?page_id=659). Changes: silence after the tail removed, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Dixon Studio Theatre, University of York | Ben Lavin, Darren Robinson and Ya-Hsin Chou, University of York: [OpenAIR library](https://www.openair.hosted.york.ac.uk/?page_id=452). Changes: B-format decoded to stereo, resampled from 96 to 48 kHz, silence after the tail removed, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
@@ -226,7 +238,7 @@ What the script does to each kind of source:
 
 ## Extra captured spots (spots.json)
 
-Most of the rooms with a captured spot were recorded at more spots than the one bundled. `tools/library/build_spots.py OUT_DIR` builds each of the others from the same OpenAIR copy (CC BY 4.0, credited as the room is) or, for St Nicholas, Maida Vale, Sant Climent de Taüll, Motus, the Arvedi Auditorium, Ss. Marcellino e Pietro and the ANU studio, from the same Zenodo zip as the bundled spot (each in the room's own frame: the recipe's channel order and turn; each Arvedi seat facing the stage, with the same two sources as the bundled seat, as is each church spot), made as `ir/<id>.foa.flac` is, into `OUT_DIR/<room>.<spot>.foa.flac`, and writes `spots.json`: each spot's name, file, size and SHA-256, and the source files it came from. The plugin offers them in the Mics window and downloads a spot when it is chosen, from the address in `spots.json`'s `base`, checking its size and SHA-256 before it plays. They are hosted as the assets of the GitHub prerelease `spots-1`: the Publish extra spots workflow (`.github/workflows/spots.yml`, run by hand from the Actions tab) builds them on GitHub and uploads them with their `spots.json`; commit that `spots.json` here (its `base` points at the release), so the sizes and SHA-256 match what is served. 166 OpenAIR spots, about 181 MB, and 591 from Zenodo (63 of them Arvedi seats, about 53 MB, 29 church spots, about 65 MB, and 388 in the ANU studio, about 96 MB); `--only` builds just the rooms it names and leaves the others' entries alone (the workflow's `rooms` input passes it, so files already served keep their SHA-256), `--relabel` renames them without building, `--list` shows what would be built.
+Most of the rooms with a captured spot were recorded at more spots than the one bundled. `tools/library/build_spots.py OUT_DIR` builds each of the others from the same OpenAIR copy (CC BY 4.0, credited as the room is) or, for St Nicholas, Maida Vale, Sant Climent de Taüll, Motus, the Arvedi Auditorium, Ss. Marcellino e Pietro, the ANU studio and St Paul's Hall, from the same Zenodo zip as the bundled spot (each in the room's own frame: the recipe's channel order and turn; each Arvedi seat facing the stage, with the same two sources as the bundled seat, as is each church spot), made as `ir/<id>.foa.flac` is, into `OUT_DIR/<room>.<spot>.foa.flac`, and writes `spots.json`: each spot's name, file, size and SHA-256, and the source files it came from. The plugin offers them in the Mics window and downloads a spot when it is chosen, from the address in `spots.json`'s `base`, checking its size and SHA-256 before it plays. They are hosted as the assets of the GitHub prerelease `spots-1`: the Publish extra spots workflow (`.github/workflows/spots.yml`, run by hand from the Actions tab) builds them on GitHub and uploads them with their `spots.json`; commit that `spots.json` here (its `base` points at the release), so the sizes and SHA-256 match what is served. 166 OpenAIR spots, about 181 MB, and 591 from Zenodo (63 of them Arvedi seats, about 53 MB, 29 church spots, about 65 MB, and 388 in the ANU studio, about 96 MB); `--only` builds just the rooms it names and leaves the others' entries alone (the workflow's `rooms` input passes it, so files already served keep their SHA-256), `--relabel` renames them without building, `--list` shows what would be built.
 
 ## Newer spaces (newer.json, spaces.json)
 

@@ -16,6 +16,7 @@ stpauls-spaced aab9c0caa1d309a3
 stpauls-decca 86a4c7c5a63f0e9f
 stpauls-back 337246b356dbee4e
 stpauls-hall d7f33c88a1f45b9d
+stpauls-pair c4b6a0d80d6ea97d
 york-jacklyons 9007bf796dd1b219
 spokane-club c4d06dfe349b6382
 detmold-konzerthaus 19040be139c59ae4
