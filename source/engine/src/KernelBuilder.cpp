@@ -190,6 +190,12 @@ std::shared_ptr<const ImpulseResponseSet> KernelBuilder::lastResponses() const
     return builtResponses;
 }
 
+PlayedRoom KernelBuilder::lastPlayed() const
+{
+    const std::lock_guard lock (mutex);
+    return builtRoom;
+}
+
 void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t serial)
 {
     const ScopedFlushDenormals flush;
@@ -456,11 +462,13 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
     reverb.submit (std::move (kernel));
     shortened.store (shortenedSeconds, std::memory_order_relaxed);
 
-    auto played = std::make_shared<const ImpulseResponseSet> (shown.has_value() ? std::move (*shown) : std::move (responses));
+    auto convolved = std::make_shared<const ImpulseResponseSet> (std::move (responses));
+    auto whole = shown.has_value() ? std::make_shared<const ImpulseResponseSet> (std::move (*shown)) : convolved;
 
     const std::lock_guard lock (mutex);
     built = wanted;
-    builtResponses = std::move (played);
+    builtResponses = std::move (whole);
+    builtRoom = { std::move (convolved), tail, living };
     builds.fetch_add (1, std::memory_order_release);
 }
 

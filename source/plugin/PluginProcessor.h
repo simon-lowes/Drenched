@@ -18,6 +18,7 @@
 #include <drenched/LoadMeter.h>
 #include <drenched/RecordedResponse.h>
 #include <drenched/ResponseAnalysis.h>
+#include <drenched/Ringing.h>
 #include <drenched/Spaces.h>
 #include <drenched/SweepCapture.h>
 
@@ -396,6 +397,18 @@ public:
         analyseResponse), then calls `done` on the message thread with the result for the
         interface (analysisToVar), or with void when nothing has been built. Message thread. */
     void analyseResponseAsync (std::function<void (const juce::var&)> done);
+
+    /** The rooms playing now and the level of each: the chosen space, each mic group that has
+        a lane, and the Morph space. Empty while any of them is still being read or built.
+        Message thread. */
+    std::vector<PlayedRoom> playingRooms() const;
+
+    /** Finds what rings on in the reverb as it plays (see playingRooms and findRinging) on a
+        background thread, then calls `done` on the message thread with it as the interface
+        takes it: a list of up to four of frequency (f), gain in dB (g) and q, strongest first.
+        void when there is nothing to listen to, or the rooms have changed since. What the wet
+        low cut and high cut take away is left out. Message thread. */
+    void findRingingAsync (std::function<void (const juce::var&)> done);
 
     /** An analysis as the interface takes it: seconds, the band centres (bands), the
         waterfall (rows of dB, sliceSeconds apart), the decay curve (decay, decayStep) and

@@ -100,6 +100,7 @@ var HELP={
   output:'Shows the cuts, ducking, De-ess, Echo, output level and Low CPU.'}},
  'act:eq':{n:'Wet EQ',tip:'Shapes the reverb alone with up to twelve bands over its spectrum.',more:'The dry sound is not changed.'},
  'act:graph':{n:'Graph',v:{eq:'Swaps the graph for the wet EQ so you can shape the reverb\u2019s tone.',decay:'Shows how long each octave band rings, as measured in the room.'}},
+ 'act:eqtame':{n:'Tame ringing',tip:'Finds where the room rings on longest and sets a narrow cut at each.'},
  'act:eqadd':{n:'Add band',tip:'Adds a new bell to the graph at 1 kHz; double-click an empty spot too.'},
  'act:eqshape':{n:'Shape',tip:'Makes this band a low shelf, a bell or a high shelf on the wet EQ.'},
  'act:eqsolo':{n:'Solo',tip:'Plays this band\u2019s part of the reverb alone, with the dry sound muted.',on:'Lets the dry sound and the other bands play again; Solo is never saved.'},

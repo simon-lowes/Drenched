@@ -19,6 +19,7 @@ add_executable(drenched_plugin_tests
     PresetTests.cpp
     SettingsHistoryTests.cpp
     DisplayTests.cpp
+    TameRingingTests.cpp
     ReportTests.cpp
     DamagedInputTests.cpp
     ThreadStressTests.cpp

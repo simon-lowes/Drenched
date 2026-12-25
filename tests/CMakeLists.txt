@@ -26,6 +26,8 @@ add_executable(drenched_tests
     FocusedDuckerTests.cpp
     SmoothChangeTests.cpp
     AnalysisTests.cpp
+    PlayedRoomTests.cpp
+    RingingTests.cpp
     ClapCaptureTests.cpp
     SweepCaptureTests.cpp
     SurroundTests.cpp

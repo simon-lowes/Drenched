@@ -264,6 +264,7 @@ body{font:14px system-ui,sans-serif;color:#eee}
 .eqd .eqrm:hover,.eqd .eqsl:hover{color:var(--tx)}
 .eqd .eqe{color:var(--tx2);font-size:12px;padding:6px 0}
 .eqd .cft{margin-top:14px;gap:10px}
+.eqd .cft .cgo{flex:none;white-space:nowrap}
 .eqd .ct{max-width:60ch}
 /* on the main display the graph takes the decay graph's place in each look */
 .rt-round .eqg{position:absolute;left:0;top:0}

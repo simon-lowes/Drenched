@@ -213,9 +213,11 @@ private:
 LivingTailDesign designLivingTail (const ImpulseResponseRequest& request, const ImpulseResponseSet& responses);
 
 /** What a design's tail plays for a click into each input, as the reverb feeds it: from
-    left and right to left and right, `length` samples long. Movement and shimmer off.
-    Allocates; any thread but the audio thread. */
-ImpulseResponseSet livingTailResponse (const LivingTailDesign& design, std::size_t length);
+    left and right to left and right, `length` samples long. Shimmer off, and no movement
+    unless asked for (see LivingTail::setMovement), when the click comes once the tail has
+    moved for movedSeconds. Allocates; any thread but the audio thread. */
+ImpulseResponseSet livingTailResponse (const LivingTailDesign& design, std::size_t length, float movement = 0.0f,
+                                       float movementRateHz = 0.0f, double movedSeconds = 0.0);
 
 /** Hands part of the late reverberation over to the living tail: the
     response's late part (from the mixing time, fully by twice it) is turned

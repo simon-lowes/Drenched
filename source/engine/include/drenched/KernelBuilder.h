@@ -1,6 +1,7 @@
 #pragma once
 
 #include "drenched/ImpulseResponseSynth.h"
+#include "drenched/PlayedRoom.h"
 
 #include <atomic>
 #include <chrono>
@@ -67,6 +68,12 @@ public:
         From any thread. */
     std::shared_ptr<const ImpulseResponseSet> lastResponses() const;
 
+    /** What the newest kernel plays, as playedTogether takes it: the response it convolves
+        and the living tail beside it (an algorithm convolves only its early part, where
+        lastResponses() has the whole room). Nothing convolved before the first build.
+        From any thread. */
+    PlayedRoom lastPlayed() const;
+
     /** Changes every time a kernel is built. From any thread. */
     std::uint64_t buildCount() const noexcept { return builds.load (std::memory_order_acquire); }
 
@@ -95,6 +102,7 @@ private:
     mutable std::condition_variable idle; // notified when a build finishes or a request is dropped
     std::optional<ImpulseResponseRequest> pending, built;
     std::shared_ptr<const ImpulseResponseSet> builtResponses;
+    PlayedRoom builtRoom;
     std::chrono::steady_clock::time_point pendingSince;
     int building = 0; // builds running, on the worker or in buildNow()
     bool quit = false;

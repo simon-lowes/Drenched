@@ -1136,7 +1136,7 @@ double LivingTailDesign::ringSeconds() const noexcept
     return std::min (longest, 600.0);
 }
 
-ImpulseResponseSet livingTailResponse (const LivingTailDesign& design, std::size_t length)
+ImpulseResponseSet livingTailResponse (const LivingTailDesign& design, std::size_t length, float movement, float movementRateHz, double movedSeconds)
 {
     ImpulseResponseSet set;
     set.sampleRate = design.sampleRate;
@@ -1159,6 +1159,19 @@ ImpulseResponseSet livingTailResponse (const LivingTailDesign& design, std::size
         LivingTail tail;
         tail.prepare (design.sampleRate);
         tail.setDesign (design);
+
+        if (movement > 0.0f)
+        {
+            tail.setMovement (movement, movementRateHz);
+
+            for (auto before = static_cast<std::size_t> (movedSeconds * design.sampleRate); before > 0;)
+            {
+                const auto some = std::min (before, length);
+                tail.process (silence.data(), silence.data(), left.data(), right.data(), some);
+                before = some > 0 ? before - some : 0;
+            }
+        }
+
         tail.process (from == 0 ? input.data() : silence.data(), from == 0 ? silence.data() : input.data(),
                       left.data(), right.data(), length);
     }

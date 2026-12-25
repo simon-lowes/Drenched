@@ -28,6 +28,7 @@ namespace PageEvents
     inline const juce::Identifier matched { "matched" };
     inline const juce::Identifier analysis { "analysis" };
     inline const juce::Identifier spectrum { "spectrum" };
+    inline const juce::Identifier ringing { "ringing" };
     inline const juce::Identifier pasted { "pasted" };
     inline const juce::Identifier dropFailed { "dropFailed" };
     inline const juce::Identifier dropRead { "dropRead" };
@@ -48,7 +49,7 @@ namespace PageEvents
         return { state.toString(), meters.toString(), capture.toString(), licence.toString(), matched.toString(),
                  analysis.toString(), spectrum.toString(), pasted.toString(), dropFailed.toString(), dropRead.toString(), report.toString(),
                  described.toString(), tempo.toString(), spots.toString(), newer.toString(),
-                 library.toString(), presets.toString(), ownIrs.toString(), ownIrDetails.toString(), history.toString() };
+                 library.toString(), presets.toString(), ownIrs.toString(), ownIrDetails.toString(), history.toString(), ringing.toString() };
     }
 }
 

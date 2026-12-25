@@ -328,6 +328,7 @@ The EQ is worked in two places with the same points: on the main display, where 
 - **Solo** plays that band's part of the reverb alone, with the dry sound muted, for as long as it is on. It is a thing of the window, not the session: closing the window, loading the session again or bouncing plays everything.
 - From the keyboard, a point takes the arrow keys (frequency and gain), Page Up and Page Down (a bell's Q), Backspace (0 dB), S (solo), Delete (remove) and Home and End (the first and last band).
 - The table in the Wet EQ window lets you type Frequency, Gain and Q for each band, and choose its shape.
+- **Tame ringing**, in the Wet EQ window, finds up to four notes that ring on longer than the rest of the reverb, and sets a narrow cut at each in a band of its own. It listens to the reverb as it plays, with your mics, the Morph space and the living tail, but before the EQ, and leaves alone what the wet low cut and high cut already take away. If nothing stands out, it says so and changes nothing. It suits small rooms and impulse responses you have made or found. About half the recorded spaces have a note or two of their own, mostly low ones: they are part of how the place sounds, so cut them only if they get in the way. The cuts are ordinary bands: move, ease or remove them, or press **Undo**. They stay when you change space, so remove them or choose **Reset to flat** for a new one.
 - **Reset to flat** zeroes every band and puts the first six back where they started.
 - The live spectrum of the reverb is drawn faintly behind the curve.
 
