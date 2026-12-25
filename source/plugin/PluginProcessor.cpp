@@ -981,15 +981,41 @@ rig::Ack DrenchedProcessor::applyRigMessage (const juce::var& message)
 
 int DrenchedProcessor::wantedLatency (double sampleRate) const
 {
-    return params.lowCpu.load() >= 0.5f ? static_cast<int> (ConvolutionReverb::lowCpuLatency (sampleRate)) : 0;
+    auto lowCpu = params.lowCpu.load() >= 0.5f;
+
+    // A session waiting for the timer counts already: the host that loaded it may ask for the
+    // delay, or start to bounce, before the timer comes to it.
+    {
+        const std::lock_guard lock (savedLock);
+
+        if (pendingSession.isValid())
+        {
+            const auto saved = pendingSession.getChildWithProperty ("id", ParamIDs::lowCpu);
+            lowCpu = saved.isValid() && static_cast<double> (saved.getProperty ("value")) >= 0.5;
+        }
+    }
+
+    return lowCpu ? static_cast<int> (ConvolutionReverb::lowCpuLatency (sampleRate)) : 0;
 }
 
-void DrenchedProcessor::updateLatency (double sampleRate)
+void DrenchedProcessor::updateLatency()
 {
-    // The reverb delays its dry sound to match the running kernel, so the host
-    // only needs telling; a new kernel with the new latency follows.
-    if (const auto wanted = wantedLatency (sampleRate); wanted != getLatencySamples())
+    // The reverb delays its dry sound to match the running kernel, so the host only needs
+    // telling; a new kernel with the new latency follows. One thread tells it at a time, and
+    // the others don't wait for that: told, the host may come straight back in here to
+    // prepare. The one that tells it looks again afterwards, so nothing is missed.
+    for (;;)
+    {
+        const auto rate = preparedRate.load();
+
+        if (rate <= 0.0 || wantedLatency (rate) == toldLatency.load() || tellingLatency.exchange (true))
+            return;
+
+        const auto wanted = wantedLatency (rate);
+        toldLatency.store (wanted);
         setLatencySamples (wanted);
+        tellingLatency.store (false);
+    }
 }
 
 void DrenchedProcessor::timerCallback()
@@ -1004,8 +1030,7 @@ void DrenchedProcessor::timerCallback()
     keepSessionForSaving();
     pollCapture();
 
-    if (const auto rate = preparedRate.load(); rate > 0.0)
-        updateLatency (rate);
+    updateLatency();
 
     // Bouncing offline, render() builds changes itself, at the block they happen.
     if (const auto rate = preparedRate.load(); rate > 0.0 && ! isNonRealtime())
@@ -3426,7 +3451,7 @@ void DrenchedProcessor::applySettings (const juce::ValueTree& scene, bool loadNo
     // once: a scene changes rooms on the cut, so there is no value to wait to settle.
     if (const auto rate = preparedRate.load(); rate > 0.0 && ! loadNow)
     {
-        updateLatency (rate);
+        updateLatency();
 
         if (auto request = currentRequest (rate))
             builder->request (*request, false);
@@ -3691,7 +3716,7 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
     }
 
     preparedRate.store (sampleRate);
-    updateLatency (sampleRate);
+    updateLatency();
 
     // Some hosts prepare on their own thread while the interface may be changing its state,
     // and a tree read as it is written can corrupt the heap. There the space chosen when the
@@ -4538,9 +4563,15 @@ void DrenchedProcessor::setStateInformation (const void* data, int sizeInBytes)
     restoreImpulseResponse (ui);
     loadLibrarySpace (chosenSpaceId (ui), true, chosenSpot (ui, chosenSpaceId (ui)));
 
-    const std::lock_guard lock (savedLock);
-    pendingSession = session;
-    sessionWaiting.store (true);
+    {
+        const std::lock_guard lock (savedLock);
+        pendingSession = session;
+        sessionWaiting.store (true);
+    }
+
+    // The host lines its tracks up by the delay, which it may ask for as soon as this
+    // returns. Told only at the tick, a bounce it had begun lost its start.
+    updateLatency();
 }
 
 void DrenchedProcessor::applyPendingSession()
@@ -4630,7 +4661,7 @@ void DrenchedProcessor::applySession (const juce::ValueTree& session)
 
     if (const auto rate = preparedRate.load(); rate > 0.0)
     {
-        updateLatency (rate);
+        updateLatency();
 
         if (auto request = currentRequest (rate))
             builder->request (*request);
