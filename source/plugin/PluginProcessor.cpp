@@ -1005,6 +1005,12 @@ void DrenchedProcessor::timerCallback()
         requestMorph (rate, true, false);
     }
 
+    // After the space chosen has been asked for, which the sound waits for.
+    if (isNonRealtime())
+        soundCheck.stop();
+
+    soundCheck.poll (juce::Time::getMillisecondCounterHiRes(), [this] { return reverbNow(); });
+
     // Once a tick, however many changes there were.
     if (std::exchange (hostShouldMarkChanged, false))
         updateHostDisplay (ChangeDetails{}.withNonParameterStateChanged (true));
@@ -1012,19 +1018,29 @@ void DrenchedProcessor::timerCallback()
 
 static_assert (tempoSync::longestMs <= ConvolutionReverb::maxPredelaySeconds * 1000.0, "the delay line must hold every synced note");
 
-float DrenchedProcessor::predelayMs (float requested)
+DrenchedProcessor::Transport DrenchedProcessor::hostTransport() const
 {
-    // The host's tempo, if it is one a host could play at; kept for the interface, which
-    // shows a synced pre-delay as a note and its length at this tempo.
-    std::optional<double> bpm;
+    Transport transport;
 
     if (auto* head = getPlayHead())
+    {
         if (const auto position = head->getPosition())
-            if (const auto tempo = position->getBpm(); tempo.hasValue())
-                bpm = tempoSync::usableTempo (*tempo);
+        {
+            transport.runs = position->getIsPlaying();
 
-    // A bounce that starts before the tempo was ever heard builds a gate set as a note
-    // before its first block plays, not a settling time into it.
+            if (const auto tempo = position->getBpm(); tempo.hasValue())
+                transport.bpm = tempoSync::usableTempo (*tempo);
+        }
+    }
+
+    return transport;
+}
+
+float DrenchedProcessor::predelayMs (float requested, std::optional<double> bpm)
+{
+    // Kept for the interface, which shows a synced pre-delay as a note and its length at
+    // this tempo. A bounce that starts before the tempo was ever heard builds a gate set as
+    // a note before its first block plays, not a settling time into it.
     if (hostTempo.exchange (bpm.value_or (0.0), std::memory_order_relaxed) <= 0.0 && bpm.has_value() && params.gateNote.load() >= 0.5f)
         offlineSinceBuild = std::numeric_limits<juce::int64>::max() / 2;
 
@@ -2477,6 +2493,7 @@ void DrenchedProcessor::startCapture (const juce::var& options)
         }
 
         captureInterrupted.store (false);
+        soundCheck.stop();
         setCapture (CaptureStage::playing, "Listening. Clap once, sharply, where the sound would come from, then stay quiet while it dies away.");
         capture.start();
         return;
@@ -2501,8 +2518,24 @@ void DrenchedProcessor::startCapture (const juce::var& options)
     }
 
     captureInterrupted.store (false);
+    soundCheck.stop();
     setCapture (CaptureStage::playing, speakers == 2 ? "Playing the sweep from the left speaker, then the right." : "Playing the sweep from the left speaker.");
     capture.start();
+}
+
+void DrenchedProcessor::playTestSound (const juce::String& sound, bool again)
+{
+    if (captureStage != CaptureStage::playing)
+        soundCheck.play (sound, again, juce::Time::getMillisecondCounterHiRes());
+}
+
+SoundCheck::Reverb DrenchedProcessor::reverbNow() const
+{
+    using Room = SoundCheck::Reverb::Room;
+
+    const auto wanted = currentRequest (preparedRate.load());
+    const auto plays = wanted.has_value() && wanted == builder->lastBuilt() && waitForBuilder (0);
+    return { ! wanted.has_value() ? Room::loading : plays ? Room::ready : Room::building, getTailLengthSeconds() };
 }
 
 void DrenchedProcessor::setCapture (CaptureStage stage, const juce::String& message)
@@ -3556,6 +3589,10 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
         outputSpeakers = outputs;
     }
 
+    // Into both sides, or an Ambisonic input's W, which has no direction.
+    soundCheck.prepare (sampleRate);
+    soundCheckChannels = ! inputs.empty() && inputs[0].isAmbisonic() ? 1 : 2;
+
     reverbSpeakers = 0;
 
     for (size_t k = 0; k < std::min (outputs.size(), maxChannels); ++k)
@@ -3757,15 +3794,20 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
         }
     };
 
+    const auto transport = hostTransport();
+
     // While capturing a space, the outputs play only the sweep.
     if (capture.process (buffer.getArrayOfReadPointers(), numInputs, buffer.getArrayOfWritePointers(), numOutputs,
                          static_cast<size_t> (numSamples)))
     {
+        soundCheck.process (nullptr, 0, numSamples, transport.runs);
         clearGroupOutputs (0, numSamples);
         notePeak (2, numOutputs);
         return;
     }
 
+    // The window's sound check comes in with the track, but not into a bounce.
+    soundCheck.process (buffer.getArrayOfWritePointers(), isNonRealtime() ? 0 : std::min (numInputs, soundCheckChannels), numSamples, transport.runs);
     notePeak (0, numInputs);
 
     // Before the controls are read, so the block plays the session's settings. Bouncing,
@@ -3780,7 +3822,7 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
     ReverbControls controls;
     controls.mix = params.mix.load() / 100.0f;
     controls.outputGain = decibelsToGain (params.output.load());
-    controls.predelayMs = predelayMs (params.predelay.load());
+    controls.predelayMs = predelayMs (params.predelay.load(), transport.bpm);
     controls.brightnessDb = params.brightness.load();
     controls.lowCutHz = params.wetLowCut.load();
     controls.highCutHz = params.wetHighCut.load();

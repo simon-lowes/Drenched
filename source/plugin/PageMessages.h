@@ -44,6 +44,7 @@ namespace PageEvents
     inline const juce::Identifier ownIrs { "irs" };
     inline const juce::Identifier ownIrDetails { "irsDetails" };
     inline const juce::Identifier history { "history" };
+    inline const juce::Identifier listening { "listening" };
 
     /** Every one, for the record the interface tests check the page against. */
     inline juce::StringArray all()
@@ -51,7 +52,8 @@ namespace PageEvents
         return { state.toString(), meters.toString(), capture.toString(), licence.toString(), matched.toString(),
                  analysis.toString(), spectrum.toString(), pasted.toString(), dropFailed.toString(), dropRead.toString(), report.toString(),
                  described.toString(), tempo.toString(), spots.toString(), newer.toString(), recent.toString(),
-                 library.toString(), presets.toString(), ownIrs.toString(), ownIrDetails.toString(), history.toString(), ringing.toString() };
+                 library.toString(), presets.toString(), ownIrs.toString(), ownIrDetails.toString(), history.toString(), ringing.toString(),
+                 listening.toString() };
     }
 }
 
@@ -207,6 +209,11 @@ public:
         change. The window's timer calls this. */
     void refreshNewer();
 
+    /** Tells the page where its sound check is up to (SoundCheck::State), when that has
+        changed: state (off, waiting, playing or stopped, the host running no audio) and
+        whether it goes on until it is stopped (again). The window's timer calls this. */
+    void refreshListening();
+
     /** The space has changed some other way than by a message (an impulse response was read,
         a room described), which can be undone too. The window calls this whenever the
         interface state has changed. */
@@ -258,6 +265,7 @@ private:
     void pictureSaid (const juce::String& message, bool failed);
     void inBackground (std::function<void()> job);
     void onPasteText (const juce::var&);
+    void onListen (const juce::var&);
     void onReportSend (const juce::var&);
     void noteStep (const juce::String& name, const juce::var&);
 
@@ -309,6 +317,7 @@ private:
     bool newerWanted = false; // the page shows the spaces published since this build
     int sentNewerVersion = -1;
     int sentLibrary; // library::added() when the page last had the library
+    std::optional<std::pair<SoundCheck::State, bool>> sentListening; // the page's, or none to send it anyway
 
     struct InUse
     {

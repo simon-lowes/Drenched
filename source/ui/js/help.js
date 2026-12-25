@@ -93,6 +93,7 @@ var HELP={
  'act:ducksc':{n:'Duck from the sidechain',tip:'Makes the tail drop when another track, sent to the sidechain, plays.',on:'Goes back to the tail dropping when this track itself plays.'},
  'act:shimint':{n:'Shimmer interval',tip:'Steps to the next interval shimmer climbs or falls by, up to two octaves.'},
  'act:adv':{n:'All parameters',tip:'Opens the deeper controls in place, from wet cuts to direct sound.',on:'Closes the deeper controls and brings the space back into view.'},
+ 'act:listen':{n:'Test sound',tip:'Plays a dry recording through this space while your DAW is stopped.',on:'Stops the recording; it also stops when your DAW starts to play.',more:'The Spaces window lets you choose which one.'},
  'act:wetonly':{n:'Reverb only',tip:'Mutes the dry sound, so you hear the reverb alone while you set it.',on:'Lets the dry sound play again; Reverb only is never saved.'},
  'act:advgroup':{n:'Groups',v:{all:'Shows every control; scroll the panel to reach the last of them.',room:'Shows the size of the room, and where you and the sound stand.',
   tail:'Shows the living tail, shimmer, morph, and how low Freeze holds.',envelope:'Shows Reverse, Gate and Attack, which shape the reverb in time.',

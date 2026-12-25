@@ -30,6 +30,8 @@ out, and so is anything made for or taken from another reverb product.
   each side. The plugin stands the Mics window's mics there, turned and patterned
   as asked, and tells the interface (`spatial`). About 16 MB for the twenty-five such
   spaces.
+- `sounds/<id>.flac`: the dry sounds the play buttons put through a space (see Test
+  sounds below).
 
 ## Rebuilding
 
@@ -264,6 +266,33 @@ What the script does to each kind of source:
 | Salzburg Cathedral Crypt (main room, side room, entrance), Frohnburg Palace Hall (near, far end) and Scharfling Railway Tunnel (published after a release: `newer.json`) | Noh Seung Ju: [AIRCHIVE IR library](https://zenodo.org/records/23091674) (2026), https://doi.org/10.5281/zenodo.23066420. The crypt was measured and recorded with kind permission of the Dom zu Salzburg. Changes: the recorder's coincident stereo pair made wider (the difference of its two sides raised by 9 dB), two sources of a room combined into a true-stereo file at one level of reverberation, a balloon's colour and the stray sounds after its burst taken out, each third octave's decay carried on below the background noise at its own rate, cut after the tail, level normalised. Their pictures are photographs from the same collection, cropped and toned. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Chatham Historic Dockyard: Ropery, Tarred Yarn Store, Covered Slip (ground floor, upper floor near and far), HMS Cavalier (rear and front mess), HM Submarine Ocelot (front, rear), Commissioner's House (landing, drawing room, billiard room, cellar) and Air Raid Shelter (centre, ends) (published after a release: `newer.json`) | Sonic Palimpsest team, University of Kent: [Sonic Palimpsest Impulse Response library](https://research.kent.ac.uk/sonic-palimpsest/impulse-responses/) (2022). Changes: a burst's colour taken out, stray sounds after it turned down, what the recorder's limiter held down in the ships given back, the makers' fade undone at the slip, two sources of a room combined into a true-stereo file at one level of reverberation, each third octave's decay carried on below the background noise at its own rate, cut after the tail, level normalised; each space's own changes are listed in the plugin. Their pictures are photographs from the same library, cropped, enlarged and toned, but the submarine's is by another author (see NOTICE.md). | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Maida Vale Studio 4 and Studio 5, London | Gavin Kearney, Helena Daffern, Patrick Cairns, Anthony Hunt, Ben Lee, Jacob Cooper, Panos Tsagkarakis, Tomasz Rudzki and Daniel Johnston, University of York, with BBC R&D: [BBC Maida Vale impulse response dataset](https://zenodo.org/records/10020866) (Kearney et al., "Measuring the Acoustical Properties of the BBC Maida Vale Recording Studios for Virtual Reality", Acoustics 4(3), 2022). Changes: first order taken from third-order Ambisonic responses, turned to face the source and decoded to a pair of virtual supercardioids, silence after the tail removed, level normalised. | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+
+## Test sounds (sounds/)
+
+Six short dry sounds, mono at 48 kHz and 16 bits, about 640 KB in all, let a space be
+heard while the host is stopped. `tools/library/build_sounds.py --download SOURCE_DIR`
+makes them again, byte for byte, from the published recordings, each checked against its
+MD5 (the two opera files have to be taken out of their 4 GB archive by hand; the script
+says which). The makers and licences are in [NOTICE.md](../NOTICE.md) and, in the plugin,
+under Recording credits (`DRY` in `source/ui/js/app.js`); a test holds the two lists and
+the sounds together.
+
+| Sound | From | Changes |
+| --- | --- | --- |
+| `drums`, `snare` | [Anechoic Pop-Rock Recordings](https://zenodo.org/records/24696828), the kit | single hits, the drums in a beat of our own |
+| `guitar` | [GuitarSet](https://zenodo.org/records/3371780), an improvised solo | one phrase |
+| `voice` | [Anechoic recordings of Italian opera](https://zenodo.org/records/3628247), Verdi, the soprano alone | one phrase |
+| `orchestra` | the same, the orchestra's mix | four bars |
+| `speech` | [TSP Speech Database](https://www.mmsp.ece.mcgill.ca/Documents/Data/) | one sentence |
+
+Each is faded at both ends, freed of what lies under 35 Hz and brought to a common level.
+The kit's recording is of someone else's song: take nothing from it but single hits. The
+opera set's Puccini excerpt is still in copyright in the EU and the UK: don't use it.
+
+To add a sound: its file here, its id in `source/plugin/DrySounds.h` and in `SOUNDS`
+(`source/ui/js/engine.js`), its row in `DRY`, in NOTICE.md and in the user guide. Its
+licence must be one the spaces could have. The chosen sound's id is kept in people's
+settings, so don't change one.
 
 ## Extra captured spots (spots.json)
 

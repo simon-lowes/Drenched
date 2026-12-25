@@ -1,5 +1,6 @@
 #pragma once
 
+#include "DrySounds.h"
 #include "MovedFiles.h"
 #include "StartingPreset.h"
 
@@ -141,9 +142,10 @@ namespace settings
 
     /** The interface's own preferences, kept per computer and never in a session: whether the
         help tags show beside a control (helpTags, on by default), and the tags the person hid one
-        at a time (hiddenTips, the catalogue keys, none by default), and the ids of the spaces they
-        starred (favourites). The page gets them in its
-        initialisation data as an object and sends the ones it changes (the prefs event). */
+        at a time (hiddenTips, the catalogue keys, none by default), the ids of the spaces they
+        starred (favourites), and the dry sound they hear spaces with (sound, one of
+        drySounds::ids). The page gets them in its initialisation data as an object and sends
+        the ones it changes (the prefs event). */
     inline juce::var loadPrefs()
     {
         juce::PropertiesFile file (options());
@@ -164,12 +166,16 @@ namespace settings
             favourites.add (id);
 
         o->setProperty ("favourites", favourites);
+
+        const auto sound = file.getValue ("sound");
+        o->setProperty ("sound", drySounds::exists (sound) ? sound : juce::String (drySounds::first));
         return juce::var (o.release());
     }
 
     /** Keeps the preferences the page sent: only the keys loadPrefs() knows, helpTags as a
-        boolean, hiddenTips as a list of catalogue keys, and one space starred or not (favourite,
-        { id, on }), so two open windows never undo each other's stars. */
+        boolean, hiddenTips as a list of catalogue keys, the dry sound (sound), and one space
+        starred or not (favourite, { id, on }), so two open windows never undo each other's
+        stars. */
     inline void savePrefs (const juce::var& prefs)
     {
         if (auto* o = prefs.getDynamicObject())
@@ -189,6 +195,9 @@ namespace settings
 
                 file.setValue ("hiddenTips", keys.joinIntoString ("\n"));
             }
+
+            if (const auto sound = o->getProperty ("sound").toString(); drySounds::exists (sound))
+                file.setValue ("sound", sound);
 
             const auto favourite = o->getProperty ("favourite");
 

@@ -118,6 +118,8 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "wetOnly",  [] (M& m, V v) { const auto on = v.getProperty ("on", false); m.processor.setWetOnly (on.isBool() && static_cast<bool> (on)); } },
         // Hear the reverb in some of the output's speakers alone, by their places (an empty list: all of them).
         { "speakerSolo", [] (M& m, V v) { m.processor.setSpeakerSolo (soloSpeakersOf (v["speakers"])); } },
+        // Hear the space through a dry sound (drySounds::ids) while the host is stopped; without one, stop.
+        { "listen",      [] (M& m, V v) { m.onListen (v); } },
         { "sceneStore",  [] (M& m, V v) { m.onScene ("store", v); } },
         { "sceneRename", [] (M& m, V v) { m.onScene ("rename", v); } },
         { "sceneDelete", [] (M& m, V v) { m.onScene ("delete", v); } },
@@ -247,7 +249,10 @@ void PageMessages::onReady (const juce::var&)
     processor.setEqSolo (WetEqualiser::noSolo);
     processor.setWetOnly (false);
     processor.setSpeakerSolo (0);
+    processor.stopTestSound();
     window.pageReady();
+    sentListening.reset();
+    refreshListening();
 
     historyPaused = false;
     seen = processor.currentSettings();
@@ -468,6 +473,9 @@ void PageMessages::onPrefs (const juce::var& payload)
 
             out->setProperty (key, keys);
         }
+
+        if (key == "sound" && drySounds::exists (value.toString()))
+            out->setProperty (key, value.toString());
 
         if (key == "favourite" && settings::isSpaceId (value["id"].toString()))
         {
@@ -1363,7 +1371,36 @@ void PageMessages::onPasteText (const juce::var& payload)
     window.send (PageEvents::pasted, juce::var (reply.release()));
 }
 
+void PageMessages::onListen (const juce::var& payload)
+{
+    const auto again = payload["again"];
 
+    if (const auto sound = payload["sound"].toString(); sound.isNotEmpty())
+        processor.playTestSound (sound, again.isBool() && static_cast<bool> (again));
+    else
+        processor.stopTestSound();
+
+    // Told whatever came of it: the page may show what it asked for already.
+    sentListening.reset();
+    refreshListening();
+}
+
+void PageMessages::refreshListening()
+{
+    const auto& check = processor.getSoundCheck();
+    const std::pair now { check.state(), check.playsAgain() };
+
+    if (now == sentListening)
+        return;
+
+    static constexpr const char* names[] { "off", "waiting", "playing", "stopped" };
+
+    sentListening = now;
+    auto object = std::make_unique<juce::DynamicObject>();
+    object->setProperty ("state", names[static_cast<int> (now.first)]);
+    object->setProperty ("again", now.second);
+    window.send (PageEvents::listening, juce::var (object.release()));
+}
 
 //==============================================================================
 // Report a bug

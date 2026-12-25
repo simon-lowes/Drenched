@@ -149,7 +149,7 @@ build with `-DDRENCHED_SANITIZE=thread` (or `address,undefined`) and run the tes
 | `source/engine/` | The DSP engine: plain C++20, no JUCE, unit tested |
 | `source/plugin/` | The JUCE plugin: processor, parameters, editor |
 | `source/ui/` | The interface: one web page, twelve skins, embedded in the plugin |
-| `library/` | The recorded spaces bundled in the plugin, their credits and how they are built |
+| `library/` | The recorded spaces and the test sounds bundled in the plugin, their credits and how they are built |
 | `source/licence/` | Licence numbers and activation codes: plain C++20, no JUCE |
 | `server/` | The activation server (Cloudflare Worker) and its tests |
 | `tests/` | Catch2 unit tests for the engine and licences |

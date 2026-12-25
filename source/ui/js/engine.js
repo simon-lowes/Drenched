@@ -358,6 +358,8 @@ var ICON={undo:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stro
  lockOff:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 014.9-.6"/></svg>',
  prev:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>',
  next:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>',
+ play:'<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M5 3.5v9L12.5 8z"/></svg>',
+ stop:'<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 4.2h7.6v7.6H4.2z"/></svg>',
  down:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>',
  freeze:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 1.5v13M2.4 4.75l11.2 6.5M2.4 11.25l11.2-6.5"/></svg>',
  match:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 8h1.5M5 5v6M8 3v10M11 5.5v5M14 8h-.5"/></svg>',
@@ -679,7 +681,7 @@ function bypassBtn(s){return '<div class="seg byp"><button data-act="bypass" dat
    look or view lacks is left out, or shown at alt (another control, with its own words) when it
    has one. up: the control's parent is lit, the whole strip for its line. */
 var TIPS=[
- {sel:'[role="region"][aria-label="Space"]',t:'The space',b:'The room you are hearing: its name, place and picture. Click the description to browse every space, or step through them with the arrows. Drop a WAV, AIFF, FLAC or SOFA file on the window to load your own.'},
+ {sel:'[role="region"][aria-label="Space"]',t:'The space',b:'The room you are hearing: its name, place and picture. Click the description to browse every space, or step through them with the arrows. Play beside them lets you hear it while your DAW is stopped. Drop a WAV, AIFF, FLAC or SOFA file on the window to load your own.'},
  {sel:'[role="region"][aria-label="Decay"]',t:'The decay graph',b:'How long each octave band rings, 63 Hz to 8 kHz, as measured in the room. Drag a point to reshape it; hold Shift for fine steps. Unlink gives the left and right their own curves.'},
  {sel:'[role="region"][aria-label="Controls"]',t:'The main controls',b:'Mix, Decay, Pre-delay, Size, Brightness, Early/Late and Distance. Drag any of them, scroll over one with the mouse wheel or trackpad, or nudge one with the arrow keys once it has the keyboard; hold Shift for fine steps. A small dot beside a control means it differs from the captured space.'},
  {sel:'input.ro',t:'Type a value',b:'Click a value, or double-click its control, to type one, in whatever unit you think in: 800 ms, 1,5 s, 12k or off. Enter keeps it; Escape puts the old value back.'},
@@ -702,7 +704,7 @@ function helpKey(p){if(!p||p.band!=null||p.eq!=null)return null;
 /* whether a button that stands for a state is on, from the state the page draws */
 function helpOn(s,p){var a=p.act,k=p.k;if(!a)return TOGGLES.indexOf(k)>=0?s[k]>=0.5:null;
  if(a==='toggle')return k&&P[k]?s[k]>=0.5:null;if(a==='lock')return !!(k&&s.locks[k]);if(a==='bypass')return s.bypass;if(a==='freeze')return s.freeze;
- if(a==='gatesync')return gateSynced(s);if(a==='echosync')return echoSynced(s);if(a==='adv')return s.adv;if(a==='wetonly')return !!s.wetOnly;if(a==='dlink')return s.link;if(a==='helptags')return s.helpTags!==false;return null;}
+ if(a==='gatesync')return gateSynced(s);if(a==='echosync')return echoSynced(s);if(a==='adv')return s.adv;if(a==='wetonly')return !!s.wetOnly;if(a==='listen')return listening(s);if(a==='dlink')return s.link;if(a==='helptags')return s.helpTags!==false;return null;}
 function helpFor(s,p){var key=helpKey(p);if(!key)return null;var h=HELP[key],k=p.k,on=helpOn(s,p),name,val='',cap='',more=h.more||'';
  if(key.indexOf('act:')!==0){name=k==='decay'&&!s.link?sideName(s)+' decay':P[k].l;
   if(k==='preNote'||(k==='pre'&&preSynced(s))){h=HELP.preNote;more=h.more||'';name='Pre-delay';val=preNoteName(preNoteIdx(s));cap=', '+preSyncedText(s);}
@@ -829,10 +831,11 @@ function newerHTML(s){var list=newerList(s);if(!list.length)return '';
 function spaceMB(b){return (Math.max(0.1,(+b||0)/1e6)).toFixed(1)+' MB';}
 function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur=clamp(s.brwCur||0,0,Math.max(0,n-1)),q=s.brwQ||'',user=SPACES.length>USER;
  var chips=BRW_KINDS.map(function(k){var c=R.counts[k[0]]||0;if(k[0]==='user'&&!user)return '';return '<button data-act="brwkind" data-v="'+k[0]+'" aria-pressed="'+((s.brwKind||'all')===k[0])+'">'+k[1]+'<em>'+c+'</em></button>';}).join('');
- var rows=R.rows.map(function(r,j){var x=r.sp,on=r.i===s.sp,key=j===cur;
+ var rows=R.rows.map(function(r,j){var x=r.sp,on=r.i===s.sp,key=j===cur,hears=on&&listening(s);
   return '<div class="brw-row'+(on?' on':'')+(key?' key':'')+'"><button class="brw-pick" role="option" tabindex="-1" id="brw-r'+j+'" aria-selected="'+key+'" aria-current="'+on+'" data-act="pick" data-v="'+r.i+'"><span class="brw-ph"><i class="'+phc(x)+'"></i></span>'+
    '<span class="brw-nm"><b>'+esc(x.name)+'</b><small>'+esc(x.place)+(x.room&&roomSpaces(x).length>1?' \u00b7 one of '+roomSpaces(x).length+' recordings of this room':'')+(x.spatial?' \u00b7 Spot mics':'')+(r.i===mi?' \u00b7 Morph space':'')+'</small></span>'+(R.ref?'<span class="brw-why">'+similarWhy(R.ref,x)+'</span>':'')+
    '<span class="brw-rt">'+f1(decayOf(x.bands))+' s</span><span class="brw-vol">'+vol(x)+'</span>'+sparkSVG(x.bands)+'</button>'+
+   (x.missing?'':'<button class="brw-play" data-act="brwplay" data-v="'+r.i+'" tabindex="-1" aria-pressed="'+hears+'" aria-label="Listen to '+esc(x.name)+'" title="'+(hears?'Stop the test sound':on?'Play the test sound through it':'Choose this space and play the test sound through it')+'">'+(hears?ICON.stop:ICON.play)+'</button>')+
    (canStar(x)?'<button class="brw-sim brw-fav" data-act="brwfav" data-v="'+r.i+'" tabindex="-1" aria-pressed="'+isFav(s,x)+'" aria-label="Favourite '+esc(x.name)+'" title="'+(isFav(s,x)?'Remove from Favourites':'Add to Favourites')+'">'+STAR_ICON+'</button>':'<span class="brw-mor-gap" aria-hidden="true"></span>')+
    '<button class="brw-sim" data-act="brwsim" data-v="'+r.i+'" tabindex="-1" aria-label="Spaces that sound like '+esc(x.name)+'" title="Spaces that sound like this one">\u2248</button>'+
    (canMorphTo(s,r.i)?'<button class="brw-sim brw-mor" data-act="brwmorph" data-v="'+r.i+'" tabindex="-1" aria-pressed="'+(r.i===mi)+'" aria-label="'+(r.i===mi?'Stop morphing to ':'Morph to ')+esc(x.name)+'" title="'+(r.i===mi?'The morph space. Click to morph to none':'Morph to this space')+'">'+MORPH_ICON+'</button>':'<span class="brw-mor-gap" aria-hidden="true"></span>')+'</div>';}).join('');
@@ -844,11 +847,11 @@ function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur
  var tools=(lost?tool('findir','mload','Find '+esc(lost.name)+'\u2026','Keeps your settings'):'')+tool('presets','mprs','Presets\u2026','Save and load sounds')+tool('irs','mload','Your own IRs\u2026','Browse, or load a file')+tool('describe','mdesc','Describe a room\u2026',DESCRIBED>=0?esc(SPACES[DESCRIBED].name):'Words, or a photograph')+tool('capture','mcap','Capture a space\u2026','With a sweep or clap')+tool('speakers','mspk','Reverb speakers\u2026','Level and delay each')+
   tool('eq','meq','Wet EQ\u2026',eqFlat(s)?'Twelve bands, flat':eqUsed(s)+(eqUsed(s)===1?' band':' bands')+' in use')+tool('wf','mwf','Waterfall\u2026','Decay and spectrum')+tool('scenes','mscn','Scenes\u2026',s.scenes&&s.scenes.length?s.scenes.length+' stored':'For each shot')+
   (LIBRARY.length?tool('credits','mcred','Recording credits\u2026',LIBRARY.length+' recorded'):'')+tool('report','mrep','Report a bug\u2026','Send what went wrong')+tool('tips','mtips','Tips\u2026','A tour of the screen')+'<button data-act="helptags" class="mhelp" aria-pressed="'+(s.helpTags!==false)+'"><b>Help tags</b><small>'+(s.helpTags!==false?((s.tipsHidden||[]).length?'On, '+(s.tipsHidden||[]).length+' hidden by you':'On, for each control'):'Off, but for the strip')+'</small></button>'+((s.tipsHidden||[]).length?tool('tipsshow','mhelp mshow','Show hidden tips',(s.tipsHidden||[]).length===1?'Bring back the one you hid':'Bring back the '+(s.tipsHidden||[]).length+' you hid'):'')+(s.licence&&s.licence.state==='beta'?'':tool('licence','mlic','Licence\u2026',s.licence&&s.licence.state==='licensed'?'Activated':s.licence&&s.licence.state==='ended'?'Trial ended':'Trial'));
- return '<div class="cap brw'+(R.ref?' sim':'')+(newerList(s).length?' has-new':'')+'" role="dialog" aria-modal="true" aria-labelledby="brw-h" tabindex="-1" data-fid="dlg-brw"><div class="cbox"><div class="chd"><h2 id="brw-h">Spaces</h2><span class="brw-n">'+SPACES.length+' to choose from. Type to search, the arrow keys move, Enter picks, and Shift with Enter lists the ones that sound like the highlighted space.</span><button class="cx" data-act="browse" aria-label="Close">Close</button></div>'+
-  '<div class="brw-top"><input id="brw-q" data-fid="brw-q" type="text" value="'+esc(q)+'" placeholder="Search by name, place, kind or microphone" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search the spaces" aria-autocomplete="list" aria-expanded="true" aria-controls="brw-list"'+(n?' aria-activedescendant="brw-r'+cur+'"':'')+'>'+simb+'<button class="brw-simb" data-act="brwlvl" aria-pressed="'+(s.lvl>0)+'" title="Plays every space about equally loud, to compare them fairly">Level match</button></div>'+
+ return '<div class="cap brw'+(R.ref?' sim':'')+(newerList(s).length?' has-new':'')+'" role="dialog" aria-modal="true" aria-labelledby="brw-h" tabindex="-1" data-fid="dlg-brw"><div class="cbox"><div class="chd"><h2 id="brw-h">Spaces</h2><span class="brw-n'+(s.brwMsg?' bad':'')+'">'+(s.brwMsg?esc(s.brwMsg):SPACES.length+' to choose from. Type to search, the arrow keys move, Enter picks, '+(/Mac/.test(navigator.platform||'')?'Cmd':'Ctrl')+' with Enter plays the highlighted space, and Shift with Enter lists the ones that sound like it.')+'</span><button class="cx" data-act="browse" aria-label="Close">Close</button></div>'+
+  '<div class="brw-top"><input id="brw-q" data-fid="brw-q" type="text" value="'+esc(q)+'" placeholder="Search by name, place, kind or microphone" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search the spaces" aria-autocomplete="list" aria-expanded="true" aria-controls="brw-list"'+(n?' aria-activedescendant="brw-r'+cur+'"':'')+'>'+simb+'<button class="brw-simb" data-act="brwlvl" aria-pressed="'+(s.lvl>0)+'" title="Plays every space about equally loud, to compare them fairly">Level match</button><label class="brw-snd" title="A dry recording for the play buttons, heard while your DAW is stopped">Test sound<select data-fid="brw-snd" data-snd="1">'+SOUNDS.map(function(x){return '<option value="'+x[0]+'"'+(x[1]===soundName(s)?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label></div>'+
   '<div class="brw-kinds" role="group" aria-label="Kind">'+chips+'</div>'+
   '<div class="brw-hd"'+(R.ref?' aria-hidden="true"':'')+'><span>'+(R.ref?'Closest first':R.latest?'Latest first':'Space')+'</span>'+(R.ref?'<span>Next to '+esc(R.ref.name)+'</span><span>RT60</span><span>Volume</span>':'<span>'+brwSortBtn(s,'rt','RT60','shortest','longest')+'</span><span>'+brwSortBtn(s,'vol','Volume','smallest','biggest')+'</span>')+'<span>By band</span></div>'+
-  '<div class="brw-list" id="brw-list" role="listbox" aria-label="Spaces">'+rows+'</div>'+
+  '<div class="brw-list" id="brw-list" role="listbox" aria-label="Spaces" tabindex="-1">'+rows+'</div>'+
   newerHTML(s)+
   '<div class="brw-tools">'+tools+'</div></div></div>';}
 /* the rows of All parameters by group, under the headings the user guide gives them. Every row is in
@@ -867,7 +870,13 @@ function advRows(s){
    row and the early pattern's: the panel keeps its length. */
 function isAlgorithm(s){var sp=spOf(s);return !!(sp&&sp.algorithm);}
 function deepOf(s){return isAlgorithm(s)?DEEP.map(function(k){return k==='living'?'diff':k;}):DEEP;}
-function prevNext(s){return '<button class="ib" data-act="prev" aria-label="Previous space">'+ICON.prev+'</button><button class="ib" data-act="next" aria-label="Next space">'+ICON.next+'</button>';}
+function prevNext(s){return '<button class="ib" data-act="prev" aria-label="Previous space">'+ICON.prev+'</button><button class="ib" data-act="next" aria-label="Next space">'+ICON.next+'</button>'+listenBtn(s,'ib');}
+/* hear the space through a dry sound while the DAW is stopped: beside the arrows in every look,
+   and on each row of the space browser */
+var SOUNDS=[['drums','Drums'],['snare','Snare'],['guitar','Guitar'],['voice','Voice'],['speech','Speech'],['orchestra','Orchestra']];
+function soundName(s){for(var i=0;i<SOUNDS.length;i++)if(SOUNDS[i][0]===s.sound)return SOUNDS[i][1];return SOUNDS[0][1];}
+function listening(s){return s.listen==='waiting'||s.listen==='playing';}
+function listenBtn(s,cls){return '<button class="'+cls+'" data-act="listen" aria-pressed="'+listening(s)+'" aria-label="Test sound">'+(listening(s)?ICON.stop:ICON.play)+'</button>';}
 
 /* ---- stage (shared composition, styled by each system) ---- */
 /* a meter per output channel, as the plugin lays out its output: the level of each from the
@@ -941,7 +950,7 @@ var COMPOSE={
   return '<div class="vi-photo">'+photoEl(s,0,0,'position:absolute;inset:0')+'</div><div class="vi-grade"></div>'+
    '<div class="vi-top">'+wordmark(s,'vi-wm','Drenched')+segMode(s)+segAB(s)+'</div>'+
    '<div class="vi-name"><h3 title="'+esc(sp.name)+'">'+nameHTML(titleOf(sp))+'</h3><span>'+esc(sp.place)+', '+vol(sp)+', '+esc(sp.mat.toLowerCase())+'</span></div>'+
-   '<div class="vi-nav"><button data-act="prev" aria-label="Previous space, '+esc(pv.name)+'" title="Previous: '+esc(pv.name)+'">'+ICON.prev+'</button><button data-act="browse" aria-expanded="'+s.browse+'">All spaces'+ICON.down+'</button><button data-act="next" aria-label="Next space, '+esc(nx.name)+'" title="Next: '+esc(nx.name)+'">'+ICON.next+'</button></div>'+(CP?posCtl(s,CP,'vi-cp'):'')+
+   '<div class="vi-nav"><button data-act="prev" aria-label="Previous space, '+esc(pv.name)+'" title="Previous: '+esc(pv.name)+'">'+ICON.prev+'</button><button data-act="browse" aria-expanded="'+s.browse+'">All spaces'+ICON.down+'</button><button data-act="next" aria-label="Next space, '+esc(nx.name)+'" title="Next: '+esc(nx.name)+'">'+ICON.next+'</button>'+listenBtn(s,'vi-play')+'</div>'+(CP?posCtl(s,CP,'vi-cp'):'')+
    '<div class="vi-lens"><div class="lh"><span class="lt">'+gt(s,'Decay by frequency','Wet EQ')+linkCtl(s)+'</span><span class="vv"><span><b>RT60</b>'+roEl(s,'decay')+'</span><span><b>Pre-delay</b>'+roEl(s,'pre')+'</span><span><b>Distance</b>'+roEl(s,'dist')+'</span></span></div>'+graphSVG('vitrine',s,748,250,{mist:true,m:[40,20,14,26],big:true})+'</div>'+rail+
    '<div class="vi-strip">'+hintText(s)+meters()+'</div>';},
 

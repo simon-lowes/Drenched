@@ -210,7 +210,7 @@ function onDescribed(m){if(!m)return;st.hint=null;
  else if(Array.isArray(m.bands)&&m.bands.length===8){st.descRead=m;}
  schedule();}
 
-/* ---- credits: who made each recorded space, each photograph and the scene model, and their licences ---- */
+/* ---- credits: who made each recorded space, each photograph, the test sounds and the scene model, and their licences ---- */
 st.credits=false;
 /* The spaces' pictures that are photographs of them (NOTICE.md, Images); the others are illustrations. */
 var PHOTOS=[
@@ -221,13 +221,19 @@ var PHOTOS=[
  {credit:'Paul Popp, Lukas Treybig, Georg Stolz, Johannes Fried, Florian Klein and Stephan Werner, Technische Universit\u00e4t Ilmenau: IOT-SRIR dataset',licence:'CC BY 4.0',source:'https://zenodo.org/records/24275634',spaces:['University Hallway, Ilmenau','Outside the Hallway Door, Ilmenau'],changes:'Scaled, toned.'},
  {credit:'Grace Chesworth, Amy Bastine and Thushara Abhayapala, Australian National University: RSoANU dataset (2024)',licence:'CC BY 4.0',source:'https://zenodo.org/records/10720345',spaces:['ANU Recording Studio'],changes:'Parts of two panoramas, toned.'},
  {credit:'Georg G\u00f6tz, Sebastian J. Schlecht and Ville Pulkki, Aalto University: Motus dataset (2021)',licence:'CC BY 4.0',source:'https://zenodo.org/records/4923187',spaces:['Motus Room'],changes:'Views out of two 360-degree photographs, toned. The bare room\u2019s shows another of its layouts, with a carpet.'}];
+/* The recordings the test sounds are cut from (NOTICE.md, Test sounds). */
+var DRY=[
+ {credit:'Will John Cassidy, Russell Mason, Pedro Llad\u00f3 and Enzo De Sena, University of Surrey, and Philip Coleman and Satvik Venkatesh, L-Acoustics: Anechoic Pop-Rock Recordings (2026)',licence:'CC BY 4.0',source:'https://zenodo.org/records/24696828',spaces:['Drums','Snare'],changes:'Single hits of the kit, the drums in a beat of our own; mono, set to a common level.'},
+ {credit:'Qingyang Xi, Rachel M. Bittner, Xuzhou Ye and Juan P. Bello, New York University, and Johan Pauwels, Queen Mary University of London: GuitarSet (2019)',licence:'CC BY 4.0',source:'https://zenodo.org/records/3371780',spaces:['Guitar'],changes:'One phrase, faded, set to a common level.'},
+ {credit:'Dario D\u2019Orazio, University of Bologna: Anechoic recordings of Italian opera (2020)',licence:'CC BY 4.0',source:'https://zenodo.org/records/3628247',spaces:['Voice','Orchestra'],changes:'Two passages of Verdi, faded, made mono, set to a common level.'},
+ {credit:'Peter Kabal, McGill University: TSP Speech Database \u00a9 2018',licence:'BSD-2-Clause (its text is in Third-party licences.txt, installed with Drenched)',source:'https://www.mmsp.ece.mcgill.ca/Documents/Data/',spaces:['Speech'],changes:'One sentence, faded, set to a common level.'}];
 function creditList(rows){return '<ul class="crl">'+rows.map(function(r){return '<li><b>'+esc(r.credit)+'</b><span>'+esc(r.licence)+(r.source?', '+esc(r.source):'')+'</span><small>'+esc(r.spaces.join('; '))+'</small>'+(r.changes?'<small>Changes: '+esc(r.changes)+'</small>':'')+'</li>';}).join('')+'</ul>';}
 function creditsHTML(){var seen={},rows=[];LIBRARY.forEach(function(x){var k=x.credit+'|'+x.licence+'|'+x.source+'|'+x.changes;if(!x.credit||seen[k])return;seen[k]=[];rows.push({credit:x.credit,licence:x.licence,source:x.source,changes:x.changes,spaces:seen[k]});});
  LIBRARY.forEach(function(x){var k=x.credit+'|'+x.licence+'|'+x.source+'|'+x.changes;if(seen[k])seen[k].push(x.name);});
  var model='<ul class="crl"><li><b>Places365 scene recognition model (ResNet-18 with scene attributes): Bolei Zhou, Agata Lapedriza, Aditya Khosla, Aude Oliva and Antonio Torralba, MIT CSAIL (2017)</b><span>CC BY, places2.csail.mit.edu</span><small>Looks at a photograph in Describe a room. Zhou et al., Places: A 10 million Image Database for Scene Recognition, IEEE TPAMI 2017.</small><small>Changes: weights quantised to 8 bits and batch normalisation folded in, for the plugin\u2019s own reader.</small></li></ul>';
  return '<div class="cap crd" role="dialog" aria-modal="true" aria-labelledby="crd-h" tabindex="-1" data-fid="dlg-crd"><div class="cbox"><div class="chd"><h2 id="crd-h">Recording credits</h2><button class="cx" data-act="credits" aria-label="Close">Close</button></div>'+
-  '<p>The recorded spaces and the photographs of them are used under the licences below. Thank you to everyone who made and shared them.</p>'+
-  '<div class="crs" role="region" data-fid="crd-list" tabindex="0" aria-label="Credits and licences"><h3>Recordings</h3>'+(rows.length?creditList(rows):'<p>This build has no recorded spaces.</p>')+'<h3>Photographs of the spaces</h3>'+creditList(PHOTOS)+'<h3>The scene model that reads photographs</h3>'+model+'</div>'+
+  '<p>The recorded spaces, the photographs of them and the test sounds are used under the licences below. Thank you to everyone who made and shared them.</p>'+
+  '<div class="crs" role="region" data-fid="crd-list" tabindex="0" aria-label="Credits and licences"><h3>Recordings</h3>'+(rows.length?creditList(rows):'<p>This build has no recorded spaces.</p>')+'<h3>Photographs of the spaces</h3>'+creditList(PHOTOS)+'<h3>Test sounds</h3>'+creditList(DRY)+'<h3>The scene model that reads photographs</h3>'+model+'</div>'+
   '<p>The other pictures are photorealistic illustrations made with AI (Google Gemini) for Drenched, not photographs. Each recorded space\u2019s was made from a description of that room: an impression of it, not how it looks exactly. The modelled spaces, your own IR and the welcome show a kind of space.</p></div></div>';}
 
 /* ---- each speaker's reverb level and delay, its mute and a solo, with a meter per output ---- */
@@ -405,9 +411,29 @@ function brwTop(){st.brwCur=0;var l=live.querySelector('.brw-list');if(l)l.scrol
 function brwFocus(){var q=live.querySelector('#brw-q');if(q)q.focus({preventScroll:true});}
 /* opening starts a fresh search; the kind and the Similar reference stay, so the next of the
    same kind, or the next closest, is one keypress away */
-function openBrowser(){if(JUCE){JUCE.emitEvent('newer',{open:true});JUCE.emitEvent('recent',{});}st.browse=true;st.brwQ='';if(st.brwSim!=null&&!SPACES[st.brwSim])st.brwSim=null;brwHere();}
+function openBrowser(){if(JUCE){JUCE.emitEvent('newer',{open:true});JUCE.emitEvent('recent',{});}st.browse=true;st.brwQ=st.brwMsg='';if(st.brwSim!=null&&!SPACES[st.brwSim])st.brwSim=null;brwHere();}
 /* the keyboard starts on the space that plays, if it's listed */
-function brwHere(){var rows=browseResults(st).rows;st.brwCur=0;for(var j=0;j<rows.length;j++)if(rows[j].i===st.sp)st.brwCur=j;}
+function brwHere(){st.brwCur=0;brwAt(st.sp);}
+function brwAt(i){browseResults(st).rows.forEach(function(r,j){if(r.i===i)st.brwCur=j;});}
+
+/* ---- hearing a space without the DAW playing: the plugin plays a dry sound into the reverb once
+   the space has loaded, and says how it goes (off, waiting, playing or stopped, the DAW running
+   no audio) ---- */
+st.sound='drums';st.listen='off';st.listenOn=false;st.brwMsg='';
+/* starts the sound, to be heard once or, with on, until it is stopped */
+function listen(on){st.brwMsg='';st.hint=null;
+ if(!JUCE){listenBad('The test sound plays inside the plugin.');return;}
+ sync();syncUi();/* the space and its settings first: the sound waits for them */st.listen='waiting';st.listenOn=on;JUCE.emitEvent('listen',{sound:st.sound,again:on});
+ if(st.bypass)listenBad('<b>Bypass is on</b>, so only the dry sound is heard.');}
+function listenStop(){st.brwMsg='';st.listen='off';if(JUCE)JUCE.emitEvent('listen',{});}
+/* why it can't be heard, on the main display and in the space browser when that is open over it */
+function listenBad(why){st.hint=null;errNote=st.note=why;if(st.browse)st.brwMsg=plain(why);}
+function onListening(m){if(!m||typeof m!=='object')return;var was=st.listen;st.listen=/^(waiting|playing|stopped)$/.test(m.state)?m.state:'off';st.listenOn=!!m.again;
+ if(st.listen==='stopped'&&was!=='stopped')listenBad('<b>Your DAW is resting.</b> It runs no audio through Drenched while it\u2019s stopped. Press play in it, then try again.');
+ schedule();}
+/* a row of the browser: its space is chosen and heard, for as long as a sound was already going on */
+function brwPlay(i){var on=listening(st)&&st.listenOn;if(i===st.sp&&listening(st)){listenStop();return;}if(i!==st.sp)changeSpace(i);listen(on);}
+function soundPick(v){if(!SOUNDS.some(function(x){return x[0]===v;}))return;st.sound=v;if(JUCE)JUCE.emitEvent('prefs',{sound:v});if(listening(st))listen(st.listenOn);}
 
 /* ---- scenes: every setting and the space under a name, recalled here or by automating Scene ---- */
 st.scn=false;st.scenes=[];st.scene=0;st.scnLocal={};
@@ -725,7 +751,7 @@ function noteTimer(){if(st.note===noteShown)return;noteShown=st.note;noteAt=Date
 function dialogOpen(){return !!(st.mics||st.skins||st.browse||st.capture||st.desc||st.lic||st.rep||st.credits||st.spk||st.scn||st.prs||st.irs||st.eq||st.wf||st.tour!=null);}
 function topDialog(){var sc=live.firstElementChild,d=null;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling)if(c.getAttribute('role')==='dialog')d=c;return d;}
 function modal(d){var sc=live.firstElementChild;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling){var bg=!!d&&c!==d;if(bg!==c.hasAttribute('inert')){if(bg)c.setAttribute('inert','');else c.removeAttribute('inert');}}}
-function tabStops(d){return Array.prototype.filter.call(d.querySelectorAll('button,input,textarea,[tabindex]'),function(x){return !x.disabled&&x.getAttribute('tabindex')!=='-1'&&!x.closest('[inert]')&&x.getClientRects().length>0;});}
+function tabStops(d){return Array.prototype.filter.call(d.querySelectorAll('button,input,select,textarea,[tabindex]'),function(x){return !x.disabled&&x.getAttribute('tabindex')!=='-1'&&!x.closest('[inert]')&&x.getClientRects().length>0;});}
 function refOf(el){if(!el||!el.getAttribute||!live.contains(el))return null;var q=function(n){var v=el.getAttribute(n);return v==null?'':'['+n+'="'+v.replace(/["\\]/g,'\\$&')+'"]';},f=q('data-fid'),sel=f||(q('data-act')+q('data-v')+q('data-k'));
  return sel?{sel:sel,i:Array.prototype.indexOf.call(live.querySelectorAll(sel),el)}:null;}
 /* ---- status messages: the notes, a capture's progress, the licence's answers and the
@@ -871,8 +897,10 @@ live.addEventListener('wheel',function(e){if(e.ctrlKey||e.metaKey)return;var tg=
    keyboard is on the window itself. A key the page has no use for (and any with Ctrl, Alt or
    Cmd held) is left alone, not prevented, so the web view can pass it on to the host. */
 document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10};
- if(e.key==='Tab'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){var dw=topDialog();if(!dw)return;var ts=tabStops(dw),ti=ts.indexOf(document.activeElement);
+ if(e.key==='Tab'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){var dw=topDialog();if(!dw)return;var ts=tabStops(dw),ae=document.activeElement,ti=ts.indexOf(ae);
   if(!ts.length){e.preventDefault();dw.focus({preventScroll:true});return;}
+  // on something of the window's that isn't a control, such as a list a web view lets the keyboard scroll, the next one is the one after it
+  if(ti<0&&ae!==dw&&dw.contains(ae)&&ts.some(function(x){return ae.compareDocumentPosition(x)&(e.shiftKey?2:4);}))return;
   // from the window itself, or past either end, round to the other end
   if(ti<0||(e.shiftKey?ti===0:ti===ts.length-1)){e.preventDefault();ts[e.shiftKey?ts.length-1:0].focus({preventScroll:true});}return;}
  // Escape in a field that has been edited puts back the value it had; a second Escape goes on to close
@@ -887,6 +915,7 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!(t.matches&&t.matches('input,textarea'))){var zk=e.key.toLowerCase(),hs=zk==='z'?(e.shiftKey?'redo':'undo'):zk==='y'&&!e.shiftKey&&!MAC?'redo':'';
   if(hs&&st[hs]&&JUCE){JUCE.emitEvent(hs,{});e.preventDefault();return;}}
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='d'||e.key==='D')&&st.browse&&t.closest&&t.closest('.brw')){e.preventDefault();var fr=browseResults(st).rows,fc=fr[clamp(st.brwCur||0,0,Math.max(0,fr.length-1))];if(fc&&!e.repeat){starSpace(fc.i);renderLive();brwReveal();}return;}
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key==='Enter'&&st.browse&&t.id==='brw-q'){e.preventDefault();var hr=browseResults(st).rows,hc=hr[clamp(st.brwCur||0,0,Math.max(0,hr.length-1))];if(hc&&!hc.sp.missing&&!e.repeat){brwPlay(hc.i);renderLive();sync();syncUi();}return;}
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='d'||e.key==='D')&&st.irs&&t.matches&&t.matches('.irr')){e.preventDefault();if(e.repeat)return;var fl=Array.prototype.slice.call(live.querySelectorAll('.irr')),fi=fl.indexOf(t);irsStar(t.getAttribute('data-v'));renderLive();
   /* unstarred out of the Favourites, the next one takes the keyboard */
   var fn=live.querySelectorAll('.irr'),fx=fn[Math.min(fi,fn.length-1)]||live.querySelector('#irs-q');if(fx)fx.focus();return;}
@@ -937,6 +966,7 @@ function typedScale(ty,raw,v){if(/^(pre|gate|attack|dDel|duckRet|echoT|spkDelay)
  if(/^(hicut|locut|xover|mono|eq\d+f)$/.test(ty))return /k/i.test(raw)?1000:ty==='hicut'&&v<P.hicut.min&&v*1000<=P.hicut.max&&!/hz/i.test(raw)?1000:1;return 1;}
 function onChange(e){var t=e.target;
  if(rigChange(t))return;
+ if(t.matches('select[data-snd]')){soundPick(t.value);renderLive();return;}
  if(t.matches('input[data-spk]')){var si=+t.getAttribute('data-spk'),lv=t.getAttribute('data-f')==='l',sr=t.value,sn=typedNumbers(sr),cur=speakerOf(st,si).slice();
   if(lv)cur[0]=/off/i.test(sr)?SPK_LEVEL.min:sn.length?clamp(Math.round(sn[0]*10)/10,SPK_LEVEL.min,SPK_LEVEL.max):cur[0];else if(sn.length)cur[1]=clamp(Math.round(sn[0]*typedScale('spkDelay',sr,sn[0])*10)/10,SPK_DELAY.min,SPK_DELAY.max);
   setSpeaker(si,cur);renderLive();syncUi();return;}
@@ -1139,6 +1169,8 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'pos':if(+v!==st.sp){var ps=SPACES[+v],held=changeSpace(+v);if(ps&&ps.position)st.note='<b>'+esc(ps.position)+(ps.atM!=null?', '+f1(ps.atM)+' m from the stage':'')+'.</b> '+esc(ps.mics)+(ps.mics?', ':'')+esc(ps.name)+'. '+(held.length?'Locked and held: '+held.join(', ')+'.':'The old position rings out while this one takes the sound.');}break;
   case 'prev':changeSpace((st.sp+SPACES.length-1)%SPACES.length);break;
   case 'next':changeSpace((st.sp+1)%SPACES.length);break;
+  case 'listen':if(listening(st)){listenStop();st.hint=st.note=null;}else{listen(true);if(listening(st)&&!st.bypass)st.note='<b>Test sound: '+soundName(st).toLowerCase()+'.</b> Press again to stop. Choose another in Spaces.';}break;
+  case 'brwplay':brwPlay(+v);brwAt(+v);break;
   case 'skins':st.skins=!st.skins;break;
   case 'tips':openTour(false);break;
   case 'taghide':if(!was)break;if(v==='all'){st.helpTags=false;st.hint=null;if(JUCE)JUCE.emitEvent('prefs',{helpTags:false});st.note='<b>Help tags off.</b> To bring them back, open the Spaces window and click Help tags.';}
@@ -1158,7 +1190,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
  if(closed)return;
  if(a==='browse'&&st.browse){brwFocus();brwReveal();}
  else if(a==='brwsim'||a==='brwclear'||a==='brwmorph'){brwFocus();brwReveal();}
- else if(a==='brwfav')brwFocus();
+ else if(a==='brwfav'||a==='brwplay')brwFocus();
  else if(a==='irsfavs'||a==='irssort')irsAsk();
  else if(a==='irs'&&st.irs){var iq0=live.querySelector('#irs-q');if(iq0)iq0.focus({preventScroll:true});}
  else if(a==='skins'&&st.skins){var sk=live.querySelector('.skins .sk[aria-current="true"]');if(sk)sk.focus({preventScroll:true});}
@@ -1289,12 +1321,12 @@ function sendDropped(fs,keep,method){var id=Date.now()%1e9,n=dropName(fs),all=dr
    function(){if(dropId!==id)return;var rec=dropRec;JUCE.emitEvent('dropIr',{stage:'cancel',id:id});dropping=null;dropRec=dropPair=false;if(rec)capFail(f.name+' couldn\u2019t be read.');else dropBad(f.name,'couldn\u2019t be read.');schedule();});})();}
 var init=null;
 try{var d=window.__JUCE__&&window.__JUCE__.initialisationData&&window.__JUCE__.initialisationData.drenched;if(d&&d.length)init=d[0];}catch(_){}
-if(init){setLibrary(init.library);Object.assign(st,{sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});applyFromHost(init);if(init.licence)Object.assign(st.licence,init.licence);if(init.report){Object.assign(st.report,init.report);if(init.report.crash)st.rep=true;}st.bits=+init.bits||64;if(init.prefs&&init.prefs.helpTags===false)st.helpTags=false;if(init.prefs&&Array.isArray(init.prefs.hiddenTips))st.tipsHidden=init.prefs.hiddenTips.filter(function(k){return typeof k==='string'&&HELP[k];});if(init.prefs&&Array.isArray(init.prefs.favourites))st.favs=init.prefs.favourites.filter(function(k){return typeof k==='string';});if(init.tipsSeen===false&&!st.rep)openTour(true);}
+if(init){setLibrary(init.library);Object.assign(st,{sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});applyFromHost(init);if(init.licence)Object.assign(st.licence,init.licence);if(init.report){Object.assign(st.report,init.report);if(init.report.crash)st.rep=true;}st.bits=+init.bits||64;if(init.prefs&&init.prefs.helpTags===false)st.helpTags=false;if(init.prefs&&Array.isArray(init.prefs.hiddenTips))st.tipsHidden=init.prefs.hiddenTips.filter(function(k){return typeof k==='string'&&HELP[k];});if(init.prefs&&Array.isArray(init.prefs.favourites))st.favs=init.prefs.favourites.filter(function(k){return typeof k==='string';});if(init.prefs&&SOUNDS.some(function(x){return x[0]===init.prefs.sound;}))st.sound=init.prefs.sound;if(init.tipsSeen===false&&!st.rep)openTour(true);}
 else{setLibrary(PREVIEW_LIBRARY);Object.assign(st,{bpm:120,sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});}
 try{var hs=(location.hash||'').slice(1);if(SKINS.some(function(x){return x.id===hs;}))st.skin=hs;if(/[?&]tips\b/.test(location.search))openTour(true);}catch(_){}
 Object.assign(lastSent,paramValues(st));Object.assign(lastUi,uiState(st));
 renderLive();
-if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('history',onHistory);JUCE.addEventListener('irs',onIrs);JUCE.addEventListener('irsDetails',onIrsDetails);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('dropRead',onDropRead);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('ringing',onRinging);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('recent',onRecent);JUCE.addEventListener('library',onLibrary);JUCE.addEventListener('presets',onPresets);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
+if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('history',onHistory);JUCE.addEventListener('irs',onIrs);JUCE.addEventListener('irsDetails',onIrsDetails);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('dropRead',onDropRead);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('ringing',onRinging);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('recent',onRecent);JUCE.addEventListener('listening',onListening);JUCE.addEventListener('library',onLibrary);JUCE.addEventListener('presets',onPresets);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
  // after a reload the plugin has forgotten which displays were open, so it is told again
  dispOpen=false;syncDisplays();}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);

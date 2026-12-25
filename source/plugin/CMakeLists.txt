@@ -33,12 +33,14 @@ juce_add_binary_data(DrenchedUI
 
 set_target_properties(DrenchedUI PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-# The recorded spaces: library/library.json and one FLAC file per space (see library/README.md).
+# The recorded spaces: library/library.json and one FLAC file per space; and the dry sounds
+# they can be heard with (see library/README.md).
 file(GLOB DRENCHED_LIBRARY_FILES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/library/library.json"
     "${CMAKE_SOURCE_DIR}/library/spots.json"
     "${CMAKE_SOURCE_DIR}/library/spaces.json"
-    "${CMAKE_SOURCE_DIR}/library/ir/*.flac")
+    "${CMAKE_SOURCE_DIR}/library/ir/*.flac"
+    "${CMAKE_SOURCE_DIR}/library/sounds/*.flac")
 
 juce_add_binary_data(DrenchedLibrary
     NAMESPACE DrenchedLibrary
@@ -109,6 +111,7 @@ set_source_files_properties(PluginProcessor.cpp PROPERTIES COMPILE_DEFINITIONS
 
 target_sources(Drenched PRIVATE
     CrashReports.cpp
+    DrySounds.cpp
     Library.cpp
     LicenceManager.cpp
     PageMessages.cpp
@@ -122,6 +125,7 @@ target_sources(Drenched PRIVATE
     RecordedCapture.cpp
     ReadyMade.cpp
     SettingsHistory.cpp
+    SoundCheck.cpp
     RecordingCache.cpp
     ReportSender.cpp
     RigState.cpp

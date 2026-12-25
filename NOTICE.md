@@ -140,6 +140,54 @@ of Communication Systems, RWTH Aachen University.
 > OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 > SOFTWARE.
 
+## Test sounds
+
+The dry sounds in `library/sounds/`, which the play buttons put through a
+space, are short passages of recordings published by others under licences that
+allow use in a commercial product. Each is credited in the plugin (Recording
+credits).
+
+| Recordings | Sounds | Licence |
+| --- | --- | --- |
+| [Anechoic Pop-Rock Recordings](https://zenodo.org/records/24696828): Will John Cassidy, Russell Mason, Pedro Lladó and Enzo De Sena, University of Surrey, and Philip Coleman and Satvik Venkatesh, L-Acoustics (2026) | Drums, Snare | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [GuitarSet](https://zenodo.org/records/3371780): Qingyang Xi, Rachel M. Bittner, Xuzhou Ye and Juan P. Bello, New York University, and Johan Pauwels, Queen Mary University of London (2019) | Guitar | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [Anechoic recordings of Italian opera](https://zenodo.org/records/3628247): Dario D'Orazio, University of Bologna (2020) | Voice, Orchestra | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [TSP Speech Database](https://www.mmsp.ece.mcgill.ca/Documents/Data/): Peter Kabal, McGill University (2018) | Speech | BSD-2-Clause, below |
+
+The changes made to all of them: one passage cut out, faded at both ends, made
+mono at 48 kHz and 16 bits, and set to a common level. The drums are single hits
+of the kit, put into a beat of our own: the recording is of someone else's song,
+so no bar of it and none of its other instruments is used. The voice and the
+orchestra play Verdi ("Di tale amor, che dirsi", from Il trovatore, 1853), which
+is out of copyright.
+
+The TSP Speech Database asks for its licence in what comes with a product:
+
+> Copyright (c) 2018 Peter Kabal
+> All rights reserved.
+>
+> Redistribution and use in source and binary forms, with or without modification,
+> are permitted provided that the following conditions are met:
+>
+> 1. Redistributions of source code must retain the above copyright notice, this
+> list of conditions and the following disclaimer.
+>
+> 2. Redistributions in binary form must reproduce the above copyright notice,
+> this list of conditions and the following disclaimer in the documentation and/or
+> other materials provided with the distribution.
+>
+> THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+> AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+> IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+> ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE
+> LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+> CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+> SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS
+> INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN
+> CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
+> IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY
+> OF SUCH DAMAGE.
+
 ## Scene model
 
 `library/scene/places365.drsn` is the Places365 scene recognition network

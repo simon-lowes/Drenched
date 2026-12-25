@@ -264,6 +264,15 @@ TEST_CASE ("Rooms, scenes, bypass, tempo and captures play without memory taken 
     CHECK (host.playThrough ([&] { p->recallScene (2); }));
     host.check ("a scene recalled");
 
+    host.playThrough ([&] { p->playTestSound ("snare", true); });
+    host.play (2.0);
+    CHECK (p->getSoundCheck().state() == SoundCheck::State::playing);
+    testing::onMessageThread ([&] { p->playTestSound ("drums", false); });
+    host.play (0.5);
+    testing::onMessageThread ([&] { p->stopTestSound(); });
+    host.play (0.5);
+    host.check ("sound checks");
+
     host.bypassed = true;
     host.play (0.5);
     host.bypassed = false;

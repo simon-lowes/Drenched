@@ -12,6 +12,7 @@
 #include "RigState.h"
 #include "NewerSpaces.h"
 #include "SettingsHistory.h"
+#include "SoundCheck.h"
 #include "Spots.h"
 
 #include <drenched/ConvolutionReverb.h>
@@ -396,9 +397,9 @@ public:
     /** Changes whenever a new response starts playing. From any thread. */
     std::uint64_t responseVersion() const noexcept { return builder->buildCount(); }
 
-    /** For tests: waits up to timeoutMs until the builder has built every room asked of it
+    /** Waits up to timeoutMs (0: only asks) until the builder has built every room asked of it
         so far (see KernelBuilder::waitUntilIdle); whether it has. A moved control reaches
-        the builder from the timer, so run that first. Never on the audio thread. */
+        the builder from the timer, so tests run that first. Never on the audio thread. */
     bool waitForBuilder (int timeoutMs) const
     {
         auto idle = builder->waitUntilIdle (std::chrono::milliseconds (timeoutMs));
@@ -414,9 +415,9 @@ public:
         return morphBuilder->waitUntilIdle (std::chrono::milliseconds (timeoutMs)) && idle;
     }
 
-    /** For tests: whether the room built last is the one the settings, the space and the
-        output speakers ask for now. False before anything is prepared and while the
-        chosen recording is still being read. Message thread. */
+    /** Whether the room built last is the one the settings, the space and the output
+        speakers ask for now. False before anything is prepared and while the chosen
+        recording is still being read. Message thread. */
     bool roomIsCurrent() const;
 
     /** For tests: whether the plugin still has work going on in the background (a file or
@@ -515,6 +516,13 @@ public:
     void setSpeakerSolo (std::uint32_t speakers) noexcept { speakerSolo.store (speakers, std::memory_order_relaxed); }
     std::uint32_t soloedSpeakers() const noexcept { return speakerSolo.load (std::memory_order_relaxed); }
 
+    /** Hears the space through a dry sound while the host is stopped, once or (again) until
+        stopTestSound(); see SoundCheck. Not while a capture plays. Message thread, as the two
+        after it. */
+    void playTestSound (const juce::String& sound, bool again);
+    void stopTestSound() { soundCheck.stop(); }
+    const SoundCheck& getSoundCheck() const noexcept { return soundCheck; }
+
 private:
     void timerCallback() override;
 
@@ -531,7 +539,16 @@ private:
         threads. Message thread only (or while nothing else runs, as in the constructor). */
     void cacheUiState();
 
-    float predelayMs (float requested);
+    /** What the host's transport says of the block it hands over: its tempo, if it is one a
+        host could play at, and whether it runs. Audio thread. */
+    struct Transport
+    {
+        std::optional<double> bpm;
+        bool runs = false;
+    };
+
+    Transport hostTransport() const;
+    float predelayMs (float requested, std::optional<double> bpm);
 
     static std::shared_ptr<const RecordedResponse> readImpulseResponseFile (const juce::File& file, juce::String& error);
     static std::shared_ptr<const RecordedResponse> readSofaFile (const juce::File& file, juce::String& error);
@@ -774,6 +791,10 @@ private:
 
     /** Sets where a capture is up to. Message thread. */
     void setCapture (CaptureStage stage, const juce::String& message);
+
+    SoundCheck soundCheck;
+    int soundCheckChannels = 2; // of the main input, that it plays into. Written in prepareToPlay.
+    SoundCheck::Reverb reverbNow() const; // message thread
 
     juce::SharedResourcePointer<LicenceManager> licence;
 

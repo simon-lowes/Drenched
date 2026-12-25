@@ -39,6 +39,7 @@ add_executable(drenched_tests
     SpotMoveTests.cpp
     SpotMicTests.cpp
     SofaTests.cpp
+    TestSoundTests.cpp
     LicenceTests.cpp)
 
 target_link_libraries(drenched_tests PRIVATE drenched_engine drenched_licence drenched_monocypher Catch2::Catch2WithMain)

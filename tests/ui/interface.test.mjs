@@ -143,6 +143,9 @@ function pluginMessage (rnd, pick)
                                       words: name, understood: [name], known: rnd() < 0.5, from: pick (['words', 'photo']), applied: rnd() < 0.5,
                                       seen: [{ name, probability: 0.7, indoors: true }] }])];
 
+    if (r < 0.985)
+        return ['listening', pick ([{ state: pick (['off', 'waiting', 'playing', 'stopped']), again: rnd() < 0.5 }, { state: name }, null])];
+
     return ['pasted', { target: pick (['licKey', 'licCode']), text: name }];
 }
 
@@ -2385,6 +2388,7 @@ test ('No look cuts off, covers or mixes up its words, whatever the space is cal
                 'the drawing from the side': { view: 'section' },
                 'every switch on': { bypass: true, freeze: true, wetOnly: true, licence: { state: 'ended' }, undo: 'Undo', redo: 'Redo', load: { mean: 88, worst: 160, overruns: 12, valid: true }, loadOver: 128,
                                      inL: -0.1, inR: -10.5, outL: -23.4, outR: -0.2, clip: { in: 1, out: 1 }, locks: { mix: 1, decay: 1, pre: 1, size: 1, bright: 1, el: 1, dist: 1 } },
+                'the test sound playing': { listen: 'playing', listenOn: true },
                 'a long note': { note: 'This recording is made for one ear and the other sits a metre away, so it is played as the left and the right of a pair, and the words that say why go on for a good while past the end of the strip.' },
             };
 
@@ -4116,6 +4120,238 @@ test ('Recent: the spaces used lately, asked of the plugin each time Spaces open
     }
 });
 
+/** What the plugin has been asked for since window.__sent was emptied, in order: a space, or the test sound. */
+const listenedFor = () => page.evaluate (() => window.__sent.flatMap (([n, p]) => n === 'ui' && p.spaceId ? [p.spaceId]
+                                                                                 : n === 'listen' ? [p.sound ? p.sound + (p.again ? ', on and on' : '') : 'stop'] : []));
+
+/** The button that plays the test sound through a space, in the list of the Spaces window. */
+const playOf = async id => '.brw [data-act="brwplay"][data-v="' + await page.evaluate (i => SPACES.findIndex (s => s.id === i), id) + '"]';
+
+test ('A space is heard from its row in Spaces, or from the button beside the arrows, in every look', async () =>
+{
+    const forget = () => page.evaluate (() => { window.__sent = []; }), pressed = selector => page.getAttribute (selector, 'aria-pressed');
+    const says = async state => { await fromPlugin ('listening', state); await drawn(); };
+    const main = '#live [data-act="listen"]';
+
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.$eval ('[data-act="browse"]', e => e.click());
+        const hall = await playOf ('modelled-hall'), chapel = await playOf ('modelled-chapel');
+
+        // The space goes first, so the plugin knows which one the sound waits for. The window
+        // stays, and the keyboard goes back to its search.
+        await forget();
+        await page.click (chapel);
+        assert.deepEqual (await listenedFor(), ['modelled-chapel', 'drums'], look);
+        assert.equal (await page.evaluate (() => SPACES[st.sp].id), 'modelled-chapel', look);
+        assert.equal (await pressed (chapel), 'true', look);
+        await drawn();
+        assert.equal (await page.evaluate (() => document.activeElement.id), 'brw-q', look);
+        assert.equal (await page.$eval ('.brw-row.key [data-act="brwplay"]', e => e.dataset.v), await page.$eval (chapel, e => e.dataset.v), look);
+
+        // Heard once, it's offered again when the plugin says it has ended.
+        await says ({ state: 'playing', again: false });
+        assert.equal (await pressed (chapel), 'true', look);
+        await says ({ state: 'off', again: false });
+        assert.equal (await pressed (chapel), 'false', look);
+
+        // The space that plays already is heard as it has been set.
+        await page.evaluate (() => { st.size = 130; window.schedule(); });
+        await drawn();
+        await forget();
+        await page.click (chapel);
+        assert.deepEqual (await listenedFor(), ['drums'], look);
+        assert.equal (await page.evaluate (() => st.size), 130, look);
+
+        // Pressed while it sounds, it stops.
+        await says ({ state: 'playing', again: false });
+        await forget();
+        await page.click (chapel);
+        assert.deepEqual (await listenedFor(), ['stop'], look);
+        assert.equal (await pressed (chapel), 'false', look);
+        await page.keyboard.press ('Escape');
+        await drawn();
+
+        // The button beside the arrows goes on until it's stopped, in both views, and is as large as they are.
+        for (const mode of ['stage', 'studio'])
+        {
+            await page.evaluate (m => { st.mode = m; window.schedule(); }, mode);
+            await drawn();
+            const sizes = await page.evaluate (() => ['prev', 'listen', 'next'].map (a => { const r = document.querySelector ('#live [data-act="' + a + '"]').getBoundingClientRect(); return Math.round (r.width) + ' x ' + Math.round (r.height); }));
+            assert.equal (new Set (sizes).size, 1, look + ', ' + mode + ': ' + sizes.join (', '));
+            assert.ok (sizes[0].split (' x ').every (v => +v >= 22), look + ', ' + mode + ': ' + sizes[0]);
+
+            await forget();
+            await page.click (main);
+            assert.deepEqual (await listenedFor(), ['drums, on and on'], look + ', ' + mode);
+            assert.equal (await pressed (main), 'true', look + ', ' + mode);
+            await says ({ state: 'playing', again: true });
+            await page.click (main);
+            assert.deepEqual ((await listenedFor()).slice (1), ['stop'], look + ', ' + mode);
+            assert.equal (await pressed (main), 'false', look + ', ' + mode);
+        }
+
+        // While it goes on, going through the rows goes on too.
+        await page.click (main);
+        await says ({ state: 'playing', again: true });
+        await page.$eval ('[data-act="browse"]', e => e.click());
+        await forget();
+        await page.click (hall);
+        assert.deepEqual (await listenedFor(), ['modelled-hall', 'drums, on and on'], look);
+        assert.deepEqual ([await pressed (hall), await pressed (chapel)], ['true', 'false'], look);
+
+        // The DAW starting to play ends it.
+        await says ({ state: 'off', again: true });
+        assert.equal (await pressed (hall), 'false', look);
+        assert.deepEqual (errors, [], look);
+    }
+});
+
+test ('The test sound says why it can\'t be heard, and the one chosen is kept', async () =>
+{
+    const kept = () => page.evaluate (() => window.__sent.filter (([n]) => n === 'prefs').map (([, p]) => p));
+    const forget = () => page.evaluate (() => { window.__sent = []; });
+    const says = async state => { await fromPlugin ('listening', state); await drawn(); };
+    const head = () => page.textContent ('.brw .brw-n');
+    const resting = 'Your DAW is resting. It runs no audio through Drenched while it\u2019s stopped. Press play in it, then try again.';
+
+    for (const look of ['aperture', 'signal', 'folio'])
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.$eval ('[data-act="browse"]', e => e.click());
+        const chapel = await playOf ('modelled-chapel');
+
+        // A host that runs no audio while it's stopped: said in the window, where the button is, and aloud.
+        await page.click (chapel);
+        await says ({ state: 'stopped', again: false });
+        assert.equal (await head(), resting, look);
+        assert.equal (await page.textContent ('#say-err'), resting, look);
+        assert.equal (await page.getAttribute (chapel, 'aria-pressed'), 'false', look);
+        const fits = await page.$eval ('.brw .brw-n', e => e.scrollHeight <= e.clientHeight + 1 && e.getBoundingClientRect().right <= document.querySelector ('.brw .cx').getBoundingClientRect().left);
+        assert.ok (fits, look);
+
+        // Asked for again, that is forgotten; closed and opened, so it is too.
+        await page.click (chapel);
+        assert.match (await head(), /^\d+ to choose from\./, look);
+        await says ({ state: 'stopped', again: false });
+        await page.keyboard.press ('Escape');
+        await drawn();
+        assert.ok ((await page.textContent ('#live .screen')).includes ('Your DAW is resting.'), look);
+        await page.$eval ('[data-act="browse"]', e => e.click());
+        assert.match (await head(), /^\d+ to choose from\./, look);
+
+        // Another sound is kept for the next window, and plays at once only if one is sounding.
+        await forget();
+        await page.selectOption ('.brw [data-snd]', 'voice');
+        assert.deepEqual (await kept(), [{ sound: 'voice' }], look);
+        assert.deepEqual (await listenedFor(), [], look);
+        await page.click (chapel);
+        await says ({ state: 'playing', again: false });
+        await page.selectOption ('.brw [data-snd]', 'orchestra');
+        assert.deepEqual (await listenedFor(), ['voice', 'orchestra'], look);
+        assert.equal (await page.$eval ('.brw [data-snd]', e => e.value), 'orchestra', look);
+        await says ({ state: 'off', again: false });
+
+        // Bypassed, the reverb isn't in what is heard.
+        await page.evaluate (() => { st.bypass = true; window.schedule(); });
+        await drawn();
+        await page.click (chapel);
+        assert.equal (await head(), 'Bypass is on, so only the dry sound is heard.', look);
+        assert.deepEqual (errors, [], look);
+    }
+
+    // The choice comes back with the next window; one this version doesn't have is the first.
+    for (const [sound, shown] of [['guitar', 'guitar'], ['cowbell', 'drums'], [7, 'drums']])
+    {
+        const other = await browser.newPage ({ viewport: { width: 1200, height: 760 } });
+        await other.addInitScript (fakePlugin);
+        await other.addInitScript (s => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: {}, prefs: { sound: s }, tipsSeen: true, library: [] }] }; }, sound);
+        await other.goto (page0 + '#aperture');
+        await other.$eval ('[data-act="browse"]', e => e.click());
+        assert.equal (await other.$eval ('.brw [data-snd]', e => e.value), shown, String (sound));
+        await other.close();
+    }
+});
+
+test ('Ctrl with Enter plays the highlighted space and leaves the search as it is', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('aperture');
+    await page.$eval ('[data-act="browse"]', e => e.click());
+    await page.focus ('#brw-q');
+    await page.keyboard.type ('chapel');
+    await drawn();
+    await page.evaluate (() => { window.__sent = []; });
+    const first = await page.$eval ('.brw-row.key [data-act="pick"]', e => SPACES[+e.dataset.v].id);
+    await page.keyboard.press ('Control+Enter');
+    assert.deepEqual (await listenedFor(), [first, 'drums']);
+    assert.equal (await page.inputValue ('#brw-q'), 'chapel');
+    assert.equal (await page.evaluate (() => document.activeElement.id), 'brw-q');
+    await page.keyboard.press ('Control+Enter');
+    assert.deepEqual ((await listenedFor()).slice (2), ['stop']);
+
+    // Nothing highlighted, nothing heard.
+    await page.fill ('#brw-q', 'no such space');
+    await drawn();
+    await page.evaluate (() => { window.__sent = []; });
+    await page.keyboard.press ('Control+Enter');
+    assert.deepEqual (await listenedFor(), []);
+
+    assert.deepEqual (errors, []);
+});
+
+test ('Tab reaches every control of every window, there and back', async () =>
+{
+    const windows = [{ browse: true }, { mics: true }, { eq: true }, { wf: true }, { prs: true, prsTab: 'own' }, { prs: true, prsTab: 'ready' }, { irs: true }, { scn: true }, { spk: true },
+                     { capture: true }, { desc: true }, { rep: true }, { credits: true }, { skins: true }, { lic: true }];
+
+    for (const shown of windows)
+    {
+        const what = Object.keys (shown).join (' ');
+        await page.goto ('about:blank');
+        await open ('aperture');
+        await fromPlugin ('newer', { list: [{ id: 'later-hall', name: 'Later Hall', place: 'Somewhere', bytes: 2e6 }] });
+        await fromPlugin ('state', { ui: { scenes: Array.from ({ length: 12 }, (_, i) => ({ number: i + 1, name: 'Scene ' + i, space: 'Hall' })) } });
+        await fromPlugin ('presets', { list: Array.from ({ length: 20 }, (_, i) => ({ name: 'Mine ' + i, space: 'Hall', problem: '' })), ready: Array.from ({ length: 20 }, (_, i) => ({ name: 'Ready ' + i, group: 'Vocals', space: 'Plate' })), back: true, start: '' });
+        await page.evaluate (s => { Object.assign (st, { sp: SPACES.findIndex (x => x.id === 'modelled-hall') }, s); window.schedule(); }, shown);
+        await drawn();
+
+        if (shown.mics)
+            await page.$eval ('.rmd [data-act="micadd"]', e => e.click());
+
+        await drawn();
+
+        // Which controls there are, by their place in the window, and which one has the keyboard
+        const all = await page.evaluate (() =>
+        {
+            const inside = [...document.querySelectorAll ('#live [role="dialog"] *')];
+            return inside.flatMap ((e, i) => e.matches ('button, input, select, textarea, [tabindex]') && ! e.disabled && e.tabIndex >= 0 && ! e.closest ('[inert]') && e.getClientRects().length > 0 ? [i] : []);
+        });
+        const here = () => page.evaluate (() => [...document.querySelectorAll ('#live [role="dialog"] *')].indexOf (document.activeElement));
+        assert.ok (all.length > 0, what + ' has no controls');
+
+        for (const key of ['Tab', 'Shift+Tab'])
+        {
+            const missed = new Set (all);
+
+            // A list the web view lets the keyboard scroll is a stop of its own
+            for (let i = 0; i < all.length + 4; ++i)
+            {
+                await page.keyboard.press (key);
+                missed.delete (await here());
+            }
+
+            const names = await page.evaluate (l => l.map (i => { const e = document.querySelectorAll ('#live [role="dialog"] *')[i]; return e.dataset.act || e.dataset.fid || e.id || e.tagName; }), [...missed]);
+            assert.deepEqual (names, [], what + ', never reached with ' + key);
+        }
+    }
+
+    assert.deepEqual (errors, []);
+});
+
 test ('An algorithm picked in Spaces asks the plugin for it, with its own diffusion and density', async () =>
 {
     for (const look of ['aperture', 'folio', 'signal'])
@@ -4853,6 +5089,35 @@ test ('Recording credits stays on the screen, and its list is read to the end fr
         assert.ok (after.at >= after.end - 1, look + ': drawn again, the list is at ' + after.at + ' of ' + after.end);
         assert.deepEqual ([after.end, after.shows], [before.end, before.shows], look);
         assert.equal (await page.evaluate (() => document.activeElement.getAttribute ('data-fid')), 'crd-list', look);
+    }
+
+    assert.deepEqual (errors, []);
+});
+
+test ('Recording credits names every test sound and who recorded it, as NOTICE.md does', async () =>
+{
+    const notice = fs.readFileSync (path.resolve (here, '../../NOTICE.md'), 'utf8');
+    const section = notice.slice (notice.indexOf ('## Test sounds'), notice.indexOf ('## Scene model'));
+    const rows = [...section.matchAll (/^\| \[(.+?)\]\((.+?)\): (.+) \((\d{4})\) \| (.+?) \| (.+?) \|$/gm)]
+        .map (([, title, source, makers, year, sounds, licence]) => ({ title, source, makers, year, sounds: sounds.split (', '), licence }));
+
+    await open ('anodised');
+    const offered = await page.evaluate (() => SOUNDS.map (sound => sound[1]));
+    assert.deepEqual (rows.flatMap (row => row.sounds).sort(), [...offered].sort(), 'NOTICE.md credits another set of sounds');
+
+    await page.evaluate (() => { st.credits = true; window.schedule(); });
+    await drawn();
+    const credited = await page.$$eval ('.crs h3', all => [...all.find (e => e.textContent === 'Test sounds').nextElementSibling.children]
+        .map (e => ({ credit: e.querySelector ('b').textContent.replace (/\u2019/g, "'"), terms: e.querySelector ('span').textContent, sounds: e.querySelector ('small').textContent.split ('; ') })));
+    assert.equal (credited.length, rows.length);
+
+    for (const row of rows)
+    {
+        const shown = credited.find (each => each.terms.endsWith (', ' + row.source));
+        assert.ok (shown, row.title + ' is not credited');
+        assert.deepEqual (shown.sounds, row.sounds, row.title);
+        assert.ok (shown.credit.startsWith (row.makers + ': ' + row.title) && shown.credit.includes (row.year), shown.credit);
+        assert.ok (row.licence.includes (shown.terms.split (/[(,]/)[0].trim()), row.title + ': ' + shown.terms);
     }
 
     assert.deepEqual (errors, []);
