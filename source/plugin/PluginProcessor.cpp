@@ -396,16 +396,25 @@ void DrenchedProcessor::cacheUiState()
     spaceIndex.store (index);
     loadedLevel.store (state.state.hasProperty (loadedLevelID) ? LoadedLevel::fileRate : LoadedLevel::sessionRate);
     const auto speakers = juce::StringArray::fromTokens (ui.getProperty (UiIDs::speakers, "").toString(), ";", "");
+    std::uint32_t muted = 0;
 
     for (size_t k = 0; k < maxChannels; ++k)
     {
-        const auto pair = k < static_cast<size_t> (speakers.size()) ? juce::StringArray::fromTokens (speakers[static_cast<int> (k)], " ", "")
-                                                                     : juce::StringArray();
-        const auto level = pair.size() > 0 ? pair[0].getFloatValue() : 0.0f;
-        const auto delay = pair.size() > 1 ? pair[1].getFloatValue() : 0.0f;
+        // A level and a delay. A muted speaker's level is off, for versions before Mute too,
+        // and the level it has without its mute comes third.
+        auto set = k < static_cast<size_t> (speakers.size()) ? juce::StringArray::fromTokens (speakers[static_cast<int> (k)], " ", "")
+                                                              : juce::StringArray();
+        set.removeEmptyStrings();
+        const auto level = set.size() > 2 ? set[2].getFloatValue() : set.size() > 0 ? set[0].getFloatValue() : 0.0f;
+        const auto delay = set.size() > 1 ? set[1].getFloatValue() : 0.0f;
         speakerLevelDb[k].store (juce::jlimit (SpeakerTrim::minLevelDb, SpeakerTrim::maxLevelDb, std::isfinite (level) ? level : 0.0f));
         speakerDelayMs[k].store (juce::jlimit (0.0f, SpeakerTrim::maxDelayMs, std::isfinite (delay) ? delay : 0.0f));
+
+        if (set.size() > 2)
+            muted |= 1u << k;
     }
+
+    mutedSpeakers.store (muted);
 
     const auto morphId = chosenMorphId();
     loadMorphSpace (morphId, false);
@@ -3570,6 +3579,12 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
         outputSpeakers = outputs;
     }
 
+    reverbSpeakers = 0;
+
+    for (size_t k = 0; k < std::min (outputs.size(), maxChannels); ++k)
+        if (! outputs[k].lfe && ! outputs[k].isAmbisonic())
+            reverbSpeakers |= 1u << k;
+
     reverb.prepare (sampleRate, inputs, outputs);
 
     for (auto& lane : laneReverbs)
@@ -3820,13 +3835,17 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
         eq.shape = static_cast<WetEqualiser::Shape> (std::clamp (juce::roundToInt (params.eqShape[band].load()), 0, 2));
     }
 
-    // Soloing a band is for listening at the window; a bounce plays everything.
+    // Soloing a band, or speakers, is for listening at the window; a bounce plays everything.
+    // A solo of speakers this output hasn't got is none, rather than silence.
+    const auto soloed = isNonRealtime() ? 0u : soloedSpeakers() & reverbSpeakers;
     controls.soloBand = isNonRealtime() ? WetEqualiser::noSolo : eqSoloBand();
-    controls.wetOnly = ! isNonRealtime() && isWetOnly();
+    controls.wetOnly = ! isNonRealtime() && (isWetOnly() || soloed != 0);
+
+    const auto silent = soloed != 0 ? ~soloed : mutedSpeakers.load (std::memory_order_relaxed);
 
     for (size_t k = 0; k < maxChannels; ++k)
     {
-        controls.speakerLevelDb[k] = speakerLevelDb[k].load (std::memory_order_relaxed);
+        controls.speakerLevelDb[k] = (silent & (1u << k)) != 0 ? SpeakerTrim::minLevelDb : speakerLevelDb[k].load (std::memory_order_relaxed);
         controls.speakerDelayMs[k] = speakerDelayMs[k].load (std::memory_order_relaxed);
     }
 

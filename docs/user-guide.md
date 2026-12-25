@@ -409,7 +409,13 @@ The short tour of the screen from [First look](#first-look): press **?** (with n
 
 ### Reverb speakers
 
-Sets the reverb's level (Off to +12 dB) and delay (up to 100 ms) in each output speaker, with a meter for each: push the rears later and quieter for depth, or line up speakers at different distances. The dry sound is unchanged, and the LFE gets no reverb. **Reset all** clears it. Saved with the session, but not automatable. On an [Ambisonic output](#ambisonic-output) there are no speakers to set, and the window says so.
+Sets the reverb's level (Off to +12 dB) and delay (up to 100 ms) in each output speaker, with a meter for each: push the rears later and quieter for depth, or line up speakers at different distances. The dry sound is unchanged, and the LFE gets no reverb.
+
+- **Mute** silences the reverb in a speaker and keeps its level for when you turn it off again.
+- **Solo** plays the reverb in that speaker alone, even a muted one, with the dry sound muted. Solo others too to hear them together. Closing the window ends it, and a bounce ignores it.
+- **Reset all** clears everything here.
+
+Levels, delays and mutes are saved with the session and its scenes, but can't be automated. On an [Ambisonic output](#ambisonic-output) there are no speakers to set, and the window says so.
 
 ### Capture a space
 

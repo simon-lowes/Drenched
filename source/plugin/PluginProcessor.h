@@ -30,6 +30,7 @@
 #include <array>
 #include <atomic>
 #include <cmath>
+#include <cstdint>
 #include <functional>
 #include <map>
 #include <memory>
@@ -496,6 +497,12 @@ public:
     void setWetOnly (bool on) noexcept { wetOnly.store (on, std::memory_order_relaxed); }
     bool isWetOnly() const noexcept { return wetOnly.load (std::memory_order_relaxed); }
 
+    /** Hears the reverberation in some of the output's speakers alone, muted ones too, and
+        without the dry sound: a bit for each, in the bus's order (0: all play as they are
+        set). A listening aid for the window, as setEqSolo is. */
+    void setSpeakerSolo (std::uint32_t speakers) noexcept { speakerSolo.store (speakers, std::memory_order_relaxed); }
+    std::uint32_t soloedSpeakers() const noexcept { return speakerSolo.load (std::memory_order_relaxed); }
+
 private:
     void timerCallback() override;
 
@@ -653,6 +660,7 @@ private:
     // parameter: it is a listening aid, never saved, and ignored while bouncing.
     std::atomic<int> eqSolo { -1 };
     std::atomic<bool> wetOnly { false };
+    std::atomic<std::uint32_t> speakerSolo { 0 };
     std::atomic<double> hostTempo { 0.0 }; // written by the audio thread (predelayMs)
 
     // The session as the message thread last saw it, for hosts that save from a thread of
@@ -859,8 +867,11 @@ private:
     LoadMeter loadMeter;
     std::array<std::atomic<float>, maxChannels> speakerPeaks {};
 
-    // Each output speaker's reverb level and delay, from the interface state.
+    // Each output speaker's reverb level and delay, from the interface state, and a bit for
+    // each that is muted.
     std::array<std::atomic<float>, maxChannels> speakerLevelDb {}, speakerDelayMs {};
+    std::atomic<std::uint32_t> mutedSpeakers { 0 };
+    std::uint32_t reverbSpeakers = 0; // a bit for each that plays reverberation. Written in prepareToPlay.
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DrenchedProcessor)
 };
