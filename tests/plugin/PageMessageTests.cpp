@@ -469,6 +469,27 @@ TEST_CASE ("Undo and redo take back what the page changed, tell it what is next,
         CHECK (b.ui (UiIDs::spaceId).toString() == space);
     }
 
+    SECTION ("a preset dropped on the window is one step too, and adding several is none")
+    {
+        const auto was = offered ("undo");
+        const auto size = b.plain (ParamIDs::size);
+        const auto file = [] (const char* name) { return juce::String (R"({"name": ")") + name + R"(", "text": "<DrenchedPreset format=\"1\"><scene spaceId=\"modelled-plate\" mix=\"33\" size=\"70\"/></DrenchedPreset>"})"; };
+
+        b.send ("presetAdd", "{\"files\": [" + file ("One") + ", " + file ("Two") + "]}");
+        b.messages.noticeSpace(); // as the window does once the page has been told
+        CHECK (offered ("undo") == was);
+
+        b.send ("presetAdd", "{\"files\": [" + file ("Theirs") + "]}");
+        b.messages.noticeSpace();
+        REQUIRE (near (b.plain (ParamIDs::mix), 33.0f));
+        CHECK (offered ("undo") == "Preset");
+        b.send ("undo");
+        CHECK (near (b.plain (ParamIDs::mix), 80.0f));
+        CHECK (near (b.plain (ParamIDs::size), size));
+        CHECK (b.ui (UiIDs::spaceId).toString() == space);
+        CHECK (offered ("undo") == was);
+    }
+
     SECTION ("the look, the locks and switching between A and B are no steps")
     {
         const auto was = offered ("undo");
@@ -810,8 +831,29 @@ TEST_CASE ("The preset messages save, load, rename, update and delete presets, e
         {
             drop ({ { "Own", text ("spaceId=\"user\" irName=\"Their hall\" irPath=\"" + juce::String (path) + "\"") } });
             CHECK (last()["missing"].toString() == "Their hall.wav");
+            CHECK (last()["missingCopy"].toString().isEmpty());
             CHECK_FALSE (static_cast<bool> (last()["failed"]));
         }
+
+        // The copy they send has another name if they had two files called the same.
+        drop ({ { "Numbered", text ("spaceId=\"user\" irPath=\"/Users/them/IRs/Their hall.wav\" irCopy=\"Their hall 2.wav\"") } });
+        CHECK (last()["missing"].toString() == "Their hall.wav");
+        CHECK (last()["missingCopy"].toString() == "Their hall 2.wav");
+        CHECK (last()["message"].toString().contains ("Their hall.wav or its copy Their hall 2.wav"));
+        CHECK_FALSE (last()["message"].toString().contains ("another file of that name"));
+        CHECK (static_cast<int> (last()["missingBytes"]) == 0);
+
+        // Another file with its name is here, told apart by its size.
+        const auto mine = testing::ownTempFile ("drenched-page-mine", ".wav");
+        REQUIRE (mine.replaceWithText ("mine"));
+        const auto playing = [&] (int bytes) { return text ("spaceId=\"user\" irPath=\"" + mine.getFullPathName() + "\" irBytes=\"" + juce::String (bytes) + "\""); };
+        drop ({ { "Same name", playing (5) } });
+        CHECK (last()["missing"].toString() == mine.getFileName());
+        CHECK (static_cast<int> (last()["missingBytes"]) == 5);
+        CHECK (last()["message"].toString().contains ("which has another file of that name"));
+        drop ({ { "Same file", playing (4) } });
+        CHECK (last()["missing"].toString().isEmpty());
+        REQUIRE (mine.deleteFile());
 
         for (const auto* junk : { R"({})", R"({"files": 3})", R"({"files": [1, null, {}]})" })
             CHECK (b.send ("presetAdd", junk));
@@ -1201,13 +1243,12 @@ TEST_CASE ("A drop the plugin can't take is refused, and the page told", "[bridg
     }
 }
 
-TEST_CASE ("A whole dropped file is kept in the import folder and loaded", "[bridge][drop][messageloop]")
+namespace
 {
-    DRENCHED_NEEDS_MESSAGE_LOOP();
-    Bridge b;
-
-    juce::MemoryBlock data;
+    /** A tenth of a second of decaying noise as a stereo WAV file's bytes. */
+    juce::MemoryBlock smallPlate()
     {
+        juce::MemoryBlock data;
         juce::WavAudioFormat format;
         std::unique_ptr<juce::AudioFormatWriter> writer (format.createWriterFor (new juce::MemoryOutputStream (data, false), 48000.0, 2, 24, {}, 0));
         REQUIRE (writer != nullptr);
@@ -1219,15 +1260,30 @@ TEST_CASE ("A whole dropped file is kept in the import folder and loaded", "[bri
                 ir.setSample (ch, n, (random.nextFloat() - 0.5f) * std::exp (-n / 800.0f));
 
         REQUIRE (writer->writeFromAudioSampleBuffer (ir, 0, ir.getNumSamples()));
+        writer.reset(); // which finishes the file
+        return data;
     }
 
-    const auto half = data.getSize() / 2;
-    const auto piece = [&] (size_t from, size_t to) { return juce::Base64::toBase64 (static_cast<const char*> (data.getData()) + from, to - from); };
+    /** Sends plate.wav as the page does, in two pieces. */
+    void dropPlate (Bridge& b, const juce::MemoryBlock& data, bool keepSettings)
+    {
+        const auto half = data.getSize() / 2;
+        const auto piece = [&] (size_t from, size_t to) { return juce::Base64::toBase64 (static_cast<const char*> (data.getData()) + from, to - from); };
 
-    b.send ("dropIr", "{\"stage\": \"start\", \"id\": 8, \"name\": \"plate.wav\", \"size\": " + juce::String (static_cast<juce::int64> (data.getSize())) + "}");
-    b.send ("dropIr", "{\"stage\": \"piece\", \"id\": 8, \"data\": \"" + piece (0, half) + "\"}");
-    b.send ("dropIr", "{\"stage\": \"piece\", \"id\": 8, \"data\": \"" + piece (half, data.getSize()) + "\"}");
-    b.send ("dropIr", R"({"stage": "end", "id": 8})");
+        b.send ("dropIr", "{\"stage\": \"start\", \"id\": 8, \"name\": \"plate.wav\", \"size\": " + juce::String (static_cast<juce::int64> (data.getSize()))
+                              + (keepSettings ? ", \"keep\": true}" : "}"));
+        b.send ("dropIr", "{\"stage\": \"piece\", \"id\": 8, \"data\": \"" + piece (0, half) + "\"}");
+        b.send ("dropIr", "{\"stage\": \"piece\", \"id\": 8, \"data\": \"" + piece (half, data.getSize()) + "\"}");
+        b.send ("dropIr", R"({"stage": "end", "id": 8})");
+    }
+}
+
+TEST_CASE ("A whole dropped file is kept in the import folder and loaded", "[bridge][drop][messageloop]")
+{
+    DRENCHED_NEEDS_MESSAGE_LOOP();
+    Bridge b;
+    const auto data = smallPlate();
+    dropPlate (b, data, false);
     CHECK (b.window.sent.empty());
 
     const auto kept = b.importFolder.getChildFile ("plate.wav");
@@ -1236,6 +1292,65 @@ TEST_CASE ("A whole dropped file is kept in the import folder and loaded", "[bri
     juce::MemoryBlock read;
     REQUIRE (kept.loadFileAsData (read));
     CHECK (read == data);
+
+    REQUIRE (b.window.sent.size() == 1);
+    CHECK (b.window.sent[0].first == "dropRead");
+    CHECK (b.window.sent[0].second["name"] == "plate.wav");
+    CHECK (b.window.sent[0].second["error"].toString().isEmpty());
+    CHECK (static_cast<bool> (b.window.sent[0].second["plays"]));
+}
+
+TEST_CASE ("The impulse response dropped with a preset is part of the step that added it", "[bridge][drop][history][messageloop]")
+{
+    DRENCHED_NEEDS_MESSAGE_LOOP();
+    Bridge b;
+    b.send ("ready");
+    b.send ("params", R"({"mix": 80})");
+    const auto space = b.ui (UiIDs::spaceId).toString();
+    const auto told = [&b] (const char* event, const char* which)
+    {
+        for (auto message = b.window.sent.rbegin(); message != b.window.sent.rend(); ++message)
+            if (message->first == event)
+                return message->second[which].toString();
+
+        return juce::String ("never sent");
+    };
+    const auto dropped = [&]
+    {
+        b.window.sent.clear();
+        dropPlate (b, smallPlate(), true);
+        CHECK (testing::pumpUntil ([&] { return told ("dropRead", "name") == "plate.wav"; }));
+        CHECK_FALSE (static_cast<bool> (b.plugin->impulseResponseInfo()["missing"]));
+        b.messages.noticeSpace(); // as the window does a moment later
+    };
+
+    REQUIRE (b.send ("presetAdd", R"({"files": [{"name": "Theirs", "text": "<DrenchedPreset format=\"1\"><scene spaceId=\"user\" mix=\"33\" irPath=\"/nowhere/plate.wav\" irBytes=\"9\"/></DrenchedPreset>"}]})"));
+    REQUIRE (told ("presets", "missing") == "plate.wav");
+    REQUIRE (static_cast<bool> (b.plugin->impulseResponseInfo()["missing"]));
+
+    SECTION ("which one Undo takes back, and one Redo brings back playing")
+    {
+        dropped();
+        b.send ("undo");
+        CHECK (told ("history", "done") == "Undone: Preset");
+        CHECK (b.ui (UiIDs::spaceId).toString() == space);
+        CHECK (near (b.plain (ParamIDs::mix), 80.0f));
+
+        b.send ("redo");
+        CHECK (near (b.plain (ParamIDs::mix), 33.0f));
+        CHECK (b.ui (UiIDs::irPath).toString() == b.importFolder.getChildFile ("plate.wav").getFullPathName());
+        CHECK_FALSE (b.plugin->getUiState().hasProperty (UiIDs::irBytes));
+    }
+
+    SECTION ("unless something else was changed in between")
+    {
+        b.send ("params", R"({"mix": 50})");
+        dropped();
+        b.send ("undo");
+        CHECK (told ("history", "done") == "Undone: Space");
+        CHECK (near (b.plain (ParamIDs::mix), 50.0f));
+        CHECK (static_cast<bool> (b.plugin->impulseResponseInfo()["missing"]));
+    }
 }
 
 TEST_CASE ("describe turns words into a room, and applies it when asked", "[bridge][describe]")

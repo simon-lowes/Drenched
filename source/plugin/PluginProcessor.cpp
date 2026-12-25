@@ -71,13 +71,14 @@ namespace
     const juce::Identifier loadedLevelID { "loadedLevel" };
     constexpr const char* fileRateLevel = "fileRate";
 
-    /** Where a session's own impulse response file is now: where it was saved, or where
-        it most likely moved to (see MovedFiles.h). {} when it can't be found. */
-    juce::File findImpulseResponse (const juce::String& savedPath)
+    /** Where the impulse response file is now that a session, scene or preset names: where it
+        was saved, or where it most likely moved to (see MovedFiles.h). {} when it can't be
+        found, or only another file of its name can. */
+    juce::File findImpulseResponse (const juce::ValueTree& settings)
     {
-        return movedFiles::find (savedPath, juce::File::getSpecialLocation (juce::File::userHomeDirectory),
+        return movedFiles::find (settings.getProperty (SceneIDs::irPath).toString(), juce::File::getSpecialLocation (juce::File::userHomeDirectory),
                                  { settings::loadIrFolder(), settings::capturesFolder(), settings::importedFolder() },
-                                 settings::loadTrustedShares());
+                                 settings::loadTrustedShares(), static_cast<juce::int64> (settings.getProperty (SceneIDs::irBytes, 0)));
     }
 }
 
@@ -1059,7 +1060,7 @@ std::shared_ptr<const RecordedResponse> DrenchedProcessor::readImpulseResponse (
         return nullptr;
     }
 
-    if (! file.existsAsFile())
+    if (! movedFiles::isFile (file))
     {
         error = "Drenched can't find " + file.getFileName() + ".";
         return nullptr;
@@ -1541,11 +1542,12 @@ void DrenchedProcessor::loadImpulseResponseAsync (const juce::File& file, bool k
 }
 
 void DrenchedProcessor::importImpulseResponseAsync (const juce::String& fileName, juce::MemoryBlock data,
-                                                    bool keepSettings, const juce::File& folder)
+                                                    std::optional<juce::String> inPlaceOf, const juce::File& folder,
+                                                    std::function<void (const juce::String&, bool)> done)
 {
     std::weak_ptr<int> alive = lifetime;
 
-    loader.addJob ([this, fileName, data = std::move (data), folder, alive, keepSettings]
+    loader.addJob ([this, fileName, data = std::move (data), folder, alive, inPlaceOf = std::move (inPlaceOf), done = std::move (done)]() mutable
     {
         juce::String error;
         juce::File file;
@@ -1561,10 +1563,23 @@ void DrenchedProcessor::importImpulseResponseAsync (const juce::String& fileName
             error = fileName + " is too large to load.";
         }
 
-        juce::MessageManager::callAsync ([this, file, alive, loaded = std::move (loaded), error, keepSettings]() mutable
+        juce::MessageManager::callAsync ([this, file, alive, loaded = std::move (loaded), error,
+                                          inPlaceOf = std::move (inPlaceOf), done = std::move (done)]() mutable
         {
-            if (! alive.expired())
-                applyLoadedImpulseResponse (file, std::move (loaded), error, ! keepSettings);
+            if (alive.expired())
+                return;
+
+            // Another preset, scene or space may have been chosen while it was read, and has
+            // no use for the file that the one before it was missing.
+            const auto wanted = ! inPlaceOf.has_value()
+                                || (chosenSpaceId() == "user" && getUiState().getProperty (UiIDs::irPath, "").toString() == *inPlaceOf);
+            const auto plays = wanted && loaded != nullptr;
+
+            if (wanted)
+                applyLoadedImpulseResponse (file, std::move (loaded), error, ! inPlaceOf.has_value());
+
+            if (done != nullptr)
+                done (error, plays);
         });
     });
 }
@@ -2205,6 +2220,7 @@ void DrenchedProcessor::applyLoadedImpulseResponse (const juce::File& file, std:
     }
 
     ui.removeProperty (UiIDs::irError, nullptr);
+    ui.removeProperty (UiIDs::irBytes, nullptr);
     ui.setProperty (UiIDs::irPath, file.getFullPathName(), nullptr);
     ui.setProperty (UiIDs::irName, file.getFileNameWithoutExtension(), nullptr);
 
@@ -2469,17 +2485,20 @@ void DrenchedProcessor::restoreImpulseResponse (juce::ValueTree ui)
             return;
         }
 
-        if (path == recordedPath && recorded != nullptr)
+        if (path == recordedPath && recorded != nullptr && ! ui.hasProperty (UiIDs::irBytes))
             return;
     }
 
     // Sessions load this way before playback starts, so read it now: the first
     // bounce must already use it. A file that moved, or a session from another
     // computer, is looked for where it most likely is now.
-    const auto file = findImpulseResponse (path);
+    const auto file = findImpulseResponse (ui);
     juce::String error;
     auto loaded = file != juce::File() ? readImpulseResponse (file, error) : nullptr;
     const auto found = loaded != nullptr ? file.getFullPathName() : path;
+
+    if (loaded != nullptr)
+        ui.removeProperty (UiIDs::irBytes, nullptr);
 
     {
         const std::lock_guard lock (recordedLock);
@@ -2639,15 +2658,11 @@ juce::String DrenchedProcessor::spaceNameOf (const juce::ValueTree& settings) co
 
 juce::String DrenchedProcessor::missingFileOf (const juce::ValueTree& settings)
 {
-    if (settings.getProperty (SceneIDs::spaceId).toString() != "user")
+    if (settings.getProperty (SceneIDs::spaceId).toString() != "user" || findImpulseResponse (settings) != juce::File())
         return {};
 
-    const auto path = settings.getProperty (SceneIDs::irPath).toString();
-
-    if (findImpulseResponse (path) != juce::File())
-        return {};
-
-    const auto name = path.replaceCharacter ('\\', '/').fromLastOccurrenceOf ("/", false, false);
+    // No file name is longer, whatever the settings say.
+    const auto name = settings.getProperty (SceneIDs::irPath).toString().replaceCharacter ('\\', '/').fromLastOccurrenceOf ("/", false, false).substring (0, 255);
     return name.isNotEmpty() ? name : juce::String ("a file with no name");
 }
 
@@ -2713,6 +2728,9 @@ juce::ValueTree DrenchedProcessor::currentSettings()
     {
         stored.setProperty (SceneIDs::irPath, ui.getProperty (UiIDs::irPath, "").toString(), nullptr);
         stored.setProperty (SceneIDs::irName, ui.getProperty (UiIDs::irName, "").toString(), nullptr);
+
+        if (ui.hasProperty (UiIDs::irBytes))
+            stored.setProperty (SceneIDs::irBytes, ui.getProperty (UiIDs::irBytes), nullptr);
     }
     else if (spaceId == "described")
     {
@@ -2902,33 +2920,51 @@ void DrenchedProcessor::applySettings (const juce::ValueTree& scene, bool loadNo
     {
         // The scene names the file where it was when stored; it may have moved since.
         const auto path = scene.getProperty (SceneIDs::irPath, "").toString();
-        const auto found = findImpulseResponse (path);
+        const auto found = findImpulseResponse (scene);
         const auto now = found != juce::File() ? found.getFullPathName() : path;
+
+        // Known to be missing without trying to read it: a path from another system names
+        // nothing here, and a file of another size than the one wanted only has its name.
+        // Neither that file nor the last one is to play under these settings' name.
+        const auto missing = found == juce::File() && now.isNotEmpty()
+                             && (scene.hasProperty (SceneIDs::irBytes) || ! juce::File::isAbsolutePath (now));
         bool loaded = false;
 
         {
             const std::lock_guard lock (recordedLock);
-            loaded = now == recordedPath && recorded != nullptr;
+            loaded = ! missing && now == recordedPath && recorded != nullptr;
         }
 
-        // A path from another system names nothing here, so its file is missing, rather than
-        // leaving the last file playing under these settings' name.
-        if (! loaded && now.isNotEmpty() && ! juce::File::isAbsolutePath (now))
+        if (missing)
         {
             ui.setProperty (UiIDs::irPath, now, nullptr);
             ui.setProperty (UiIDs::irName, scene.getProperty (SceneIDs::irName, "").toString(), nullptr);
+            bool known = false;
 
             {
                 const std::lock_guard lock (recordedLock);
+                known = recordedMissing && recordedPath == now;
                 recorded.reset();
                 recordedPath = now;
                 recordedMissing = true;
             }
 
-            ui.setProperty (UiIDs::irEvent, static_cast<int> (ui.getProperty (UiIDs::irEvent, 0)) + 1, nullptr);
+            // In the words of a file that couldn't be read, once: not at each Undo after it.
+            if (! known)
+            {
+                ui.setProperty (UiIDs::irError, "Drenched can't find " + missingFileOf (scene) + ".", nullptr);
+                ui.setProperty (UiIDs::irEvent, static_cast<int> (ui.getProperty (UiIDs::irEvent, 0)) + 1, nullptr);
+            }
         }
 
-        if (! loaded && juce::File::isAbsolutePath (now))
+        // Kept with the path for as long as the file is missing, so Undo, a scene or the
+        // session opened again doesn't take another file for it.
+        if (missing && scene.hasProperty (SceneIDs::irBytes))
+            ui.setProperty (UiIDs::irBytes, scene.getProperty (SceneIDs::irBytes), nullptr);
+        else
+            ui.removeProperty (UiIDs::irBytes, nullptr);
+
+        if (! missing && ! loaded && juce::File::isAbsolutePath (now))
         {
             const juce::File file (now);
             ui.setProperty (UiIDs::irPath, now, nullptr);

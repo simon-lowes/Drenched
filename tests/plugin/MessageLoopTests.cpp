@@ -551,11 +551,23 @@ TEST_CASE ("A dropped impulse response is kept, read in the background, then pla
     const auto decayBefore = decayOf (p, 4);
     const auto answered = [&] { return static_cast<int> (ui.getProperty (UiIDs::irEvent, 0)) != events; };
 
+    struct Told { juce::String error; bool plays; };
+    std::optional<Told> told;
+    const auto tell = [&told] (const juce::String& error, bool plays) { told = Told { error, plays }; };
+
+    // A session or preset that names a file that isn't here.
+    const juce::String gone ("/nowhere/garage.wav");
+    const auto playMissing = [&]
+    {
+        ui.setProperty (UiIDs::irPath, gone, nullptr);
+        chooseSpace (p, "user");
+    };
+
     // As the editor hands it over: the pieces the page sends, then the whole file.
-    const auto drop = [&] (const juce::MemoryBlock& bytes, bool keepSettings)
+    const auto drop = [&] (const juce::MemoryBlock& bytes, std::optional<juce::String> inPlaceOf)
     {
         DroppedFile dropped;
-        REQUIRE (dropped.start (1, "garage.wav", static_cast<juce::int64> (bytes.getSize()), keepSettings));
+        REQUIRE (dropped.start (1, "garage.wav", static_cast<juce::int64> (bytes.getSize()), inPlaceOf.has_value()));
 
         for (size_t at = 0; at < bytes.getSize(); at += 30000)
         {
@@ -567,8 +579,8 @@ TEST_CASE ("A dropped impulse response is kept, read in the background, then pla
         // Read before take(), which empties it: arguments are evaluated in no set order
         // (Clang read it after take(), GCC before). As the editor does.
         const auto name = dropped.fileName();
-        const auto keep = dropped.keepsSettings();
-        p.importImpulseResponseAsync (name, dropped.take(), keep, folder);
+        CHECK (dropped.keepsSettings() == inPlaceOf.has_value());
+        p.importImpulseResponseAsync (name, dropped.take(), inPlaceOf, folder, tell);
         CHECK_FALSE (answered()); // kept and read in the background
     };
 
@@ -576,8 +588,15 @@ TEST_CASE ("A dropped impulse response is kept, read in the background, then pla
     {
         const auto keepSettings = GENERATE (false, true);
         INFO ("keeping the settings: " << (keepSettings ? "yes" : "no"));
-        drop (data, keepSettings);
+
+        if (keepSettings)
+            playMissing();
+
+        drop (data, keepSettings ? std::optional (gone) : std::nullopt);
         REQUIRE (testing::pumpUntil (answered));
+        REQUIRE (told.has_value());
+        CHECK (told->error.isEmpty());
+        CHECK (told->plays);
 
         const auto kept = folder.getChildFile ("garage.wav");
         REQUIRE (kept.existsAsFile());
@@ -599,11 +618,29 @@ TEST_CASE ("A dropped impulse response is kept, read in the background, then pla
         CHECK (std::abs (decayOf (p, 4) - (keepSettings ? decayBefore : measured)) < 0.05f);
     }
 
+    SECTION ("a file in place of a missing one, when another space has been chosen while it was read")
+    {
+        playMissing();
+        drop (data, gone);
+        chooseSpace (p, "modelled-chapel");
+        REQUIRE (testing::pumpUntil ([&] { return told.has_value(); }));
+
+        CHECK (told->error.isEmpty());
+        CHECK_FALSE (told->plays);
+        CHECK_FALSE (answered());
+        CHECK (p.chosenSpaceId() == "modelled-chapel");
+        CHECK (ui.getProperty (UiIDs::irPath).toString() == gone);
+        CHECK (folder.getChildFile ("garage.wav").existsAsFile()); // kept, and listed with the person's own
+    }
+
     SECTION ("a file that can't be kept")
     {
-        p.importImpulseResponseAsync ("garage.wav", {}, false, folder);
+        p.importImpulseResponseAsync ("garage.wav", {}, std::nullopt, folder, tell);
         CHECK_FALSE (answered());
         REQUIRE (testing::pumpUntil (answered));
+        REQUIRE (told.has_value());
+        CHECK (told->error.contains ("empty"));
+        CHECK_FALSE (told->plays);
 
         CHECK (ui.getProperty (UiIDs::irError).toString().contains ("empty"));
         CHECK (p.chosenSpaceId() == spaceBefore);

@@ -4155,6 +4155,7 @@ test ('Dropped presets are added, and an impulse response dropped with one plays
         await new Promise (r => setTimeout (r, 100));
     }, files);
 
+    await fromPlugin ('state', { ui: { irEvent: 1 } });
     await drop ([['Theirs.drenchedpreset', '<a>'], ['Hall "B".wav', 'RIFF']]);
     assert.deepEqual (await sentAs ('presetAdd', 1), [{ files: [{ name: 'Theirs', text: '<a>' }] }]);
     assert.equal (await page.evaluate (() => window.__sent.filter (([n]) => n === 'dropIr').length), 0, 'the preset first');
@@ -4166,11 +4167,26 @@ test ('Dropped presets are added, and an impulse response dropped with one plays
     const [start] = await sentAs ('dropIr', 1);
     assert.equal (start.name, 'Hall "B".wav');
     assert.equal (start.keep, true, 'the preset\'s settings stay');
-    await drawn();
-    assert.match (await page.$eval ('.prs .cft .ct', e => e.textContent), /choose Update/);
+    const said = async () => { await drawn(); return page.$eval ('.prs .cft .ct', e => [e.textContent, e.classList.contains ('err')]); };
+    const read = () => page.waitForFunction (() => window.__sent.some (([n, p]) => n === 'dropIr' && p.stage === 'end'));
+    assert.deepEqual (await said(), ['Theirs is in your presets. Reading Hall "B".wav\u2026', false]);
+
+    // The preset's own file is missing, which needn't be said while the one dropped for it is read.
+    await read();
+    await fromPlugin ('state', { ui: { irEvent: 2, irError: 'Drenched can\'t find Hall "B".wav.' } });
+    assert.match (await page.evaluate (() => st.note), /^Reading/);
+
+    // Only once it has been read is it said to play, or not to.
+    await fromPlugin ('dropRead', { name: 'Hall "B".wav', error: '', plays: true });
+    assert.deepEqual (await said(), ['Hall "B".wav plays now. Choose Update to keep it with the preset.', false]);
+    await fromPlugin ('dropRead', { name: 'Hall "B".wav', error: 'Hall "B".wav is <empty>.', plays: false });
+    assert.deepEqual (await said(), ['That file didn\u2019t load. Hall "B".wav is <empty>.', true]);
+    await fromPlugin ('dropRead', { name: 'Hall "B".wav', error: '', plays: false });
+    assert.match ((await said())[0], /^Hall "B"\.wav isn.t playing, because something else was chosen/);
+    await fromPlugin ('state', { ui: { irEvent: 3, irError: 'Drenched can\'t find Other.wav.' } });
+    assert.match (await page.evaluate (() => st.note), /find Other\.wav/, 'and later ones are said');
 
     // Only once, and only for the file the preset names.
-    await page.waitForFunction (() => window.__sent.some (([n, p]) => n === 'dropIr' && p.stage === 'end'));
     for (const missing of ['Other.wav', ''])
     {
         await drop ([['Theirs.drenchedpreset', '<a>'], ['Hall "B".wav', 'RIFF']]);
@@ -4179,8 +4195,57 @@ test ('Dropped presets are added, and an impulse response dropped with one plays
         assert.equal (await page.evaluate (() => window.__sent.filter (([n]) => n === 'dropIr').length), 0, 'missing: ' + missing);
     }
 
-    await drop ([['One.drenchedpreset', '1'], ['Two.DrenchedPreset', '2']]);
+    // The right one of several: by its size, which a renamed download keeps, then by either of
+    // the names it may have come with, the sender's copy first.
+    const lost = { missing: 'plate.wav', missingCopy: 'plate 2.wav' };
+    const cases = [
+        [lost, ['Other.wav', 'plate.wav'], 'plate.wav', false],
+        [lost, ['plate.wav', 'plate 2.wav'], 'plate 2.wav', false],
+        [{ ...lost, missingBytes: 9 }, ['plate 2.wav', 'plate.wav', 'plate (1).wav!!'], 'plate (1).wav', false],
+        [{ ...lost, missingBytes: 9 }, ['other.wav!!', 'plate.wav!!'], 'plate.wav', false],
+        [{ ...lost, missingBytes: 9 }, ['Other.wav', 'plate.wav'], 'plate.wav', true],
+        [{ missing: 'E\u0301glise.wav' }, ['\u00c9glise.wav'], '\u00c9glise.wav', false]
+    ];
+
+    for (const [missing, files, name, another] of cases)
+    {
+        // Those marked !! are nine bytes long, the rest four.
+        await drop ([['Theirs.drenchedpreset', '<a>'], ...files.map (f => [f.replace ('!!', ''), f.endsWith ('!!') ? 'RIFF56789' : 'RIFF'])]);
+        await fromPlugin ('presets', { ...answer, ...missing });
+        assert.equal ((await sentAs ('dropIr', 1))[0].name, name, files.join());
+        await read();
+        await fromPlugin ('dropRead', { name, error: '', plays: true });
+        assert.equal (/isn.t the file the preset was saved with/.test ((await said())[0]), another, files.join());
+    }
+
+    // Dropped afterwards, as the window asks, with what went wrong said there too.
+    await fromPlugin ('presets', { ...answer, missing: 'plate.wav', missingCopy: '' });
+    await drop ([['score.pdf', 'x']]);
+    assert.match ((await said())[0], /^score\.pdf isn.t an impulse response/);
+    assert.ok ((await said())[1]);
+    await drop ([['Other.wav', 'RIFF'], ['plate.wav', 'RIFF']]);
+    assert.equal ((await sentAs ('dropIr', 1))[0].name, 'plate.wav');
+    assert.deepEqual (await said(), ['Reading plate.wav\u2026', false]);
+    await read();
+    await fromPlugin ('dropRead', { name: 'plate.wav', error: '', plays: true });
+    assert.match ((await said())[0], /plays now\. Choose Update/);
+    await fromPlugin ('dropFailed', { name: 'plate.wav' });
+    assert.match ((await said())[0], /^plate\.wav didn.t reach the plugin whole/);
+
+    // Over whatever is open, the looks and the tips too.
+    for (const [open, value] of [['skins', true], ['tour', 0]])
+    {
+        await page.evaluate (([key, value]) => { st.prs = false; st[key] = value; window.schedule(); }, [open, value]);
+        await drawn();
+        await drop ([['Theirs.drenchedpreset', '<a>']]);
+        await drawn();
+        assert.deepEqual (await page.evaluate (() => [! st.skins, st.tour, ! document.querySelector ('.prs').inert]), [true, null, true], open);
+    }
+
+    await drop ([['One.drenchedpreset', '1'], ['Two.DrenchedPreset', '2'], ['Hall "B".wav', 'RIFF']]);
     assert.deepEqual (await sentAs ('presetAdd', 1), [{ files: [{ name: 'One', text: '1' }, { name: 'Two', text: '2' }] }]);
+    await fromPlugin ('presets', { ...answer, message: 'One, Two are in your presets.' });
+    assert.match ((await said())[0], /^One, Two are in your presets\. An impulse response is only used/);
     await drop ([['Huge.drenchedpreset', 'x'.repeat (4 * 1024 * 1024)]]);
     assert.equal (await page.evaluate (() => window.__sent.filter (([n]) => n === 'presetAdd').length), 0);
     assert.match (await page.evaluate (() => st.note), /too large/);

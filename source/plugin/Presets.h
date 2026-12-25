@@ -14,7 +14,8 @@ namespace drenched
 
     One that plays the person's own impulse response has a copy of that file beside it, in
     the folder copies, so the whole folder can be moved to another computer or sent. A copy
-    stays when its preset goes, since a project may have been saved playing it. */
+    stays when its preset goes, since a project may have been saved playing it. The preset
+    also has the file's size, so that another "Hall.wav" isn't taken for its own. */
 namespace presets
 {
     inline constexpr const char* extension = ".drenchedpreset";
@@ -52,7 +53,7 @@ namespace presets
     juce::File saveNew (const juce::File& folder, const juce::String& name, const juce::ValueTree& settings);
 
     /** Adds a preset file from elsewhere, given what it holds, as it is, and returns its file:
-        the one already there if it's the same, or numbered if another has the name. {} with
+        the one already there if it was added before, or numbered if another has the name. {} with
         why in problem if it isn't a preset this version can read, or can't be written. */
     juce::File add (const juce::File& folder, const juce::String& name, const juce::String& text, juce::String& problem);
 

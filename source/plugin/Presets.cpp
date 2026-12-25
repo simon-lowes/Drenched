@@ -19,6 +19,10 @@ namespace
     // the last can't exhaust the stack of the code that reads it.
     constexpr int mostElements = 2000;
 
+    // Most systems take 255 bytes in a file name, and a character can be four. This leaves
+    // room for an ending.
+    constexpr size_t mostNameBytes = 200;
+
     /** Names Windows keeps for devices, with any extension. */
     bool isDeviceName (const juce::String& name)
     {
@@ -40,6 +44,12 @@ namespace
         return settings.getProperty (SceneIDs::spaceId).toString() == "user";
     }
 
+    /** The size of the file the settings play, or 0 if they were saved without it. */
+    juce::int64 bytesOf (const juce::ValueTree& settings)
+    {
+        return static_cast<juce::int64> (settings.getProperty (SceneIDs::irBytes, 0));
+    }
+
     /** The file the settings name, if it is there and may be looked at (see movedFiles::mayOpen). */
     juce::File namedFile (const juce::ValueTree& settings)
     {
@@ -49,11 +59,12 @@ namespace
             return {};
 
         const juce::File file (path);
-        return file.existsAsFile() ? file : juce::File();
+        return movedFiles::isFile (file, bytesOf (settings)) ? file : juce::File();
     }
 
     /** The copy a preset in folder says it has, or {}. Only a plain name is looked for, so a
-        preset from someone else can't name a file anywhere but among the copies. */
+        preset from someone else can't name a file anywhere but among the copies, and one of
+        another size is a copy some other preset has under that name. */
     juce::File copyNamed (const juce::File& folder, const juce::ValueTree& settings)
     {
         const auto name = settings.getProperty (SceneIDs::irCopy).toString();
@@ -62,7 +73,7 @@ namespace
             return {};
 
         const auto file = folder.getChildFile (copies).getChildFile (name);
-        return file.existsAsFile() ? file : juce::File();
+        return movedFiles::isFile (file, bytesOf (settings)) ? file : juce::File();
     }
 
     /** Keeps a copy of source in folder, or finds the one already there, and returns its name;
@@ -107,8 +118,7 @@ juce::String usableName (const juce::String& wanted)
 
     name = name.trim().substring (0, longestName);
 
-    // Most systems take 255 bytes in a file name; a character can be four.
-    while (name.getNumBytesAsUTF8() > 200)
+    while (name.getNumBytesAsUTF8() > mostNameBytes)
         name = name.dropLastCharacters (1);
 
     // A leading dot hides a file, a leading ~ is somebody's home folder, and Windows drops
@@ -145,11 +155,13 @@ juce::Array<juce::File> all (const juce::File& folder)
     return files;
 }
 
-juce::File find (const juce::File& folder, const juce::String& name)
+namespace
+{
+juce::File findIn (const juce::Array<juce::File>& files, const juce::String& name)
 {
     juce::File other;
 
-    for (const auto& file : all (folder))
+    for (const auto& file : files)
     {
         if (file.getFileNameWithoutExtension() == name)
             return file;
@@ -159,6 +171,12 @@ juce::File find (const juce::File& folder, const juce::String& name)
     }
 
     return other;
+}
+}
+
+juce::File find (const juce::File& folder, const juce::String& name)
+{
+    return findIn (all (folder), name);
 }
 
 namespace
@@ -197,23 +215,44 @@ juce::ValueTree parse (const juce::String& text, juce::String& problem)
     if (! settings.isValid() || settings.getProperty (SceneIDs::spaceId).toString().isEmpty())
         return {};
 
+    // No setting is as long as this, and a path of a million folders takes minutes to look for.
+    for (int i = 0; i < settings.getNumProperties(); ++i)
+        if (settings.getProperty (settings.getPropertyName (i)).toString().length() > movedFiles::longestPath)
+            return {};
+
     problem = {};
     return settings.createCopy();
 }
 
-/** A name for a new preset that no other has: numbered if it is taken. */
-juce::String freeName (const juce::File& folder, const juce::String& name)
+/** A name for a new preset that no other has: numbered if it is taken. If one of those that
+    have it holds just this text, that one is given in same, and its name returned. */
+juce::String freeName (const juce::File& folder, const juce::String& name, const juce::String& text = {}, juce::File* same = nullptr)
 {
+    const auto files = all (folder);
     const auto wanted = usableName (name);
     auto free = wanted;
 
-    for (int number = 2; find (folder, free) != juce::File(); ++number)
+    for (int number = 2;; ++number)
     {
-        const auto suffix = " " + juce::String (number);
-        free = wanted.substring (0, longestName - suffix.length()).trimEnd() + suffix;
-    }
+        const auto taken = findIn (files, free);
 
-    return free;
+        if (taken == juce::File())
+            return free;
+
+        if (same != nullptr && taken.getSize() <= largestFile && taken.loadFileAsString() == text)
+        {
+            *same = taken;
+            return free;
+        }
+
+        const auto suffix = " " + juce::String (number);
+        auto stem = wanted.substring (0, longestName - suffix.length());
+
+        while (stem.getNumBytesAsUTF8() + suffix.getNumBytesAsUTF8() > mostNameBytes)
+            stem = stem.dropLastCharacters (1);
+
+        free = stem.trimEnd() + suffix;
+    }
 }
 }
 
@@ -257,11 +296,12 @@ juce::File add (const juce::File& folder, const juce::String& name, const juce::
     if (! parse (text, problem).isValid())
         return {};
 
-    // Dropped twice, or from the folder itself.
-    if (const auto same = find (folder, usableName (name)); same != juce::File() && same.getSize() <= largestFile && same.loadFileAsString() == text)
-        return same;
+    juce::File same;
+    const auto file = fileFor (folder, freeName (folder, name, text, &same));
 
-    const auto file = fileFor (folder, freeName (folder, name));
+    // Dropped twice, or from the folder itself.
+    if (same != juce::File())
+        return same;
 
     if (file.exists() || ! folder.createDirectory() || ! file.replaceWithData (text.toRawUTF8(), text.getNumBytesAsUTF8()))
     {
@@ -281,9 +321,15 @@ bool write (const juce::File& file, const juce::ValueTree& settings)
     kept.removeProperty (SceneIDs::irCopy, nullptr);
 
     if (playsOwnFile (kept))
+    {
         if (const auto source = namedFile (kept); source != juce::File())
+        {
+            kept.setProperty (SceneIDs::irBytes, source.getSize(), nullptr);
+
             if (const auto name = keepCopy (source, file.getSiblingFile (copies)); name.isNotEmpty())
                 kept.setProperty (SceneIDs::irCopy, name, nullptr);
+        }
+    }
 
     tree.appendChild (kept, nullptr);
 

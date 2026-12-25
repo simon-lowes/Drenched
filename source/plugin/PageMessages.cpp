@@ -168,7 +168,7 @@ bool PageMessages::handle (const juce::String& name, const juce::var& payload)
             noteStep (name, payload);
 
             // The messages that change what a scene or preset keeps.
-            static const juce::StringArray changing { "params", "ui", "rig", "spotChoose", "sceneRecall", "presetLoad", "presetReady", "presetBack" };
+            static const juce::StringArray changing { "params", "ui", "rig", "spotChoose", "sceneRecall", "presetAdd", "presetLoad", "presetReady", "presetBack" };
 
             if (! changing.contains (name))
             {
@@ -239,6 +239,9 @@ void PageMessages::recordChange (const juce::String& message, const juce::ValueT
     seen = processor.currentSettings();
     seenScene = juce::roundToInt (state.getRawParameterValue (ParamIDs::scene)->load());
 
+    if (! SettingsHistory::differences (before, seen).isEmpty())
+        presetJustAdded = message == "presetAdd";
+
     if (historyPaused)
         return;
 
@@ -256,6 +259,13 @@ void PageMessages::recordChange (const juce::String& message, const juce::ValueT
 
 void PageMessages::noticeSpace()
 {
+    recordSpace (false);
+}
+
+/** Records a space that came some other way than by a message. The file dropped with a preset
+    is part of the step that added it, so one Undo takes back both. */
+void PageMessages::recordSpace (bool ofPreset)
+{
     const auto now = processor.currentSettings();
     const auto scene = juce::roundToInt (state.getRawParameterValue (ParamIDs::scene)->load());
     const auto before = std::exchange (seen, now);
@@ -272,8 +282,12 @@ void PageMessages::noticeSpace()
                 change.keys.add (key);
 
         if (nameOfChange (change.keys) == "Space")
-            processor.history().record (before, SettingsHistory::with (before, change), SettingsHistory::Join::never,
-                                        [this] (const juce::StringArray& keys) { return nameOfChange (keys); });
+        {
+            using Join = SettingsHistory::Join;
+            presetJustAdded = false;
+            processor.history().record (before, SettingsHistory::with (before, change), ofPreset ? Join::held : Join::never,
+                                        [&] (const juce::StringArray& keys) { return ofPreset ? juce::String ("Preset") : nameOfChange (keys); });
+        }
     }
 
     sendHistory();
@@ -288,6 +302,7 @@ void PageMessages::onHistory (bool redo)
         return sendHistory();
 
     const auto change = redo ? history.redo() : history.undo();
+    presetJustAdded = false;
     processor.playChange (change);
     seen = processor.currentSettings();
     window.interfaceChanged();
@@ -427,15 +442,32 @@ void PageMessages::onDropIr (const juce::var& payload)
     auto ok = true;
 
     if (stage == "start")
+    {
         ok = dropped.start (id, payload["name"].toString(), static_cast<juce::int64> (payload["size"]), static_cast<bool> (payload["keep"]));
+        droppedInPlaceOf = processor.getUiState().getProperty (UiIDs::irPath).toString();
+    }
     else if (stage == "piece")
         ok = dropped.add (id, payload["data"].toString());
     else if (stage == "cancel")
         dropped.cancel (id);
     else if (stage == "end" && dropped.complete (id))
     {
-        const auto keep = dropped.keepsSettings();
-        processor.importImpulseResponseAsync (name, dropped.take(), keep, importFolder);
+        const auto inPlaceOf = dropped.keepsSettings() ? std::optional (droppedInPlaceOf) : std::nullopt;
+        processor.importImpulseResponseAsync (name, dropped.take(), inPlaceOf, importFolder,
+                                              [this, name, guard = std::weak_ptr<int> (alive)] (const juce::String& error, bool plays)
+        {
+            if (guard.expired())
+                return;
+
+            if (plays && presetJustAdded)
+                recordSpace (true);
+
+            auto read = std::make_unique<juce::DynamicObject>();
+            read->setProperty ("name", name);
+            read->setProperty ("error", error);
+            read->setProperty ("plays", plays);
+            window.send (PageEvents::dropRead, juce::var (read.release()));
+        });
     }
     else if (stage == "end")
         ok = ! dropped.isCurrent (id); // a drop abandoned earlier has said so already
@@ -503,7 +535,7 @@ void PageMessages::onDescribePhoto (const juce::var& payload)
     });
 }
 
-void PageMessages::sendPresets (const juce::String& message, bool failed, const juce::String& missing)
+void PageMessages::sendPresets (const juce::String& message, bool failed, const MissingFile& missing)
 {
     juce::Array<juce::var> list;
 
@@ -540,7 +572,9 @@ void PageMessages::sendPresets (const juce::String& message, bool failed, const 
     object->setProperty ("back", beforePreset.isValid());
     object->setProperty ("message", message);
     object->setProperty ("failed", failed);
-    object->setProperty ("missing", missing);
+    object->setProperty ("missing", missing.name);
+    object->setProperty ("missingCopy", missing.copy);
+    object->setProperty ("missingBytes", missing.bytes);
     window.send (PageEvents::presets, juce::var (object.release()));
 }
 
@@ -770,10 +804,25 @@ void PageMessages::loadPreset (const juce::ValueTree& settings, const juce::Stri
     presetChosen = ready ? juce::String() : name;
     readyChosen = ready ? name : juce::String();
     window.interfaceChanged();
-    const auto missing = DrenchedProcessor::missingFileOf (settings);
+    MissingFile missing { DrenchedProcessor::missingFileOf (settings), {}, 0 };
+    juce::String lacking;
+
+    if (missing.name.isNotEmpty())
+    {
+        // The sender's copy has another name when they had two files of the same one.
+        missing.copy = settings.getProperty (SceneIDs::irCopy).toString().substring (0, 255);
+        missing.bytes = static_cast<juce::int64> (settings.getProperty (SceneIDs::irBytes, 0));
+        auto byName = settings.createCopy();
+        byName.removeProperty (SceneIDs::irBytes, nullptr);
+
+        lacking << " The impulse response it plays, " << missing.name
+                << (missing.copy.isEmpty() || missing.copy.equalsIgnoreCase (missing.name) ? juce::String() : " or its copy " + missing.copy)
+                << ", couldn't be found on this computer" << (DrenchedProcessor::missingFileOf (byName).isEmpty() ? ", which has another file of that name" : "")
+                << ". Drop that file on this window, then choose Update to keep it with the preset.";
+    }
+
     sendPresets (name + (added ? " is in your presets, and loaded." : " loaded.")
-                     + (held.isEmpty() ? juce::String() : " Locked and held: " + held.joinIntoString (", ") + ".")
-                     + (missing.isEmpty() ? juce::String() : " The impulse response it plays, " + missing + ", couldn't be found on this computer. Drop that file on this window, then choose Update to keep it with the preset."),
+                     + (held.isEmpty() ? juce::String() : " Locked and held: " + held.joinIntoString (", ") + ".") + lacking,
                  false, missing);
 }
 

@@ -148,7 +148,7 @@
     {"id": "drive", "kind": "float", "min": 0.0, "max": 100.0, "step": 1.0, "default": 0.0}
   ],
   "toPlugin": ["ready", "params", "gesture", "ui", "rig", "loadIr", "dropIr", "match", "describe", "describePhoto", "displays", "eqSolo", "wetOnly", "sceneStore", "sceneRename", "sceneDelete", "sceneRecall", "undo", "redo", "historyPause", "irsOpen", "irsFolder", "irsLoad", "irsMeasure", "irsSave", "presetsOpen", "presetsFolder", "presetSave", "presetAdd", "presetUpdate", "presetLoad", "presetReady", "presetBack", "presetRename", "presetStart", "presetDelete", "startCapture", "cancelCapture", "licenceOpen", "licenceActivate", "licenceCode", "licenceDeactivate", "licencePage", "copyText", "copyReport", "reportOpen", "reportSend", "reportDismissCrash", "spots", "spotChoose", "spotDownload", "newer", "spaceGet", "pasteText", "tipsSeen", "prefs"],
-  "toPage": ["state", "meters", "capture", "licence", "matched", "analysis", "spectrum", "pasted", "dropFailed", "report", "described", "tempo", "spots", "newer", "library", "presets", "irs", "irsDetails", "history"],
+  "toPage": ["state", "meters", "capture", "licence", "matched", "analysis", "spectrum", "pasted", "dropFailed", "dropRead", "report", "described", "tempo", "spots", "newer", "library", "presets", "irs", "irsDetails", "history"],
   "interfaceKeys": ["spaceId", "morphSpace", "locks", "mode", "view", "graph", "speakers", "skin"],
   "rigOps": ["add", "set", "move", "remove", "assignGroup", "dragBegin", "dragEnd"],
   "rigErrors": ["BAD_PAYLOAD", "TOO_LARGE", "UNKNOWN_ID", "ID_TAKEN", "LIMIT", "CONFLICT"]
