@@ -34,6 +34,11 @@ side, the side raised until the reverberation is as wide as in the pairs decoded
 two recordings of one room make true stereo. Where the source was a bursting balloon,
 its colour is taken out.
 
+A space recorded by two microphones apart (Sonic Palimpsest) is worked on side by side.
+Where the source was a burst, its colour is taken out, and what the recorder's limiter held
+down at its start is given back. A file its makers faded out has the fade undone first, as
+far as its hiss shows it.
+
 A space whose stereo comes from omnis can also keep the B-format of a 32-capsule
 spherical microphone at the same spot (ChurchIR), with the source on either side:
 each encoded to first order and toned to match the omni there, for its spot mics
@@ -222,6 +227,33 @@ def wdr (name, md5):
 # (SWP) or a bursting balloon (BAL).
 def airchive (name, md5):
     return zenodo (23091674, "AIRCHIVE_IR_library_v1.4.1.zip", f"AIRCHIVE_IR_library_v1.4.1/ir/{name}_xy.wav", md5)
+
+
+# How a bursting balloon colours a room against a loudspeaker's sweep there, in dB by
+# frequency: the reverberation of seven bursts and eleven sweeps in AIRCHIVE's crypt
+# and entrance hall, in third octaves. The two rooms agree to about 3 dB.
+AIRCHIVE_BURST = ((125, 1.5), (250, 1.5), (500, 0.0), (1000, -0.5), (2000, -5.5), (4000, -8.0), (8000, -10.0), (16000, -12.5))
+
+
+# Sonic Palimpsest (University of Kent, CC BY 4.0 by the page that offers it,
+# https://research.kent.ac.uk/sonic-palimpsest/impulse-responses/): the buildings, ships and
+# shelter of Chatham Historic Dockyard in stereo, one zip of WAV files on Google Drive, read
+# in place as Zenodo's are. (The page's other download is made for another reverb product and
+# is not used.) The file names carry the makes of the microphones, so they are matched with
+# wildcards; a "?" also stands for the "#" in the slip's, which would split the address here.
+def palimpsest (name, md5):
+    return ("https://drive.usercontent.google.com/download?id=1utDu8wCdpj6fj0AlXNMXMIeWgn93arEF&export=download&confirm=t"
+            f"#Sonic Palimpsest -Impulse Response Library/{name}#{md5}")
+
+
+# How the bursts in its house, shelter and ships colour a room, by the pair of microphones that
+# heard them: their reverberation in the house's six rooms and at the shelter's three places
+# against the middle of this library's other recordings, in third octaves, smoothed and held to
+# 12 dB below 100 Hz, where a burst has next to nothing. From 200 Hz up the rooms agree to 2-4 dB.
+PALIMPSEST_CARDIOIDS = ((63, -12.0), (100, -8.0), (160, -3.0), (250, 1.5), (500, 1.5), (800, 0.0), (2000, 1.0), (3200, -2.5),
+                        (5000, -6.0), (8000, -9.0), (16000, -14.0))
+PALIMPSEST_OMNIS = ((63, -12.0), (125, -7.0), (200, 1.0), (250, 2.5), (500, 2.0), (1000, -1.0), (2000, 0.0), (4000, -2.5),
+                    (8000, -5.0), (16000, -8.5))
 
 
 # 360-degree BRIR database (Bacila and Lee, University of Huddersfield, CC BY 4.0, in the
@@ -465,32 +497,87 @@ SOURCES = {
 
     # AIRCHIVE's crypt of Salzburg Cathedral: the main room from two set-ups of the
     # loudspeaker and the recorder, the room beside it, and a balloon burst at the entrance.
-    "salzburg-crypt": {"coincident": [airchive ("DK_IR_SWP_01", "542c8bec266c6c19768a521fb4a379e6"),
-                                      airchive ("DK_IR_SWP_02", "ff0b2d3329e074e9680bdb09f2bf8092")],
+    "salzburg-crypt": {"pairs": [airchive ("DK_IR_SWP_01", "542c8bec266c6c19768a521fb4a379e6"),
+                                 airchive ("DK_IR_SWP_02", "ff0b2d3329e074e9680bdb09f2bf8092")],
                        "side": 9, "quieten": (2.6, 3.9), "seconds": 2.5},
-    "salzburg-crypt-side": {"coincident": [airchive ("DK_IR_SWP_05", "3fa04e8490e2ba1e8185f0eb73458a8a")],
+    "salzburg-crypt-side": {"pairs": [airchive ("DK_IR_SWP_05", "3fa04e8490e2ba1e8185f0eb73458a8a")],
                             "side": 9, "quieten": (3.0, 3.9), "seconds": 3.6},
-    "salzburg-crypt-entrance": {"coincident": [airchive ("DK_IR_BAL_05", "ec6a6074e76f610aaa61398a190f43d6")],
-                                "side": 9, "burst": True, "strays": [[(0.61, 0.70), (1.16, 1.34)]],
+    "salzburg-crypt-entrance": {"pairs": [airchive ("DK_IR_BAL_05", "ec6a6074e76f610aaa61398a190f43d6")],
+                                "side": 9, "burst": AIRCHIVE_BURST, "strays": [[(0.61, 0.70), (1.16, 1.34)]],
                                 "quieten": (2.6, 3.9), "seconds": 2.5},
 
     # Its entrance hall of Schloss Frohnburg: the loudspeaker on a table, from two of the
     # sweeps the dataset calls one set-up (they are not: their first reflections differ, while
     # 1 and 5, and 2 to 4, match), and two bursts at the far end, at the glass porch and beside it.
-    "frohnburg-hall": {"coincident": [airchive ("FB_IR_SWP_05", "3fc6467ec60ddd9d7e42dae83815d214"),
-                                      airchive ("FB_IR_SWP_02", "8a5bbeb187c41d419822618f295c96e5")],
+    "frohnburg-hall": {"pairs": [airchive ("FB_IR_SWP_05", "3fc6467ec60ddd9d7e42dae83815d214"),
+                                 airchive ("FB_IR_SWP_02", "8a5bbeb187c41d419822618f295c96e5")],
                        "side": 9, "quieten": (5.2, 6.9), "seconds": 5.5},
-    "frohnburg-hall-far": {"coincident": [airchive ("FB_IR_BAL_01", "d4a2bb289be173a34e2debbe9858b159"),
-                                          airchive ("FB_IR_BAL_03", "7286cf1152fc17099c90482e1ebc0617")],
-                           "side": 9, "burst": True, "strays": [[], [(1.39, 1.85)]],
+    "frohnburg-hall-far": {"pairs": [airchive ("FB_IR_BAL_01", "d4a2bb289be173a34e2debbe9858b159"),
+                                     airchive ("FB_IR_BAL_03", "7286cf1152fc17099c90482e1ebc0617")],
+                           "side": 9, "burst": AIRCHIVE_BURST, "strays": [[], [(1.39, 1.85)]],
                            "quieten": (5.2, 6.9), "seconds": 5.5},
 
     # Its railway tunnel, 21 m long and open at both ends: two bursts, the first
     # nearer the pair's left, the second nearer its right.
-    "scharfling-tunnel": {"coincident": [airchive ("TN_IR_BAL_02", "64f9ad7a0ef1f80e7e2984e801b15220"),
-                                         airchive ("TN_IR_BAL_03", "88cf956b9a4bf36a8ed621574549c326")],
-                          "side": 9, "burst": True, "strays": [[(0.25, 0.34)], [(0.39, 0.51), (0.66, 0.94)]],
+    "scharfling-tunnel": {"pairs": [airchive ("TN_IR_BAL_02", "64f9ad7a0ef1f80e7e2984e801b15220"),
+                                    airchive ("TN_IR_BAL_03", "88cf956b9a4bf36a8ed621574549c326")],
+                          "side": 9, "burst": AIRCHIVE_BURST, "strays": [[(0.25, 0.34)], [(0.39, 0.51), (0.66, 0.94)]],
                           "quieten": (1.3, 1.72), "seconds": 1.8},
+
+    # Sonic Palimpsest: Chatham Historic Dockyard. The ropery, the yarn store and the covered
+    # slip were measured with sweeps. The ropery's stereo was decoded by its makers from an
+    # Ambisonic microphone, and its file ends mid-tail. The slip's files were faded out from
+    # 1.5 to 2 s on, while its low notes still rang: the fade is undone first.
+    "chatham-ropery": {"file": palimpsest ("01 Ropery/01-Ropery-*-Stereo-BURST.wav", "5880e539474893be1129cd808c451240"),
+                       "fadeTail": True},
+    "chatham-yarn-store": {"file": palimpsest ("02 Tarred Yarn Store/02-TYS-D*BURST.wav", "6a5047d44c76a5dfa0d38211b1c52c82")},
+    "chatham-slip": {"file": palimpsest ("03 Number 3 Covered Slip/03b-?3Ground-D*-BURST.wav", "d2219c724bb0f82a1c509a7af04a2c88"),
+                     "faded": ((0.6, 1.4), 40.0), "quieten": (4.2, 4.9), "lowest": 125},
+    "chatham-slip-upper": {"file": palimpsest ("03 Number 3 Covered Slip/03a-?3Mezz-*-MidSpace-BURST.wav", "a6bbd0a541f611e952fc1aa87f38ccce"),
+                           "faded": ((1.0, 1.7),), "quieten": (3.1, 3.7), "lowest": 125},
+    "chatham-slip-upper-far": {"file": palimpsest ("03 Number 3 Covered Slip/03a-?3Mezz-*-Distant-BURST.wav", "acc5fbba86da3d9c736eae0dbd4764ee"),
+                               "faded": ((0.8, 1.7),), "quieten": (3.2, 3.9), "lowest": 125},
+
+    # Its bursts. In the two ships only the omnis were used, and their recorder's limiter held
+    # the start of every burst down. How far, and for how long, is worked out from the sound
+    # itself: the straight line of the decay after it, carried back, stands above the recording
+    # by nearly the same amount in every octave from 500 Hz to 14 kHz, falling in a straight
+    # line. (Where the cardioids heard the same bursts cleanly, in the house and the shelter,
+    # that brings the omnis' first 100 ms to within about 3 dB of them.) The destroyer's messes
+    # were each heard from two bursts, one nearer either side.
+    "chatham-destroyer-rear": {"pairs": [palimpsest ("04_Cavalier/04a-Cavalier_RearMess01-*-BURST.wav", "513a2b11c0dd7d7f5cc2ed2d40d2ddf8"),
+                                         palimpsest ("04_Cavalier/04a-Cavalier_RearMess02-*-BURST.wav", "0aef6e1d381bfab14a71281d99e89299")],
+                               "burst": PALIMPSEST_OMNIS, "limited": [(15.5, 0.12), (27.0, 0.23)], "strays": [[(0.53, 0.68)], []],
+                               "quieten": [(0.95, 1.15), (1.1, 1.38)], "lowest": 100},
+    "chatham-destroyer-front": {"pairs": [palimpsest ("04_Cavalier/04b-Cavalier_FrontMess02-*-BURST.wav", "d832155382a8f9d8e2a18df906353f8b"),
+                                          palimpsest ("04_Cavalier/04b-Cavalier_FrontMess01-*-BURST.wav", "71bc1ef0a7ad6b57b8a59d8b993200b6")],
+                                "burst": PALIMPSEST_OMNIS, "limited": [(23.5, 0.16), (25.0, 0.145)], "strays": [[(0.52, 0.72)], [(0.67, 0.92)]],
+                                "quieten": [(0.72, 0.8), (0.9, 1.0)], "lowest": 100},
+    "chatham-submarine-front": {"pairs": [palimpsest ("05_Ocelot/05a_Ocelot_Front-*-BURST.wav", "2410daf14fde71c4f579953f22adde8e")],
+                                "burst": PALIMPSEST_OMNIS, "limited": [(14.5, 0.075)], "strays": [[(0.42, 0.57)]], "quieten": (1.1, 1.5), "lowest": 100},
+    "chatham-submarine-rear": {"pairs": [palimpsest ("05_Ocelot/05b_Ocelot_Rear-*-BURST.wav", "f0867b60ff987b75476a146c40c7c200")],
+                               "burst": PALIMPSEST_OMNIS, "limited": [(18.5, 0.085)], "quieten": (1.5, 2.2), "lowest": 100},
+
+    # The Commissioner's House, from the cardioids. The two sets of files give the same bursts
+    # different names; the omnis' names are used, because the photographs agree with them (the
+    # cellar low and full of beams and shelves, the billiard room high and bare).
+    "chatham-house-landing": {"pairs": [palimpsest ("06_Commissioners_House/K*/06f-*.wav", "9ac92dbe4862cc23e4cf597fb6f01ee7")],
+                              "burst": PALIMPSEST_CARDIOIDS, "quieten": (1.4, 1.58), "lowest": 100},
+    "chatham-house-drawing-room": {"pairs": [palimpsest ("06_Commissioners_House/K*/06c-*.wav", "e189314922bc32ace90522763a1bd6d4")],
+                                   "burst": PALIMPSEST_CARDIOIDS, "strays": [[(0.62, 0.9)]], "quieten": (0.9, 1.08), "lowest": 100},
+    "chatham-house-billiard-room": {"pairs": [palimpsest ("06_Commissioners_House/K*/06a-*.wav", "9be953f2260c0c045bbfe8959885bfc0")],
+                                    "burst": PALIMPSEST_CARDIOIDS, "strays": [[(1.05, 1.28)]], "quieten": (1.25, 1.55), "lowest": 100},
+    "chatham-house-cellar": {"pairs": [palimpsest ("06_Commissioners_House/K*/06b-*.wav", "038f51f9d23c26ad3f9416262a2966f1")],
+                             "burst": PALIMPSEST_CARDIOIDS, "quieten": (0.48, 0.6), "lowest": 100},
+
+    # The air raid shelter, from the cardioids: the burst in its centre, and those at its front
+    # and its rear, a little to the pair's left and right.
+    "chatham-shelter": {"pairs": [palimpsest ("07_Air_Raid_Shelter/07-K*/07a-*.wav", "2c95f3fdee91c435a2aadca78b11fa72")],
+                        "burst": PALIMPSEST_CARDIOIDS, "quieten": (2.4, 3.3), "lowest": 100},
+    "chatham-shelter-ends": {"pairs": [palimpsest ("07_Air_Raid_Shelter/07-K*/07c-*.wav", "727d7ea6619cc7ce01ab5e77f0ceab6e"),
+                                       palimpsest ("07_Air_Raid_Shelter/07-K*/07b-*.wav", "f89d53e3dc8327152eeb76e1ef5c53dc")],
+                             "burst": PALIMPSEST_CARDIOIDS, "strays": [[(0.83, 0.98), (1.02, 1.38)], [(0.52, 0.68), (1.1, 1.25)]],
+                             "quieten": [(1.5, 1.85), (1.7, 2.2)], "lowest": 100},
 }
 
 
@@ -694,18 +781,41 @@ def omni_pair (paths, source, receiver):
     return [signals[0], signals[1] * level[0] / level[1]], rate
 
 
-# How a bursting balloon colours a room against a loudspeaker's sweep, in dB by
-# frequency: the reverberation of seven bursts and eleven sweeps in AIRCHIVE's crypt
-# and entrance hall, in third octaves. The two rooms agree to about 3 dB.
-BURST_COLOUR = ((125, 1.5), (250, 1.5), (500, 0.0), (1000, -0.5), (2000, -5.5), (4000, -8.0), (8000, -10.0), (16000, -12.5))
+def without_fade (pair, rate, steady, most=30.0):
+    """Both sides of a file its makers faded out, with the fade undone as far as "most" dB and
+    the rest cut off. Its hiss shows the fade: over 15 kHz there is no reverberation left to
+    hear by then, so what the hiss there falls by, from its level in the steady part (from
+    and to, in seconds), is what everything was turned down by."""
+    n, hop = pair.shape[1], int (0.01 * rate)
+    size = 1 << int (np.ceil (np.log2 (2 * n)))
+    over = np.fft.irfft (np.fft.rfft (pair, size) * (np.fft.rfftfreq (size, 1 / rate) > 15000.0), size)[:, :n]
+    power = np.sum (over ** 2, axis=0)[:n // hop * hop].reshape (-1, hop).mean (axis=1)
+    window = np.hanning (23)[1:-1] # over 0.1 s
+    level = np.convolve (np.pad (power, 10, mode="edge"), window / np.sum (window), mode="valid")
+    first, last = (int (at * rate / hop) for at in steady)
+    down = 10 * np.log10 (level / np.mean (power[first:last]) + 1e-12)
+    down[:last] = 0.0
+    down = np.minimum.accumulate (np.minimum (down, 0.0)) # a fade out never comes back up
+    down[down > -0.5] = 0.0
+    gain = 10 ** (-np.interp (np.arange (n), (np.arange (len (down)) + 0.5) * hop, down) / 20)
+    return (pair * gain)[:, gain < 10 ** (most / 20)]
 
 
-def without_burst (signal, rate):
-    """A balloon burst's response as the loudspeaker would have given it: BURST_COLOUR
-    taken out with a smooth, zero-phase filter."""
+def without_limiter (pair, rate, lift, seconds):
+    """Both sides of a response whose start the recorder's limiter held down, given its level
+    back: "lift" dB at the direct sound, falling in a straight line to nothing "seconds" after
+    it (a limiter that holds a dying sound to one level lets go at the rate it dies away)."""
+    loudest = np.max (np.abs (pair), axis=0)
+    after = (np.arange (len (loudest)) - int (np.argmax (loudest > 0.3 * np.max (loudest)))) / rate
+    return pair * 10 ** (np.where (after < -0.001, 0.0, lift * np.clip (1 - after / seconds, 0.0, 1.0)) / 20)
+
+
+def without_burst (signal, rate, colour):
+    """A burst's response as a loudspeaker would have given it: the burst's colour (dB by
+    frequency) taken out with a smooth, zero-phase filter."""
     size = 1 << int (np.ceil (np.log2 (len (signal) + rate // 4)))
     octave = np.log2 (np.maximum (np.fft.rfftfreq (size, 1 / rate), 1.0))
-    at, level = zip (*BURST_COLOUR)
+    at, level = zip (*colour)
     gain = 10 ** (-np.interp (octave, np.log2 (at), level) / 20)
     return np.fft.irfft (np.fft.rfft (signal, size) * gain, size)[:len (signal)]
 
@@ -739,27 +849,40 @@ def without_strays (signal, rate, spans, frame=2048):
     return out[frame:frame + n] / (np.sum (window ** 2) / hop)
 
 
-def coincident (paths, recipe):
-    """Left and right of a coincident pair for each source, and the sample rate. "side"
-    raises the difference of the two capsules by that many dB: a recorder's own pair is
-    narrow, its reverberation nearly the same in both ears. "strays" lists, for each
-    source, the spans in which something else was heard (see without_strays). The
-    sources, whose files are each normalised, are brought to one level of reverberation
-    (250 Hz to 4 kHz, 80-500 ms after the direct sound), as sources of one loudness
-    would have."""
+def microphone_pairs (paths, recipe):
+    """Left and right for each source, from a stereo file of each, and the sample rate.
+
+    "side" says the two capsules were a recorder's own coincident pair, which is worked on as
+    middle and side and is narrow, its reverberation nearly the same in both ears: the side
+    is raised by that many dB. Without it the two are microphones apart, each worked on by
+    itself. "limited" lists, for each source, how far the recorder's limiter had held it down
+    and for how long (without_limiter), "strays" the spans in which something else was heard
+    (without_strays); "quieten" says where only noise is left, for all or for each, to carry the
+    tail on below it, and "lowest" the lowest note whose decay can be told (outlast_noise), and
+    "burst" is the colour of a burst to take out (without_burst). The sources, whose files are
+    each normalised, are brought to one level of reverberation (250 Hz to 4 kHz, 80-500 ms after
+    the direct sound), as sources of one loudness would have."""
     channels, rates = [], []
-    for path, spans in zip (paths, recipe.get ("strays", [[]] * len (paths))):
-        (left, right), rate = read (path, 2)
-        middle, side = (left + right) / 2, (left - right) / 2
-        if spans:
-            middle, side = without_strays (middle, rate, spans), without_strays (side, rate, spans)
-        middle, side = (outlast_noise ([c], rate, quiet=recipe["quieten"])[0] for c in (middle, side))
-        if recipe.get ("burst"):
-            middle, side = without_burst (middle, rate), without_burst (side, rate)
-        onset = int (np.argmax (np.abs (middle) > 0.3 * np.max (np.abs (middle))))
-        late = np.abs (np.fft.rfft (middle[onset + int (0.08 * rate):onset + int (0.5 * rate)], rate)) ** 2 # 1 Hz a bin
-        middle, side = (c / np.sqrt (np.sum (late[250:4000])) for c in (middle, side * 10 ** (recipe["side"] / 20)))
-        channels += [middle + side, middle - side]
+    for k, path in enumerate (paths):
+        pair, rate = read (path, 2)
+        if "limited" in recipe:
+            pair = without_limiter (pair, rate, *recipe["limited"][k])
+        if "side" in recipe:
+            pair = [(pair[0] + pair[1]) / 2, (pair[0] - pair[1]) / 2]
+        if "strays" in recipe and recipe["strays"][k]:
+            pair = [without_strays (c, rate, recipe["strays"][k]) for c in pair]
+        quiet = recipe["quieten"][k] if isinstance (recipe["quieten"], list) else recipe["quieten"]
+        pair = [outlast_noise ([c], rate, quiet=quiet, lowest=recipe.get ("lowest", 0.0))[0] for c in pair]
+        if "burst" in recipe:
+            pair = [without_burst (c, rate, recipe["burst"]) for c in pair]
+        heard = pair[:1] if "side" in recipe else pair # the side is too weak to go by
+        loudest = np.max (np.abs (heard), axis=0)
+        onset = int (np.argmax (loudest > 0.3 * np.max (loudest)))
+        late = sum (np.abs (np.fft.rfft (c[onset + int (0.08 * rate):onset + int (0.5 * rate)], rate)) ** 2 for c in heard) # 1 Hz a bin
+        if "side" in recipe:
+            pair[1] = pair[1] * 10 ** (recipe["side"] / 20)
+        pair = [c / np.sqrt (np.sum (late[250:4000])) for c in pair]
+        channels += [pair[0] + pair[1], pair[0] - pair[1]] if "side" in recipe else pair
         rates.append (rate)
     if len (set (rates)) != 1:
         sys.exit ("mixed sample rates in one space")
@@ -1022,13 +1145,14 @@ def follow_pressure (wxyz, rate, frame=1024):
     return [w, *result]
 
 
-def outlast_noise (wxyz, rate, frame=4096, quiet=(2.8, 3.4)):
+def outlast_noise (wxyz, rate, frame=4096, quiet=(2.8, 3.4), lowest=0.0):
     """The channels with each third octave's decay carried on below the background noise.
     W gives the noise ("quiet": from and to, in seconds after the direct sound) and, while it stays 8 dB
     above it, the decay, fitted as a straight line in dB. From where that ends, all four
     channels are turned down alike, to the share of the energy the line accounts for, so
     the room is untouched above the noise and the noise dies away at the room's own rate.
-    A band too close to the noise to be fitted takes the decay of the nearest one that was."""
+    A band too close to the noise to be fitted takes the decay of the nearest one that was,
+    and those under "lowest" Hz, where what was played had too little to go by, the decay at it."""
     w = wxyz[0]
     hop, window, n = frame // 4, np.hanning (frame), len (w)
     starts = np.arange (0, n + frame, hop)
@@ -1061,6 +1185,9 @@ def outlast_noise (wxyz, rate, frame=4096, quiet=(2.8, 3.4)):
         if slope[b] / seconds >= -5.0:
             slope[b] = slope[fitted[np.argmin (np.abs (fitted - b))]]
             start[b] = 10 * np.log10 (noise[b]) + 8.0 - slope[b] * ends[b]
+    lows = np.arange (round (lowest * frame / rate))
+    slope[lows] = slope[len (lows)]
+    start[lows] = 10 * np.log10 (noise[lows]) + 8.0 - slope[lows] * ends[lows]
     k = np.arange (len (starts))[:, None]
     room = 10 ** ((start + slope * k) / 10)
     share = np.sqrt (room / (room + noise))
@@ -1114,8 +1241,8 @@ def build (space_id, recipe, source_dir):
         channels, rate = omni_pair ([local (source_dir, url) for url in recipe["omnis"]], recipe["source"], recipe["receiver"])
         channels = [outlast_noise ([c], rate, quiet=recipe["quieten"])[0] for c in channels]
         trimmed = True
-    elif "coincident" in recipe:
-        channels, rate = coincident ([local (source_dir, url) for url in recipe["coincident"]], recipe)
+    elif "pairs" in recipe:
+        channels, rate = microphone_pairs ([local (source_dir, url) for url in recipe["pairs"]], recipe)
         trimmed = True
     elif "left" in recipe:
         (ll, lr), rate = stereo_from (recipe["left"], source_dir)
@@ -1141,6 +1268,10 @@ def build (space_id, recipe, source_dir):
         channels, trimmed = decode_bformat (audio, rate), True # and its original, below
     elif "file" in recipe:
         audio, rate = read (local (source_dir, recipe["file"]), 2)
+        if "faded" in recipe:
+            audio = without_fade (audio, rate, *recipe["faded"])
+        if "quieten" in recipe: # microphones apart, so each by its own noise
+            audio = [outlast_noise ([c], rate, quiet=recipe["quieten"], lowest=recipe["lowest"])[0] for c in audio]
         channels, trimmed = list (audio), True
     elif "bformat" in recipe:
         audio, rate = first_order (local (source_dir, recipe["bformat"]), recipe)

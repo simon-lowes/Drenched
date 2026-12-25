@@ -2633,6 +2633,28 @@ test ('Signal: a two-line space name is set smaller so the room panel never cove
     assert.deepEqual (errors, []);
 });
 
+test ('Vitrine: the buttons under a space\'s name stay clear of its text, whatever the space', async () =>
+{
+    await lookOver ('vitrine');
+    const close = await page.evaluate (async () =>
+    {
+        const box = selector => document.querySelector (selector)?.getBoundingClientRect(), out = [];
+
+        for (let i = 0; i < SPACES.length; ++i)
+        {
+            await window.__show (i);
+            const text = box ('.vi-name'), buttons = box ('.vi-nav'), place = box ('.vi-cp');
+
+            if (text.bottom > buttons.top || (place && place.top < buttons.bottom))
+                out.push (SPACES[i].name + ': text to ' + text.bottom + ', buttons from ' + buttons.top + ' to ' + buttons.bottom + (place ? ', positions from ' + place.top : ''));
+        }
+
+        return out;
+    });
+    assert.deepEqual (close, []);
+    assert.deepEqual (errors, []);
+});
+
 test ('The wet EQ on the main display: the graph switch, and adding, soloing and removing a band, in every look', async () =>
 {
     await open ('aperture');
@@ -4496,7 +4518,7 @@ test ('Spaces: spaces published since this build are offered for download, and j
 test ('Recording credits stays on the screen, and its list is read to the end from the keyboard, in every look', async () =>
 {
     const library = ['library.json', 'newer.json'].flatMap (name => JSON.parse (fs.readFileSync (path.resolve (here, '../../library', name), 'utf8')));
-    const list = () => page.$eval ('.crd .crl', e => ({ at: Math.round (e.scrollTop), end: e.scrollHeight - e.clientHeight, shows: e.clientHeight }));
+    const list = () => page.$eval ('.crd .crs', e => ({ at: Math.round (e.scrollTop), end: e.scrollHeight - e.clientHeight, shows: e.clientHeight }));
 
     for (const look of everyLook)
     {
@@ -4510,13 +4532,13 @@ test ('Recording credits stays on the screen, and its list is read to the end fr
 
         const box = await page.$eval ('.crd .cbox', e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
         assert.ok (box.top >= 20 && box.bottom <= 740, look + ': the window runs from ' + box.top + ' to ' + box.bottom);
-        assert.ok ((await list()).shows >= 200, look + ': the list shows ' + (await list()).shows + ' px');
+        assert.ok ((await list()).shows >= 300, look + ': the list shows ' + (await list()).shows + ' px');
 
         // From Close, which has the keyboard when the window opens, the list is the next stop
         await page.keyboard.press ('Tab');
         assert.equal (await page.evaluate (() => document.activeElement.getAttribute ('data-fid')), 'crd-list', look);
         await page.keyboard.press ('End');
-        await page.waitForFunction (() => { const e = document.querySelector ('.crd .crl'); return e.scrollTop > 0 && e.scrollTop >= e.scrollHeight - e.clientHeight - 1; });
+        await page.waitForFunction (() => { const e = document.querySelector ('.crd .crs'); return e.scrollTop > 0 && e.scrollTop >= e.scrollHeight - e.clientHeight - 1; });
 
         // Drawn again, as when the host moves a control, it stays where it was read to. (The
         // browser glides there, so its last pixel may still be on its way.)
@@ -4529,6 +4551,26 @@ test ('Recording credits stays on the screen, and its list is read to the end fr
         assert.equal (await page.evaluate (() => document.activeElement.getAttribute ('data-fid')), 'crd-list', look);
     }
 
+    assert.deepEqual (errors, []);
+});
+
+test ('Recording credits names the place in every photograph that NOTICE.md lists', async () =>
+{
+    const notice = fs.readFileSync (path.resolve (here, '../../NOTICE.md'), 'utf8');
+    const photographs = notice.slice (notice.indexOf ('are photographs of the places themselves', notice.indexOf ('## Images')));
+    const pictures = new Set ([...photographs.matchAll (/`sp-([a-z0-9-]+)\.jpg`/g)].map (found => found[1]));
+    const library = ['library.json', 'newer.json'].flatMap (name => JSON.parse (fs.readFileSync (path.resolve (here, '../../library', name), 'utf8')));
+    const shown = library.filter (space => pictures.has (space.pic));
+
+    // Each listed photograph is of a space, and is here
+    assert.deepEqual ([...pictures].filter (name => ! shown.some (space => space.pic === name) || ! fs.existsSync (path.resolve (here, '../../source/ui/spaces/rooms', 'sp-' + name + '.jpg'))), []);
+    assert.ok (pictures.size >= 13, 'NOTICE.md lists ' + pictures.size + ' photographs');
+
+    await open ('anodised');
+    await page.evaluate (() => { st.credits = true; window.schedule(); });
+    await drawn();
+    const credited = await page.$$eval ('.crs h3', all => all.find (e => e.textContent === 'Photographs of the spaces').nextElementSibling.textContent);
+    assert.deepEqual ([...new Set (shown.map (space => space.name.split (',')[0]))].filter (place => ! credited.includes (place)), []);
     assert.deepEqual (errors, []);
 });
 

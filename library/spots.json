@@ -10591,6 +10591,203 @@
     }
    ]
   },
+  "stpauls-pair": {
+   "bundled": "Centre, 4 m from stage",
+   "spots": [
+    {
+     "id": "c1",
+     "name": "Centre, 1 m from stage",
+     "file": "stpauls-pair.c1.foa.flac",
+     "bytes": 328239,
+     "sha256": "d85ff7c47a36d2b765df51e6b8d1a72367540cc62f6bc3c64b49815db1250dec",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.17,
+     "sources": [
+      {
+       "file": "C1m.wav",
+       "md5": "602e8eb5f410088002e756733520fd37"
+      }
+     ]
+    },
+    {
+     "id": "c2",
+     "name": "Centre, 2 m from stage",
+     "file": "stpauls-pair.c2.foa.flac",
+     "bytes": 362003,
+     "sha256": "72da043708c012b76dfe8666af908bb5b67008328aa487cfe3615462144c4fa8",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.35,
+     "sources": [
+      {
+       "file": "C2m.wav",
+       "md5": "932d0704073601253d372b2770db344d"
+      }
+     ]
+    },
+    {
+     "id": "c6",
+     "name": "Centre, 6 m from stage",
+     "file": "stpauls-pair.c6.foa.flac",
+     "bytes": 428893,
+     "sha256": "cea3f0b8005a61e3490f061cb5e7dd7e7159c31b2051cad099814f544e9d2ec4",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.85,
+     "sources": [
+      {
+       "file": "C6m.wav",
+       "md5": "0389d5b1e7b71fbcf731647f63d20681"
+      }
+     ]
+    },
+    {
+     "id": "c8",
+     "name": "Centre, 8 m from stage",
+     "file": "stpauls-pair.c8.foa.flac",
+     "bytes": 433464,
+     "sha256": "69f4a8d5b9868cec2269f4862a04f7cbd215dcd8c3f5539596c2e527f0b19953",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.73,
+     "sources": [
+      {
+       "file": "C8m.wav",
+       "md5": "6cb2d53b02a725163474c368736404fa"
+      }
+     ]
+    },
+    {
+     "id": "l2",
+     "name": "Left, 2 m from stage",
+     "file": "stpauls-pair.l2.foa.flac",
+     "bytes": 411854,
+     "sha256": "85ea1cf074e0c796ef5931f2c279dfe8d22ea6d90a630f1182691ee6ab213562",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.7,
+     "sources": [
+      {
+       "file": "L2m.wav",
+       "md5": "42d3d0f1888a8afd580e8facbec460fe"
+      }
+     ]
+    },
+    {
+     "id": "l4",
+     "name": "Left, 4 m from stage",
+     "file": "stpauls-pair.l4.foa.flac",
+     "bytes": 431282,
+     "sha256": "134c824eedf5f25f7ccde8026ef56a14ebe0717d5c053683378b20697dee8b09",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.74,
+     "sources": [
+      {
+       "file": "L4m.wav",
+       "md5": "b06c8913a2db38a9f90b4d149c1f50ef"
+      }
+     ]
+    },
+    {
+     "id": "l6",
+     "name": "Left, 6 m from stage",
+     "file": "stpauls-pair.l6.foa.flac",
+     "bytes": 435004,
+     "sha256": "11900c929314b3e2259e38fa186b038f92b34f1ca919fc178a3155c72d5a1d49",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.8,
+     "sources": [
+      {
+       "file": "L6m.wav",
+       "md5": "ec861874288c25d315d94f7eeca534d7"
+      }
+     ]
+    },
+    {
+     "id": "l8",
+     "name": "Left, 8 m from stage",
+     "file": "stpauls-pair.l8.foa.flac",
+     "bytes": 446796,
+     "sha256": "bbbaf3756d1a5e3a6c1601049758f627b8af43902d8524bf177954ccdff00700",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.82,
+     "sources": [
+      {
+       "file": "L8m.wav",
+       "md5": "6da0b74bb8e63dd77ac149a997d2627e"
+      }
+     ]
+    },
+    {
+     "id": "lw2",
+     "name": "Far left, 2 m from stage",
+     "file": "stpauls-pair.lw2.foa.flac",
+     "bytes": 481017,
+     "sha256": "89f1a8d253b88dd608d719b16582d2af1e8b9725b69fe20ae2e1e768b5a6c91a",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.27,
+     "sources": [
+      {
+       "file": "LW2m.wav",
+       "md5": "959db397c66ba5d1a074be6275086ed4"
+      }
+     ]
+    },
+    {
+     "id": "lw4",
+     "name": "Far left, 4 m from stage",
+     "file": "stpauls-pair.lw4.foa.flac",
+     "bytes": 446591,
+     "sha256": "d2cdbeec2066fcde4c149781148201ce977c4ddb1acb3779b3bd4fbb3a328fa0",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.91,
+     "sources": [
+      {
+       "file": "LW4m.wav",
+       "md5": "f3cafc36c22a5c6563aac38b7b4aa1ab"
+      }
+     ]
+    },
+    {
+     "id": "lw6",
+     "name": "Far left, 6 m from stage",
+     "file": "stpauls-pair.lw6.foa.flac",
+     "bytes": 428568,
+     "sha256": "ed6574b3c70be375fcd32df62d2a00e61eb31f9c0b7301c59933707f8f0ab71b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.78,
+     "sources": [
+      {
+       "file": "LW6m.wav",
+       "md5": "112ffed90837b4d4bc8741d6c9ddf4ad"
+      }
+     ]
+    },
+    {
+     "id": "lw8",
+     "name": "Far left, 8 m from stage",
+     "file": "stpauls-pair.lw8.foa.flac",
+     "bytes": 458693,
+     "sha256": "15258612ae8ffcaf3a84f371d85dc02a2ac8910e458a25f26e40046fb86732ae",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 4.02,
+     "sources": [
+      {
+       "file": "LW8m.wav",
+       "md5": "77a193a22dc8145ff5d34d29f2ab901e"
+      }
+     ]
+    }
+   ]
+  },
   "taull-climent": {
    "bundled": "Spot 4, source 1",
    "spots": [
