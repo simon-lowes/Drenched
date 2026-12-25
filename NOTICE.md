@@ -104,6 +104,7 @@ in the plugin (space menu, Recording credits) and in
 | [OK5: spatial room impulse responses from 25 spaces in our work environment](https://zenodo.org/records/18622201): Sergio de las Heras, Nils Meyer-Kahlen, Tapio Lokki and Johannes M. Arend, Aalto University (2026) | Stair Hall, Stairwell, Corridor, Lecture Hall, Lecture Room and Washroom, Otakaari 5 (published after a release, downloaded in the plugin) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Acoustic measurements in the ancient open-air theatre of Tyndaris](https://zenodo.org/records/7928804): Arianna Astolfi, Elena Bo and Louena Shtrepi, Politecnico di Torino (2023) | Ancient Theatre of Tyndaris (published after a release, downloaded in the plugin) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [IOT-SRIR: A Dataset of Spatial Room Impulse Responses Across an Indoor-Outdoor Transition](https://zenodo.org/records/24275634): Paul Popp, Lukas Treybig, Georg Stolz, Johannes Fried, Florian Klein and Stephan Werner, Technische Universität Ilmenau (2026) | University Hallway and Outside the Hallway Door, Ilmenau (published after a release, downloaded in the plugin) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| [AIRCHIVE IR library](https://zenodo.org/records/23091674): Noh Seung Ju (2026), https://doi.org/10.5281/zenodo.23066420; the crypt was measured and recorded with kind permission of the Dom zu Salzburg | Salzburg Cathedral Crypt (main room, side room, entrance), Frohnburg Palace Hall (near, far end), Scharfling Railway Tunnel (published after a release, downloaded in the plugin) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [Motus](https://zenodo.org/records/4923187): Georg Götz, Sebastian J. Schlecht and Ville Pulkki (2021) | Motus Room, Bare and Furnished | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | [BBC Maida Vale impulse response dataset](https://zenodo.org/records/10020866): Gavin Kearney, Helena Daffern, Patrick Cairns, Anthony Hunt, Ben Lee, Jacob Cooper, Panos Tsagkarakis, Tomasz Rudzki and Daniel Johnston, University of York, with BBC R&D (2023) | Maida Vale Studio 4, Maida Vale Studio 5 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
@@ -169,9 +170,9 @@ and in the licences file the installers ship.
 
 ## Images
 
-The pictures in `source/ui/spaces/` are photorealistic illustrations
-generated with AI (Google Gemini, November 2026) for this project; none is a
-photograph. Each recorded space has its own picture in
+The pictures in `source/ui/spaces/`, but for the three photographs below, are
+photorealistic illustrations generated with AI (Google Gemini, November 2026) for
+this project. Each recorded space has its own picture in
 `source/ui/spaces/rooms/` (`library.json` names it as `pic`), made from a
 description of that room or place: an impression of it, not a record of how it
 looks. The pictures of the kinds of space (`chapel.jpg`, `garage.jpg`,
@@ -180,6 +181,14 @@ modelled spaces, and `user.jpg` and `welcome.jpg` depict a kind of space, not a
 real room. The originals, with their prompts and Content Credentials (C2PA),
 are kept outside the plugin; the copies here are re-encoded, so they no longer
 carry that metadata.
+
+Three pictures are photographs of the places themselves: `sp-salzburg-crypt.jpg`,
+`sp-frohnburg-hall.jpg` and `sp-scharfling-tunnel.jpg` in
+`source/ui/spaces/rooms/`. They come with the recordings of those places, in the
+[AIRCHIVE IR library](https://zenodo.org/records/23091674) by Noh Seung Ju (2026,
+`photo_DK_O02.jpg`, `photo_FB_O02.jpg` and `photo_TN_O03.jpg`), under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: cropped to a
+square, scaled, toned.
 
 The pixel drawings in `source/ui/spaces/px/` were made for this project.
 

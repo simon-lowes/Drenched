@@ -29,6 +29,11 @@ A space measured with a probe of six omnis in opposed pairs on three axes (OK5) 
 made into first-order B-format from their mean and the pairs' differences, and
 decoded as above.
 
+A space recorded with a recorder's own coincident pair (AIRCHIVE) is taken as middle and
+side, the side raised until the reverberation is as wide as in the pairs decoded above;
+two recordings of one room make true stereo. Where the source was a bursting balloon,
+its colour is taken out.
+
 A space whose stereo comes from omnis can also keep the B-format of a 32-capsule
 spherical microphone at the same spot (ChurchIR), with the source on either side:
 each encoded to first order and toned to match the omni there, for its spot mics
@@ -210,6 +215,13 @@ def ilmenau (name, md5):
 # WDR broadcast studios (TH Köln, CC BY 4.0): the stereo microphone responses.
 def wdr (name, md5):
     return zenodo (3930833, "miro_wav_format_data.zip", f"miro_wav_format_data/WDR_MIC.zip!{name}", md5)
+
+
+# AIRCHIVE (Noh Seung Ju, CC BY 4.0, in its files too): rooms in and near Salzburg, each
+# response recorded with a recorder's own coincident pair, from a loudspeaker's sweep
+# (SWP) or a bursting balloon (BAL).
+def airchive (name, md5):
+    return zenodo (23091674, "AIRCHIVE_IR_library_v1.4.1.zip", f"AIRCHIVE_IR_library_v1.4.1/ir/{name}_xy.wav", md5)
 
 
 # Stage positions (MAIR guide, Fig. 2): S3 and S6 are front-row speakers either
@@ -439,6 +451,35 @@ SOURCES = {
     "ilmenau-doorway": {"omnis": [ilmenau ("25_K-West-Indoor-Outdoor_0.95X_-2.70Y", "98a0fba9c9af52a52e57c05fe6963172"),
                                   ilmenau ("27_K-West-Indoor-Outdoor_0.95X_-3.70Y", "ff102131f7809d23404953c0e10f5f42")],
                         "source": 0, "receiver": 6, "quieten": (2.5, 2.9), "seconds": 2.9},
+
+    # AIRCHIVE's crypt of Salzburg Cathedral: the main room from two set-ups of the
+    # loudspeaker and the recorder, the room beside it, and a balloon burst at the entrance.
+    "salzburg-crypt": {"coincident": [airchive ("DK_IR_SWP_01", "542c8bec266c6c19768a521fb4a379e6"),
+                                      airchive ("DK_IR_SWP_02", "ff0b2d3329e074e9680bdb09f2bf8092")],
+                       "side": 9, "quieten": (2.6, 3.9), "seconds": 2.5},
+    "salzburg-crypt-side": {"coincident": [airchive ("DK_IR_SWP_05", "3fa04e8490e2ba1e8185f0eb73458a8a")],
+                            "side": 9, "quieten": (3.0, 3.9), "seconds": 3.6},
+    "salzburg-crypt-entrance": {"coincident": [airchive ("DK_IR_BAL_05", "ec6a6074e76f610aaa61398a190f43d6")],
+                                "side": 9, "burst": True, "strays": [[(0.61, 0.70), (1.16, 1.34)]],
+                                "quieten": (2.6, 3.9), "seconds": 2.5},
+
+    # Its entrance hall of Schloss Frohnburg: the loudspeaker on a table, from two of the
+    # sweeps the dataset calls one set-up (they are not: their first reflections differ, while
+    # 1 and 5, and 2 to 4, match), and two bursts at the far end, at the glass porch and beside it.
+    "frohnburg-hall": {"coincident": [airchive ("FB_IR_SWP_05", "3fc6467ec60ddd9d7e42dae83815d214"),
+                                      airchive ("FB_IR_SWP_02", "8a5bbeb187c41d419822618f295c96e5")],
+                       "side": 9, "quieten": (5.2, 6.9), "seconds": 5.5},
+    "frohnburg-hall-far": {"coincident": [airchive ("FB_IR_BAL_01", "d4a2bb289be173a34e2debbe9858b159"),
+                                          airchive ("FB_IR_BAL_03", "7286cf1152fc17099c90482e1ebc0617")],
+                           "side": 9, "burst": True, "strays": [[], [(1.39, 1.85)]],
+                           "quieten": (5.2, 6.9), "seconds": 5.5},
+
+    # Its railway tunnel, 21 m long and open at both ends: two bursts, the first
+    # nearer the pair's left, the second nearer its right.
+    "scharfling-tunnel": {"coincident": [airchive ("TN_IR_BAL_02", "64f9ad7a0ef1f80e7e2984e801b15220"),
+                                         airchive ("TN_IR_BAL_03", "88cf956b9a4bf36a8ed621574549c326")],
+                          "side": 9, "burst": True, "strays": [[(0.25, 0.34)], [(0.39, 0.51), (0.66, 0.94)]],
+                          "quieten": (1.3, 1.72), "seconds": 1.8},
 }
 
 
@@ -448,8 +489,8 @@ def urls (recipe):
     for value in recipe.values():
         if isinstance (value, str) and "://" in value:
             found.append (value)
-        elif isinstance (value, list):
-            found.extend (value)
+        elif isinstance (value, list): # not a list of times, as in "strays"
+            found.extend (one for one in value if isinstance (one, str))
     return found
 
 
@@ -640,6 +681,78 @@ def omni_pair (paths, source, receiver):
     signals[later] = np.concatenate ([signals[later][abs (lag):], np.zeros (abs (lag))])
     level = [np.sqrt (np.sum (s[first:first + rate // 2] ** 2)) for s in signals]
     return [signals[0], signals[1] * level[0] / level[1]], rate
+
+
+# How a bursting balloon colours a room against a loudspeaker's sweep, in dB by
+# frequency: the reverberation of seven bursts and eleven sweeps in AIRCHIVE's crypt
+# and entrance hall, in third octaves. The two rooms agree to about 3 dB.
+BURST_COLOUR = ((125, 1.5), (250, 1.5), (500, 0.0), (1000, -0.5), (2000, -5.5), (4000, -8.0), (8000, -10.0), (16000, -12.5))
+
+
+def without_burst (signal, rate):
+    """A balloon burst's response as the loudspeaker would have given it: BURST_COLOUR
+    taken out with a smooth, zero-phase filter."""
+    size = 1 << int (np.ceil (np.log2 (len (signal) + rate // 4)))
+    octave = np.log2 (np.maximum (np.fft.rfftfreq (size, 1 / rate), 1.0))
+    at, level = zip (*BURST_COLOUR)
+    gain = 10 ** (-np.interp (octave, np.log2 (at), level) / 20)
+    return np.fft.irfft (np.fft.rfft (signal, size) * gain, size)[:len (signal)]
+
+
+def without_strays (signal, rate, spans, frame=2048):
+    """The signal with something that happened while it died away (a piece of the burst
+    balloon landing, a step) turned down: in each span ("from" and "to", in seconds after
+    the direct sound), no third octave stays louder than the straight line, in dB, from
+    its level just before the span to its level just after."""
+    hop, window, n = frame // 4, np.hanning (frame), len (signal)
+    starts = np.arange (0, n + frame, hop)
+    padded = np.pad (signal, (frame, 2 * frame))
+    frames = np.fft.rfft (np.stack ([padded[i:i + frame] * window for i in starts]), axis=1)
+    bins = frames.shape[1]
+    summed = np.pad (np.cumsum (np.abs (frames) ** 2, axis=1), ((0, 0), (1, 0)))
+    low = np.minimum ((np.arange (bins) * 2 ** (-1 / 6)).astype (int), bins - 1)
+    high = np.maximum (np.minimum (bins, (np.arange (bins) * 2 ** (1 / 6)).astype (int) + 1), low + 1)
+    energy = (summed[:, high] - summed[:, low]) / (high - low) + 1e-30
+    onset = int (np.argmax (np.abs (signal) > 0.3 * np.max (np.abs (signal))))
+    middle = (starts - frame / 2 - onset) / rate # of each frame, in seconds after the direct sound
+    around = 0.5 * frame / rate
+    for begin, end in spans:
+        before, after = ((middle > at - around - 0.06) & (middle < at - around) for at in (begin, end + 2 * around + 0.06))
+        first, last = (10 * np.log10 (np.mean (energy[beside], axis=0)) for beside in (before, after))
+        inside = np.nonzero ((middle > begin - around) & (middle < end + around))[0]
+        way = ((middle[inside] - begin + around) / (end - begin + 2 * around))[:, None]
+        frames[inside] *= np.minimum (1.0, np.sqrt (10 ** ((first + (last - first) * way) / 10) / energy[inside]))
+    out = np.zeros (len (starts) * hop + 3 * frame)
+    for i, spectrum in zip (starts, frames):
+        out[i:i + frame] += np.fft.irfft (spectrum, frame) * window
+    return out[frame:frame + n] / (np.sum (window ** 2) / hop)
+
+
+def coincident (paths, recipe):
+    """Left and right of a coincident pair for each source, and the sample rate. "side"
+    raises the difference of the two capsules by that many dB: a recorder's own pair is
+    narrow, its reverberation nearly the same in both ears. "strays" lists, for each
+    source, the spans in which something else was heard (see without_strays). The
+    sources, whose files are each normalised, are brought to one level of reverberation
+    (250 Hz to 4 kHz, 80-500 ms after the direct sound), as sources of one loudness
+    would have."""
+    channels, rates = [], []
+    for path, spans in zip (paths, recipe.get ("strays", [[]] * len (paths))):
+        (left, right), rate = read (path, 2)
+        middle, side = (left + right) / 2, (left - right) / 2
+        if spans:
+            middle, side = without_strays (middle, rate, spans), without_strays (side, rate, spans)
+        middle, side = (outlast_noise ([c], rate, quiet=recipe["quieten"])[0] for c in (middle, side))
+        if recipe.get ("burst"):
+            middle, side = without_burst (middle, rate), without_burst (side, rate)
+        onset = int (np.argmax (np.abs (middle) > 0.3 * np.max (np.abs (middle))))
+        late = np.abs (np.fft.rfft (middle[onset + int (0.08 * rate):onset + int (0.5 * rate)], rate)) ** 2 # 1 Hz a bin
+        middle, side = (c / np.sqrt (np.sum (late[250:4000])) for c in (middle, side * 10 ** (recipe["side"] / 20)))
+        channels += [middle + side, middle - side]
+        rates.append (rate)
+    if len (set (rates)) != 1:
+        sys.exit ("mixed sample rates in one space")
+    return channels, rates[0]
 
 
 def first_order (path, recipe):
@@ -987,6 +1100,9 @@ def build (space_id, recipe, source_dir):
     elif "omnis" in recipe:
         channels, rate = omni_pair ([local (source_dir, url) for url in recipe["omnis"]], recipe["source"], recipe["receiver"])
         channels = [outlast_noise ([c], rate, quiet=recipe["quieten"])[0] for c in channels]
+        trimmed = True
+    elif "coincident" in recipe:
+        channels, rate = coincident ([local (source_dir, url) for url in recipe["coincident"]], recipe)
         trimmed = True
     elif "left" in recipe:
         (ll, lr), rate = stereo_from (recipe["left"], source_dir)

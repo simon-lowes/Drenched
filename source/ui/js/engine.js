@@ -39,8 +39,9 @@ var KINDS={hall:1,chapel:1,garage:1,room:1,outdoor:1,underground:1};
    very room when the library gives one (pp-, from library.json's pic). The pixel-room
    look keeps drawing the kind, since its rules are more specific. */
 function phc(x){return 'ph-'+x.img+(x.pic?' pp-'+x.pic:'');}
+function picOf(x){return /^[a-z0-9-]+$/.test(x.pic||'')?x.pic:'';}
 function setLibrary(list){LIBRARY=(list||[]).filter(function(x){return x&&x.id&&x.name;}).map(function(x){var k=KINDS[x.kind]?x.kind:'hall';
-  return {id:String(x.id),name:String(x.name),no:String(x.no||'Recorded'),kind:k,img:KINDS[x.img]?x.img:k,pic:/^[a-z0-9-]+$/.test(x.pic||'')?x.pic:'',place:String(x.place||''),W:+x.W||14,D:+x.D||20,H:+x.H||8,
+  return {id:String(x.id),name:String(x.name),no:String(x.no||'Recorded'),kind:k,img:KINDS[x.img]?x.img:k,pic:picOf(x),place:String(x.place||''),W:+x.W||14,D:+x.D||20,H:+x.H||8,
    mat:String(x.mat||''),bands:(x.bands||[2,2,2,2,2,2,2,2]).map(function(b){return clamp(+b||1,0.1,20);}),pre:+x.pre||0,rec:String(x.rec||''),date:String(x.date||''),
    credit:String(x.credit||''),licence:String(x.licence||''),source:String(x.source||''),changes:String(x.changes||''),words:String(x.words||''),recorded:true,spatial:!!x.spatial,
    room:x.room?String(x.room):'',position:x.position?String(x.position):'',mics:x.mics?String(x.mics):'',atM:isFinite(+x.atM)&&x.atM!=null?+x.atM:null};});
@@ -796,7 +797,7 @@ function browseResults(s){var q=(s.brwQ||'').trim(),kind=s.brwKind||'all',ref=s.
 function sparkSVG(b){var out='<svg class="brw-spk" width="47" height="22" viewBox="0 0 47 22" aria-hidden="true">';for(var i=0;i<8;i++){var h=Math.max(1.5,clamp(Math.log(b[i]/0.25)/Math.log(64),0,1)*22);out+='<rect x="'+(i*6)+'" y="'+(22-h).toFixed(1)+'" width="5" height="'+h.toFixed(1)+'"/>';}return out+'</svg>';}
 /* The recorded spaces published since this build: searched as the list is, each with its size
    and a Download button (or how its download is going). Once one arrives it joins the list. */
-function newerRec(o){var k=KINDS[o.kind]?o.kind:'hall';return {id:String(o.id),name:String(o.name),place:String(o.place||''),mat:String(o.mat||''),rec:String(o.rec||''),date:String(o.date||''),no:String(o.no||'Recorded'),kind:k,img:KINDS[o.img]?o.img:k,
+function newerRec(o){var k=KINDS[o.kind]?o.kind:'hall';return {id:String(o.id),name:String(o.name),place:String(o.place||''),mat:String(o.mat||''),rec:String(o.rec||''),date:String(o.date||''),no:String(o.no||'Recorded'),kind:k,img:KINDS[o.img]?o.img:k,pic:picOf(o),
  W:+o.W||14,D:+o.D||20,H:+o.H||8,bands:(o.bands||[2,2,2,2,2,2,2,2]).map(function(b){return clamp(+b||1,0.1,20);}),licence:String(o.licence||''),recorded:true,spatial:!!o.spatial,words:'new download',
  bytes:+o.bytes||0,going:!!o.going,done:+o.done||0,error:o.error?String(o.error):''};}
 function newerList(s){var x=s.newer,q=(s.brwQ||'').trim();if(!x||!Array.isArray(x.spaces))return [];
