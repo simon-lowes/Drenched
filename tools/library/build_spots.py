@@ -13,7 +13,7 @@ is checked before it plays.
 OUT_DIR gets <room>.<spot>.foa.flac, one flat folder, since a GitHub release holds no
 folders. The files are uploaded as they are, to the place spots.json's "base" names
 (.github/workflows/spots.yml builds and uploads them). The source recordings come from audEERING's public copy of
-OpenAIR or, for the rooms in ZENODO below, from the same Zenodo zip as the bundled
+OpenAIR or, for the rooms in ZENODO below, from the same zip as the bundled
 spot (each credited as the room is), one at a time, and are deleted once built unless
 --keep names a folder for them. --only rebuilds just the rooms it names and keeps the
 others' entries in spots.json as they are, so files already served stay valid.
@@ -127,7 +127,15 @@ def spots_of (room, recipe, files):
     return [(suffix (n).replace ("_", "-").lower(), label (room, suffix (n)), [n]) for n in names]
 
 
-# Rooms from Zenodo records: a pattern for the files in the bundled spot's zip that are
+# The seats of the Musical Theatre in Gdynia that are offered, of the 33 measured, by their
+# places on the authors' plan; left and right are those of someone facing the stage.
+GDYNIA_SEATS = {1: "Stalls, far left", 3: "Left box", 5: "Balcony 1, left", 6: "Balcony 1, far left", 7: "Balcony 2, left",
+                10: "Balcony 2, front", 11: "Balcony 2, front right", 12: "Balcony 2, back", 15: "Balcony 1, centre",
+                18: "Balcony 2, right", 20: "Balcony 1, far right", 23: "Right box", 27: "Stalls, centre",
+                30: "Amphitheatre, front", 31: "Amphitheatre, left", 32: "Amphitheatre, right", 33: "Amphitheatre, back"}
+
+
+# Rooms from Zenodo records (and one like them): a pattern for the files in the bundled spot's zip that are
 # the room's other spots, and the spot's id and name from the pattern's groups. Each
 # keeps the room's recipe (its channel order and turn), so every spot shares one frame.
 # Maida Vale keeps the bundled grid and loudspeaker; a receiver where the loudspeaker
@@ -149,6 +157,8 @@ ZENODO = {
                        lambda m: (f"{m[2].lower()}{m[3]}", f"Row {m[3]}, {dict (L='left', C='centre', R='right')[m[2]]}")),
     "anu-studio-felt": (r"RSoANU_RIRs_Bformat_[^/]+/Felt_Source(\d)/WAV Files/RIR_S\d_R(e?)(\d\d)x(\d\d)y\.wav", lambda m: anu_spot (m)),
     "anu-studio-wood": (r"RSoANU_RIRs_Bformat_[^/]+/Wood_Source(\d)/WAV Files/RIR_S\d_R(e?)(\d\d)x(\d\d)y\.wav", lambda m: anu_spot (m)),
+    "gdynia-theatre": (rf"ambisonics/5oa-36ch/pkt({'|'.join (f'{seat:02}' for seat in GDYNIA_SEATS)})_5oa-36ch\.wav",
+                       lambda m: (f"seat{m[1]}", GDYNIA_SEATS[int (m[1])])),
     "motus-bare": (r"0001_(\d)_sh_rirs\.wav", lambda m: (f"source-{m[1]}", f"Source {m[1]}")),
     "motus-furnished": (r"0020_(\d)_sh_rirs\.wav", lambda m: (f"source-{m[1]}", f"Source {m[1]}")),
 }

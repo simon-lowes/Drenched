@@ -25,6 +25,9 @@ The sources come in six shapes:
     as above, and made into true stereo; the B-format of both is kept as for two
     B-format files.
 
+A space whose files hold what the microphone heard of a sweep, not the response (the
+Musical Theatre in Gdynia), has the response worked out first (sweeps.py).
+
 A space measured with a probe of six omnis in opposed pairs on three axes (OK5) is
 made into first-order B-format from their mean and the pairs' differences, and
 decoded as above.
@@ -75,6 +78,7 @@ import csv
 import fnmatch
 import functools
 import hashlib
+import http.client
 import io
 import json
 import pathlib
@@ -87,6 +91,8 @@ import urllib.request
 import zipfile
 
 import numpy as np
+
+import sweeps
 
 ROOT = pathlib.Path (__file__).resolve().parents[2]
 MANIFEST = ROOT / "library" / "library.json"
@@ -263,6 +269,28 @@ PALIMPSEST_OMNIS = ((63, -12.0), (125, -7.0), (200, 1.0), (250, 2.5), (500, 2.0)
 # directions and times the direct sound arrives from and at).
 def hall_grid (name, md5):
     return zenodo (2641166, "360-BRIR-FOAIR-database.zip", f"360-BRIR-FOAIR-database/FOA/B Format (AmbiX)/{name}", md5)
+
+
+# Musical Theatre in Gdynia (Mroz, Swarcewicz and Repinski, Gdansk University of Technology,
+# CC BY 4.0): 33 seats, each a recording of one sweep from a loudspeaker 2 m up in the middle
+# of the stage, as fifth-order AmbiX, the microphone facing it. GDYNIA_SWEEP is the sweep
+# (octaves a second, starting phase in degrees), worked out from ten of the recordings.
+GDYNIA_SWEEP = (2.8860, 190)
+
+# How its loudspeaker colours the hall, in dB by frequency: the energy of the reverberation
+# over its decay time, which in a room is the power the loudspeaker gave out, by third
+# octaves, the middle of 17 seats (they agree within about 1 dB from 1 to 4 kHz and 4 dB below).
+# Held where it gave too little to go by, under 80 Hz and over 8 kHz. From 3 kHz up it is 2 to
+# 4 dB less than measured: any loudspeaker sends less of its highs to the sides than ahead,
+# so taking out all that the hall misses would leave the direct sound too bright.
+GDYNIA_SPEAKER = ((80, -11.0), (100, -5.0), (125, 2.5), (160, 6.5), (200, 9.5), (250, 12.0), (315, 12.0), (400, 9.0),
+                  (500, 8.5), (630, 8.0), (800, 5.5), (1000, 3.0), (1250, -1.0), (2000, -1.0), (2500, -5.0), (3150, -6.0),
+                  (4000, -8.0), (5000, -9.5), (6300, -7.0), (8000, -8.0))
+
+
+def gdynia (seat, md5):
+    page = "spatial-acoustic-impulse-response-dataset-of-the-main-auditorium-musical-theatre-in-gdynia,225073258258139-0"
+    return f"https://mostwiedzy.pl/en/open-research-data/{page}/download#ambisonics/5oa-36ch/pkt{seat:02}_5oa-36ch.wav#{md5}"
 
 
 # Stage positions (MAIR guide, Fig. 2): S3 and S6 are front-row speakers either
@@ -578,6 +606,22 @@ SOURCES = {
                                        palimpsest ("07_Air_Raid_Shelter/07-K*/07b-*.wav", "f89d53e3dc8327152eeb76e1ef5c53dc")],
                              "burst": PALIMPSEST_CARDIOIDS, "strays": [[(0.83, 0.98), (1.02, 1.38)], [(0.52, 0.68), (1.1, 1.25)]],
                              "quieten": [(1.5, 1.85), (1.7, 2.2)], "lowest": 100},
+
+    # Musical Theatre in Gdynia: the middle of the amphitheatre's front, of the stalls and of
+    # the first balcony. The recordings are clipped in the sweep's low notes, which sweeps.py
+    # puts right. While the sweep was at its loudest, around 400 Hz, X, Y and Z also picked up a
+    # rumble under 100 Hz that W did not ("rumble"), and their highs lean to the right
+    # ("straighten"). The last of the tail is under the hall's own noise in the high notes
+    # ("quieten").
+    "gdynia-theatre": {"bformat": gdynia (30, "4f056f33b63573f12e8184a01b082de1"),
+                       "acn": 36, "swept": GDYNIA_SWEEP, "speaker": GDYNIA_SPEAKER,
+                       "straighten": True, "rumble": 200, "quieten": (1.5, 2.6)},
+    "gdynia-theatre-stalls": {"bformat": gdynia (27, "9f12c65ff261a1700e2fcaaa7635a263"),
+                              "acn": 36, "swept": GDYNIA_SWEEP, "speaker": GDYNIA_SPEAKER,
+                              "straighten": True, "rumble": 200, "quieten": (1.5, 2.6)},
+    "gdynia-theatre-balcony": {"bformat": gdynia (15, "5da6c4d12ef92b72d62c98561d60e3bd"),
+                               "acn": 36, "swept": GDYNIA_SWEEP, "speaker": GDYNIA_SPEAKER,
+                               "straighten": True, "rumble": 200, "quieten": (1.5, 2.6)},
 }
 
 
@@ -612,7 +656,7 @@ def fetch (request, attempts=8):
                 raise
             wait = error.headers.get ("Retry-After", "")
             time.sleep (min (300, int (wait) if wait.isdigit() else 5 * 2 ** attempt))
-        except (urllib.error.URLError, TimeoutError):
+        except (urllib.error.URLError, http.client.HTTPException, ConnectionError, TimeoutError):
             if attempt == attempts - 1:
                 raise
             time.sleep (5 * 2 ** attempt)
@@ -820,6 +864,18 @@ def without_burst (signal, rate, colour):
     return np.fft.irfft (np.fft.rfft (signal, size) * gain, size)[:len (signal)]
 
 
+def without_speaker (signal, rate, colour):
+    """A response with its loudspeaker's colour (dB by frequency) taken out, by a
+    minimum-phase filter, as a loudspeaker's own colour is."""
+    size = 1 << int (np.ceil (np.log2 (len (signal) + rate)))
+    octave = np.log2 (np.maximum (np.fft.rfftfreq (size, 1 / rate), 1.0))
+    at, level = zip (*colour)
+    cepstrum = np.fft.irfft (-np.interp (octave, np.log2 (at), level) * np.log (10) / 20, size)
+    cepstrum[1:size // 2] *= 2.0
+    cepstrum[size // 2 + 1:] = 0.0
+    return np.fft.irfft (np.fft.rfft (signal, size) * np.exp (np.fft.rfft (cepstrum)), size)[:len (signal)]
+
+
 def without_strays (signal, rate, spans, frame=2048):
     """The signal with something that happened while it died away (a piece of the burst
     balloon landing, a step) turned down: in each span ("from" and "to", in seconds after
@@ -893,14 +949,69 @@ def first_order (path, recipe):
     """W, X, Y, Z of a space's B-format file and its sample rate: a first-order file in
     that order, or the first four channels of a higher-order AmbiX file ("acn": its
     channel count; ACN order W, Y, Z, X). "turn" turns the microphone that many
-    degrees to the left, so a source at that azimuth ends up straight ahead. "quieten"
+    degrees to the left, so a source at that azimuth ends up straight ahead. "swept" is
+    the sweep (sweeps.py) of a file that holds a recording of one, and "speaker" the
+    colour of its loudspeaker, to take out (without_speaker). "straighten" brings its
+    highs to where its middle notes come from (straightened). "rumble" holds X, Y and
+    Z below that many Hz to the pressure's own decay (follow_pressure). "quieten"
     carries the tail on below its noise (outlast_noise)."""
     audio, rate = read (path, recipe.get ("acn", 4))
+    if "swept" in recipe:
+        audio = sweeps.responses (audio[:4], rate, *recipe["swept"])
+    if "speaker" in recipe:
+        audio = [without_speaker (c, rate, recipe["speaker"]) for c in audio]
     w, x, y, z = (audio[0], audio[3], audio[1], audio[2]) if "acn" in recipe else audio
     angle = np.radians (recipe.get ("turn", 0))
     x, y = np.cos (angle) * x + np.sin (angle) * y, np.cos (angle) * y - np.sin (angle) * x
     wxyz = [w, x, y, z]
+    if recipe.get ("straighten"):
+        wxyz = straightened (wxyz, rate)
+    if "rumble" in recipe:
+        wxyz = follow_pressure (wxyz, rate, frame=4096, below=recipe["rumble"])
     return (outlast_noise (wxyz, rate, quiet=recipe["quieten"]) if "quieten" in recipe else wxyz), rate
+
+
+def straightened (wxyz, rate):
+    """X, Y and Z with their highs brought to where the middle notes come from. The first
+    order of a large spherical microphone goes wrong above a few kHz, the same way in every
+    recording: at the theatre in Gdynia the highs of a sound straight ahead lean up to 60
+    degrees to the right, and the reverb's a little. So from 1 to 2 kHz up, what each
+    direction hears in step with the pressure beyond its share from 500 to 1500 Hz, by third
+    octaves, is taken off it: as measured in the direct sound for the direct sound, and as
+    measured from 80 to 500 ms, where the sound comes from everywhere, for all that follows."""
+    onset = int (np.argmax (np.abs (wxyz[0]) > 0.3 * np.max (np.abs (wxyz[0]))))
+    length = len (wxyz[0])
+    fade = np.zeros (length)  # 1 through the direct sound, then to nothing from 2 to 5 ms after it
+    fade[:onset + int (0.002 * rate)] = 1
+    down = fade[onset + int (0.002 * rate):onset + int (0.005 * rate)]
+    down[:] = np.cos (np.linspace (0, np.pi / 2, len (down))) ** 2
+    direct = fade.copy()
+    begin = max (0, onset - int (0.0015 * rate))
+    direct[:begin] = 0
+    direct[begin:onset] = np.sin (np.linspace (0, np.pi / 2, onset - begin)) ** 2
+    late = np.zeros (length)
+    late[onset + int (0.08 * rate):onset + int (0.5 * rate)] = 1
+    size = 1 << int (np.ceil (np.log2 (length + rate // 4)))
+    f = np.fft.rfftfreq (size, 1 / rate)
+    low = (np.arange (len (f)) * 2 ** (-1 / 6)).astype (int)
+    high = np.maximum (np.minimum (len (f), (np.arange (len (f)) * 2 ** (1 / 6)).astype (int) + 1), low + 1)
+
+    def third_octaves (values):
+        summed = np.concatenate ([[0], np.cumsum (values)])
+        return summed[high] - summed[low]
+
+    middle = (f > 500) & (f < 1500)
+    share = np.clip (np.log2 (np.maximum (f, 1.0) / 1000), 0, 1)
+    result = [c.copy() for c in wxyz]
+    for measured, corrected in ((direct, fade), (late, 1 - fade)):
+        heard = [np.fft.rfft (c * measured, size) for c in wxyz]
+        pressure = np.abs (heard[0]) ** 2
+        part = np.fft.rfft (wxyz[0] * corrected, size)
+        for i in (1, 2, 3):
+            cross = np.conj (heard[0]) * heard[i]
+            excess = share * (third_octaves (cross) / third_octaves (pressure) - np.sum (cross[middle].real) / np.sum (pressure[middle]))
+            result[i] -= np.fft.irfft (part * excess, size)[:length]
+    return result
 
 
 def decode_bformat (wxyz, rate):
@@ -1108,9 +1219,10 @@ def probe_bformat (path, source, quieten=False):
     return (outlast_noise (wxyz, rate) if quieten else wxyz), rate
 
 
-def follow_pressure (wxyz, rate, frame=1024):
+def follow_pressure (wxyz, rate, frame=1024, below=None):
     """X, Y and Z scaled down, frame by frame and third octave by third octave after
-    the first 80 ms, wherever they carry more of W's energy than in 80-500 ms."""
+    the first 80 ms, wherever they carry more of W's energy than in 80-500 ms.
+    "below" leaves everything above that many Hz as it is."""
     w, *velocity = wxyz
     hop, window, n = frame // 4, np.hanning (frame), len (w)
     starts = np.arange (0, n + frame, hop)
@@ -1135,6 +1247,8 @@ def follow_pressure (wxyz, rate, frame=1024):
     ratio = np.median (ev[at (0.08):at (0.5)] / np.maximum (ew[at (0.08):at (0.5)], 1e-30), axis=0)
     scale = np.minimum (1.0, np.sqrt (ratio * ew / np.maximum (ev, 1e-30)))
     scale[:at (0.08)] = 1.0
+    if below:
+        scale[:, int (np.ceil (below * frame / rate)):] = 1.0
     norm = np.sum (window ** 2) / hop
     result = []
     for m in motion:
