@@ -1201,4 +1201,15 @@ float applyLivingBlend (ImpulseResponseSet& responses, float livingPercent, doub
     return static_cast<float> (std::sin (angle));
 }
 
+std::vector<float> lateShares (double sampleRate, double mixingTimeSeconds)
+{
+    const auto tm = std::max (mixingTimeSeconds, 0.001);
+    std::vector<float> shares (static_cast<std::size_t> (std::ceil (2.0 * tm * sampleRate)));
+
+    for (std::size_t n = 0; n < shares.size(); ++n)
+        shares[n] = static_cast<float> (bands::raisedCosine ((static_cast<double> (n) / sampleRate - tm) / tm));
+
+    return shares;
+}
+
 } // namespace drenched

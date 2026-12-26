@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 #include <vector>
 
 using namespace drenched;
@@ -134,6 +135,29 @@ TEST_CASE ("Rooms that play together answer a click as the reverb does, living t
         const auto answers = playedTogether (asFed (room));
         REQUIRE (answers.size() == 1);
         CHECK (differenceDb (clicked (request, answers[0].length(), {}, 4800), answers[0]) < -80.0);
+    }
+}
+
+TEST_CASE ("A room in two parts answers a click with each at its level, as the reverb does", "[played][morph]")
+{
+    for (auto request : { modelled (0.0f), modelled (60.0f), algorithm (0) })
+    {
+        INFO ((request.algorithmic ? "algorithm, " : "modelled, ") << request.livingPercent << " % living");
+        request.splitsTail = true;
+        auto room = built (request);
+        REQUIRE (room.splitSeconds > 0.0);
+
+        for (const auto [early, late] : { std::pair { 1.0f, 0.4f }, std::pair { 0.0f, 1.0f }, std::pair { 0.7f, 0.0f } })
+        {
+            INFO ("early " << early << ", late " << late);
+            room.early = early;
+            room.late = late;
+            ReverbControls controls;
+            controls.earlyLevel = early;
+            controls.lateLevel = late;
+            const auto answer = playedTogether (asFed (room))[0];
+            CHECK (differenceDb (clicked (request, answer.length(), controls, 4800), answer) < -70.0); // of one part, so of less than the whole
+        }
     }
 }
 

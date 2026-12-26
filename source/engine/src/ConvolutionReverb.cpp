@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <list>
 #include <numbers>
 
 namespace drenched
@@ -76,23 +77,66 @@ void runFading (Svf& filter, float* x, std::size_t n, float from, float to) noex
 } // namespace
 
 //==============================================================================
-ReverbKernel::ReverbKernel (const ImpulseResponseSet& responses, const LivingTailDesign& tail, std::size_t latency)
-    : rate (responses.sampleRate),
-      irLength (responses.length()),
-      fromLeft (pathsFrom (responses, ImpulseResponseSet::leftToLeft, ImpulseResponseSet::leftToRight), latency, leftWork),
-      fromRight (pathsFrom (responses, ImpulseResponseSet::rightToLeft, ImpulseResponseSet::rightToRight), latency, rightWork),
+struct ReverbKernel::Parts
+{
+    using Paths = std::vector<std::span<const float>>;
+
+    Parts (Paths left, Paths right, double sampleRate, double splitSeconds) : late { std::move (left), std::move (right) }
+    {
+        if (splitSeconds <= 0.0)
+            return;
+
+        // The same crossing as the living blend's (applyLivingBlend()), so that a living
+        // tail is all on the late side.
+        const auto shares = lateShares (sampleRate, splitSeconds);
+
+        for (std::size_t source = 0; source < late.size(); ++source)
+        {
+            for (auto& path : late[source])
+            {
+                const auto length = std::min (path.size(), shares.size());
+                auto& before = kept.emplace_back (path.begin(), path.begin() + static_cast<std::ptrdiff_t> (length));
+                auto& after = kept.emplace_back (path.begin(), path.end());
+
+                for (std::size_t n = 0; n < length; ++n)
+                {
+                    after[n] *= shares[n];
+                    before[n] -= after[n]; // the two make the whole again
+                }
+
+                early[source].emplace_back (before);
+                path = after;
+            }
+        }
+    }
+
+    std::array<Paths, 2> late, early; // from the left input and from the right one
+    std::list<std::vector<float>> kept;
+};
+
+ReverbKernel::ReverbKernel (const Parts& parts, double sampleRate, std::size_t length, const LivingTailDesign& tail, std::size_t latency)
+    : rate (sampleRate),
+      irLength (length),
+      fromLeft (parts.late[0], latency, leftWork),
+      fromRight (parts.late[1], latency, rightWork),
+      earlyFromLeft (parts.early[0].empty() ? nullptr : std::make_unique<PartitionedConvolver> (parts.early[0], latency, leftWork)),
+      earlyFromRight (parts.early[1].empty() ? nullptr : std::make_unique<PartitionedConvolver> (parts.early[1], latency, rightWork)),
       tailDesign (tail),
       livingRing (tail.ringSeconds())
 {
 }
 
-ReverbKernel::ReverbKernel (const SpatialResponseSet& responses, const LivingTailDesign& tail, std::size_t latency)
-    : rate (responses.sampleRate),
-      irLength (responses.length()),
-      fromLeft (pathsFrom (responses.paths[0]), latency, leftWork),
-      fromRight (pathsFrom (responses.paths[1]), latency, rightWork),
-      tailDesign (tail),
-      livingRing (tail.ringSeconds())
+ReverbKernel::ReverbKernel (const ImpulseResponseSet& responses, const LivingTailDesign& tail, std::size_t latency, double splitSeconds)
+    : ReverbKernel (Parts (pathsFrom (responses, ImpulseResponseSet::leftToLeft, ImpulseResponseSet::leftToRight),
+                           pathsFrom (responses, ImpulseResponseSet::rightToLeft, ImpulseResponseSet::rightToRight),
+                           responses.sampleRate, splitSeconds),
+                    responses.sampleRate, responses.length(), tail, latency)
+{
+}
+
+ReverbKernel::ReverbKernel (const SpatialResponseSet& responses, const LivingTailDesign& tail, std::size_t latency, double splitSeconds)
+    : ReverbKernel (Parts (pathsFrom (responses.paths[0]), pathsFrom (responses.paths[1]), responses.sampleRate, splitSeconds),
+                    responses.sampleRate, responses.length(), tail, latency)
 {
 }
 
@@ -100,10 +144,16 @@ void ReverbKernel::reset() noexcept
 {
     fromLeft.reset();
     fromRight.reset();
+
+    if (earlyFromLeft != nullptr && earlyFromRight != nullptr)
+    {
+        earlyFromLeft->reset();
+        earlyFromRight->reset();
+    }
 }
 
 void ReverbKernel::process (const float* inL, const float* inR, float* const* outputs, float* const* scratch,
-                            std::size_t numSamples) noexcept
+                            std::size_t numSamples, const float* earlyGains, const float* lateGains) noexcept
 {
     fromLeft.process (inL, outputs, numSamples);
     fromRight.process (inR, scratch, numSamples);
@@ -111,6 +161,23 @@ void ReverbKernel::process (const float* inL, const float* inR, float* const* ou
     for (std::size_t k = 0; k < numOutputs(); ++k)
         for (std::size_t n = 0; n < numSamples; ++n)
             outputs[k][n] += scratch[k][n];
+
+    if (lateGains != nullptr)
+        for (std::size_t k = 0; k < numOutputs(); ++k)
+            for (std::size_t n = 0; n < numSamples; ++n)
+                outputs[k][n] *= lateGains[n];
+
+    if (earlyFromLeft == nullptr || earlyFromRight == nullptr)
+        return;
+
+    for (auto* early : { earlyFromLeft.get(), earlyFromRight.get() })
+    {
+        early->process (early == earlyFromLeft.get() ? inL : inR, scratch, numSamples);
+
+        for (std::size_t k = 0; k < numOutputs(); ++k)
+            for (std::size_t n = 0; n < numSamples; ++n)
+                outputs[k][n] += scratch[k][n] * (earlyGains != nullptr ? earlyGains[n] : 1.0f);
+    }
 }
 
 //==============================================================================
@@ -121,7 +188,7 @@ std::size_t ConvolutionReverb::lowCpuLatency (double sampleRate) noexcept
 
 ConvolutionReverb::ConvolutionReverb()
 {
-    for (auto* buffer : { &wetInL, &wetInR, &tailInL, &tailInR, &handInL, &handInR, &zeros, &monoCopy })
+    for (auto* buffer : { &wetInL, &wetInR, &tailInL, &tailInR, &handInL, &handInR, &zeros, &monoCopy, &earlyGains, &lateGains })
         buffer->assign (chunkSize, 0.0f);
 
     for (auto* buffer : { &dry, &wet, &tmp, &scratch, &tails })
@@ -711,7 +778,7 @@ void ConvolutionReverb::updateFreeze (const ReverbControls& c) noexcept
     }
 }
 
-void ConvolutionReverb::runKernels (std::size_t n) noexcept
+void ConvolutionReverb::runKernels (std::size_t n, const float* early, const float* late) noexcept
 {
     // A new kernel takes the input over during a short fade, the one it replaced
     // hearing less and less of it, so that a change of room never clicks however
@@ -738,7 +805,7 @@ void ConvolutionReverb::runKernels (std::size_t n) noexcept
     }
 
     if (current != nullptr)
-        current->process (wetInL.data(), wetInR.data(), wetPtr.data(), scratchPtr.data(), n);
+        current->process (wetInL.data(), wetInR.data(), wetPtr.data(), scratchPtr.data(), n, early, late);
     else
         for (std::size_t k = 0; k < numOut; ++k)
             std::fill_n (wetPtr[k], n, 0.0f);
@@ -746,7 +813,7 @@ void ConvolutionReverb::runKernels (std::size_t n) noexcept
     // The previous kernel keeps sounding its tail, taking no new input once the handover is over.
     if (ringing != nullptr)
     {
-        ringing->process (ringInL, ringInR, tmpPtr.data(), scratchPtr.data(), n);
+        ringing->process (ringInL, ringInR, tmpPtr.data(), scratchPtr.data(), n, early, late);
 
         for (std::size_t k = 0; k < numOut; ++k)
             for (std::size_t i = 0; i < n; ++i)
@@ -763,7 +830,7 @@ void ConvolutionReverb::runKernels (std::size_t n) noexcept
 
     if (fading != nullptr)
     {
-        fading->process (zeros.data(), zeros.data(), tmpPtr.data(), scratchPtr.data(), n);
+        fading->process (zeros.data(), zeros.data(), tmpPtr.data(), scratchPtr.data(), n, early, late);
 
         const auto step = 1.0f / static_cast<float> (std::max<std::size_t> (fadeLength, 1));
 
@@ -900,6 +967,8 @@ const ReverbControls& ConvolutionReverb::finiteControls (const ReverbControls& a
 
     keep (asked.mix, kept.mix);
     keep (asked.wetLevel, kept.wetLevel);
+    keep (asked.earlyLevel, kept.earlyLevel);
+    keep (asked.lateLevel, kept.lateLevel);
     keep (asked.predelayMs, kept.predelayMs);
     keep (asked.brightnessDb, kept.brightnessDb);
     keep (asked.lowCutHz, kept.lowCutHz);
@@ -970,6 +1039,7 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
     // A morph hands the room over to another reverb by fading this one's wet part, gliding
     // with the mix so it never clicks.
     mix.wet *= std::clamp (c.wetLevel, 0.0f, 1.0f);
+    const auto earlyLevel = std::clamp (c.earlyLevel, 0.0f, 1.0f), lateLevel = std::clamp (c.lateLevel, 0.0f, 1.0f);
     const auto targetDelay = static_cast<float> (std::clamp (static_cast<double> (c.predelayMs) * 0.001, 0.0, maxPredelaySeconds) * sampleRate);
     const auto width = std::clamp (c.widthPercent, 0.0f, 200.0f) / 100.0f;
     // Some of the ducking may be only where the sound it follows is; the rest is of everything.
@@ -989,6 +1059,8 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
     {
         dryGain = mix.dry;
         wetGain = mix.wet;
+        earlyGain = earlyLevel;
+        lateGain = lateLevel;
         outGain = c.outputGain;
         delaySamples = targetDelay;
         dryTap = current != nullptr ? current->latency() : 0;
@@ -1134,7 +1206,19 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
             wetInR[i] *= convInputGain;
         }
 
-        runKernels (n);
+        // Both parts whole, as they are but for a morph of the tail alone, cost nothing.
+        const auto parted = differs (earlyGain, 1.0f) || differs (lateGain, 1.0f) || differs (earlyLevel, 1.0f) || differs (lateLevel, 1.0f);
+
+        for (std::size_t i = 0; parted && i < n; ++i)
+        {
+            earlyGains[i] = earlyGain = earlyLevel + gainCoef * (earlyGain - earlyLevel);
+            lateGains[i] = lateGain = lateLevel + gainCoef * (lateGain - lateLevel);
+        }
+
+        if (! parted)
+            earlyGain = lateGain = 1.0f;
+
+        runKernels (n, parted ? earlyGains.data() : nullptr, parted ? lateGains.data() : nullptr);
         livingTail.setMovement (c.movement, c.movementRateHz);
         livingTail.setShimmer (c.shimmer, c.shimmerSemitones);
         livingTail.process (tailInL.data(), tailInR.data(), tailPtr.data(), numOut, tailScale, n);
@@ -1143,6 +1227,11 @@ void ConvolutionReverb::process (float* const* channels, std::size_t numChannels
             for (std::size_t k = 0; k < numOut; ++k)
                 for (std::size_t i = 0; i < n; ++i)
                     tailPtr[k][i] *= tailGain[k];
+
+        if (parted)
+            for (std::size_t k = 0; k < numOut; ++k)
+                for (std::size_t i = 0; i < n; ++i)
+                    tailPtr[k][i] *= lateGains[i];
 
         // Crossfade between the convolution and the living tail. Out of a
         // freeze the tail still plays at the kernel's living level.
