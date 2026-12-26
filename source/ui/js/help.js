@@ -57,6 +57,7 @@ var HELP={
  shim:{tip:'Feeds the tail back a pitch higher each time round, so it glows upward.',more:'Heard in the algorithms, and in a room with Living tail turned up. The button beside it picks the interval.'},
  shimInt:{tip:'Picks how far shimmer climbs or falls, from an octave down to two up.'},
  morph:{tip:'Moves the reverberation from this space to a second one you choose.',more:'The button beside it names the morph space and opens Spaces, where the two-circle button beside a space picks it.'},
+ morphTail:{tip:'Moves only the tail, and keeps the early reflections of this space.',on:'Goes back to moving the whole room, early reflections and all.',more:'Early reflections say how big and near a room is, so the sound stays where it stands while the tail changes around it.'},
  cpu:{tip:'Plays everything 21 ms late to run the reverb on a third of the power.',on:'Returns to full power with no added delay, as you need to play live.',more:'Your DAW makes up the delay, so it stays in time; leave it off when you play live through the reverb.'},
  cf:{tip:'Leans the mix towards close groups or far ones by turning the other down.',more:'Groups in Main mix are not changed.'},
  g1l:{tip:'Sets how loud the mics playing through group 1 are, after the room.'},

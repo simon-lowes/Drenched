@@ -99,9 +99,11 @@ body{font:14px system-ui,sans-serif;color:#eee}
 .psy.in{margin:-4px 0}:is(.nc-l,.nm,.an-lab,.blk-l,.fr .t span,.rt-c .t span)>.lk{margin-top:-6px;margin-bottom:-6px}
 .shi{flex:none;min-width:30px;height:16px;line-height:14px;margin:0 0 0 4px;padding:0 4px;border-radius:var(--rad);border:1px solid var(--ln);background:transparent;color:var(--num,var(--tx));font:11px var(--fnum,inherit);font-variant-numeric:tabular-nums;vertical-align:middle;cursor:pointer}
 .shi.off{color:var(--tx2);opacity:.75}.shi:hover{opacity:1}
-.shi.gsy{line-height:0;padding:0 4px}.shi.gsy[aria-pressed="true"]{color:var(--ac);border-color:var(--ac)}.shi.gsy svg{height:11px;vertical-align:middle}
-.shi.dsc{font-family:var(--fui,inherit)}
+.shi.gsy{line-height:0;padding:0 4px}.shi.gsy[aria-pressed="true"],.shi.mpt[aria-pressed="true"]{color:var(--ac);border-color:var(--ac)}.shi.gsy svg{height:11px;vertical-align:middle}
+.shi.dsc,.shi.mpt{font-family:var(--fui,inherit)}
 .shi.mph{max-width:92px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-family:var(--fui,inherit);font-variant-numeric:normal}
+/* its row holds two buttons, so the value takes only the room 100% needs */
+.adv .row .ro[data-type="morph"]{width:56px}
 /* The decay link: one curve for both sides, or a side to edit while the other shows faintly.
    A quiet segment control by default; each look restyles it below in its own idiom. */
 .dlk{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;font-weight:400;letter-spacing:0;text-transform:none;flex-shrink:0}

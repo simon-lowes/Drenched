@@ -123,6 +123,12 @@ struct ImpulseResponseRequest
     // 0 is every earlier version's noise.
     std::uint64_t noiseSeed = 0;
 
+    // Convolve the early reflections and the late reverberation apart, each at a level of
+    // its own (see ReverbKernel), for a morph that moves the tail alone. This is when the
+    // one gives way to the other, by which a delayed direct sound is over; 0 convolves the
+    // whole at once. It costs a second, short convolution and changes nothing in the response.
+    double splitSeconds = 0.0;
+
     bool operator== (const ImpulseResponseRequest&) const = default;
 };
 

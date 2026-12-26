@@ -36,13 +36,18 @@ class ReverbKernel
 public:
     /** True stereo, for a stereo output. A latency (see PartitionedConvolver)
         makes the convolution cheaper and that many samples late; the reverb
-        then delays its dry sound and living tail to match. */
+        then delays its dry sound and living tail to match.
+
+        With splitSeconds (a room's mixing time), the early reflections and the late
+        reverberation are convolved apart, crossing over from there to twice as long,
+        so that each has a level of its own (ReverbControls::earlyLevel and lateLevel).
+        Together they are the whole response. */
     explicit ReverbKernel (const ImpulseResponseSet& responses, const LivingTailDesign& tail = {},
-                           std::size_t latency = 0);
+                           std::size_t latency = 0, double splitSeconds = 0.0);
 
     /** Any output layout (see spreadResponses()). */
     explicit ReverbKernel (const SpatialResponseSet& responses, const LivingTailDesign& tail = {},
-                           std::size_t latency = 0);
+                           std::size_t latency = 0, double splitSeconds = 0.0);
 
     double sampleRate() const noexcept { return rate; }
     std::size_t length() const noexcept { return irLength; }
@@ -62,14 +67,21 @@ public:
     void reset() noexcept;
 
     /** Overwrites numOutputs() outputs. scratch holds as many buffers of the
-        same size as workspace. Real-time safe. */
+        same size as workspace. earlyGains and lateGains are each sample's level of the
+        two parts, or null for both whole; a kernel that isn't split plays all of itself
+        at lateGains. Real-time safe. */
     void process (const float* inL, const float* inR, float* const* outputs, float* const* scratch,
-                  std::size_t numSamples) noexcept;
+                  std::size_t numSamples, const float* earlyGains = nullptr, const float* lateGains = nullptr) noexcept;
 
 private:
+    // What each input's convolvers play: spans of the response, or of the parts it was split into.
+    struct Parts;
+    ReverbKernel (const Parts& parts, double sampleRate, std::size_t length, const LivingTailDesign& tail, std::size_t latency);
+
     double rate;
     std::size_t irLength;
-    PartitionedConvolver fromLeft, fromRight;
+    PartitionedConvolver fromLeft, fromRight;                       // the whole response, or its late part
+    std::unique_ptr<PartitionedConvolver> earlyFromLeft, earlyFromRight; // its early part, when split
     LivingTailDesign tailDesign;
     double livingRing = 0.0;
     float living = 0.0f;
@@ -80,6 +92,10 @@ struct ReverbControls
 {
     float mix = 0.3f;            // 0 dry .. 1 wet, equal power
     float wetLevel = 1.0f;       // 0 .. 1, scales the wet part of the mix (a morph fading this reverb out for another)
+    // The levels of the early reflections and of the late reverberation (the living tail
+    // with it), 0 .. 1, where the kernel is split (see ReverbKernel); one that isn't plays
+    // all of itself at lateLevel. A morph of the tail alone uses them.
+    float earlyLevel = 1.0f, lateLevel = 1.0f;
     float predelayMs = 0.0f;
     float brightnessDb = 0.0f;   // tilt: half up above 2.5 kHz, half down below 250 Hz
     float lowCutHz = 20.0f;
@@ -228,7 +244,7 @@ private:
     void settleTone (const ReverbControls& controls) noexcept;
     void glideTone (const ReverbControls& controls) noexcept;
     void designTone (bool cuts, bool shelves, bool mono, std::size_t rampSamples) noexcept; // 0: at once
-    void runKernels (std::size_t numSamples) noexcept;
+    void runKernels (std::size_t numSamples, const float* earlyGains, const float* lateGains) noexcept;
     void restart() noexcept; // clears the wet path alone; the dry sound plays on
     void delayDry (std::size_t wanted, std::size_t numSamples) noexcept;
 
@@ -279,6 +295,7 @@ private:
 
     // Smoothed gains.
     float dryGain = 1.0f, wetGain = 0.0f, outGain = 1.0f, duckGain = 1.0f, gainCoef = 0.0f;
+    float earlyGain = 1.0f, lateGain = 1.0f; // the two parts of a split kernel
     float duckEnvelope = 0.0f, attackCoef = 0.0f, releaseCoef = 0.0f, releaseMs = 0.0f;
     bool firstBlock = true;
     ReverbControls lastFinite; // the controls as last played, every value a number
@@ -317,7 +334,7 @@ private:
     float livingGain = 0.0f, livingStep = 0.0f; // the kernel's living level, gliding
 
     // Workspace: chunkSize each, or maxChannels blocks of chunkSize.
-    std::vector<float> wetInL, wetInR, tailInL, tailInR, handInL, handInR, zeros, monoCopy;
+    std::vector<float> wetInL, wetInR, tailInL, tailInR, handInL, handInR, zeros, monoCopy, earlyGains, lateGains;
     std::vector<float> dry, wet, tmp, scratch, tails;
     std::array<float*, maxChannels> wetPtr {}, tmpPtr {}, scratchPtr {}, tailPtr {};
 };

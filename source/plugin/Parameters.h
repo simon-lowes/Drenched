@@ -98,6 +98,9 @@ namespace ParamIDs
     // Morph: how far the reverberation has moved from the chosen space to the morph space
     // (UiIDs::morphSpace). 0 % plays the chosen space alone, as every earlier session did.
     inline constexpr auto morph = "morph";
+    // On, Morph moves the late reverberation alone and the chosen space keeps its early
+    // reflections. Off, it moves the whole room, as it always did.
+    inline constexpr auto morphTail = "morphTail";
 
     // The mic rig's live controls (see MicRig.h): Close/Far leans the balance between the
     // groups marked close and those marked far, and each of the four group lanes has a level
@@ -171,7 +174,7 @@ namespace ParamIDs
     inline constexpr bool eqOnByDefault (std::size_t band) noexcept { return band < 6; }
 
     /** Every id, in a fixed order, for code that keeps per-parameter state. */
-    inline constexpr std::array<const char*, 145> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
+    inline constexpr std::array<const char*, 146> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
                                                            predelaySync, crossover, wetLowCut, wetHighCut, width, ducking, monoBelow,
                                                            decay[0], decay[1], decay[2], decay[3], decay[4], decay[5], decay[6], decay[7],
                                                            living, movement, movementRate, reverse, gate, attack, directLevel, directDelay,
@@ -199,7 +202,7 @@ namespace ParamIDs
                                                            micGroupAcross[2], micGroupAlong[2], micGroupTurn[2],
                                                            micGroupAcross[3], micGroupAlong[3], micGroupTurn[3],
                                                            duckSidechain, duckReturn, levelMatch, duckFocus, gateNote, deEss,
-                                                           echo, echoTime, echoNote, drive };
+                                                           echo, echoTime, echoNote, drive, morphTail };
 
     /** The same, as strings. */
     inline const juce::StringArray& all()
@@ -731,6 +734,9 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
 
     layout.add (std::make_unique<Float> ("Drive", ParameterID { ParamIDs::drive, 1 }, "Drive",
                                          NormalisableRange<float> (0.0f, 100.0f, 1.0f), 0.0f, percent));
+
+    // Off, Morph moves the whole room, which is all it used to do.
+    layout.add (std::make_unique<Bool> ("MrphTail", ParameterID { ParamIDs::morphTail, 1 }, "Morph the tail only", false));
 
     return layout;
 }

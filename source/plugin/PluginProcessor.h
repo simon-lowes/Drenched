@@ -185,6 +185,10 @@ public:
     juce::String chosenMorphId();
 
     /** Whether Morph has its space to play: one is chosen and its room built. From any thread. */
+    /** Whether Morph moves the late reverberation alone, the chosen space keeping its early
+        reflections. */
+    bool morphsTailOnly() const noexcept { return params.morphTail.load() >= 0.5f; }
+
     bool morphReady() const noexcept { return morphActive.load() && morphReverb.hasRoom(); }
 
     /** The extra spot chosen in a library room (an id from spots.json), or empty for its
@@ -676,6 +680,7 @@ private:
         Setting drive;
         Setting echo, echoTime, echoNote;
         Setting morph;
+        Setting morphTail;
         std::array<Setting, micGroupSlots> micGroupLevel {}, micGroupMute {};
         std::array<Setting, micGroupSlots> micGroupAcross {}, micGroupAlong {}, micGroupTurn {};
         Setting cloudSize;

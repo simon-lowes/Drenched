@@ -17,6 +17,11 @@ struct PlayedRoom
     LivingTailDesign tail;
     float living = 0.0f; // the living tail's level
     float gain = 1.0f;   // the room's level among those it plays with
+
+    // Where a kernel in two parts splits (see ReverbKernel), 0 for one whole, and the level
+    // of each part, as ReverbControls::earlyLevel and lateLevel.
+    double splitSeconds = 0.0;
+    float early = 1.0f, late = 1.0f;
 };
 
 /** How rooms that play together answer a click: the sum of all they play, up to

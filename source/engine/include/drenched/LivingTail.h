@@ -227,4 +227,8 @@ ImpulseResponseSet livingTailResponse (const LivingTailDesign& design, std::size
     the tail to the unblended response. */
 float applyLivingBlend (ImpulseResponseSet& responses, float livingPercent, double mixingTimeSeconds);
 
+/** How much of each sample of a response is late reverberation, up to where all of it is:
+    0 to the mixing time, then rising to 1 by twice it, as applyLivingBlend() has it. */
+std::vector<float> lateShares (double sampleRate, double mixingTimeSeconds);
+
 } // namespace drenched

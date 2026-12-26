@@ -2,6 +2,8 @@
 
 #include <Library.h>
 
+#include <drenched/SurroundResponse.h>
+
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
@@ -228,6 +230,98 @@ TEST_CASE ("At 100 % Morph plays the morph space's reverberation alone", "[morph
     }
 }
 
+TEST_CASE ("Morph can take the tail alone and leave the chosen space its early reflections", "[morph][audio]")
+{
+    const auto played = [] (const char* to, float morph, bool tailOnly)
+    {
+        return play ({ "modelled-hall", to, morph }, [tailOnly] (DrenchedProcessor& p)
+        {
+            decayOf (p, bundledSpaces[0].decaySeconds);
+            set (p, ParamIDs::predelay, 0.0f);
+
+            if (tailOnly)
+                set (p, ParamIDs::morphTail, 1.0f);
+        });
+    };
+
+    // The first second's two parts, of the left output: up to where the hall's early
+    // reflections start to give way, and from where they are over.
+    const auto left = [] (const std::vector<float>& x, double from, double to)
+    {
+        std::vector<float> part;
+
+        for (auto n = static_cast<std::size_t> (from * rate); n < static_cast<std::size_t> (to * rate); ++n)
+            part.push_back (x[n / blockSize * 2 * blockSize + n % blockSize]);
+
+        return part;
+    };
+
+    ImpulseResponseRequest hall;
+    hall.space = 0;
+    const auto split = mixingTimeSeconds (hall);
+    REQUIRE (split > 0.02);
+    const auto chosen = played ("stpauls-ortf", 0.0f, false);
+
+    // Off is what Morph always did, and at 0 % the switch makes no difference.
+    CHECK (worstDifference (played ("stpauls-ortf", 0.0f, true), chosen) < 1.0e-4 * peak (chosen));
+
+    for (const auto* to : { "stpauls-ortf", "modelled-room", "algorithm-plate" })
+    {
+        INFO (to);
+        const auto whole = played (to, 100.0f, false), tail = played (to, 100.0f, true), half = played (to, 50.0f, true);
+        const auto late = left (whole, 2.0 * split, 0.9), early = left (chosen, 0.0, split);
+
+        // All the way up, the tail is the other space's and nothing of the hall's is left in it.
+        CHECK (worstDifference (left (tail, 2.0 * split, 0.9), late) < 1.0e-4 * peak (whole));
+        CHECK (worstDifference (left (chosen, 2.0 * split, 0.9), late) > 0.05 * peak (late));
+
+        // The early reflections are the hall's, however far the tail has moved. (An algorithm's
+        // own tail may start before the hall's early reflections are over.)
+        if (juce::String (to) != "algorithm-plate")
+        {
+            CHECK (worstDifference (left (tail, 0.0, split), early) < 1.0e-4 * peak (early));
+            CHECK (worstDifference (left (half, 0.0, split), early) < 1.0e-4 * peak (early));
+            CHECK (worstDifference (left (whole, 0.0, split), early) > 0.05 * peak (early));
+        }
+
+        // Half way, the two tails share it at equal power.
+        const auto expected = 0.5 * (energy (late) + energy (left (chosen, 2.0 * split, 0.9)));
+        CHECK (10.0 * std::log10 (energy (left (half, 2.0 * split, 0.9)) / expected) == Catch::Approx (0.0).margin (0.7));
+    }
+}
+
+TEST_CASE ("Mics in a group keep their early reflections too when only the tail morphs", "[morph][audio][rig]")
+{
+    const auto played = [] (float morph, bool tailOnly)
+    {
+        return play ({ "modelled-hall", "stpauls-ortf", morph }, [tailOnly] (DrenchedProcessor& p)
+        {
+            decayOf (p, bundledSpaces[0].decaySeconds);
+            set (p, ParamIDs::predelay, 0.0f);
+            set (p, ParamIDs::morphTail, tailOnly ? 1.0f : 0.0f);
+            REQUIRE (p.applyRigMessage (juce::JSON::parse (R"({"seq":1,"base":0,"ops":[)"
+                                                           R"({"op":"add","group":{"id":"room","name":"Room","role":"room","closeFar":"far"}},)"
+                                                           R"({"op":"assignGroup","group":"room","slot":1},)"
+                                                           R"({"op":"add","mic":{"id":"a","group":"room","anchor":{"free":{"x":4,"y":9,"z":3}},"aim":{"az":0,"el":0},"pattern":0}}]})")).ok);
+        });
+    };
+
+    ImpulseResponseRequest hall;
+    hall.space = 0;
+    const auto early = static_cast<std::size_t> (mixingTimeSeconds (hall) * rate) / blockSize * 2 * blockSize;
+    const auto late = static_cast<std::size_t> (2.0 * mixingTimeSeconds (hall) * rate + blockSize) / blockSize * 2 * blockSize;
+    const auto chosen = played (0.0f, true), tail = played (100.0f, true), whole = played (100.0f, false);
+    const auto between = [] (const std::vector<float>& x, std::size_t from, std::size_t to)
+    {
+        return std::vector<float> (x.begin() + static_cast<std::ptrdiff_t> (from), x.begin() + static_cast<std::ptrdiff_t> (to));
+    };
+
+    REQUIRE (early > 0);
+    REQUIRE (energy (between (chosen, 0, early)) > 0.0);
+    CHECK (worstDifference (between (tail, 0, early), between (chosen, 0, early)) < 1.0e-4 * peak (chosen));
+    CHECK (worstDifference (between (tail, late, tail.size()), between (whole, late, whole.size())) < 1.0e-4 * peak (whole));
+}
+
 TEST_CASE ("The morph space's decay follows the decay controls by the same proportion", "[morph][audio]")
 {
     // The chosen space's decay doubled: the morph space plays at twice its own.
@@ -272,7 +366,8 @@ TEST_CASE ("Moving Morph while a note holds never clicks", "[morph][audio][click
     // kept 40 dB under the tone, or under how rough the setting sounds anyway.
     const auto morphSpace = GENERATE (as<const char*> {}, "modelled-room", "stpauls-ortf", "algorithm-plate");
     testing::Plugin p;
-    prepare (p, { "modelled-hall", morphSpace, 0.0f, 50.0f });
+    const auto tailOnly = GENERATE (false, true);
+    prepare (p, { "modelled-hall", morphSpace, 0.0f, 50.0f }, [tailOnly] (DrenchedProcessor& d) { set (d, ParamIDs::morphTail, tailOnly ? 1.0f : 0.0f); });
 
     std::vector<float> out;
     auto phase = 0.0;

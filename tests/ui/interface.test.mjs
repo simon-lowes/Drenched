@@ -5757,6 +5757,9 @@ test ('Morph has a row in All parameters in every look, and its space is chosen 
         await page.goto ('about:blank');
         await open (look);
         await page.click ('[data-act="adv"]');
+
+        // The longest name of all, as the button beside the value has it.
+        await fromPlugin ('state', { ui: { morphSpace: await page.evaluate (() => SPACES.filter ((x, i) => canMorphTo (st, i)).sort ((a, b) => b.name.length - a.name.length)[0].id) } });
         await drawn();
 
         // The row sits inside the panel, and the morph space's button inside the row, once scrolled to.
@@ -5768,13 +5771,32 @@ test ('Morph has a row in All parameters in every look, and its space is chosen 
             const box = e => e.getBoundingClientRect();
             const input = [...document.querySelectorAll ('input[data-fid="ro-morph"]')].find (e => box (e).width > 0);
             const panel = box (input.closest ('.adv')), row = box (input.closest ('.row')), chip = box (input.closest ('.row').querySelector ('.mph'));
+            const tail = input.closest ('.row').querySelector ('.mpt'), one = box (input.closest ('.row').previousElementSibling).height;
             const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
-            return { row: inside (row, panel), chip: inside (chip, row), label: input.closest ('.row').firstElementChild.textContent };
+            return { row: inside (row, panel), chip: inside (chip, row), label: input.closest ('.row').firstElementChild.textContent,
+                     tail: inside (box (tail), row) && tail.scrollWidth <= tail.clientWidth + 1 && box (tail).right <= chip.left && box (tail).left >= box (input).right - 0.5,
+                     name: chip.width >= 40, oneLine: row.height <= one + 1 };
         });
-        assert.deepEqual (place, { row: true, chip: true, label: 'Morph' }, look);
+        assert.deepEqual (place, { row: true, chip: true, label: 'Morph', tail: true, name: true, oneLine: true }, look);
     }
 
+    // Tail moves the tail alone: pressed, it is sent and lit, and pressed again it goes back.
+    const tail = () => page.$eval ('.adv .mpt', e => [e.textContent, e.getAttribute ('aria-pressed'), e.classList.contains ('off')]);
+    assert.deepEqual (await tail(), ['Tail', 'false', true]);
+    await page.evaluate (() => { window.__sent = []; });
+    await page.click ('.adv .mpt');
+    assert.equal (Number ((await sentWith ('params', 'morphTail')).at (-1).morphTail), 1);
+    await drawn();
+    assert.deepEqual (await tail(), ['Tail', 'true', false]);
+    await page.click ('.adv .mpt');
+    assert.equal (Number ((await sentWith ('params', 'morphTail')).at (-1).morphTail), 0);
+    await fromPlugin ('state', { params: { morphTail: 1 } });
+    await drawn();
+    assert.deepEqual (await tail(), ['Tail', 'true', false]);
+
     // No morph space yet: the button says so, and opens Spaces.
+    await fromPlugin ('state', { ui: { morphSpace: '' } });
+    await drawn();
     await page.evaluate (() => { window.__sent = []; });
     assert.equal (await shown ('ro-morph'), 'Off');
     assert.equal (await page.$eval ('.adv .mph', e => e.textContent), 'None');
