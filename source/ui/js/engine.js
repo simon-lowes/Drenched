@@ -775,7 +775,32 @@ var STAR_ICON='<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true
 function brwKind(sp){return sp.kind==='user'?'user':sp.recorded?sp.kind:sp.algorithm?'algorithm':'modelled';}
 /* words a search finds a space by, beyond what its row says */
 var BRW_WORDS={hall:'hall',chapel:'church chapel cathedral',garage:'industrial garage car park concrete',room:'room',outdoor:'outdoor outdoors open air courtyard gorge',underground:'underground tunnel mine cave kiln',user:'your own impulse response file'};
-function brwText(sp){return (sp.name+' '+sp.place+' '+sp.mat+' '+sp.rec+' '+sp.date+' '+sp.no+' '+(BRW_WORDS[sp.kind]||'')+' '+(sp.recorded?'recorded':sp.kind==='user'?'':sp.algorithm?'algorithm algorithmic plate synthetic':'modelled')+(sp.described?' described words photograph':'')+(sp.spatial?' spot mics b-format ambisonic':'')+' '+(sp.words||'')).toLowerCase();}
+/* The words that describe a space, each a button above the list. How long, how dark and how big come
+   from its own decay and size, so a space published later or an impulse response of your own has them
+   too; what it is made of comes from its description, where that says or where the age and kind of the
+   building do. An algorithm is no place, so it has no size. o: words that rule one another out. */
+var lowDecay=function(b){var n=0,d=0;for(var i=0;i<2;i++)if(b[i]<20){n++;d+=b[i];}return n?2*d/n/(b[3]+b[4]):0;};
+var madeOf=function(re){return function(sp){return re.test(sp.name+' '+sp.place+' '+sp.mat);};};
+var DESCRIBE_WORDS=[
+ {id:'short',l:'Short',o:'len',t:'Dies away in under a second',is:function(sp){return decayOf(sp.bands)<1;}},
+ {id:'long',l:'Long',o:'len',t:'Takes 2.5 seconds or more to die away',is:function(sp){return decayOf(sp.bands)>=2.5;}},
+ {id:'dark',l:'Dark',o:'tone',t:'The high notes die away much sooner than the middle ones',is:function(sp){return tiltOf(sp.bands)<=-0.7;}},
+ {id:'bright',l:'Bright',o:'tone',t:'The high notes last nearly as long as the middle ones',is:function(sp){return tiltOf(sp.bands)>=-0.3;}},
+ {id:'boomy',l:'Boomy',t:'The low notes last much longer than the middle ones',is:function(sp){return lowDecay(sp.bands)>=1.6;}},
+ {id:'small',l:'Small',o:'size',t:'Under 300 cubic metres, such as a living room or a cellar',is:function(sp){return !sp.algorithm&&cubic(sp)<300;}},
+ {id:'big',l:'Big',o:'size',t:'8,000 cubic metres or more, such as a cathedral',is:function(sp){return !sp.algorithm&&cubic(sp)>=8000;}},
+ {id:'stone',l:'Stone',t:'Stone walls, or cut into rock',is:madeOf(/\b(stone|limestone|marble|gothic|romanesque|medieval|cathedral|crypt|tomb|gorge|mine)\b/i)},
+ {id:'wood',l:'Wood',t:'Wooden walls, floor, roof or seats',is:madeOf(/\b(wood|wooden|wood-panelled|timber|oak|boards|floorboards|panelling)\b/i)},
+ {id:'brick',l:'Brick',t:'Brick walls',is:madeOf(/\bbricks?\b/i)},
+ {id:'concrete',l:'Concrete',t:'Concrete walls, floor or stairs',is:madeOf(/\bconcrete\b/i)},
+ {id:'metal',l:'Metal',t:'Steel or iron',is:madeOf(/\b(steel|iron|metal)\b/i)},
+ {id:'tiled',l:'Tiled',t:'Tiled walls or floor',is:madeOf(/\b(tiled|tiles)\b/i)}];
+function wordsOf(sp){return sp.missing?[]:DESCRIBE_WORDS.filter(function(w){return w.is(sp);}).map(function(w){return w.id;});}
+function hasWords(sp,ids){var has=wordsOf(sp);return ids.every(function(id){return has.indexOf(id)>=0;});}
+/* the chosen words after a click on one: off if it was on, and on in place of what it rules out */
+function brwWordNext(now,id){if(now.indexOf(id)>=0)return now.filter(function(x){return x!==id;});
+ var o={};DESCRIBE_WORDS.forEach(function(w){o[w.id]=w.o;});return now.filter(function(x){return !o[id]||o[x]!==o[id];}).concat(id);}
+function brwText(sp){return (sp.name+' '+sp.place+' '+sp.mat+' '+sp.rec+' '+sp.date+' '+sp.no+' '+(BRW_WORDS[sp.kind]||'')+' '+(sp.recorded?'recorded':sp.kind==='user'?'':sp.algorithm?'algorithm algorithmic plate synthetic':'modelled')+(sp.described?' described words photograph':'')+(sp.spatial?' spot mics b-format ambisonic':'')+' '+(sp.words||'')+' '+wordsOf(sp).join(' ')).toLowerCase();}
 function brwMatch(sp,q){var t=brwText(sp),w=q.toLowerCase().split(/\s+/);for(var i=0;i<w.length;i++)if(w[i]&&t.indexOf(w[i])<0)return false;return true;}
 /* How far apart two spaces sound, for the Similar ordering. Each octave band's decay is
    compared on a log scale, so 1 s against 2 s counts as much as 4 s against 8 s, and the mid
@@ -801,17 +826,21 @@ var BRW_SORTS={rt:function(sp){return decayOf(sp.bands);},vol:cubic};
 function brwSortNext(now,k){return now===k?k+'-':now===k+'-'?'':k;}
 function brwSortBtn(s,k,l,up,down){var on=(s.brwSort||'').replace('-','')===k,dn=s.brwSort===k+'-';
  return '<button data-act="brwsort" data-v="'+k+'" aria-pressed="'+on+'" aria-label="Order by '+l+(on?', '+(dn?down:up)+' first':'')+'" title="'+(on?(dn?'Back to the usual order':down.charAt(0).toUpperCase()+down.slice(1)+' first'):up.charAt(0).toUpperCase()+up.slice(1)+' first')+'">'+l+(on?'<i>'+(dn?'\u25BE':'\u25B4')+'</i>':'')+'</button>';}
-/* the rows the browser shows: the search and the kind applied, in library order (Recent: the
+/* the rows the browser shows: the search, the words and the kind applied, in library order (Recent: the
    latest used first) or by a heading's, or by distance from the reference space when Similar is
    on, the reference itself left out */
-function browseResults(s){var q=(s.brwQ||'').trim(),kind=s.brwKind||'all',ref=s.brwSim!=null&&SPACES[s.brwSim]?SPACES[s.brwSim]:null,rows=[],counts={};
+function browseResults(s){var q=(s.brwQ||'').trim(),kind=s.brwKind||'all',ref=s.brwSim!=null&&SPACES[s.brwSim]?SPACES[s.brwSim]:null,rows=[],counts={},picked=s.brwWords||[],words={};
  SPACES.forEach(function(sp,i){if(ref&&i===s.brwSim)return;if(q&&!brwMatch(sp,q))return;rows.push({i:i,sp:sp,k:brwKind(sp),d:ref?spaceDistance(ref,sp):0});});
+ var ofKind=function(r){return kind==='all'||(kind==='fav'?isFav(s,r.sp):kind==='recent'?recentAt(s,r.sp)>=0:r.k===kind);};
+ // how many a click on each word would leave
+ var here=rows.filter(ofKind);DESCRIBE_WORDS.forEach(function(w){var then=picked.indexOf(w.id)>=0?picked:brwWordNext(picked,w.id);words[w.id]=here.filter(function(r){return hasWords(r.sp,then);}).length;});
+ if(picked.length)rows=rows.filter(function(r){return hasWords(r.sp,picked);});
  if(ref)rows.sort(function(a,b){return a.d-b.d;});
  else{var by=BRW_SORTS[(s.brwSort||'').replace('-','')],way=/-$/.test(s.brwSort||'')?-1:1;if(by)rows.sort(function(a,b){return way*(by(a.sp)-by(b.sp))||a.i-b.i;});}
  rows.forEach(function(r){counts[r.k]=(counts[r.k]||0)+1;if(isFav(s,r.sp))counts.fav=(counts.fav||0)+1;if(recentAt(s,r.sp)>=0)counts.recent=(counts.recent||0)+1;});counts.all=rows.length;
- if(kind!=='all')rows=rows.filter(function(r){return kind==='fav'?isFav(s,r.sp):kind==='recent'?recentAt(s,r.sp)>=0:r.k===kind;});
+ rows=rows.filter(ofKind);
  var latest=kind==='recent'&&!ref&&!s.brwSort;if(latest)rows.sort(function(a,b){return recentAt(s,a.sp)-recentAt(s,b.sp);});
- return {rows:rows,counts:counts,ref:ref,latest:latest};}
+ return {rows:rows,counts:counts,words:words,ref:ref,latest:latest};}
 /* decay by band at a glance: eight bars on a log scale from 0.25 s to 16 s, so a dark room
    slopes down to the right and a bright one stays level */
 function sparkSVG(b){var out='<svg class="brw-spk" width="47" height="22" viewBox="0 0 47 22" aria-hidden="true">';for(var i=0;i<8;i++){var h=Math.max(1.5,clamp(Math.log(b[i]/0.25)/Math.log(64),0,1)*22);out+='<rect x="'+(i*6)+'" y="'+(22-h).toFixed(1)+'" width="5" height="'+h.toFixed(1)+'"/>';}return out+'</svg>';}
@@ -821,7 +850,7 @@ function newerRec(o){var k=KINDS[o.kind]?o.kind:'hall';return {id:String(o.id),n
  W:+o.W||14,D:+o.D||20,H:+o.H||8,bands:(o.bands||[2,2,2,2,2,2,2,2]).map(function(b){return clamp(+b||1,0.1,20);}),licence:String(o.licence||''),recorded:true,spatial:!!o.spatial,words:'new download',
  bytes:+o.bytes||0,going:!!o.going,done:+o.done||0,error:o.error?String(o.error):''};}
 function newerList(s){var x=s.newer,q=(s.brwQ||'').trim();if(!x||!Array.isArray(x.spaces))return [];
- return x.spaces.filter(function(o){return o&&o.id&&o.name;}).map(newerRec).filter(function(r){return !q||brwMatch(r,q);});}
+ return x.spaces.filter(function(o){return o&&o.id&&o.name;}).map(newerRec).filter(function(r){return (!q||brwMatch(r,q))&&hasWords(r,s.brwWords||[]);});}
 function newerHTML(s){var list=newerList(s);if(!list.length)return '';
  return '<div class="brw-new" role="group" aria-label="Published since this version"><div class="brw-newh">'+list.length+(list.length===1?' space':' spaces')+' published since this version, free to download</div>'+list.map(function(r){
   var act=r.going?'<span class="brw-dlst" role="status">'+Math.floor(100*r.done/Math.max(1,r.bytes))+'%</span>'
@@ -831,6 +860,9 @@ function newerHTML(s){var list=newerList(s);if(!list.length)return '';
 function spaceMB(b){return (Math.max(0.1,(+b||0)/1e6)).toFixed(1)+' MB';}
 function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur=clamp(s.brwCur||0,0,Math.max(0,n-1)),q=s.brwQ||'',user=SPACES.length>USER;
  var chips=BRW_KINDS.map(function(k){var c=R.counts[k[0]]||0;if(k[0]==='user'&&!user)return '';return '<button data-act="brwkind" data-v="'+k[0]+'" aria-pressed="'+((s.brwKind||'all')===k[0])+'">'+k[1]+'<em>'+c+'</em></button>';}).join('');
+ // the words, those of the space that plays marked, so one click finds others like it
+ var picked=s.brwWords||[],mine=wordsOf(spOf(s)),now=titleOf(spOf(s)),wordb=DESCRIBE_WORDS.map(function(w){var on=picked.indexOf(w.id)>=0,me=mine.indexOf(w.id)>=0,c=R.words[w.id];
+  return '<button data-act="brwword" data-v="'+w.id+'" aria-pressed="'+on+'"'+(me?' class="me"':'')+(c||on?'':' disabled')+' title="'+esc(w.t+(me?'. So does '+now:''))+'">'+w.l+'<em>'+c+'</em></button>';}).join('');
  var rows=R.rows.map(function(r,j){var x=r.sp,on=r.i===s.sp,key=j===cur,hears=on&&listening(s);
   return '<div class="brw-row'+(on?' on':'')+(key?' key':'')+'"><button class="brw-pick" role="option" tabindex="-1" id="brw-r'+j+'" aria-selected="'+key+'" aria-current="'+on+'" data-act="pick" data-v="'+r.i+'"><span class="brw-ph"><i class="'+phc(x)+'"></i></span>'+
    '<span class="brw-nm"><b>'+esc(x.name)+'</b><small>'+esc(x.place)+(x.room&&roomSpaces(x).length>1?' \u00b7 one of '+roomSpaces(x).length+' recordings of this room':'')+(x.spatial?' \u00b7 Spot mics':'')+(r.i===mi?' \u00b7 Morph space':'')+'</small></span>'+(R.ref?'<span class="brw-why">'+similarWhy(R.ref,x)+'</span>':'')+
@@ -839,7 +871,7 @@ function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur
    (canStar(x)?'<button class="brw-sim brw-fav" data-act="brwfav" data-v="'+r.i+'" tabindex="-1" aria-pressed="'+isFav(s,x)+'" aria-label="Favourite '+esc(x.name)+'" title="'+(isFav(s,x)?'Remove from Favourites':'Add to Favourites')+'">'+STAR_ICON+'</button>':'<span class="brw-mor-gap" aria-hidden="true"></span>')+
    '<button class="brw-sim" data-act="brwsim" data-v="'+r.i+'" tabindex="-1" aria-label="Spaces that sound like '+esc(x.name)+'" title="Spaces that sound like this one">\u2248</button>'+
    (canMorphTo(s,r.i)?'<button class="brw-sim brw-mor" data-act="brwmorph" data-v="'+r.i+'" tabindex="-1" aria-pressed="'+(r.i===mi)+'" aria-label="'+(r.i===mi?'Stop morphing to ':'Morph to ')+esc(x.name)+'" title="'+(r.i===mi?'The morph space. Click to morph to none':'Morph to this space')+'">'+MORPH_ICON+'</button>':'<span class="brw-mor-gap" aria-hidden="true"></span>')+'</div>';}).join('');
- if(!n)rows='<div class="brw-empty">'+(q?'Nothing matches \u201c'+esc(q)+'\u201d. Try a place, a kind such as church, or a microphone such as ORTF.':s.brwKind==='fav'&&!(s.favs||[]).length?'No favourites yet. Click the star at the end of a space, or press '+(/Mac/.test(navigator.platform||'')?'Cmd':'Ctrl')+'+D on it.':s.brwKind==='recent'&&!(s.recent||[]).length?'No recent spaces yet. The ones you use are listed here, the latest first, in every project.':'Nothing of this kind'+(R.ref?' sounds like '+esc(R.ref.name)+'.':' is here.'))+'<br><button data-act="brwclear">Show every space</button></div>';
+ if(!n)rows='<div class="brw-empty">'+(q?'Nothing matches \u201c'+esc(q)+'\u201d. Try a place, a kind such as church, a word such as dark or stone, or a microphone such as ORTF.':s.brwKind==='fav'&&!(s.favs||[]).length?'No favourites yet. Click the star at the end of a space, or press '+(/Mac/.test(navigator.platform||'')?'Cmd':'Ctrl')+'+D on it.':s.brwKind==='recent'&&!(s.recent||[]).length?'No recent spaces yet. The ones you use are listed here, the latest first, in every project.':picked.length?'Nothing here has '+(picked.length>1?'all those words':'that word')+'.':'Nothing of this kind'+(R.ref?' sounds like '+esc(R.ref.name)+'.':' is here.'))+'<br><button data-act="brwclear">Show every space</button></div>';
  var simb=R.ref?'<button class="brw-simb" data-act="brwsim" data-v="off" aria-pressed="true" title="Back to the whole list">Sounding like '+esc(R.ref.name)+'</button>'
   :'<button class="brw-simb" data-act="brwsim" data-v="'+s.sp+'" aria-pressed="false" title="Order the list by how close each space sounds to '+esc(spOf(s).name)+'">Similar to this space</button>';
  var tool=function(act,cls,l,sm){return '<button data-act="'+act+'" class="'+cls+'"><b>'+l+'</b><small>'+sm+'</small></button>';};
@@ -848,8 +880,9 @@ function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur
   tool('eq','meq','Wet EQ\u2026',eqFlat(s)?'Twelve bands, flat':eqUsed(s)+(eqUsed(s)===1?' band':' bands')+' in use')+tool('wf','mwf','Waterfall\u2026','Decay and spectrum')+tool('scenes','mscn','Scenes\u2026',s.scenes&&s.scenes.length?s.scenes.length+' stored':'For each shot')+
   (LIBRARY.length?tool('credits','mcred','Recording credits\u2026',LIBRARY.length+' recorded'):'')+tool('report','mrep','Report a bug\u2026','Send what went wrong')+tool('tips','mtips','Tips\u2026','A tour of the screen')+'<button data-act="helptags" class="mhelp" aria-pressed="'+(s.helpTags!==false)+'"><b>Help tags</b><small>'+(s.helpTags!==false?((s.tipsHidden||[]).length?'On, '+(s.tipsHidden||[]).length+' hidden by you':'On, for each control'):'Off, but for the strip')+'</small></button>'+((s.tipsHidden||[]).length?tool('tipsshow','mhelp mshow','Show hidden tips',(s.tipsHidden||[]).length===1?'Bring back the one you hid':'Bring back the '+(s.tipsHidden||[]).length+' you hid'):'')+(s.licence&&s.licence.state==='beta'?'':tool('licence','mlic','Licence\u2026',s.licence&&s.licence.state==='licensed'?'Activated':s.licence&&s.licence.state==='ended'?'Trial ended':'Trial'));
  return '<div class="cap brw'+(R.ref?' sim':'')+(newerList(s).length?' has-new':'')+'" role="dialog" aria-modal="true" aria-labelledby="brw-h" tabindex="-1" data-fid="dlg-brw"><div class="cbox"><div class="chd"><h2 id="brw-h">Spaces</h2><span class="brw-n'+(s.brwMsg?' bad':'')+'">'+(s.brwMsg?esc(s.brwMsg):SPACES.length+' to choose from. Type to search, the arrow keys move, Enter picks, '+(/Mac/.test(navigator.platform||'')?'Cmd':'Ctrl')+' with Enter plays the highlighted space, and Shift with Enter lists the ones that sound like it.')+'</span><button class="cx" data-act="browse" aria-label="Close">Close</button></div>'+
-  '<div class="brw-top"><input id="brw-q" data-fid="brw-q" type="text" value="'+esc(q)+'" placeholder="Search by name, place, kind or microphone" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search the spaces" aria-autocomplete="list" aria-expanded="true" aria-controls="brw-list"'+(n?' aria-activedescendant="brw-r'+cur+'"':'')+'>'+simb+'<button class="brw-simb" data-act="brwlvl" aria-pressed="'+(s.lvl>0)+'" title="Plays every space about equally loud, to compare them fairly">Level match</button><label class="brw-snd" title="A dry recording for the play buttons, heard while your DAW is stopped">Test sound<select data-fid="brw-snd" data-snd="1">'+SOUNDS.map(function(x){return '<option value="'+x[0]+'"'+(x[1]===soundName(s)?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label></div>'+
+  '<div class="brw-top"><input id="brw-q" data-fid="brw-q" type="text" value="'+esc(q)+'" placeholder="Search by name, place, sound or microphone" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search the spaces" aria-autocomplete="list" aria-expanded="true" aria-controls="brw-list"'+(n?' aria-activedescendant="brw-r'+cur+'"':'')+'>'+simb+'<button class="brw-simb" data-act="brwlvl" aria-pressed="'+(s.lvl>0)+'" title="Plays every space about equally loud, to compare them fairly">Level match</button><label class="brw-snd" title="A dry recording for the play buttons, heard while your DAW is stopped">Test sound<select data-fid="brw-snd" data-snd="1">'+SOUNDS.map(function(x){return '<option value="'+x[0]+'"'+(x[1]===soundName(s)?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label></div>'+
   '<div class="brw-kinds" role="group" aria-label="Kind">'+chips+'</div>'+
+  '<div class="brw-kinds brw-words" role="group" aria-label="Words that describe the space">'+wordb+'</div>'+
   '<div class="brw-hd"'+(R.ref?' aria-hidden="true"':'')+'><span>'+(R.ref?'Closest first':R.latest?'Latest first':'Space')+'</span>'+(R.ref?'<span>Next to '+esc(R.ref.name)+'</span><span>RT60</span><span>Volume</span>':'<span>'+brwSortBtn(s,'rt','RT60','shortest','longest')+'</span><span>'+brwSortBtn(s,'vol','Volume','smallest','biggest')+'</span>')+'<span>By band</span></div>'+
   '<div class="brw-list" id="brw-list" role="listbox" aria-label="Spaces" tabindex="-1">'+rows+'</div>'+
   newerHTML(s)+

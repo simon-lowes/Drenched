@@ -4469,7 +4469,7 @@ test ('Favourites: a starred space is kept by the plugin, filtered to, and starr
         await page.evaluate (() => { st.favs = []; window.schedule(); });
         await drawn();
         assert.match (await page.textContent ('.brw-empty'), /No favourites yet/, look);
-        assert.equal (await page.$$eval ('.brw-kinds button', l => new Set (l.map (e => e.getBoundingClientRect().top)).size), 1, look + ': the kinds on one line');
+        assert.equal (await page.$$eval ('.brw-kinds:not(.brw-words) button', l => new Set (l.map (e => e.getBoundingClientRect().top)).size), 1, look + ': the kinds on one line');
         assert.equal ((await sent()).length, 3);
 
         const box = await page.$eval ('.brw .cbox', e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, over: e.scrollWidth - e.clientWidth }; });
@@ -4544,7 +4544,7 @@ test ('Recent: the spaces used lately, asked of the plugin each time Spaces open
         await fromPlugin ('recent', library.slice (0, 20).map (s => s.id));
         await drawn();
         assert.equal (await page.textContent (chip + ' em'), '20', look);
-        const kinds = await page.$$eval ('.brw-kinds button', l => l.map (e => ({ kind: e.dataset.v, top: e.getBoundingClientRect().top })));
+        const kinds = await page.$$eval ('.brw-kinds:not(.brw-words) button', l => l.map (e => ({ kind: e.dataset.v, top: e.getBoundingClientRect().top })));
         assert.equal (kinds.length, 12, look);
         assert.equal (new Set (kinds.map (k => k.top)).size, 1, look + ': the kinds on one line');
 
@@ -4554,6 +4554,79 @@ test ('Recent: the spaces used lately, asked of the plugin each time Spaces open
         assert.equal (await page.$eval ('.brw-list', l => l.scrollTop), 0, look);
         assert.deepEqual (errors, [], look);
     }
+});
+
+test ('A word that describes a space lists the others it fits, in every look', async () =>
+{
+    const library = ['library.json', 'newer.json'].flatMap (name => JSON.parse (fs.readFileSync (path.resolve (here, '../../library', name), 'utf8')));
+    const word = id => '[data-act="brwword"][data-v="' + id + '"]';
+    const listed = () => page.evaluate (() => browseResults (st).rows.map (r => r.sp.id));
+    const pressed = () => page.$$eval ('.brw-words [aria-pressed="true"]', l => l.map (e => e.dataset.v));
+    const count = async id => Number (await page.textContent (word (id) + ' em'));
+
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await fromPlugin ('library', library);
+        await page.evaluate (() => { st.sp = SPACES.findIndex (x => x.id === 'york-minster'); window.schedule(); });
+        await drawn();
+        await page.$eval ('[data-act="browse"]', e => e.click());
+        await drawn();
+        const all = (await listed()).length;
+
+        // They fit on one line, each says what it means, and those of the space that plays are marked.
+        const words = await page.$$eval ('.brw-words button', l => l.map (e => ({ id: e.dataset.v, top: e.getBoundingClientRect().top, says: e.title, dot: e.classList.contains ('me') })));
+        assert.equal (words.length, 13, look);
+        assert.equal (new Set (words.map (w => w.top)).size, 1, look + ': the words on one line');
+        assert.deepEqual (words.filter (w => w.dot).map (w => w.id), ['long', 'dark', 'big', 'stone'], look);
+        assert.ok (words.every (w => w.says.length > 10 && w.says.includes ('York Minster') === w.dot), look);
+
+        // The search says what it takes, whole, in the widest letters too.
+        assert.ok (await page.$eval ('#brw-q', e => { const c = document.createElement ('canvas').getContext ('2d'), s = getComputedStyle (e); c.font = s.fontSize + ' ' + s.fontFamily;
+                                                      return c.measureText (e.placeholder).width <= e.clientWidth - 24; }), look + ': the hint in the search is cut off');
+
+        // A click lists as many as the word said, all of them so; a second word narrows them.
+        const stone = await count ('stone');
+        await page.click (word ('stone'));
+        await drawn();
+        assert.equal ((await listed()).length, stone, look);
+        assert.ok (stone > 5 && stone < all && (await listed()).includes ('york-minster'), look);
+        const both = await count ('dark');
+        await page.click (word ('dark'));
+        await drawn();
+        assert.equal ((await listed()).length, both, look);
+        assert.ok (both > 0 && both < stone, look);
+
+        // Bright takes the place of Dark, as nothing is both.
+        await page.click (word ('bright'));
+        await drawn();
+        assert.deepEqual (await pressed(), ['bright', 'stone'], look);
+
+        // With a kind and typing they narrow together, and a word that would leave nothing can't be clicked.
+        await page.click (word ('bright'));
+        await page.click ('[data-act="brwkind"][data-v="chapel"]');
+        await drawn();
+        assert.deepEqual (await page.evaluate (() => [...new Set (browseResults (st).rows.map (r => r.sp.kind))]), ['chapel'], look);
+        assert.equal (await count ('metal'), 0, look);
+        assert.ok (await page.$eval (word ('metal'), e => e.disabled), look);
+
+        // Show every space, from an empty list, takes them all off.
+        await page.fill ('#brw-q', 'nowhere at all');
+        await drawn();
+        await page.click ('[data-act="brwclear"]');
+        await drawn();
+        assert.deepEqual (await pressed(), [], look);
+        assert.equal ((await listed()).length, all, look);
+        assert.deepEqual (errors, [], look);
+    }
+
+    // Typed, they do the same, and a space published later or a file of your own has them too.
+    const by = (q, w) => page.evaluate (([a, b]) => browseResults ({ brwQ: a, brwWords: b }).rows.map (r => r.sp.id), [q, w]);
+    assert.deepEqual (await by ('dark stone', []), await by ('', ['dark', 'stone']));
+    assert.deepEqual (await page.evaluate (() => ['York Minster', 'Plate'].map (n => wordsOf (SPACES.find (s => s.name === n)))), [['long', 'dark', 'big', 'stone'], ['bright', 'metal']]);
+    assert.deepEqual (await page.evaluate (() => wordsOf ({ name: 'My oak room', place: '', mat: '', bands: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.45], W: 5, D: 6, H: 3 })), ['short', 'bright', 'small', 'wood']);
+    assert.deepEqual (await page.evaluate (() => wordsOf ({ name: 'Ironstone Boardsley', place: '', mat: '', bands: [20, 2, 1.5, 1.5, 1.5, 1.2, 1, 0.8], W: 10, D: 10, H: 10 })), []);
 });
 
 /** What the plugin has been asked for since window.__sent was emptied, in order: a space, or the test sound. */

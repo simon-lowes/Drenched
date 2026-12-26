@@ -399,9 +399,9 @@ function fakeAnalysis(s){var b=curBands(s),rt=BANDS31.map(function(f){var x=Math
  return {seconds:secs,bands:BANDS31.slice(),waterfall:wf,sliceSeconds:sl,decay:dec,decayStep:step,rt60:b.slice()};}
 function fakeSpectrum(){var t=Date.now()/1000,env=0.5+0.5*Math.sin(t*0.9),lv=[];for(var i=0;i<31;i++)lv.push(-24-Math.abs(i-14)*1.4-14*(1-env)+(hash(i,Math.floor(t*12))-0.5)*5);onSpectrum({levels:lv});}
 
-/* ---- the space browser: the search, the kind, the reference space of Similar (an index into
+/* ---- the space browser: the search, the kind, the words that describe a space, the reference space of Similar (an index into
    SPACES, or null) and the row the keyboard is on (a position in the results) ---- */
-st.brwQ='';st.brwKind='all';st.brwSim=null;st.brwSort='';st.brwCur=0;
+st.brwQ='';st.brwKind='all';st.brwWords=[];st.brwSim=null;st.brwSort='';st.brwCur=0;
 /* the row the keyboard is on, scrolled into view inside the list */
 function brwReveal(){var l=live.querySelector('.brw-list'),r=live.querySelector('.brw-row.key');if(!l||!r)return;var t=r.offsetTop,b=t+r.offsetHeight;if(t<l.scrollTop)l.scrollTop=t;else if(b>l.scrollTop+l.clientHeight)l.scrollTop=b-l.clientHeight;}
 /* stars a space, or takes its star off; only the change is sent, so another open window's stars stay */
@@ -409,7 +409,7 @@ function starSpace(i){var x=SPACES[i];if(!x||!canStar(x))return;var on=!isFav(st
 /* another list: from its first row */
 function brwTop(){st.brwCur=0;var l=live.querySelector('.brw-list');if(l)l.scrollTop=0;}
 function brwFocus(){var q=live.querySelector('#brw-q');if(q)q.focus({preventScroll:true});}
-/* opening starts a fresh search; the kind and the Similar reference stay, so the next of the
+/* opening starts a fresh search; the kind, the words and the Similar reference stay, so the next of the
    same kind, or the next closest, is one keypress away */
 function openBrowser(){if(JUCE){JUCE.emitEvent('newer',{open:true});JUCE.emitEvent('recent',{});}st.browse=true;st.brwQ=st.brwMsg='';if(st.brwSim!=null&&!SPACES[st.brwSim])st.brwSim=null;brwHere();}
 /* the keyboard starts on the space that plays, if it's listed */
@@ -1162,11 +1162,12 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'browse':if(st.browse)st.browse=false;else openBrowser();break;
   case 'brwsort':st.brwSort=brwSortNext(st.brwSort,v);brwTop();break;
   case 'brwkind':st.brwKind=v;brwTop();break;
+  case 'brwword':st.brwWords=brwWordNext(st.brwWords,v);brwTop();break;
   case 'brwsim':st.brwSim=v==='off'?null:+v;st.brwCur=0;break;
   case 'brwmorph':var mx=SPACES[+v];if(mx&&canMorphTo(st,+v)){var was=morphOf(st)===+v;st.morphId=was?'':mx.id;st.note=was?'<b>No morph space.</b> Morph plays the chosen space alone.':'<b>Morphs to '+esc(mx.name)+'.</b> Turn up Morph in All parameters to move there.';}break;
   case 'brwfav':starSpace(+v);break;
   case 'brwget':if(JUCE)JUCE.emitEvent('spaceGet',{id:v});break;
-  case 'brwclear':st.brwQ='';st.brwKind='all';st.brwCur=0;break;
+  case 'brwclear':st.brwQ='';st.brwKind='all';st.brwWords=[];st.brwCur=0;break;
   case 'findir':st.browse=false;st.hint=null;if(JUCE){JUCE.emitEvent('loadIr',{keep:true});st.note='Choose the file this session used. Your decay and other settings stay as they are.';}else st.note='<b>Find</b> opens a file chooser in the plugin.';break;
   case 'loadir':st.browse=false;st.irs=false;st.hint=null;if(JUCE){JUCE.emitEvent('loadIr',{});st.note='Choose a WAV, AIFF, FLAC or SOFA impulse response: mono, stereo, true stereo, surround up to 9.1.6, or B-format. If it is split by channel, such as Hall L and Hall R, select all its files.';}else st.note='<b>Load your own IR</b> opens a file chooser in the plugin.';break;
   case 'credits':st.credits=!st.credits;st.browse=false;st.hint=null;break;
