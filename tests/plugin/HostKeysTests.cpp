@@ -336,8 +336,8 @@ namespace
         JUCE_DECLARE_NON_COPYABLE (Window)
     };
 
-    /** The key messages waiting for a window. */
-    std::vector<MSG> keysFor (HWND window)
+    /** The key messages waiting for a window and for those inside it: Windows gives both at once. */
+    std::vector<MSG> keysWithin (HWND window)
     {
         std::vector<MSG> all;
         MSG message;
@@ -362,10 +362,9 @@ TEST_CASE ("On Windows a key goes to the window that the plugin's is in", "[host
     {
         INFO (json);
         REQUIRE (keys.pass (keyOf (json), ours.handle));
-        CHECK (keysFor (ours.handle).empty());
-        CHECK (keysFor (outer.handle).empty());
-        const auto came = keysFor (container.handle);
+        const auto came = keysWithin (outer.handle);
         REQUIRE (came.size() == 1);
+        CHECK (came[0].hwnd == container.handle);
         return came[0];
     };
 
@@ -404,12 +403,12 @@ TEST_CASE ("On Windows a window that is in no host's keeps its keys", "[hostkeys
 
     CHECK_FALSE (keys.pass (keyOf (told ("Space", VK_SPACE)), alone.handle));
     CHECK_FALSE (keys.pass (keyOf (told ("Space", VK_SPACE)), nullptr));
-    CHECK (keysFor (alone.handle).empty());
+    CHECK (keysWithin (alone.handle).empty());
 
     // A key Windows has no name for can't be posted.
     Window ours (alone.handle, WS_CHILD);
     CHECK_FALSE (keys.pass (keyOf (told ("Semicolon", 0)), ours.handle));
-    CHECK (keysFor (alone.handle).empty());
+    CHECK (keysWithin (alone.handle).empty());
 }
 
 #endif
