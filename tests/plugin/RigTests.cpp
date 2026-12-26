@@ -634,13 +634,13 @@ TEST_CASE ("Extra spots download, are checked before they play, and play when ch
     const auto base = juce::URL (server).toString (false) + "/";
 
     // Every listed spot is in a room with a bundled captured spot, under its own name.
-    for (const auto& listed : spots::all())
+    for (const auto* listed : spots::all())
     {
-        INFO ((listed.room + "/" + listed.id).toStdString());
-        REQUIRE (library::find (listed.room) != nullptr);
-        CHECK (library::find (listed.room)->spatialData != nullptr);
-        CHECK (listed.name.isNotEmpty());
-        CHECK (spots::bundledName (listed.room).isNotEmpty());
+        INFO ((listed->room + "/" + listed->id).toStdString());
+        REQUIRE (library::find (listed->room) != nullptr);
+        CHECK (library::find (listed->room)->spatialData != nullptr);
+        CHECK (listed->name.isNotEmpty());
+        CHECK (spots::bundledName (listed->room).isNotEmpty());
     }
 
     SECTION ("A download is checked, kept, read, and a damaged file is deleted")

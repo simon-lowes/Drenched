@@ -1,10 +1,13 @@
 // Spots listed since a build of the plugin: read from the newest spots.json beside the
 // spots, kept for next time, and never changing what an id already names.
 
+#include <Library.h>
 #include <Spots.h>
 
 #include <juce_core/juce_core.h>
 #include <catch2/catch_test_macros.hpp>
+
+#include <algorithm>
 
 using namespace drenched;
 
@@ -40,7 +43,7 @@ TEST_CASE ("Spots listed since the build are added, kept and never change an id"
         REQUIRE (spots::find ("york-dixon", "newer-a") == nullptr);
 
         // A listed id keeps what it names, whatever a newer listing says.
-        const Spot* listed = spots::all().empty() ? nullptr : &spots::all().front();
+        const Spot* listed = spots::all().empty() ? nullptr : spots::all().front();
         juce::StringArray entries { entry ("newer-a", "york-dixon.newer-a.foa.flac", sha),
                                     entry ("bad-path", "../york-dixon.bad.foa.flac", sha),
                                     entry ("bad-type", "york-dixon.bad.wav", sha),
@@ -67,16 +70,42 @@ TEST_CASE ("Spots listed since the build are added, kept and never change an id"
         CHECK (spots::bundledName ("york-dixon").isNotEmpty());
         CHECK (spots::newer() == before + 1);
 
-        // Read again: nothing more. A room the plugin hasn't, a stereo room, another
-        // format or text that isn't a listing: nothing at all.
+        // Read again: nothing more. Another format or text that isn't a listing: nothing at all.
         CHECK (spots::readListing (listing ("york-dixon", entries), added) == "");
         CHECK (added == 0);
-        CHECK (spots::readListing (listing ("no-such-room", { entry ("x", "x.foa.flac", sha) }), added).isNotEmpty());
         CHECK (spots::readListing (listing ("york-dixon", { entry ("format-2", "y.foa.flac", sha) }, 2), added).isNotEmpty());
         CHECK (spots::readListing ("not json", added).isNotEmpty());
         CHECK (added == 0);
         CHECK (spots::find ("york-dixon", "format-2") == nullptr);
         CHECK (spots::newer() == before + 1);
+    }
+
+    SECTION ("A room the plugin hasn't shows its spots as soon as its space is downloaded, not before")
+    {
+        const juce::String room = "newer-room-with-spots";
+        int added = -1;
+        CHECK (spots::readListing (listing (room, { entry ("seat", room + ".seat.foa.flac", sha) }), added) == "");
+        CHECK (added == 1);
+        CHECK (spots::of (room).empty());
+        CHECK (spots::find (room, "seat") == nullptr);
+        CHECK (spots::bundledName (room) == "");
+
+        const auto* like = library::find ("york-dixon");
+        REQUIRE (like != nullptr);
+        auto info = juce::JSON::parse (juce::JSON::toString (like->info));
+        info.getDynamicObject()->setProperty ("id", room);
+        REQUIRE (library::add (info, { like->data, static_cast<size_t> (like->size) },
+                               { like->spatialData, static_cast<size_t> (like->spatialSize) }) != nullptr);
+        CHECK (spots::of (room).size() == 1);
+        CHECK (spots::find (room, "seat") != nullptr);
+        CHECK (spots::bundledName (room) == "The bundled spot");
+
+        // A room captured in stereo alone never has any.
+        const auto& spaces = library::spaces();
+        const auto stereo = std::find_if (spaces.begin(), spaces.end(), [] (const LibrarySpace& s) { return s.spatialData == nullptr; });
+        REQUIRE (stereo != spaces.end());
+        CHECK (spots::readListing (listing (stereo->id, { entry ("seat", stereo->id + ".seat.foa.flac", sha) }), added) == "");
+        CHECK (spots::of (stereo->id).empty());
     }
 
     SECTION ("A check fetches the listing from beside the spots and keeps it for a day")

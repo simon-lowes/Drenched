@@ -29,10 +29,11 @@ struct Spot
 
 namespace spots
 {
-    /** Every extra spot, rooms in spots.json's order. Built once, on first use. */
-    const std::vector<Spot>& all();
+    /** Every extra spot this build lists in the rooms the plugin has, in spots.json's order. */
+    std::vector<const Spot*> all();
 
-    /** A room's extra spots, in order. */
+    /** A room's extra spots, in order. None until the plugin has the room: those of a space
+        published later are there as soon as it is downloaded. */
     std::vector<const Spot*> of (const juce::String& room);
 
     /** The spot with this id in this room, or null. */

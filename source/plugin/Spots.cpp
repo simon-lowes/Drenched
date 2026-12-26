@@ -28,8 +28,8 @@ namespace
         juce::String base;
     };
 
-    // A spots.json, bundled or newer. Entries for a room the plugin doesn't have, or not
-    // captured in B-format, or with a file that isn't a path of its own, are left out.
+    // A spots.json, bundled or newer. Entries with a file that isn't a path of its own are
+    // left out. A room the plugin doesn't have is kept: its space may be downloaded yet.
     Listing parse (const juce::var& json)
     {
         Listing listing;
@@ -43,11 +43,6 @@ namespace
             for (const auto& room : rooms->getProperties())
             {
                 const auto id = room.name.toString();
-
-                // Only for a room the plugin has, captured in B-format.
-                if (const auto* space = library::find (id); space == nullptr || space->spatialData == nullptr)
-                    continue;
-
                 listing.bundled.set (id, room.value["bundled"].toString());
 
                 if (const auto* entries = room.value["spots"].getArray())
@@ -102,6 +97,14 @@ namespace
     constexpr const char* keptName = "spots.json";
     constexpr juce::int64 largestListing = 16 * 1024 * 1024;
 
+    // Whether the plugin has the room, captured in B-format: asked each time, as a space
+    // can be downloaded while the plugin is open.
+    bool playable (const juce::String& room)
+    {
+        const auto* space = library::find (room);
+        return space != nullptr && space->spatialData != nullptr;
+    }
+
     // Adds what the listing has that isn't listed yet. Returns how many spots it added.
     int addNewer (const Listing& newer);
 
@@ -117,9 +120,15 @@ namespace
     }
 }
 
-const std::vector<Spot>& all()
+std::vector<const Spot*> all()
 {
-    return listing().spots;
+    std::vector<const Spot*> found;
+
+    for (const auto& spot : listing().spots)
+        if (playable (spot.room))
+            found.push_back (&spot);
+
+    return found;
 }
 
 std::vector<const Spot*> of (const juce::String& room)
@@ -127,7 +136,10 @@ std::vector<const Spot*> of (const juce::String& room)
     readKept();
     std::vector<const Spot*> found;
 
-    for (const auto& spot : all())
+    if (! playable (room))
+        return found;
+
+    for (const auto& spot : listing().spots)
         if (spot.room == room)
             found.push_back (&spot);
 
@@ -216,6 +228,7 @@ namespace
     int addNewer (const Listing& newer)
     {
         int added = 0;
+        const auto& built = listing().spots;
         const std::lock_guard lock (newerLock);
 
         for (const auto& spot : newer.spots)
@@ -223,7 +236,7 @@ namespace
             const auto same = [&spot] (const Spot& other) { return other.room == spot.room && other.id == spot.id; };
 
             // An id never changes what it names: the first listing of it stands.
-            if (std::any_of (all().begin(), all().end(), same) || std::any_of (newerSpots.begin(), newerSpots.end(), same))
+            if (std::any_of (built.begin(), built.end(), same) || std::any_of (newerSpots.begin(), newerSpots.end(), same))
                 continue;
 
             newerSpots.push_back (spot);
