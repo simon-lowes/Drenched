@@ -170,7 +170,7 @@ Sessions and scenes keep the morph space. A scene saved before Morph existed lea
 
 ### Captured positions
 
-Three rooms were recorded from several places or with several microphone setups: St Paul's Hall (six recordings), Detmold Konzerthaus (two) and WDR Großer Sendesaal (two). One control beside the space names where the current recording was made, the distance from the stage where known, and the microphones used. Click it to see the others and choose one to move there; the old position rings out as the new one takes over. A recording marked **Spot mics** in that list takes your own mics (see [Mics](#mics)). Some of the downloads in Spaces have positions too: Chatham Covered Slip has three, and Salzburg Cathedral Crypt, Frohnburg Palace Hall and Chatham Air Raid Shelter have two each.
+Three rooms were recorded from several places or with several microphone setups: St Paul's Hall (six recordings), Detmold Konzerthaus (two) and WDR Großer Sendesaal (two). One control beside the space names where the current recording was made, the distance from the stage where known, and the microphones used. Click it to see the others and choose one to move there; the old position rings out as the new one takes over. A recording marked **Spot mics** in that list takes your own mics (see [Mics](#mics)). Some of the downloads in Spaces have positions too: Chatham Covered Slip and Gdynia Musical Theatre have three each, and Salzburg Cathedral Crypt, Frohnburg Palace Hall and Chatham Air Raid Shelter have two each.
 
 ### Your own impulse responses
 

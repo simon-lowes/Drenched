@@ -60,7 +60,8 @@ reads only the files it needs out of each zip, using HTTP range requests (TH Kö
 are single files, fetched whole), and checks each against the MD5 sum recorded
 when it was first fetched. The TH Köln spheres are SOFA files, read with h5py. The
 Chatham Historic Dockyard ones are read the same way, out of the zip on Google Drive
-that the Sonic Palimpsest library's page links to.
+that the Sonic Palimpsest library's page links to, and the Musical Theatre in Gdynia
+ones out of the zip in Gdańsk University of Technology's repository.
 
 What the script does to each kind of source:
 
@@ -191,6 +192,21 @@ What the script does to each kind of source:
   Dockyard's own figures and the submarine's width is estimated from its published beam; the
   other sizes are estimated from the photographs that come with the recordings. The
   makes of the microphones are never named.
+- Musical Theatre in Gdynia (published after a release, in `newer.json`): fifth-order
+  AmbiX, the first four channels used. The files hold what the microphone heard of a
+  sweep, not the response, and the sweep isn't among them, so `sweeps.py` rebuilds it
+  from two numbers and works the response out. Every seat's file is clipped in the
+  sweep's low notes; the clipped tops are filled in from what the rest of the recording
+  says, until the two agree. The loudspeaker is dull and full in the low middle, which a
+  room this dry doesn't hide, so its colour is taken out (`GDYNIA_SPEAKER`, from the
+  energy and the decay time of the reverberation at 17 seats). X, Y and Z are held to the
+  pressure's decay under 200 Hz, where a rumble the pressure doesn't have hides it
+  (`follow_pressure`), and their highs, which lean to the right at every seat, are brought
+  to where the middle notes come from (`straightened`). The decay comes out a little longer
+  than the 0.75 to 0.85 s its makers give (0.9 to 1.05 s in the middle notes): theirs is of
+  the first 30 dB or so, and the hall's decay slows down later on. The size is an estimate
+  that matches the published volume. The makes of the microphone and the loudspeaker are
+  never named.
 - TH Köln (Audimax and classroom): each loudspeaker measured at 2702 points on a
   rigid sphere 8.75 cm in radius, one point at a time. A constant and a dipole
   fitted over the points give the first order, equalised for the rigid sphere as
@@ -268,6 +284,7 @@ What the script does to each kind of source:
 | University Hallway and Outside the Hallway Door, Ilmenau (published after a release: `newer.json`) | Paul Popp, Lukas Treybig, Georg Stolz, Johannes Fried, Florian Klein and Stephan Werner, Technische Universität Ilmenau: [IOT-SRIR: A Dataset of Spatial Room Impulse Responses Across an Indoor-Outdoor Transition](https://zenodo.org/records/24275634) (2026). Changes: one omni of the array at two positions combined into stereo, lined up in time and level, each third octave's decay carried on below the background noise at its own rate, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Salzburg Cathedral Crypt (main room, side room, entrance), Frohnburg Palace Hall (near, far end) and Scharfling Railway Tunnel (published after a release: `newer.json`) | Noh Seung Ju: [AIRCHIVE IR library](https://zenodo.org/records/23091674) (2026), https://doi.org/10.5281/zenodo.23066420. The crypt was measured and recorded with kind permission of the Dom zu Salzburg. Changes: the recorder's coincident stereo pair made wider (the difference of its two sides raised by 9 dB), two sources of a room combined into a true-stereo file at one level of reverberation, a balloon's colour and the stray sounds after its burst taken out, each third octave's decay carried on below the background noise at its own rate, cut after the tail, level normalised. Their pictures are photographs from the same collection, cropped and toned. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Chatham Historic Dockyard: Ropery, Tarred Yarn Store, Covered Slip (ground floor, upper floor near and far), HMS Cavalier (rear and front mess), HM Submarine Ocelot (front, rear), Commissioner's House (landing, drawing room, billiard room, cellar) and Air Raid Shelter (centre, ends) (published after a release: `newer.json`) | Sonic Palimpsest team, University of Kent: [Sonic Palimpsest Impulse Response library](https://research.kent.ac.uk/sonic-palimpsest/impulse-responses/) (2022). Changes: a burst's colour taken out, stray sounds after it turned down, what the recorder's limiter held down in the ships given back, the makers' fade undone at the slip, two sources of a room combined into a true-stereo file at one level of reverberation, each third octave's decay carried on below the background noise at its own rate, cut after the tail, level normalised; each space's own changes are listed in the plugin. Their pictures are photographs from the same library, cropped, enlarged and toned, but the submarine's is by another author (see NOTICE.md). | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Gdynia Musical Theatre: amphitheatre, stalls and balcony (published after a release: `newer.json`) | Bartłomiej Mróz, Marek Swarcewicz and Bartosz Repiński, Gdańsk University of Technology: [Spatial Acoustic Impulse Response Dataset of the Main Auditorium, Musical Theatre in Gdynia](https://doi.org/10.34808/xchx-nq11) (2026). Changes: response worked out from the published recording of a sweep, with its clipped low notes put right, the loudspeaker's colour taken out, a rumble under 200 Hz turned down and the highs brought in line with the middle notes; each third octave's decay carried on below the background noise at its own rate, first order decoded to a pair of virtual supercardioids, cut after the tail, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Maida Vale Studio 4 and Studio 5, London | Gavin Kearney, Helena Daffern, Patrick Cairns, Anthony Hunt, Ben Lee, Jacob Cooper, Panos Tsagkarakis, Tomasz Rudzki and Daniel Johnston, University of York, with BBC R&D: [BBC Maida Vale impulse response dataset](https://zenodo.org/records/10020866) (Kearney et al., "Measuring the Acoustical Properties of the BBC Maida Vale Recording Studios for Virtual Reality", Acoustics 4(3), 2022). Changes: first order taken from third-order Ambisonic responses, turned to face the source and decoded to a pair of virtual supercardioids, silence after the tail removed, level normalised. | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
 ## Test sounds (sounds/)
