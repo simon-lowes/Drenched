@@ -433,8 +433,7 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
         shortenedSeconds = static_cast<double> (responses.length()) / responses.sampleRate;
     }
 
-    // A delayed direct sound stays with the early reflections.
-    const auto split = wanted.splitsTail ? std::max (mixingTimeSeconds (wanted), 0.001 * static_cast<double> (wanted.directDelayMs) + 0.002) : 0.0;
+    const auto split = std::max (0.0, wanted.splitSeconds);
     std::unique_ptr<ReverbKernel> kernel;
 
     if (stereo)

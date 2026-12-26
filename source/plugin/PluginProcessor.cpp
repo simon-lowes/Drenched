@@ -18,6 +18,7 @@
 #include <drenched/SceneNet.h>
 #include <drenched/SofaResponse.h>
 #include <drenched/Spaces.h>
+#include <drenched/SurroundResponse.h>
 
 #include <DrenchedScene.h>
 
@@ -67,6 +68,14 @@ namespace
 
         return false;
     }
+
+    /** When a room's early reflections give way to its late reverberation, for a morph of
+        the tail alone. A delayed direct sound stays with the early reflections. */
+    double tailStart (const drenched::ImpulseResponseRequest& room)
+    {
+        return std::max (drenched::mixingTimeSeconds (room), 0.001 * static_cast<double> (room.directDelayMs) + 0.002);
+    }
+
     constexpr const char* stateType = "DrenchedState"; // the session's outermost tag
 
     // How loud a loaded response plays (see LoadedLevel). New instances write "fileRate"
@@ -176,6 +185,7 @@ DrenchedProcessor::DrenchedProcessor()
     params.echoTime = raw (ParamIDs::echoTime);
     params.echoNote = raw (ParamIDs::echoNote);
     params.morph = raw (ParamIDs::morph);
+    params.morphTail = raw (ParamIDs::morphTail);
 
     for (size_t g = 0; g < params.micGroupLevel.size(); ++g)
     {
@@ -508,6 +518,11 @@ std::optional<ImpulseResponseRequest> DrenchedProcessor::currentRequest (double 
 
     // At a captured spot those moves are heard only in a build that allows it.
     request.movesAtSpot = movesAtSpot() && request.spatial != nullptr && ! request.mics.empty();
+
+    // For a morph of the tail alone, this space's early reflections have a level of their own.
+    if (morphsTailOnly() && morphIndex.load() >= 0)
+        request.splitSeconds = tailStart (request);
+
     return request;
 }
 
@@ -771,6 +786,14 @@ std::optional<ImpulseResponseRequest> DrenchedProcessor::morphRequest (double sa
 
         if (std::any_of (request.rightDecaySeconds.begin(), request.rightDecaySeconds.end(), [] (float d) { return d > 0.0f; }))
             scaled (request.rightDecaySeconds);
+    }
+
+    // Its tail takes over where the chosen space's early reflections end, so nothing is
+    // missing between them, whichever room is the bigger.
+    if (morphsTailOnly())
+    {
+        const auto chosen = currentRequest (sampleRate);
+        request.splitSeconds = tailStart (chosen.has_value() ? *chosen : request);
     }
 
     // The mics belong to the chosen space: the morph space plays as it was captured or modelled.
@@ -2329,7 +2352,8 @@ std::vector<PlayedRoom> DrenchedProcessor::playingRooms() const
         return rooms;
 
     // Whether that room plays as it should by now, or too quietly to matter.
-    const auto add = [&rooms] (const std::optional<ImpulseResponseRequest>& wanted, const KernelBuilder& from, float gain)
+    const auto add = [&rooms] (const std::optional<ImpulseResponseRequest>& wanted, const KernelBuilder& from, float gain,
+                              float early, float late)
     {
         if (gain < 0.001f)
             return true;
@@ -2339,20 +2363,26 @@ std::vector<PlayedRoom> DrenchedProcessor::playingRooms() const
 
         rooms.push_back (from.lastPlayed());
         rooms.back().gain = gain;
+        rooms.back().early = early;
+        rooms.back().late = late;
         return true;
     };
 
     // The chosen space and its lanes share the wet sound with the Morph space as in render().
     const auto share = equalPowerMix (morphIndex.load() >= 0 ? params.morph.load() / 100.0f : 0.0f);
-    auto ready = add (currentRequest (rate), *builder, share.dry) && add (morphRequest (rate), *morphBuilder, share.wet);
+    const auto tailOnly = morphsTailOnly();
+    const auto chosen = tailOnly ? 1.0f : share.dry, chosenLate = tailOnly ? share.dry : 1.0f;
+    auto ready = add (currentRequest (rate), *builder, chosen, 1.0f, chosenLate)
+                 && add (morphRequest (rate), *morphBuilder, share.wet, tailOnly ? 0.0f : 1.0f, 1.0f);
 
     for (int slot = 0; slot < micGroupSlots; ++slot)
     {
         const auto s = static_cast<size_t> (slot);
 
         if (const auto wanted = laneRequest (slot, rate); wanted.has_value())
-            ready = ready && add (wanted, *laneBuilders[s], share.dry * rig::laneGain (params.micGroupLevel[s].load(), params.micGroupMute[s].load() >= 0.5f,
-                                                                                       params.closeFar.load(), laneSide[s].load()));
+            ready = ready && add (wanted, *laneBuilders[s], chosen * rig::laneGain (params.micGroupLevel[s].load(), params.micGroupMute[s].load() >= 0.5f,
+                                                                                    params.closeFar.load(), laneSide[s].load()),
+                                  1.0f, chosenLate);
     }
 
     return ready ? rooms : std::vector<PlayedRoom>();
@@ -2398,7 +2428,8 @@ void DrenchedProcessor::findRingingAsync (std::function<void (const juce::var&)>
             const auto now = playingRooms();
             const auto same = std::equal (rooms.begin(), rooms.end(), now.begin(), now.end(), [] (const PlayedRoom& a, const PlayedRoom& b)
             {
-                return a.convolved == b.convolved && std::abs (a.gain - b.gain) < 0.1f;
+                return a.convolved == b.convolved && std::abs (a.gain - b.gain) < 0.1f && std::abs (a.early - b.early) < 0.1f
+                       && std::abs (a.late - b.late) < 0.1f;
             });
             done (same ? result : juce::var());
         });
@@ -2984,7 +3015,7 @@ juce::String DrenchedProcessor::bugReportDetails()
                             : space));
 
     if (const auto morphId = chosenMorphId(); morphId.isNotEmpty())
-        lines.add ("Morph: " + juce::String (params.morph.load(), 1) + " % to " + morphId);
+        lines.add ("Morph: " + juce::String (params.morph.load(), 1) + " % to " + morphId + (morphsTailOnly() ? ", the tail only" : ""));
 
     lines.add ("Look: " + ui.getProperty (UiIDs::skin, settings::loadDefaultSkin()).toString()
                + ", view " + ui.getProperty (UiIDs::mode, "studio").toString());
@@ -3968,7 +3999,11 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
     // room to play; until then, and at 0 %, the chosen space plays alone, untouched.
     const auto morph = morphReady() ? std::clamp (params.morph.load() / 100.0f, 0.0f, 1.0f) : 0.0f;
     const auto angle = morph * std::numbers::pi_v<float> * 0.5f;
-    controls.wetLevel = morph > 0.0f ? std::cos (angle) : 1.0f;
+    const auto chosenShare = morph > 0.0f ? std::cos (angle) : 1.0f;
+
+    // Of the tail alone, the chosen space keeps its early reflections and only its late part
+    // fades out.
+    (morphsTailOnly() ? controls.lateLevel : controls.wetLevel) = chosenShare;
     const auto morphTarget = morph > 0.0f ? std::sin (angle) : 0.0f;
 
     if (std::any_of (laneActive.begin(), laneActive.end(), [] (const auto& a) { return a.load (std::memory_order_relaxed); })
@@ -4107,7 +4142,7 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
     auto ambiControls = controls;
 
     if (! ambiMorph)
-        ambiControls.wetLevel = 1.0f;
+        ambiControls.wetLevel = ambiControls.lateLevel = 1.0f;
 
     auto laneControls = controls;
     laneControls.mix = 1.0f; // wet only: the main reverb plays the dry sound once
@@ -4118,7 +4153,8 @@ void DrenchedProcessor::renderWithLanes (juce::AudioBuffer<float>& buffer, int n
     // through the wet level they share with it.
     auto morphControls = controls;
     morphControls.mix = 1.0f;
-    morphControls.wetLevel = 1.0f;
+    morphControls.wetLevel = morphControls.lateLevel = 1.0f;
+    morphControls.earlyLevel = morphsTailOnly() ? 0.0f : 1.0f;
     const auto morphWet = controls.soloBand != WetEqualiser::noSolo || controls.wetOnly ? std::max (wet, equalPowerMix (0.5f).wet) : wet;
     const auto morphGoal = morphWet * morphTarget;
     const auto morphCoef = static_cast<float> (1.0 - std::exp (-1.0 / (0.02 * std::max (1.0, preparedRate.load())))); // as the mix glides

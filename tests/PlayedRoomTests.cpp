@@ -143,7 +143,7 @@ TEST_CASE ("A room in two parts answers a click with each at its level, as the r
     for (auto request : { modelled (0.0f), modelled (60.0f), algorithm (0) })
     {
         INFO ((request.algorithmic ? "algorithm, " : "modelled, ") << request.livingPercent << " % living");
-        request.splitsTail = true;
+        request.splitSeconds = mixingTimeSeconds (request);
         auto room = built (request);
         REQUIRE (room.splitSeconds > 0.0);
 

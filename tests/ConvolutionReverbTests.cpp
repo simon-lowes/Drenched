@@ -472,14 +472,14 @@ TEST_CASE ("A kernel in two parts plays the whole response, and each part at its
     // The defaults change nothing.
     REQUIRE (ReverbControls {}.earlyLevel == 1.0f);
     REQUIRE (ReverbControls {}.lateLevel == 1.0f);
-    REQUIRE_FALSE (ImpulseResponseRequest {}.splitsTail);
+    REQUIRE (ImpulseResponseRequest {}.splitSeconds == 0.0);
 }
 
 TEST_CASE ("Moving the level of the late part while sound plays never clicks, nor allocates", "[reverb][morph][realtime]")
 {
     constexpr double sr = 48000.0;
     auto request = hall (sr);
-    request.splitsTail = true;
+    request.splitSeconds = mixingTimeSeconds (request);
     request.livingPercent = 50.0f;
     ConvolutionReverb reverb;
     reverb.prepare (sr);

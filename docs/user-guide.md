@@ -164,7 +164,9 @@ The new room brings its own decay curve and pre-delay, and Size goes back to 100
 
 **Morph** moves the reverberation from the space you chose to a second one, smoothly, so a sound can walk from a chapel into a hall, or a plate can open out into a room. Pick the second space with the two-circle **Morph to** button beside it in the Spaces browser; the button beside Morph in **All parameters** names it and opens the browser. Then turn up **Morph**: at 0% you hear only the chosen space, at 100% only the morph space, and in between both at equal power, so the level holds steady all the way. Morph can be automated, and it never clicks, however fast it moves.
 
-The morph space can be any recorded space (its stereo recording), any modelled space or any algorithm. It follows your decay: if you made the chosen space's decay twice as long, the morph space plays twice its own length too, band by band. An algorithm as morph space keeps its own diffusion and density unless the chosen space is an algorithm as well. Everything else (pre-delay, size, envelope, direct sound, EQ, width, output) is shared by both. Mics placed in the Mics window belong to the chosen space and fade out with it as Morph goes up.
+**Tail**, the small button beside Morph's value, moves the tail alone. The space you chose keeps its early reflections, the first echoes from its walls that say how big it is and how near you stand, and only the long part after them moves to the other space. So a voice can stay in its small room while a cathedral opens behind it. At 100% you hear this space's early reflections and the other's tail. Press it again and Morph moves the whole room.
+
+The morph space can be any recorded space (its stereo recording), any modelled space or any algorithm. It follows your decay: if you made the chosen space's decay twice as long, the morph space plays twice its own length too, band by band. An algorithm as morph space keeps its own diffusion and density unless the chosen space is an algorithm as well. Everything else (pre-delay, size, envelope, direct sound, EQ, width, output) is shared by both. Mics placed in the Mics window belong to the chosen space and fade out with it as Morph goes up; with **Tail** on, their early reflections stay.
 
 Sessions and scenes keep the morph space. A scene saved before Morph existed leaves the morph space as it is. With no morph space chosen, Morph does nothing. The second space costs CPU only while Morph is above 0%.
 
@@ -264,7 +266,7 @@ In the **Section** look, the plan is a room map: drag R1 (you) up and down for D
 | Movement | Lets the living tail drift slowly, like air moving. Turn up Living tail to hear it | Still to 100% | 20% |
 | Movement rate | How fast it drifts | 0.05 to 5 Hz | 0.70 Hz |
 | Shimmer | Feeds the living tail back a pitch higher (or lower) each time round, so it glows upward as it rings, the octave-up sound known from algorithmic reverbs. You hear it in the algorithms, and in any other space with Living tail turned up. The button beside the value picks the interval: an octave down, a fourth, a fifth, an octave (the default), an octave and a fifth, or two octaves up; each click steps to the next. Shimmer never makes the tail ring longer: what it moves to the new pitch fades from the note itself. While Freeze holds, shimmer holds still with it | Off to 100% | Off |
-| Morph | Moves the reverberation from this space to the morph space, at equal power. The button beside the value names the morph space and opens the Spaces browser to choose it (see [Morphing to a second space](#morphing-to-a-second-space)) | Off to 100% | Off |
+| Morph | Moves the reverberation from this space to the morph space, at equal power. The button beside the value names the morph space and opens the Spaces browser to choose it (see [Morphing to a second space](#morphing-to-a-second-space)); **Tail** moves the tail alone and keeps this space's early reflections | Off to 100% | Off |
 | Diffusion | Algorithms only, in Living tail's place (an algorithm's tail is always living): how quickly the first echoes smear into a smooth wash | 0 to 100% | Set by each algorithm (70% otherwise, where it does nothing) |
 | Density | Algorithms only: how closely the echoes follow one another, grainy to smooth | 0 to 100% | Set by each algorithm (50% otherwise, where it does nothing) |
 | Crossover | Where Freeze stops holding: below it a frozen room keeps fading, so the bass never builds up | 100 to 1000 Hz | 320 Hz |
@@ -680,5 +682,6 @@ Names as your host shows them. 145 parameters.
 | Ducking focus | 0 to 100% (0 ducks the whole reverb) | 0% |
 | Shimmer interval | Octave down, Fourth up, Fifth up, Octave up, Octave and fifth up, Two octaves up | Octave up |
 | Morph | 0 to 100% (0 is the chosen space alone; heard only with a morph space chosen) | 0% |
+| Morph the tail only | Off, On (on, the chosen space keeps its early reflections) | Off |
 
 On the graph and in the Wet EQ window the bands are Band 1 to Band 12: EQ low is Band 1 and EQ high is Band 6. A band that is off is flat whatever its gain; a shelf's Q is heard once it is made a bell. Solo is not a parameter.
