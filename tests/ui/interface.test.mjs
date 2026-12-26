@@ -1535,6 +1535,51 @@ test ('A drop-down that was clicked gives the host its keys back once something 
     assert.deepEqual (errors, []);
 });
 
+test ('The press after a drop-down was used works, though Linux leaves half of it out', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('anodised');
+
+    // WebKitGTK gives the mouse to an open list: the page isn't told that the button came up,
+    // and then not that it went down again either, but for mousedown.
+    await page.evaluate (() =>
+    {
+        let down = null;
+        const hide = e => e.stopImmediatePropagation();
+        window.addEventListener ('pointerdown', e => { if (! e.isTrusted) return; if (down) hide (e); else if (e.target.matches ('select')) down = e.target; }, true);
+        window.addEventListener ('pointerup', e => { if (down && e.target === down) hide (e); else down = null; }, true);
+    });
+
+    const drop = '.brw-snd select';
+    const drag = async () =>
+    {
+        const before = await page.evaluate (() => st.mix);
+        const knob = await (await page.$ ('[data-fid="kn-mix"]')).boundingBox();
+        await page.mouse.move (knob.x + knob.width / 2, knob.y + knob.height / 2);
+        await page.mouse.down();
+        await page.mouse.move (knob.x + knob.width / 2, knob.y + knob.height / 2 - 20, { steps: 4 });
+        await page.mouse.up();
+        await page.waitForTimeout (50);
+        return await page.evaluate (() => st.mix) - before;
+    };
+
+    await clickOn ('[data-act="browse"]');
+    await clickOn (drop);
+    await page.keyboard.press ('Escape');
+    await clickOn (drop);
+    await page.keyboard.press ('Escape');
+    assert.equal (await playsHost(), true, 'Space after a list opened twice and closed');
+
+    await clickOn (drop);
+    await page.keyboard.press ('Escape');
+    await page.evaluate (() => { st.browse = false; window.schedule(); });
+    await page.waitForTimeout (50);
+    const first = await drag(), second = await drag();
+    assert.ok (first > 0, 'the first drag after a drop-down moved the knob by ' + first);
+    assert.ok (second > 0 && Math.abs (second - first) <= 1, `one drag moved it by ${first}, the next by ${second}`);
+    assert.deepEqual (errors, []);
+});
+
 test ('A Mac\'s web view hands keys on by itself, so there the page passes none', async () =>
 {
     const mac = await browser.newPage ({ viewport: { width: 1200, height: 760 } });

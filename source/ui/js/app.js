@@ -850,6 +850,16 @@ window.addEventListener('blur',endDrag);document.addEventListener('visibilitycha
    A value field or a drop-down that was clicked (clickedIn) gives it back too, once a value has been
    entered or chosen there, so that Space plays again; one reached with Tab keeps it. */
 var pointing=false,clickedIn=null;
+/* On Linux a drop-down's open list takes the mouse, and the page never hears the button let go. The
+   web view then thinks it is still down and leaves pointerdown out of the next press, so a knob
+   dragged straight after would stay where it is. That press gets the one it lacks from here. */
+var listTook=false,pressTold=false;
+document.addEventListener('pointerdown',function(e){pressTold=true;listTook=e.target.matches('select');},true);
+['pointerup','pointercancel'].forEach(function(n){document.addEventListener(n,function(){pressTold=listTook=false;},true);});
+document.addEventListener('mousedown',function(e){var told=pressTold;pressTold=false;if(told||!listTook||e.button!==0)return;
+ var p=new PointerEvent('pointerdown',{bubbles:true,cancelable:true,composed:true,view:window,pointerId:1,pointerType:'mouse',isPrimary:true,button:0,buttons:1,detail:e.detail,
+  clientX:e.clientX,clientY:e.clientY,screenX:e.screenX,screenY:e.screenY,ctrlKey:e.ctrlKey,shiftKey:e.shiftKey,altKey:e.altKey,metaKey:e.metaKey});
+ var used=!e.target.dispatchEvent(p);pressTold=false;if(used){e.preventDefault();e.stopPropagation();}},true);
 function letGo(){var a=document.activeElement,dl=topDialog();clickedIn=null;if(dl){if(a!==dl)dl.focus({preventScroll:true});}else if(a&&a!==document.body&&live.contains(a))a.blur();}
 /* A drop-down's list is still open when a quick click ends, and would close if it lost the keyboard
    then. On a Mac the click ends for the page only once the list has closed. */
