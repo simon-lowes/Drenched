@@ -9,6 +9,7 @@
 #include "Library.h"
 #include "LicenceManager.h"
 #include "Parameters.h"
+#include "RecordedCapture.h"
 #include "RigState.h"
 #include "NewerSpaces.h"
 #include "SettingsHistory.h"
@@ -477,9 +478,8 @@ public:
     void saveSweepAsync (const juce::var& options, const juce::File& folder, std::function<void()> done);
 
     /** Works out a space from a recording made with one, of that sweep or (clap) of a hand
-        clap, then saves and loads it as startCapture does. For a recording dropped on the
-        interface, `dropped` is its bytes and `recording` only names it. Message thread only. */
-    void useRecordingAsync (const juce::File& recording, bool clap, std::optional<juce::MemoryBlock> dropped = {});
+        clap, then saves and loads it as startCapture does. Message thread only. */
+    void useRecordingAsync (recordedCapture::Recording recording, bool clap);
 
     /** Stops a capture that is playing, or working out a recording. Message thread only. */
     void cancelCapture();

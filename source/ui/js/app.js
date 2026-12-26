@@ -1390,13 +1390,14 @@ function dropFiles(fs){var photo=null,ps=[],irs=[];for(var k=0;k<fs.length;k++){
  else if(!JUCE)st.note='Dropping a file loads it in the plugin.';
  else{sendDropped(irs,!!(spOf(st)&&spOf(st).missing));dropPic=photo?{f:photo,drop:dropId}:null;}
  schedule();}
-/* On the Capture window while it is set to a recorder or phone, a file is what that recorded. */
-function dropRecording(fs){if(capBusy())return;var f=null;for(var k=0;k<fs.length&&!f;k++)if(DROP_REC.test(fs[k].name))f=fs[k];
- if(!f)capFail(fs[0].name+' isn\u2019t a recording Drenched can read. Use WAV, AIFF or FLAC.');
+/* On the Capture window while it is set to a recorder or phone, a file is what that recorded,
+   and several are what each of its inputs did, which the plugin tells by their names. */
+function dropRecording(fs){if(capBusy())return;var f=[];for(var k=0;k<fs.length;k++)if(DROP_REC.test(fs[k].name))f.push(fs[k]);
+ if(!f.length)capFail(fs[0].name+' isn\u2019t a recording Drenched can read. Use WAV, AIFF or FLAC.');
  else if(dropping)capFail(dropping+' '+dropBusy('recording'));
- else if(f.size>DROP_MAX)capFail(f.name+' is too large to drop. Use Load the recording.');
+ else if(dropBytes(f)>DROP_MAX)capFail(dropName(f)+(f.length>1?' are':' is')+' too large to drop. Use Load the recording.');
  else if(!JUCE)capFail('Recordings are loaded inside the plugin.');
- else sendDropped([f],false,st.cap.method);
+ else sendDropped(f,false,st.cap.method);
  schedule();}
 /* A web view without createImageBitmap has it from a data: address, because a canvas may not
    give back what an image from any other one put there. */
@@ -1411,7 +1412,7 @@ function dropPhoto(f){var n=f.name.replace(/\.[^.]+$/,'');
    JUCE.emitEvent('describePhoto',{name:n,rgb:base64(rgb)});},
   function(){st.descBusy=null;errNote=st.note='<b>'+esc(f.name)+'</b> couldn\u2019t be read as a picture. Drenched reads JPEG, PNG and GIF.';schedule();});}
 function onDropFailed(m){var rec=dropRec,n=m&&m.name||'The file';dropping=dropPic=null;dropId=0;dropRec=dropPair=false;st.hint=null;
- if(rec)capFail(n+(m&&m.large?' is too large to drop here. Use Load the recording.':' didn\u2019t reach the plugin whole. Drop it again.'));
+ if(rec)capFail(m&&m.why?String(m.why):n+(m&&m.large?(dropMany?' are':' is')+' too large to drop here. Use Load the recording.':' didn\u2019t reach the plugin whole. Drop '+(dropMany?'them':'it')+' again.'));
  else if(m&&m.why)dropBad('Those files','aren\u2019t one impulse response.',String(m.why)); // which it names where it matters, and the reason has to fit on the line
  else dropBad(n,m&&m.large?(dropMany?'are':'is')+' too large to drop here. Use <b>Your own IRs</b> in Spaces instead.':'didn\u2019t reach the plugin whole. Drop '+(dropMany?'them':'it')+' again.');schedule();}
 /* A dropped file has been read. The state that follows says so on the main display; this is

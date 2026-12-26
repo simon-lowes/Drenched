@@ -2814,12 +2814,12 @@ void DrenchedProcessor::saveSweepAsync (const juce::var& options, const juce::Fi
     });
 }
 
-void DrenchedProcessor::useRecordingAsync (const juce::File& recording, bool clap, std::optional<juce::MemoryBlock> dropped)
+void DrenchedProcessor::useRecordingAsync (recordedCapture::Recording recording, bool clap)
 {
     if (captureStage == CaptureStage::playing || captureStage == CaptureStage::working)
         return;
 
-    setCapture (CaptureStage::working, "Looking for the " + juce::String (clap ? "clap" : "sweep") + " in " + recording.getFileName() + ".");
+    setCapture (CaptureStage::working, "Looking for the " + juce::String (clap ? "clap" : "sweep") + " in " + recording.inWords() + ".");
     captureFromRecording = true;
     recordingProgress.store (0.0f);
     recordingStopped.store (false);
@@ -2828,13 +2828,13 @@ void DrenchedProcessor::useRecordingAsync (const juce::File& recording, bool cla
     if (recordingReader == nullptr)
         recordingReader = std::make_unique<juce::ThreadPool> (juce::ThreadPoolOptions{}.withThreadName ("Drenched recordings").withNumberOfThreads (1));
 
-    recordingReader->addJob ([this, alive, recording, clap, folder = settings::capturesFolder(), dropped = std::move (dropped)]
+    recordingReader->addJob ([this, alive, recording = std::move (recording), clap, folder = settings::capturesFolder()]
     {
         recordedCapture::Result result;
 
         try
         {
-            result = recordedCapture::workOut (recording, dropped.has_value() ? &*dropped : nullptr, clap, folder, [this] (double progress)
+            result = recordedCapture::workOut (recording, clap, folder, [this] (double progress)
             {
                 recordingProgress.store (static_cast<float> (progress));
                 return ! recordingStopped.load();
@@ -2842,7 +2842,7 @@ void DrenchedProcessor::useRecordingAsync (const juce::File& recording, bool cla
         }
         catch (const std::exception&)
         {
-            result.error = "There isn't enough memory to work out the room from " + recording.getFileName() + ".";
+            result.error = "There isn't enough memory to work out the room from " + recording.inWords() + ".";
         }
 
         juce::MessageManager::callAsync ([this, alive, result]

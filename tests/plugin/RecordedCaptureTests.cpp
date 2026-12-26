@@ -110,9 +110,9 @@ namespace
         return { static_cast<std::size_t> (loudest - x.begin()), *loudest };
     }
 
-    recordedCapture::Result workOut (const juce::File& recording, bool clap, const juce::File& folder)
+    recordedCapture::Result workOut (const recordedCapture::Recording& recording, bool clap, const juce::File& folder)
     {
-        return recordedCapture::workOut (recording, nullptr, clap, folder, [] (double) { return true; });
+        return recordedCapture::workOut (recording, clap, folder, [] (double) { return true; });
     }
 
     /** A folder of the test's own, gone when it ends. */
@@ -295,6 +295,182 @@ TEST_CASE ("A recording of the sweep becomes an impulse response that loads as i
     }
 }
 
+TEST_CASE ("The files of one recording are told apart by number or by place", "[capture][sweepfile][split]")
+{
+    struct Case
+    {
+        juce::StringArray names;
+        juce::String of;                // what they are of,
+        std::vector<std::size_t> order; // and which comes first
+        std::optional<AmbisonicFormat> bFormat = {};
+    };
+
+    for (const auto& c : std::vector<Case> {
+             // Numbers, whatever they start at and leave out
+             { { "Nave_Tr2.WAV", "Nave_Tr1.WAV" }, "Nave", { 1, 0 } },
+             { { "Nave_Tr4.wav", "Nave_Tr3.wav" }, "Nave", { 1, 0 } },
+             { { "Track 10.wav", "Track 9.wav", "Track 12.wav" }, "Track", { 1, 0, 2 } },
+             { { "Audio 1-01.wav", "Audio 2-01.wav" }, "Audio 01", { 0, 1 } },
+             { { "260101_120000 Ch 5.wav", "260101_120000 Ch 6.wav" }, "260101_120000", { 0, 1 } },
+             { { "2.wav", "1.wav" }, "", { 1, 0 } },
+             { { "Nave S2.wav", "Nave S1.wav" }, "Nave S", { 1, 0 } },
+             { { "Crypt AmbiX 1.wav", "Crypt AmbiX 2.wav", "Crypt AmbiX 3.wav", "Crypt AmbiX 4.wav" }, "Crypt AmbiX", { 0, 1, 2, 3 }, AmbisonicFormat::ambiX },
+
+             // Places, in the order a surround file has them
+             { { "Audio 1.R.wav", "Audio 1.L.wav" }, "Audio 1", { 1, 0 } },
+             { { "Nave right mic.aif", "Nave left mic.AIF" }, "Nave mic", { 1, 0 } },
+             { { "Nave Ls.wav", "Nave C.wav", "Nave R.wav", "Nave Rs.wav", "Nave L.wav" }, "Nave", { 4, 2, 1, 0, 3 } },
+             { { "Nave Rear.wav", "Nave Front.wav" }, "Nave", { 1, 0 } },
+             { { "a L.wav", "a R.wav", "a C.wav", "a LFE.wav", "a Lss.wav", "a Rss.wav", "a Lrs.wav", "a Rrs.wav" }, "a", { 0, 1, 2, 3, 6, 7, 4, 5 } },
+
+             // B-format in its own order: FuMa's, or AmbiX's where the name says so
+             { { "Nave Z.wav", "Nave Y.wav", "Nave X.wav", "Nave W.wav" }, "Nave", { 3, 2, 1, 0 }, AmbisonicFormat::fuMa },
+             { { "Nave AmbiX W.wav", "Nave AmbiX X.wav", "Nave AmbiX Y.wav", "Nave AmbiX Z.wav" }, "Nave AmbiX", { 0, 2, 3, 1 }, AmbisonicFormat::ambiX },
+         })
+    {
+        INFO (c.names.joinIntoString (", "));
+        juce::String problem;
+        const auto tracks = splitFiles::tracksOf (c.names, problem);
+        INFO (problem);
+        REQUIRE (tracks.has_value());
+        CHECK (problem.isEmpty());
+        CHECK (tracks->name == c.of);
+        CHECK (tracks->bFormat == c.bFormat);
+        std::vector<std::size_t> order;
+
+        for (const auto& track : tracks->files)
+            order.push_back (track.file);
+
+        CHECK (order == c.order);
+    }
+
+    juce::StringArray seventeen;
+
+    for (int n = 1; n <= 17; ++n)
+        seventeen.add ("Nave " + juce::String (n) + ".wav");
+
+    for (const auto& [names, words] : std::vector<std::pair<juce::StringArray, const char*>> {
+             { { "Nave near.wav", "Nave far.wav" }, "can't tell from their names which microphone" },
+             { { "Nave.wav", "Crypt.wav" }, "can't tell from their names which microphone" },
+             { { "Nave M.wav", "Nave S.wav" }, "can't tell from their names which microphone" }, // mid and side aren't two places
+             { { "Nave 1.wav", "Nave 01.wav" }, "can't tell from their names which microphone" },
+             { { "Nave LL.wav", "Nave LR.wav", "Nave RL.wav", "Nave RR.wav" }, "can't tell from their names which microphone" },
+             { { "Nave L.wav", "Nave R.wav", "Nave Ls.wav" }, "no file for the right to go with Nave Ls.wav" },
+             { { "Nave L.wav", "Nave R.wav", "Nave Lw.wav", "Nave Rw.wav" }, "don't make a layout" },
+             { { "Nave L.wav", "Nave R.flac" }, "of the same kind" },
+             { seventeen, "up to 16 files, and that is 17" },
+         })
+    {
+        INFO (names.joinIntoString (", "));
+        juce::String problem;
+        CHECK_FALSE (splitFiles::tracksOf (names, problem).has_value());
+        INFO (problem);
+        CHECK (problem.contains (words));
+    }
+}
+
+TEST_CASE ("A recording with a file for each microphone makes the space that one file of them all does", "[capture][sweepfile][split]")
+{
+    struct Case
+    {
+        const char* name;                         // of the recording in one file
+        std::vector<std::vector<Path>> paths;     // [speaker][microphone]
+        std::vector<const char*> files;           // each file of the other's,
+        std::vector<std::vector<std::size_t>> of; // and the microphones it has
+        bool clap = false;
+    };
+
+    const auto made = GENERATE (values<Case> ({
+        { "Nave", { { { 100, 0.3f }, { 160, 0.2f } } }, { "Nave_Tr4.wav", "Nave_Tr3.wav" }, { { 1 }, { 0 } } },
+        { "Nave", { { { 100, 0.3f }, { 160, 0.2f } }, { { 170, 0.15f }, { 110, 0.25f } } }, { "Nave L.wav", "Nave R.wav" }, { { 0 }, { 1 } } },
+        { "Nave", { { { 100, 0.3f }, { 160, 0.2f }, { 300, 0.1f }, { 340, 0.12f } } }, { "Nave Rear.wav", "Nave Front.wav" }, { { 2, 3 }, { 0, 1 } } },
+        { "Nave AmbiX", { { { 100, 0.3f }, { 100, 0.05f }, { 100, -0.002f }, { 100, 0.2f } } },
+          { "Nave AmbiX W.wav", "Nave AmbiX X.wav", "Nave AmbiX Y.wav", "Nave AmbiX Z.wav" }, { { 0 }, { 3 }, { 1 }, { 2 } } },
+        { "Nave", { { { 100, 0.3f }, { 160, 0.2f } } }, { "Nave 1.wav", "Nave 2.wav" }, { { 0 }, { 1 } }, true },
+    }));
+
+    const Scratch scratch;
+    auto signal = sweepFileSignal ({ 5.0, 3.0, static_cast<int> (made.paths.size()) });
+
+    if (made.clap)
+    {
+        std::mt19937 random (5);
+        signal = Channels (1, std::vector<float> (48000));
+
+        for (std::size_t n = 0; n < 96; ++n)
+            signal[0][n] = static_cast<float> (static_cast<double> (random()) / 2147483648.0 - 1.0);
+    }
+
+    const auto room = heard (signal, made.paths);
+    const auto whole = workOut (write (scratch.folder.getChildFile (juce::String (made.name) + ".wav"), room), made.clap, scratch.folder.getChildFile ("Whole"));
+    INFO (whole.error);
+    REQUIRE (whole.file != juce::File());
+
+    std::vector<juce::File> files;
+    std::vector<juce::MemoryBlock> bytes;
+
+    for (std::size_t n = 0; n < made.files.size(); ++n)
+    {
+        Channels own;
+
+        for (const auto m : made.of[n])
+            own.push_back (room[m]);
+
+        files.push_back (write (scratch.folder.getChildFile ("Tracks").getChildFile (made.files[n]), own));
+        REQUIRE (files.back().loadFileAsData (bytes.emplace_back()));
+    }
+
+    for (const auto isDropped : { false, true })
+    {
+        INFO (made.files[0] << (isDropped ? ", dropped" : ", chosen"));
+
+        if (isDropped)
+            scratch.folder.getChildFile ("Tracks").deleteRecursively();
+
+        const auto folder = scratch.folder.getChildFile (isDropped ? "Dropped" : "Chosen");
+        const auto split = workOut (recordedCapture::Recording (files, isDropped ? bytes : std::vector<juce::MemoryBlock>()), made.clap, folder);
+        INFO (split.error);
+        REQUIRE (split.file != juce::File());
+        CHECK (split.remark == whole.remark);
+        CHECK (split.file.getFileName().startsWith (juce::String (made.name) + " 20"));
+
+        const auto one = open (whole.file), other = open (split.file);
+        CHECK (samplesOf (*one) == samplesOf (*other));
+        CHECK (one->sampleRate == other->sampleRate);
+        CHECK (channelLayouts::bFormatOf (whole.file, one->metadataValues, static_cast<int> (one->numChannels))
+               == channelLayouts::bFormatOf (split.file, other->metadataValues, static_cast<int> (other->numChannels)));
+    }
+}
+
+TEST_CASE ("Files that weren't recorded together are not taken for one recording", "[capture][sweepfile][split]")
+{
+    const Scratch scratch;
+    const auto folder = scratch.folder.getChildFile ("Captures");
+    const auto silence = [] (std::size_t channels, std::size_t samples) { return Channels (channels, std::vector<float> (samples, 0.01f)); };
+    const auto left = write (scratch.folder.getChildFile ("Nave L.wav"), silence (1, 96000));
+    const auto first = write (scratch.folder.getChildFile ("Nave 1.wav"), silence (1, 96000));
+
+    const auto check = [&] (std::vector<juce::File> files, const juce::String& words)
+    {
+        const auto result = workOut (recordedCapture::Recording (std::move (files)), false, folder);
+        INFO (result.error);
+        CHECK (result.error.contains (words));
+        CHECK (result.file == juce::File());
+        CHECK_FALSE (folder.exists());
+    };
+
+    const auto right = scratch.folder.getChildFile ("Nave R.wav"), second = scratch.folder.getChildFile ("Nave 2.wav");
+    check ({ left, write (right, silence (1, 96000), 44100.0) }, "Nave L.wav is at 48000 Hz and Nave R.wav is at 44100 Hz. The files of one recording");
+    check ({ left, write (right, silence (2, 96000)) }, "Nave R.wav has 2 channels. By its name it should have one.");
+    check ({ first, write (second, silence (2, 96000)) }, "Nave 1.wav has 1 channel and Nave 2.wav has 2 channels, so they aren't one recording.");
+    check ({ first, write (second, silence (1, 144000)) }, "Nave 1.wav and Nave 2.wav aren't equally long");
+    check ({ first, scratch.folder.getChildFile ("Nave 3.wav") }, "Nave 3.wav isn't an audio file Drenched can read");
+    check ({ first, left }, "can't tell from their names which microphone");
+
+    // A few samples more or less are only how the recorder closes its files.
+    check ({ first, write (second, silence (1, 96300)) }, "There is no Drenched sweep");
+}
+
 TEST_CASE ("B-format keeps its convention in the captured file", "[capture][sweepfile]")
 {
     const Scratch scratch;
@@ -365,7 +541,7 @@ TEST_CASE ("On a Mac a phone's own kind of recording is read, chosen or dropped"
     for (const auto isDropped : { false, true })
     {
         CAPTURE (isDropped);
-        const auto result = recordedCapture::workOut (phone, isDropped ? &bytes : nullptr, false, scratch.folder.getChildFile ("Captures"), [] (double) { return true; });
+        const auto result = workOut (isDropped ? recordedCapture::Recording ({ phone }, { bytes }) : phone, false, scratch.folder.getChildFile ("Captures"));
         INFO (result.error);
         REQUIRE (result.file.existsAsFile());
         const auto channels = samplesOf (*open (result.file));
@@ -399,7 +575,7 @@ TEST_CASE ("What is wrong with a recording is said in words, and nothing is save
         check (workOut (file.getSiblingFile ("gone.wav"), false, folder), "gone.wav isn't an audio file Drenched can read");
 
         const juce::MemoryBlock nothing;
-        check (recordedCapture::workOut (file, &nothing, true, folder, [] (double) { return true; }), "isn't an audio file");
+        check (workOut (recordedCapture::Recording ({ file }, { nothing }), true, folder), "isn't an audio file");
     }
 
     SECTION ("nothing of the kind in it")
@@ -432,7 +608,7 @@ TEST_CASE ("What is wrong with a recording is said in words, and nothing is save
         for (const auto clap : { false, true })
         {
             auto asked = 0;
-            const auto stopped = recordedCapture::workOut (recording, nullptr, clap, folder, [&asked] (double) { return ++asked < 2; });
+            const auto stopped = recordedCapture::workOut (recording, clap, folder, [&asked] (double) { return ++asked < 2; });
             check (stopped, "");
             CHECK (stopped.error.isEmpty());
             CHECK (asked == 2);

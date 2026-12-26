@@ -433,6 +433,76 @@ namespace
         return isEdge (place > 0 ? name[place - 1] : juce::juce_wchar(), place < name.length() ? name[place] : juce::juce_wchar());
     }
 
+    /** What the names of files chosen together have in common, and what tells them apart. */
+    struct Told
+    {
+        juce::String before, after; // neither with the extension
+        std::vector<juce::String> parts;
+    };
+
+    Told toldApart (const std::vector<juce::String>& stems)
+    {
+        // What all the names begin and end with, back to where a word can start and end.
+        auto shortest = stems.front().length();
+
+        for (const auto& stem : stems)
+            shortest = std::min (shortest, stem.length());
+
+        const auto alike = [&stems] (auto characterOf)
+        {
+            return std::all_of (stems.begin(), stems.end(), [&] (const juce::String& stem) { return characterOf (stem) == characterOf (stems.front()); });
+        };
+
+        int start = 0, end = 0;
+
+        while (start < shortest && alike ([start] (const juce::String& stem) { return stem[start]; }))
+            ++start;
+
+        while (end < shortest - start && alike ([end] (const juce::String& stem) { return stem[stem.length() - 1 - end]; }))
+            ++end;
+
+        const auto everywhere = [&stems] (auto holds) { return std::all_of (stems.begin(), stems.end(), holds); };
+
+        while (start > 0 && ! everywhere ([&] (const juce::String& stem) { return stem.length() > start + end && isEdge (stem, start); }))
+            --start;
+
+        while (end > 0 && ! everywhere ([&] (const juce::String& stem) { return stem.length() > start + end && isEdge (stem, stem.length() - end); }))
+            --end;
+
+        Told told { stems.front().substring (0, start), stems.front().substring (stems.front().length() - end), {} };
+
+        for (const auto& stem : stems)
+            told.parts.push_back (stem.substring (start, stem.length() - end));
+
+        return told;
+    }
+
+    /** What keeps files from being one for each speaker of a layout; {} if their names
+        aren't those of speakers, or nothing does. */
+    juce::String problemWithSpeakers (const std::vector<juce::String>& parts, const std::vector<juce::String>& names)
+    {
+        const auto speakers = speakersOf (parts);
+
+        if (speakers.empty())
+            return {};
+
+        std::map<Channels::ChannelType, size_t> whose;
+
+        for (size_t n = 0; n < speakers.size(); ++n)
+            for (const auto speaker : speakers[n])
+                if (const auto [there, added] = whose.emplace (speaker, n); ! added)
+                    return names[there->second] + " and " + names[n] + " are for the same speaker.";
+
+        if (whose.count (Channels::left) + whose.count (Channels::right) == 0)
+            return "The files for the left and right have to be among them.";
+
+        for (const auto& [speaker, n] : whose)
+            if (whose.count (opposite (speaker)) == 0)
+                return "There is no file for the " + juce::String (isLeft (speaker) ? "right" : "left") + " to go with " + names[n] + ".";
+
+        return {};
+    }
+
     /** The files of a kind the names can't say, or not all of them. */
     juce::String problemWith (const std::vector<juce::String>& parts, const std::vector<juce::String>& names)
     {
@@ -466,26 +536,8 @@ namespace
         if (const auto left = missing (&Word::component, { "W", "X", "Y", "Z" }); left.isNotEmpty())
             return "B-format in separate files takes four, W, X, Y and Z. " + left;
 
-        const auto speakers = speakersOf (parts);
-
-        if (speakers.empty())
-            return unclear;
-
-        std::map<Channels::ChannelType, size_t> whose;
-
-        for (size_t n = 0; n < speakers.size(); ++n)
-            for (const auto speaker : speakers[n])
-                if (const auto [there, added] = whose.emplace (speaker, n); ! added)
-                    return names[there->second] + " and " + names[n] + " are for the same speaker.";
-
-        if (whose.count (Channels::left) + whose.count (Channels::right) == 0)
-            return "The files for the left and right have to be among them.";
-
-        for (const auto& [speaker, n] : whose)
-            if (whose.count (opposite (speaker)) == 0)
-                return "There is no file for the " + juce::String (isLeft (speaker) ? "right" : "left") + " to go with " + names[n] + ".";
-
-        return unclear;
+        const auto problem = problemWithSpeakers (parts, names);
+        return problem.isNotEmpty() ? problem : unclear;
     }
 
     //==============================================================================
@@ -745,43 +797,12 @@ juce::File pathFor (const std::vector<juce::File>& files, juce::String& problem)
         stems.push_back (file.getFileNameWithoutExtension());
     }
 
-    // What all the names begin and end with, back to where a word can start and end.
-    auto shortest = stems.front().length();
-
-    for (const auto& stem : stems)
-        shortest = std::min (shortest, stem.length());
-
-    const auto alike = [&stems] (auto characterOf)
-    {
-        return std::all_of (stems.begin(), stems.end(), [&] (const juce::String& stem) { return characterOf (stem) == characterOf (stems.front()); });
-    };
-
-    int start = 0, end = 0;
-
-    while (start < shortest && alike ([start] (const juce::String& stem) { return stem[start]; }))
-        ++start;
-
-    while (end < shortest - start && alike ([end] (const juce::String& stem) { return stem[stem.length() - 1 - end]; }))
-        ++end;
-
-    const auto everywhere = [&stems] (auto holds) { return std::all_of (stems.begin(), stems.end(), holds); };
-
-    while (start > 0 && ! everywhere ([&] (const juce::String& stem) { return stem.length() > start + end && isEdge (stem, start); }))
-        --start;
-
-    while (end > 0 && ! everywhere ([&] (const juce::String& stem) { return stem.length() > start + end && isEdge (stem, stem.length() - end); }))
-        --end;
-
-    std::vector<juce::String> parts;
-
-    for (const auto& stem : stems)
-        parts.push_back (stem.substring (start, stem.length() - end));
-
-    const auto path = canonical (stems.front().substring (0, start), parts, stems.front().substring (stems.front().length() - end) + ending);
+    const auto told = toldApart (stems);
+    const auto path = canonical (told.before, told.parts, told.after + ending);
 
     if (path.isEmpty())
     {
-        problem = problemWith (parts, names);
+        problem = problemWith (told.parts, names);
         return {};
     }
 
@@ -1123,6 +1144,127 @@ Opened open (const juce::File& path, juce::String& error)
 
     opened.reader = std::make_unique<JoinedReader> (std::move (readers));
     return opened;
+}
+
+std::optional<Tracks> tracksOf (const juce::StringArray& fileNames, juce::String& problem)
+{
+    using Kind = Reading::Kind;
+    problem = {};
+    std::vector<juce::String> names, stems;
+
+    for (const auto& name : fileNames)
+    {
+        const auto dot = name.lastIndexOfChar ('.');
+        names.push_back (name);
+        stems.push_back (dot > 0 ? name.substring (0, dot) : name);
+
+        if (! name.substring (stems.back().length()).equalsIgnoreCase (names.front().substring (stems.front().length())))
+        {
+            problem = "The files of one recording have to be of the same kind. " + names.front() + " and " + name + " aren't.";
+            return {};
+        }
+    }
+
+    if (names.size() < 2 || names.size() > maxChannels)
+    {
+        problem = "One recording can have up to " + juce::String (maxChannels) + " files, and that is " + juce::String (fileNames.size()) + ".";
+        return {};
+    }
+
+    const auto told = toldApart (stems);
+    const auto& parts = told.parts;
+    Tracks tracks;
+    tracks.name = joined (told.before, told.after);
+
+    // Unlike an impulse response's, a recorder's inputs start at any number and can leave some out.
+    if (std::all_of (parts.begin(), parts.end(), isNumber))
+    {
+        std::map<int, size_t> inputs;
+
+        for (size_t n = 0; n < parts.size(); ++n)
+            inputs.emplace (parts[n].getIntValue(), n);
+
+        if (inputs.size() == parts.size())
+        {
+            for (const auto& [number, n] : inputs)
+                tracks.files.push_back ({ n, 0 });
+
+            // "Nave_Tr1" is of Nave.
+            const auto start = told.before.trimCharactersAtEnd (" _-.");
+            const auto word = std::max (start.lastIndexOfAnyOf (" _-."), -1) + 1;
+
+            if (word > 0 && juce::StringArray { "tr", "trk", "track", "ch", "chan", "channel", "in", "input", "mic" }.contains (start.substring (word), true))
+                tracks.name = joined (start.substring (0, word), told.after);
+
+            tracks.bFormat = channelLayouts::bFormatNamed (tracks.name + ".wav");
+            return tracks;
+        }
+    }
+
+    if (const auto reading = readingOf (parts); reading.has_value() && reading->kind != Kind::trueStereo && reading->kind != Kind::numbered)
+    {
+        if (reading->kind != Kind::surround)
+        {
+            for (const auto n : reading->order)
+                tracks.files.push_back ({ n, 1 });
+
+            if (reading->kind == Kind::bFormat)
+            {
+                tracks.bFormat = channelLayouts::bFormatNamed (tracks.name + ".wav").value_or (AmbisonicFormat::fuMa);
+
+                // W X Y Z is FuMa's order. AmbiX's is W Y Z X.
+                if (tracks.bFormat == AmbisonicFormat::ambiX)
+                    std::rotate (tracks.files.begin() + 1, tracks.files.begin() + 2, tracks.files.end());
+            }
+
+            return tracks;
+        }
+
+        // What is made of the recording says whose its channels are by their order alone.
+        SpeakerLayout there;
+        std::map<size_t, Tracks::Track> placed;
+
+        for (const auto& file : reading->speakers)
+            for (const auto type : file)
+                there.push_back (channelLayouts::speakerFor (type).value_or (Speaker {}));
+
+        const auto wanted = channelLayouts::fileLayout ({}, static_cast<int> (there.size()));
+        SpeakerLayout inOrder;
+
+        for (size_t n = 0; n < reading->order.size(); ++n)
+        {
+            const auto first = channelLayouts::speakerFor (reading->speakers[n].front()).value_or (Speaker {});
+            const auto place = std::find (wanted.begin(), wanted.end(), first);
+            placed[static_cast<size_t> (place - wanted.begin())] = { reading->order[n], reading->speakers[n].size() };
+        }
+
+        for (const auto& [place, track] : placed)
+        {
+            tracks.files.push_back (track);
+            const auto at = static_cast<size_t> (std::find (reading->order.begin(), reading->order.end(), track.file) - reading->order.begin());
+
+            for (const auto type : reading->speakers[at])
+                inOrder.push_back (channelLayouts::speakerFor (type).value_or (Speaker {}));
+        }
+
+        if (! wanted.empty() && inOrder == wanted)
+            return tracks;
+
+        problem = "Microphones for those speakers don't make a layout Drenched can capture. Load those for stereo, quad, 5.0, 5.1, 7.0, 7.1, 7.1.2 or 7.1.4.";
+        return {};
+    }
+
+    problem = problemWithSpeakers (parts, names);
+
+    if (problem.isEmpty())
+        problem = "Drenched can't tell from their names which microphone each file is. Name them alike but for a number or the side, such as Nave 1 and Nave 2, or Nave L and Nave R.";
+
+    return {};
+}
+
+std::unique_ptr<juce::AudioFormatReader> join (std::vector<std::unique_ptr<juce::AudioFormatReader>> readers)
+{
+    return std::make_unique<JoinedReader> (std::move (readers));
 }
 
 } // namespace drenched::splitFiles

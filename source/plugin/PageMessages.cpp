@@ -545,6 +545,7 @@ void PageMessages::onDropIr (const juce::var& payload)
     if (stage == "start")
     {
         const auto keep = static_cast<bool> (payload["keep"]);
+        const auto isRecording = payload["recording"].toString().isNotEmpty();
 
         if (const auto* files = payload["files"].getArray())
         {
@@ -557,8 +558,15 @@ void PageMessages::onDropIr (const juce::var& payload)
                 wanted.push_back ({ file["name"].toString(), static_cast<juce::int64> (file["size"]) });
             }
 
-            const auto set = DrenchedProcessor::importedPath (importFolder, names, why);
-            ok = set != juce::File() && dropped.start (id, splitFiles::labelOf (set), wanted, keep);
+            if (isRecording)
+            {
+                ok = splitFiles::tracksOf (names, why).has_value() && dropped.start (id, splitFiles::inSentence (names), wanted, keep);
+            }
+            else
+            {
+                const auto set = DrenchedProcessor::importedPath (importFolder, names, why);
+                ok = set != juce::File() && dropped.start (id, splitFiles::labelOf (set), wanted, keep);
+            }
         }
         else
         {
@@ -574,7 +582,16 @@ void PageMessages::onDropIr (const juce::var& payload)
         dropped.cancel (id);
     else if (stage == "end" && dropped.complete (id) && droppedRecording.isNotEmpty())
     {
-        processor.useRecordingAsync (importFolder.getChildFile (juce::File::createLegalFileName (name)), droppedRecording == "clap", dropped.take());
+        std::vector<juce::File> files;
+        std::vector<juce::MemoryBlock> bytes;
+
+        for (auto& file : dropped.takeAll())
+        {
+            files.push_back (importFolder.getChildFile (juce::File::createLegalFileName (file.name)));
+            bytes.push_back (std::move (file.data));
+        }
+
+        processor.useRecordingAsync (recordedCapture::Recording (std::move (files), std::move (bytes)), droppedRecording == "clap");
         window.captureChanged();
     }
     else if (stage == "end" && dropped.complete (id))
