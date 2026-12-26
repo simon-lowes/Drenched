@@ -229,6 +229,9 @@ body{font:14px system-ui,sans-serif;color:#eee}
 .irs h3{margin:0;padding:14px 8px 4px;font:600 11.5px var(--fui);color:var(--tx2);overflow-wrap:anywhere}
 .irs .irw{display:flex;align-items:center}
 .irs .ird{flex:none;padding:0 6px;color:var(--tx2);font-size:12px;white-space:nowrap}
+.irs .irl,.prs .prl{flex:none;width:28px;height:28px;padding:0;border:0;border-radius:var(--rad,6px);background:transparent;color:var(--tx2);display:grid;place-items:center}
+.irs .irl:hover,.prs .prl:hover,.irs .irw:hover .irl{color:var(--tx)}.irs .irl:hover{background:var(--r)}.irs .irl[aria-pressed="true"],.prs .prl[aria-pressed="true"]{background:var(--ac);color:var(--onac,#111)}
+.prs .prl{border:1px solid var(--ln)}.irs .irl:focus-visible,.prs .prl:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .irs .irv{flex:none;width:26px;height:26px;padding:0;border:0;border-radius:var(--rad,6px);background:transparent;color:var(--tx2);opacity:.45;display:inline-flex;align-items:center;justify-content:center}
 .irs .irv path{fill:none}.irs .irw:hover .irv,.irs .irv:focus-visible{opacity:1}.irs .irv:hover{color:var(--ac)}
 .irs .irv[aria-pressed="true"]{opacity:1;color:var(--ac)}.irs .irv[aria-pressed="true"] path{fill:currentColor}

@@ -658,6 +658,70 @@ TEST_CASE ("A dropped impulse response is kept, read in the background, then pla
     dir.deleteRecursively();
 }
 
+TEST_CASE ("A file chosen and listened to at once is the one that is heard", "[plugin][messageloop][soundcheck]")
+{
+    DRENCHED_NEEDS_MESSAGE_LOOP();
+    const auto dir = scratch ("drenched-own-heard");
+    const auto good = dir.getChildFile ("Barn.wav"), bad = dir.getChildFile ("Broken.wav");
+    const auto data = impulseResponseFile();
+    REQUIRE (good.replaceWithData (data.getData(), data.getSize()));
+    REQUIRE (bad.replaceWithText ("not a sound"));
+
+    testing::Plugin plugin;
+    auto& p = *plugin;
+    p.prepareToPlay (48000.0, 480);
+    settle (p);
+
+    juce::AudioBuffer<float> buffer (std::max (p.getTotalNumInputChannels(), p.getTotalNumOutputChannels()), 480);
+    juce::MidiBuffer midi;
+
+    // A track with nothing on it, as a host runs it while stopped.
+    const auto run = [&]
+    {
+        for (int b = 0; b < 5; ++b)
+        {
+            buffer.clear();
+            p.processBlock (buffer, midi);
+        }
+
+        letTimerTick (p);
+    };
+
+    for (int i = 0; i < 10; ++i)
+        run();
+
+    using State = SoundCheck::State;
+    const auto state = [&] { return p.getSoundCheck().state(); };
+
+    SECTION ("it waits for the file, though another room is ready")
+    {
+        p.loadImpulseResponseAsync (good);
+        p.playTestSound ("snare", false);
+
+        for (int i = 0; i < 20; ++i) // a second, and nothing the message thread has yet to finish
+            run();
+
+        CHECK (state() == State::waiting);
+        REQUIRE (testing::pumpUntil ([&] { run(); return state() != State::waiting; }));
+        CHECK (state() == State::playing);
+        CHECK (playingName (p) == "Barn");
+    }
+
+    SECTION ("it is given up when the file can't be read")
+    {
+        p.loadImpulseResponseAsync (bad);
+        p.playTestSound ("snare", false);
+        REQUIRE (testing::pumpUntil ([&] { run(); return state() != State::waiting; }));
+        CHECK (state() == State::off);
+        CHECK (p.getUiState()[UiIDs::irError].toString().isNotEmpty());
+
+        // The next one is heard as ever.
+        p.playTestSound ("snare", false);
+        run();
+        CHECK (state() == State::playing);
+    }
+}
+
 TEST_CASE ("A captured space is saved, then plays", "[plugin][messageloop][capture]")
 {
     DRENCHED_NEEDS_MESSAGE_LOOP();

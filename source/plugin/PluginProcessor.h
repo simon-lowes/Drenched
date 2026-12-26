@@ -805,6 +805,7 @@ private:
     SoundCheck soundCheck;
     int soundCheckChannels = 2; // of the main input, that it plays into. Written in prepareToPlay.
     SoundCheck::Reverb reverbNow() const; // message thread
+    int filesBeingRead = 0; // impulse responses chosen that don't play yet; message thread
 
     juce::SharedResourcePointer<LicenceManager> licence;
 
