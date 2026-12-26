@@ -10,7 +10,9 @@ import pathlib
 import re
 import subprocess
 import sys
+import threading
 import time
+import traceback
 
 import numpy as np
 
@@ -90,32 +92,121 @@ def tone (path, rate=48000):
         file.writeframes ((np.repeat (sound[:, None], 2, axis=1) * 32767).astype ("<i2").tobytes())
 
 
+# What Audacity asks when it is new, and the button that says no.
+QUESTIONS = {"Audacity Project Files": "No", "App updates & usage info": "Disable UUID"}
+
+
+def tell (script):
+    """AppleScript, to Audacity through System Events."""
+    ran = subprocess.run (["osascript", "-e", f'tell application "System Events" to tell process "Audacity"\n{script}\nend tell'],
+                          capture_output=True, text=True, timeout=60)
+    return ran.returncode == 0, (ran.stdout + ran.stderr).strip()
+
+
+def decline():
+    """Answers the questions that are open; true if there were any."""
+    asked = False
+    for title, button in QUESTIONS.items():
+        if MAC:
+            asked |= tell (f'click button "{button}" of window "{title}"')[0]
+        else:
+            from pywinauto import Desktop
+            for window in Desktop (backend="win32").windows (title=title, visible_only=True):
+                for child in window.children():
+                    if child.window_text().replace ("&", "") == button:
+                        child.click()
+                        asked = True
+    return asked
+
+
+def settle (seconds, name):
+    """Gives Audacity time to start, saying no to what it asks."""
+    end = time.time() + seconds
+    while time.time() < end:
+        time.sleep (3)
+        if decline():
+            print ("said no", flush=True)
+    shot (name)
+
+
+def menu_path (menus, word):
+    """The labels from the menu bar down to the first command with that word in it."""
+    path = []
+    for item in menus:
+        label = item.get ("label", "").replace ("&", "").split ("\t")[0]
+        path = path[:item["depth"]] + [label]
+        if word in label and "id" in item:
+            return path
+    return None
+
+
+def choose (path):
+    """Picks a command from the menu bar, as the mouse would."""
+    print ("choosing", path, flush=True)
+    if MAC:
+        where = f'menu bar item "{path[0]}" of menu bar 1'
+        for label in path[1:]:
+            where = f'menu item "{label}" of menu 1 of {where}'
+        print (tell ("set frontmost to true"), tell ("click " + where), flush=True)
+    else:
+        from pywinauto import Desktop
+        window = next (w for w in Desktop (backend="win32").windows (visible_only=True) if w.menu_items())
+        window.set_focus()
+        window.menu_select ("->".join (path))
+
+
+def listed (answer):
+    """The JSON in one of the pipe's answers."""
+    return json.loads (answer[answer.index ("["):answer.rindex ("]") + 1])
+
+
+def give_up():
+    print ("Took too long", flush=True)
+    shot ("too-long")
+    os._exit (1)
+
+
 OUT.mkdir (parents=True, exist_ok=True)
 sound = OUT / "note.wav"
 tone (sound)
+watchdog = threading.Timer (480, give_up)
+watchdog.daemon = True
+watchdog.start()
 
 # The first start writes the settings, with the scripting pipe known but off.
-SETTINGS.parent.mkdir (parents=True, exist_ok=True)
-SETTINGS.write_text ("[GUI]\nShowSplashScreen=0\n[Update]\nDefaultUpdatesChecking=0\nUpdateNoticeShown=1\n", encoding="utf-8")
 first = start()
-for i in range (6):
-    time.sleep (15)
-    shot (f"first-start-{i}")
+settle (45, "first-start")
 stop (first)
 text = SETTINGS.read_text (encoding="utf-8")
-print (text)
-SETTINGS.write_text (re.sub (r"(?m)^mod-script-pipe=0$", "mod-script-pipe=1", text), encoding="utf-8")
+SETTINGS.write_text (re.sub (r"(?m)^mod-script-pipe=\d$", "mod-script-pipe=1", text), encoding="utf-8")
 
-second = start (sound)
+second = start()
 try:
-    time.sleep (20)
-    shot ("with-the-sound")
+    settle (30, "second-start")
     pipe = Pipe()
     commands = pipe ("GetInfo: Type=Commands Format=JSON")
     (OUT / "commands.json").write_text (commands, encoding="utf-8")
-    ours = [c for c in json.loads (commands[:commands.rindex ("]") + 1]) if "renched" in json.dumps (c)]
-    print ("Drenched's commands:", json.dumps (ours, indent=1)[:4000])
-    shot ("after-the-list")
+    ours = [c for c in listed (commands) if "renched" in json.dumps (c)]
+    print ("Drenched's commands:", json.dumps (ours, indent=1)[:2000], flush=True)
+
+    pipe (f'Import2: Filename="{sound}"')
+    pipe ("SelectAll:")
+    shot ("with-the-sound")
+    menus = pipe ("GetInfo: Type=Menus Format=JSON")
+    (OUT / "menus.json").write_text (menus, encoding="utf-8")
+    path = menu_path (listed (menus), "renched")
+    assert path is not None, "Drenched is not in Audacity's menus"
+
+    threading.Thread (target=choose, args=(path,), daemon=True).start()
+    for seconds in (4, 6, 10):
+        time.sleep (seconds)
+        shot ("drenched")
+except Exception:
+    traceback.print_exc()
+    shot ("stopped-here")
+    sys.exit (1)
 finally:
     stop (second)
     (OUT / "audacity.cfg").write_text (SETTINGS.read_text (encoding="utf-8"), encoding="utf-8")
+    for log in SETTINGS.parent.glob ("*.log"):
+        print (log.name, log.read_text (encoding="utf-8", errors="replace")[-3000:])
