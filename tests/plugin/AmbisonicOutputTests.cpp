@@ -34,7 +34,8 @@ namespace
     /** A stereo impulse through a plugin with the layout given, in the space given at 50 %
         mix: every output channel of the block, main output first. */
     std::vector<std::vector<float>> play (Set main, Set ambisonic, const char* space, bool bypassed = false,
-                                          const char* morphSpace = "", float morph = 0.0f, const juce::String& rigOps = {})
+                                          const char* morphSpace = "", float morph = 0.0f, const juce::String& rigOps = {},
+                                          bool tailOnly = false)
     {
         testing::Plugin p;
         REQUIRE (testing::onMessageThread ([&] { return p->setBusesLayout (layoutWith (*p, main, ambisonic)); }));
@@ -45,6 +46,7 @@ namespace
             p->getUiState().setProperty (UiIDs::morphSpace, morphSpace, nullptr);
             set (*p, ParamIDs::mix, 50.0f);
             set (*p, ParamIDs::morph, morph);
+            set (*p, ParamIDs::morphTail, tailOnly ? 1.0f : 0.0f);
 
             if (rigOps.isNotEmpty())
                 REQUIRE (p->applyRigMessage (juce::JSON::parse (R"({"seq":1,"base":0,"ops":)" + rigOps + "}")).ok);
@@ -207,12 +209,17 @@ TEST_CASE ("Bypassed, the Ambisonic output plays the dry sound, encoded as the m
 
 TEST_CASE ("With Morph up, the Ambisonic output fades to the morph space as the main output would in Ambisonics", "[plugin][audio][ambisonic][morph]")
 {
-    for (const auto morph : { 0.0f, 60.0f, 100.0f })
+    for (const auto [morph, tailOnly] : { std::pair { 0.0f, false }, std::pair { 60.0f, false }, std::pair { 100.0f, false },
+                                          std::pair { 60.0f, true }, std::pair { 100.0f, true } })
     {
-        INFO ("morph " << morph);
-        const auto both = play (Set::stereo(), Set::ambisonic (1), "modelled-room", false, "modelled-hall", morph);
-        const auto stereoOnly = play (Set::stereo(), Set::disabled(), "modelled-room", false, "modelled-hall", morph);
-        const auto ambisonicMain = play (Set::ambisonic (1), Set::disabled(), "modelled-room", false, "modelled-hall", morph);
+        INFO ("morph " << morph << (tailOnly ? ", the tail only" : ""));
+        const auto played = [m = morph, t = tailOnly] (const Set& main, const Set& ambisonic)
+        {
+            return play (main, ambisonic, "modelled-room", false, "modelled-hall", m, {}, t);
+        };
+        const auto both = played (Set::stereo(), Set::ambisonic (1));
+        const auto stereoOnly = played (Set::stereo(), Set::disabled());
+        const auto ambisonicMain = played (Set::ambisonic (1), Set::disabled());
         REQUIRE (both.size() == 6);
 
         for (std::size_t c = 0; c < 2; ++c)

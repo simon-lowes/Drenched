@@ -433,10 +433,11 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
         shortenedSeconds = static_cast<double> (responses.length()) / responses.sampleRate;
     }
 
+    const auto split = std::max (0.0, wanted.splitSeconds);
     std::unique_ptr<ReverbKernel> kernel;
 
     if (stereo)
-        kernel = std::make_unique<ReverbKernel> (responses, tail, wanted.latencySamples);
+        kernel = std::make_unique<ReverbKernel> (responses, tail, wanted.latencySamples, split);
     else if (captured || modelledField)
     {
         // A capture is first order; a modelled field is rendered at the output's order.
@@ -444,14 +445,14 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
         const auto perSource = captured ? std::size_t { 4 } : layouts::ambisonic (order).size();
         kernel = std::make_unique<ReverbKernel> (placeAmbisonicResponses (outOfSets (std::move (capturedSets), captured ? resampledSpatial.size() : 2 * perSource),
                                                                           responses, order, perSource),
-                                                 tail, wanted.latencySamples);
+                                                 tail, wanted.latencySamples, split);
     }
     else if (ambisonic)
     {
         // Anything else (a recording with no B-format capture, or mics) is encoded from
         // its stereo response.
         kernel = std::make_unique<ReverbKernel> (encodeStereoAmbisonic (responses, mixingTimeSeconds (wanted), layouts::ambisonicOrder (wanted.outputs)),
-                                                 tail, wanted.latencySamples);
+                                                 tail, wanted.latencySamples, split);
     }
     else if (native)
     {
@@ -474,11 +475,11 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
 
         kernel = std::make_unique<ReverbKernel> (placeSpeakerResponses (channels, from, responses, wanted.outputs,
                                                                         mixingTimeSeconds (wanted), wanted.crossFeedPercent),
-                                                 tail, wanted.latencySamples);
+                                                 tail, wanted.latencySamples, split);
     }
     else
         kernel = std::make_unique<ReverbKernel> (spreadResponses (responses, wanted.outputs, mixingTimeSeconds (wanted)), tail,
-                                                 wanted.latencySamples);
+                                                 wanted.latencySamples, split);
     kernel->setLivingLevel (living);
     reverb.submit (std::move (kernel));
     shortened.store (shortenedSeconds, std::memory_order_relaxed);
@@ -489,7 +490,7 @@ void KernelBuilder::build (const ImpulseResponseRequest& wanted, std::uint64_t s
     const std::lock_guard lock (mutex);
     built = wanted;
     builtResponses = std::move (whole);
-    builtRoom = { std::move (convolved), tail, living };
+    builtRoom = { std::move (convolved), tail, living, 1.0f, split };
     builds.fetch_add (1, std::memory_order_release);
 }
 

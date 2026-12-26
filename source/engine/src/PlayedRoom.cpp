@@ -20,6 +20,22 @@ void add (ImpulseResponseSet& to, const ImpulseResponseSet& responses, float gai
             to.paths[p][n] += gain * responses.paths[p][n];
 }
 
+/** What the room's kernel convolves, its two parts each at its level. */
+void addConvolved (ImpulseResponseSet& to, const PlayedRoom& room)
+{
+    add (to, *room.convolved, room.gain * room.late);
+
+    if (room.splitSeconds <= 0.0)
+        return;
+
+    const auto shares = lateShares (room.convolved->sampleRate, room.splitSeconds);
+    const auto more = room.gain * (room.early - room.late);
+
+    for (std::size_t p = 0; p < to.paths.size(); ++p)
+        for (std::size_t n = 0; n < std::min ({ to.length(), room.convolved->paths[p].size(), shares.size() }); ++n)
+            to.paths[p][n] += more * (1.0f - shares[n]) * room.convolved->paths[p][n];
+}
+
 } // namespace
 
 std::vector<ImpulseResponseSet> playedTogether (const std::vector<PlayedRoom>& rooms, float movement, float movementRateHz)
@@ -54,7 +70,7 @@ std::vector<ImpulseResponseSet> playedTogether (const std::vector<PlayedRoom>& r
 
     for (const auto& room : rooms)
         if (plays (room))
-            add (sum, *room.convolved, room.gain);
+            addConvolved (sum, room);
 
     const auto moves = living && movement > 0.0f && movementRateHz > 0.0f;
     std::vector<ImpulseResponseSet> answers (moves ? 3 : 1, sum);
@@ -66,7 +82,7 @@ std::vector<ImpulseResponseSet> playedTogether (const std::vector<PlayedRoom>& r
 
         for (const auto& room : rooms)
             if (plays (room) && tailPlays (room))
-                add (answers[a], livingTailResponse (room.tail, length, moves ? movement : 0.0f, movementRateHz, moved), room.gain * room.living);
+                add (answers[a], livingTailResponse (room.tail, length, moves ? movement : 0.0f, movementRateHz, moved), room.gain * room.living * room.late);
     }
 
     return answers;

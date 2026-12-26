@@ -4,6 +4,7 @@
 #include <drenched/PlayedRoom.h>
 
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 
 #include <algorithm>
 #include <cmath>
@@ -203,13 +204,16 @@ TEST_CASE ("Nothing is said of a room that has gone by the time it has been list
 
 TEST_CASE ("The rooms listened to are what the plugin plays, at the levels it plays them", "[plugin][ringing][audio]")
 {
+    const auto tailOnly = GENERATE (false, true);
+    INFO ("Morph moves " << (tailOnly ? "the tail alone" : "the whole room"));
     const auto file = ringingFile ("own AmbiX.wav", 4);
     testing::Plugin p;
-    playOwn (p, file, [] (DrenchedProcessor& processor)
+    playOwn (p, file, [tailOnly] (DrenchedProcessor& processor)
     {
         addMics (processor);
         processor.getUiState().setProperty (UiIDs::morphSpace, "modelled-room", nullptr);
         set (processor, ParamIDs::morph, 35.0f);
+        set (processor, ParamIDs::morphTail, tailOnly ? 1.0f : 0.0f);
         set (processor, ParamIDs::micGroupLevel[0], -4.0f);
         set (processor, ParamIDs::closeFar, -30.0f);
         set (processor, ParamIDs::predelay, 0.0f);

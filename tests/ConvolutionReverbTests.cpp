@@ -21,6 +21,7 @@
 #include <memory>
 #include <numbers>
 #include <random>
+#include <span>
 #include <thread>
 #include <utility>
 #include <optional>
@@ -392,6 +393,130 @@ TEST_CASE ("Moving the wet level while sound plays never clicks", "[reverb][morp
     const auto steady = step (8000, 15500);
     REQUIRE (step (15500, 17500) <= steady * 1.05f);
     REQUIRE (step (31500, 33500) <= steady * 1.05f);
+}
+
+TEST_CASE ("A kernel in two parts plays the whole response, and each part at its own level", "[reverb][morph]")
+{
+    constexpr double sr = 48000.0;
+    const auto request = hall (sr);
+    const auto whole = synthesiseImpulseResponse (request);
+    const auto split = mixingTimeSeconds (request);
+    const auto shares = lateShares (sr, split);
+
+    for (const auto latency : { std::size_t { 0 }, ConvolutionReverb::lowCpuLatency (sr) })
+    {
+        const auto kernelIn = [&] (double splitSeconds) { return std::make_unique<ReverbKernel> (whole, LivingTailDesign {}, latency, splitSeconds); };
+
+        const auto play = [&] (std::unique_ptr<ReverbKernel> kernel, float early, float late)
+        {
+            ConvolutionReverb reverb;
+            reverb.prepare (sr);
+            reverb.submit (std::move (kernel));
+            auto l = testing::noise (20000, 5), r = testing::noise (20000, 6);
+            ReverbControls c;
+            c.mix = 1.0f;
+            c.earlyLevel = early;
+            c.lateLevel = late;
+            run (reverb, l, r, c);
+            l.insert (l.end(), r.begin(), r.end());
+            return l;
+        };
+
+        // The two parts of the response on their own, convolved the slow way.
+        const auto direct = [&] (bool wantsLate)
+        {
+            auto part = whole;
+
+            for (auto& path : part.paths)
+                for (std::size_t n = 0; n < path.size(); ++n)
+                {
+                    const auto w = n < shares.size() ? shares[n] : 1.0f;
+                    path[n] *= wantsLate ? w : 1.0f - w;
+                }
+
+            const auto inL = testing::noise (20000, 5), inR = testing::noise (20000, 6);
+            std::vector<float> out;
+
+            for (std::size_t side = 0; side < 2; ++side)
+            {
+                std::vector<float> a (inL.size() + latency), b (a.size());
+                DirectConvolver left, right;
+                left.setImpulseResponse (part.paths[side]);
+                right.setImpulseResponse (part.paths[2 + side]);
+                left.process (inL, std::span<float> (a).subspan (latency));
+                right.process (inR, std::span<float> (b).subspan (latency));
+
+                for (std::size_t n = 0; n < inL.size(); ++n)
+                    out.push_back (a[n] + b[n]);
+            }
+
+            return out;
+        };
+
+        const auto early = direct (false), late = direct (true);
+        const auto plain = play (kernelIn (0.0), 1.0f, 1.0f);
+        const auto both = play (kernelIn (split), 1.0f, 1.0f), earlyOnly = play (kernelIn (split), 1.0f, 0.0f);
+        const auto mixed = play (kernelIn (split), 0.25f, 0.75f), unsplit = play (kernelIn (0.0), 0.25f, 0.75f);
+        REQUIRE (energy (early) > 0.0);
+        REQUIRE (energy (late) > 0.0);
+
+        for (std::size_t n = 0; n < plain.size(); ++n)
+        {
+            REQUIRE (std::abs (both[n] - plain[n]) < 1.0e-5f);
+            REQUIRE (std::abs (earlyOnly[n] - early[n]) < 2.0e-5f);
+            REQUIRE (std::abs (mixed[n] - (0.25f * early[n] + 0.75f * late[n])) < 2.0e-5f);
+            REQUIRE (std::abs (unsplit[n] - 0.75f * plain[n]) < 1.0e-5f); // one that isn't split goes by the late level
+        }
+    }
+
+    // The defaults change nothing.
+    REQUIRE (ReverbControls {}.earlyLevel == 1.0f);
+    REQUIRE (ReverbControls {}.lateLevel == 1.0f);
+    REQUIRE (ImpulseResponseRequest {}.splitSeconds == 0.0);
+}
+
+TEST_CASE ("Moving the level of the late part while sound plays never clicks, nor allocates", "[reverb][morph][realtime]")
+{
+    constexpr double sr = 48000.0;
+    auto request = hall (sr);
+    request.splitSeconds = mixingTimeSeconds (request);
+    request.livingPercent = 50.0f;
+    ConvolutionReverb reverb;
+    reverb.prepare (sr);
+    KernelBuilder builder (reverb);
+    builder.buildNow (request);
+
+    std::vector<float> l (48000), r (48000);
+    for (std::size_t n = 0; n < l.size(); ++n)
+        l[n] = r[n] = 0.5f * static_cast<float> (std::sin (2.0 * std::numbers::pi * 220.0 * static_cast<double> (n) / sr));
+
+    ReverbControls c;
+    c.mix = 1.0f;
+    std::size_t allocations = 0;
+
+    for (std::size_t start = 0; start < l.size(); start += 480)
+    {
+        c.lateLevel = start >= 16000 && start < 32000 ? 0.0f : 1.0f;
+        c.earlyLevel = start >= 24000 && start < 32000 ? 0.0f : 1.0f;
+        const testing::AllocationCounter counter;
+        reverb.process (l.data() + start, r.data() + start, 480, c);
+        allocations += counter.count();
+    }
+
+    CHECK (allocations == 0);
+
+    const auto step = [&l] (std::size_t from, std::size_t to)
+    {
+        auto most = 0.0f;
+        for (std::size_t n = from + 1; n < to; ++n)
+            most = std::max (most, std::abs (l[n] - l[n - 1]));
+        return most;
+    };
+
+    const auto steady = step (8000, 15500);
+    CHECK (step (15500, 17500) <= steady * 1.05f);
+    CHECK (step (23500, 25500) <= steady * 1.05f);
+    CHECK (step (31500, 33500) <= steady * 1.1f);
 }
 
 TEST_CASE ("Ducking lowers the wet signal while the input is loud", "[reverb]")
