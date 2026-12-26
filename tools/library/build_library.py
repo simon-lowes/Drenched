@@ -297,6 +297,15 @@ def gdynia (seat, md5):
     return f"https://mostwiedzy.pl/en/open-research-data/{page}/download#ambisonics/5oa-36ch/pkt{seat:02}_5oa-36ch.wav#{md5}"
 
 
+# Four rooms from "House of Commons - Acoustic Reconstruction 1820-34" (Foteinou, Murphy and
+# Cooper, University of York, CC BY 4.0), measured in 2017 and 2018. Their first-order B-format
+# (FuMa: W, X, Y, Z) is under "IRs w-channel"; the files beside that folder are speech played
+# through the rooms. The House of Commons ones are six channels, 5.1 with an empty centre
+# and LFE between X and Y, and only W was published of the Holywell Music Room.
+def commons (room, name, md5):
+    return zenodo (7560885, f"{room.replace (' ', '%20')}.zip", f"{room}/{name}", md5)
+
+
 # University of Rochester room impulse response dataset (Rutowski, DiPassio, Thompson, Heilemann
 # and Bocko, CC BY 4.0): fourteen rooms, each with a loudspeaker in two corners and one
 # measurement microphone at three places for each, a mono file for each, normalised to its direct
@@ -702,6 +711,24 @@ SOURCES = {
                                      rochester ("14", 2, 2, "bdff0812967bb2709ab6d35e8abbf061"),
                                      rochester ("14", 2, 1, "8128579ad975e558fbac2cb064120424")],
                           "speaker": ROCHESTER_SPEAKER, "trim": False},
+
+    # The authors' plans give the places. In the Commons the microphone stood in front of the
+    # opposition's benches (R5), a loudspeaker before the Speaker's chair (S1) and one across the floor (S2);
+    # in Convocation House it stood on the floor (R1), a loudspeaker on the benches to
+    # either side (S3, S2). At Holywell the loudspeakers were on the benches either side of the
+    # stage (S2, S3) and the microphone in the two far corners (R4, R6) in turn.
+    "commons-chamber": {"left_bformat": commons ("modern House of Commons", "IRs w-channel/HoC Position 5 S1-R5.wav", "0f6445912c8f793080224ec1ba94ef20"),
+                        "right_bformat": commons ("modern House of Commons", "IRs w-channel/HoC Position 6 S2-R5.wav", "6b56ae55bd17a4cc4bee12c7f0f0b2d1"),
+                        "of": [6, 0, 1, 4, 5], "turn": 25, "matched": True, "quieten": (3.0, 4.6)},
+    "oxford-convocation": {"left_bformat": commons ("Convocation House", "IRs w-channel/Bodleian_BForm_S3_R1_a.wav", "dcfff122b6d6bbed4c80fabcb5f4d6d5"),
+                           "right_bformat": commons ("Convocation House", "IRs w-channel/Bodleian_BForm_S2_R1_a.wav", "84431df8d65cf50d8a37d9a30417eddf"),
+                           "turn": 6, "matched": True, "quieten": (3.7, 4.6)},
+    "oxford-divinity": {"bformat": commons ("Divinity School", "IR w-channel/Divinity_BForm_S1_R1_a.wav", "2592a4679a1a33a5ae82fbf412a6b7db"),
+                        "quieten": (3.7, 4.6), "cut": True},
+    "oxford-holywell": {"places": [commons ("Holywell Music Room", "IRs w-channel/Holywell_BForm_S2_R4_1.wav", "599be196acc43271458990c90642272a"),
+                                   commons ("Holywell Music Room", "IRs w-channel/Holywell_BForm_S2_R6_1.wav", "d9fad49bf906d5a3d50cb8288ac1a617"),
+                                   commons ("Holywell Music Room", "IRs w-channel/Holywell_BForm_S3_R4_1.wav", "01031de20aed339c9752faf064394873"),
+                                   commons ("Holywell Music Room", "IRs w-channel/Holywell_BForm_S3_R6_1.wav", "6b3c92b351f90b8134a7b706f7db9eea")]},
 }
 
 
@@ -1028,16 +1055,18 @@ def microphone_pairs (paths, recipe):
 def one_microphone (paths, recipe):
     """The responses heard at places one after another with a single microphone, and the sample
     rate: each from 5 ms before its direct sound, with the loudspeaker's colour ("speaker", one
-    for all or one for each) taken out, all
+    for all or one for each, if there is any to speak of) taken out, all
     brought to one level of reverberation (250 Hz to 4 kHz, 30-500 ms after the direct sound),
     which for one loudspeaker is the same all over a room however near the microphone stood."""
     signals, rates = zip (*(read (path) for path in paths))
     if len (set (rates)) != 1:
         sys.exit ("mixed sample rates in one space")
     rate, places = rates[0], []
-    colours = recipe["speaker"] if isinstance (recipe["speaker"], list) else [recipe["speaker"]] * len (signals)
+    speaker = recipe.get ("speaker")
+    colours = speaker if isinstance (speaker, list) else [speaker] * len (signals)
     for signal, colour in zip (signals, colours):
-        signal = without_speaker (signal, rate, colour)
+        if colour:
+            signal = without_speaker (signal, rate, colour)
         onset = int (np.argmax (np.abs (signal) > 0.3 * np.max (np.abs (signal))))
         signal = signal[max (0, onset - rate // 200):].copy()
         signal[:rate // 1000] *= np.linspace (0.0, 1.0, rate // 1000)
@@ -1050,14 +1079,20 @@ def one_microphone (paths, recipe):
 def first_order (path, recipe):
     """W, X, Y, Z of a space's B-format file and its sample rate: a first-order file in
     that order, or the first four channels of a higher-order AmbiX file ("acn": its
-    channel count; ACN order W, Y, Z, X). "turn" turns the microphone that many
+    channel count; ACN order W, Y, Z, X), or the four channels "of" lists after how many
+    the file has. "turn" turns the microphone that many
     degrees to the left, so a source at that azimuth ends up straight ahead. "swept" is
     the sweep (sweeps.py) of a file that holds a recording of one, and "speaker" the
     colour of its loudspeaker, to take out (without_speaker). "straighten" brings its
     highs to where its middle notes come from (straightened). "rumble" holds X, Y and
     Z below that many Hz to the pressure's own decay (follow_pressure). "quieten"
-    carries the tail on below its noise (outlast_noise)."""
-    audio, rate = read (path, recipe.get ("acn", 4))
+    carries the tail on below its noise (outlast_noise). "cut" starts it 5 ms before the direct
+    sound, where a recording has a long silence first."""
+    if "of" in recipe:
+        audio, rate = read (path, recipe["of"][0])
+        audio = audio[recipe["of"][1:]]
+    else:
+        audio, rate = read (path, recipe.get ("acn", 4))
     if "swept" in recipe:
         audio = sweeps.responses (audio[:4], rate, *recipe["swept"])
     if "speaker" in recipe:
@@ -1070,7 +1105,37 @@ def first_order (path, recipe):
         wxyz = straightened (wxyz, rate)
     if "rumble" in recipe:
         wxyz = follow_pressure (wxyz, rate, frame=4096, below=recipe["rumble"])
-    return (outlast_noise (wxyz, rate, quiet=recipe["quieten"]) if "quieten" in recipe else wxyz), rate
+    if "quieten" in recipe:
+        wxyz = outlast_noise (wxyz, rate, quiet=recipe["quieten"])
+    return (from_direct (wxyz, rate) if recipe.get ("cut") else wxyz), rate
+
+
+def from_direct (wxyz, rate):
+    """The channels from 5 ms before the direct sound, faded in over the first of them."""
+    onset = int (np.argmax (np.abs (wxyz[0]) > 0.3 * np.max (np.abs (wxyz[0]))))
+    wxyz = np.stack (wxyz)[:, max (0, onset - rate // 200):].copy()
+    wxyz[:, :rate // 1000] *= np.linspace (0.0, 1.0, rate // 1000)
+    return wxyz
+
+
+def first_orders (recipe, source_dir):
+    """W, X, Y, Z of each source of a space recorded with one on each side, and the sample rate.
+    "matched" brings two files that were each normalised to one level of reverberation (250 Hz
+    to 4 kHz, 80-500 ms after the direct sound), as loudspeakers of one loudness would have,
+    and starts each 5 ms before its direct sound, so neither side comes first."""
+    sources, rates = zip (*(first_order (local (source_dir, recipe[side]), recipe) for side in ("left_bformat", "right_bformat")))
+    if len (set (rates)) != 1:
+        sys.exit ("mixed sample rates in one space")
+    rate = rates[0]
+    if recipe.get ("matched"):
+        cut = []
+        for wxyz in sources:
+            wxyz = from_direct (wxyz, rate)
+            late = wxyz[0, rate // 200 + int (0.08 * rate):rate // 200 + int (0.5 * rate)]
+            cut.append (wxyz / np.sqrt (np.sum (np.abs (np.fft.rfft (late, rate))[250:4000] ** 2))) # 1 Hz a bin
+        n = min (wxyz.shape[1] for wxyz in cut)
+        sources = [list (wxyz[:, :n]) for wxyz in cut]
+    return sources, rate
 
 
 def straightened (wxyz, rate):
@@ -1496,9 +1561,7 @@ def build (space_id, recipe, source_dir):
         audio, rate = first_order (local (source_dir, recipe["bformat"]), recipe)
         channels, trimmed = decode_bformat (audio, rate), True # and its original, below
     elif "left_bformat" in recipe:
-        (left, rate), (right, other) = (read (local (source_dir, recipe[side]), 4) for side in ("left_bformat", "right_bformat"))
-        if other != rate:
-            sys.exit (f"{space_id}: mixed sample rates")
+        (left, right), rate = first_orders (recipe, source_dir)
         channels, trimmed = decode_bformat (left, rate) + decode_bformat (right, rate), True
     else:
         (ll, lr), rate = read (local (source_dir, recipe["left_file"]), 2)
@@ -1562,9 +1625,13 @@ def build_spatial (space_id, recipe, source_dir, n, fade):
     if "probe" in recipe:
         audio, rate = probe_bformat (local (source_dir, recipe["probe"]), recipe["source"], recipe.get ("quieten", False))
         channels += ambix (audio, rate)
-    for side in [s for s in ("bformat", "left_bformat", "right_bformat") if s in recipe]:
-        audio, rate = first_order (local (source_dir, recipe[side]), recipe)
+    if "bformat" in recipe:
+        audio, rate = first_order (local (source_dir, recipe["bformat"]), recipe)
         channels += ambix (audio, rate)
+    if "left_bformat" in recipe:
+        sources, rate = first_orders (recipe, source_dir)
+        for audio in sources:
+            channels += ambix (audio, rate)
     m = max (len (c) for c in channels)
     audio = np.stack ([np.pad (c, (0, m - len (c))) for c in channels])[:, :n].copy()
     audio = np.pad (audio, ((0, 0), (0, n - audio.shape[1])))
