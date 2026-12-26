@@ -125,13 +125,13 @@ jobs:
           # In a container: root, no sudo, and none of the runner's tools.
           if [ "$(id -u)" = 0 ]; then
             SUDO=""
-            BASE="build-essential cmake git python3 ca-certificates curl pkg-config file xauth"
+            BASE="build-essential cmake git python3 ca-certificates curl pkg-config file"
           fi
           $SUDO apt-get update
           $SUDO apt-get install -y --no-install-recommends $BASE ninja-build libasound2-dev \
             libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxcomposite-dev \
             libfreetype-dev libfontconfig1-dev libcurl4-openssl-dev libgtk-3-dev \
-            libwebkit2gtk-4.1-dev ladspa-sdk xvfb
+            libwebkit2gtk-4.1-dev ladspa-sdk xvfb xauth
           # The checkout belongs to the runner's user, not to the container's root.
           [ -n "$SUDO" ] || git config --global --add safe.directory '*'
 
@@ -185,6 +185,15 @@ jobs:
       - name: Unit tests
         shell: bash
         run: ctest --test-dir build -C Release --label-exclude "^timing$" --output-on-failure
+
+      # The few tests that open windows skip themselves without a display, as above. Here
+      # they have one, and skipping is failing.
+      - name: Window tests (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        env:
+          DRENCHED_NEEDS_DISPLAY: 1
+        run: xvfb-run -a ctest --test-dir build --label-regex "^display$" --no-tests=error --output-on-failure
 
       # Tests that time the code fail when the runner is busy rather than when the code is
       # slow, so they run on their own and get two more tries before failing.
@@ -528,6 +537,13 @@ jobs:
       # The timing tests are left out: under a sanitizer they would time the sanitizer.
       - name: Tests
         run: ctest --test-dir build --label-exclude "^timing$" --parallel 2 ${{ matrix.tests }} --no-tests=error --output-on-failure
+
+      # These skip themselves above, where there is no display.
+      - name: Window tests
+        if: matrix.sanitize != 'thread'
+        env:
+          DRENCHED_NEEDS_DISPLAY: 1
+        run: xvfb-run -a ctest --test-dir build --label-regex "^display$" --no-tests=error --output-on-failure
 
   linux-i686:
     name: Linux (i686, 32-bit)

@@ -5,6 +5,7 @@
 #include "OwnFiles.h"
 #include "DroppedFile.h"
 #include "HeldControls.h"
+#include "HostKeys.h"
 #include "ParameterWatch.h"
 #include "PluginProcessor.h"
 #include "ReportSender.h"
@@ -137,6 +138,9 @@ public:
 
         virtual void copyToClipboard (const juce::String&) = 0;
         virtual juce::String clipboardText() = 0;
+
+        /** A key the page has no use for: the host's (Space for play, say). */
+        virtual void passKey (const HostKeys::Key&) = 0;
     };
 
     /** importFolder is where copies of dropped impulse responses are kept, crashFolder

@@ -36,11 +36,12 @@ namespace testing
         void showFolder (const juce::File& folder) override { opened.add (folder.getFullPathName()); }
         void copyToClipboard (const juce::String& text) override { clipboard = text; }
         juce::String clipboardText() override { return clipboard; }
+        void passKey (const drenched::HostKeys::Key& key) override { keys.push_back (key); }
 
         /** How many times anything at all was asked. */
         size_t calls() const
         {
-            return sent.size() + static_cast<size_t> (ready + interface + capture + tips) + displays.size() + chosen.size() + prefs.size()
+            return sent.size() + static_cast<size_t> (ready + interface + capture + tips) + displays.size() + chosen.size() + prefs.size() + keys.size()
                  + static_cast<size_t> (looks.size() + opened.size()) + (clipboard.isEmpty() ? 0u : 1u);
         }
 
@@ -48,6 +49,7 @@ namespace testing
         int ready = 0, interface = 0, capture = 0, tips = 0;
         std::vector<bool> displays;
         std::vector<juce::var> prefs;
+        std::vector<drenched::HostKeys::Key> keys;
         drenched::StartingPreset starting;
         std::vector<juce::String> chosen;
         juce::StringArray looks, opened, recent;

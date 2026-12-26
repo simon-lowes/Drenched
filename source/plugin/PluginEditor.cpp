@@ -367,6 +367,12 @@ juce::String DrenchedEditor::clipboardText()
     return juce::SystemClipboard::getTextFromClipboard();
 }
 
+void DrenchedEditor::passKey (const HostKeys::Key& key)
+{
+    if (auto* peer = getPeer())
+        hostKeys.pass (key, peer->getNativeHandle());
+}
+
 void DrenchedEditor::chooseImpulseResponse (bool keep)
 {
     if (choosing)
