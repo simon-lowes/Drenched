@@ -247,7 +247,7 @@ with their prompts and Content Credentials (C2PA) where the generator gave them,
 are kept outside the plugin; the copies here are re-encoded, so they no longer
 carry that metadata.
 
-Twenty-five pictures in `source/ui/spaces/rooms/` are photographs of the places themselves,
+Twenty-six pictures in `source/ui/spaces/rooms/` are photographs of the places themselves,
 used under these licences:
 
 | Pictures | Source | Licence | Changes |
@@ -259,6 +259,7 @@ used under these licences:
 | `sp-ilmenau-hallway.jpg`, `sp-ilmenau-doorway.jpg` | With the recordings of that place, in the [IOT-SRIR dataset](https://zenodo.org/records/24275634) by Paul Popp, Lukas Treybig, Georg Stolz, Johannes Fried, Florian Klein and Stephan Werner, Technische Universität Ilmenau: `Kirchhoff_indoor_2.jpg`, `Kirchhoff_outdoor.jpg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Scaled, toned |
 | `sp-anu-studio-felt.jpg`, `sp-anu-studio-wood.jpg` | With the recordings of that studio, in the [RSoANU dataset](https://zenodo.org/records/10720345) by Grace Chesworth, Amy Bastine and Thushara Abhayapala, Australian National University (2024): the two panoramas of its documentation | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cropped to a part of the panorama, scaled, toned |
 | `sp-motus-bare.jpg`, `sp-motus-furnished.jpg` | With the recordings of that room, in the [Motus dataset](https://zenodo.org/records/4923187) by Georg Götz, Sebastian J. Schlecht and Ville Pulkki, Aalto University (2021): the 360-degree photographs `0171_sph_img.jpeg` and `0020_sph_img.jpeg`. The first is of another of the room's layouts, with a carpet on the floor and absorbers that are out of the picture | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | An ordinary view made from a part of each, toned |
+| `sp-rochester-atrium.jpg` | With the recordings of that place, in the [University of Rochester room impulse response dataset](https://doi.org/10.60593/ur.d.26801089.v2) by Jenna Rutowski, Tre DiPassio, Benjamin R. Thompson, Michael C. Heilemann and Mark F. Bocko, University of Rochester (2024): `Room13View1.jpg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cropped to a square, scaled, toned |
 
 The pixel drawings in `source/ui/spaces/px/` were made for this project.
 
