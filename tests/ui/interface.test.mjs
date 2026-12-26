@@ -1535,6 +1535,54 @@ test ('A drop-down that was clicked gives the host its keys back once something 
     assert.deepEqual (errors, []);
 });
 
+test ('The corner can be dragged for another size in every look, and covers nothing', async () =>
+{
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+
+        const box = await (await page.$ ('#corner')).boundingBox();
+        const { width, height } = page.viewportSize();
+        assert.deepEqual ([box.x + box.width, box.y + box.height], [width, height], look + ': it is the corner of the window');
+
+        const under = await page.evaluate (() =>
+        {
+            const c = document.getElementById ('corner'), r = c.getBoundingClientRect();
+            const top = document.elementFromPoint (r.right - 3, r.bottom - 3) === c;
+            c.style.pointerEvents = 'none';
+            const e = document.elementFromPoint (r.right - 3, r.bottom - 3);
+            c.style.pointerEvents = '';
+            return { top, control: !! (e && e.closest ('button, input, select, [data-act], [data-type]')) };
+        });
+        assert.deepEqual (under, { top: true, control: false }, look);
+
+        const told = () => page.evaluate (() => window.__sent.filter (([n]) => n === 'corner').map (([, what]) => what));
+        const x = box.x + box.width - 3, y = box.y + box.height - 3;
+        await page.mouse.move (x, y);
+        await page.mouse.move (x - 1, y);
+        assert.deepEqual (await told(), [], look + ': only pointing at it');
+
+        await page.mouse.down();
+        await page.evaluate (() => window.dispatchEvent (new Event ('blur'))); // as in some hosts at every press
+        await page.mouse.move (x - 100, y - 60, { steps: 5 });
+        await page.waitForTimeout (40);
+        await page.mouse.up();
+        const drag = await told();
+        assert.equal (drag[0], 'taken', look);
+        assert.ok (drag.length > 1 && drag.slice (1).every (w => w === 'moved'), look + ': ' + drag);
+
+        await page.mouse.move (x - 200, y - 120, { steps: 3 });
+        await page.waitForTimeout (40);
+        assert.equal ((await told()).length, drag.length, look + ': let go');
+
+        await page.mouse.dblclick (x, y);
+        assert.equal ((await told()).at (-1), 'usual', look);
+    }
+
+    assert.deepEqual (errors, []);
+});
+
 test ('The press after a drop-down was used works, though Linux leaves half of it out', async () =>
 {
     await page.goto ('about:blank');

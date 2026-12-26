@@ -787,6 +787,17 @@ window.schedule=schedule;
 window.addEventListener('resize',fit);
 if(window.ResizeObserver)new ResizeObserver(fit).observe(live);
 
+/* The window's corner. The plugin follows the mouse itself, and is told when to look. Only the
+   button ends it: some hosts take the keyboard from the page for a moment at every press. */
+(function(){var c=document.getElementById('corner'),held=false,due=0;
+ function tell(what){JUCE.emitEvent('corner',what);}
+ function drop(){if(held&&due)tell('moved');held=false;}
+ c.addEventListener('pointerdown',function(e){if(e.button!==0)return;held=true;try{c.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();tell('taken');});
+ window.addEventListener('pointermove',function(e){if(!held)return;if(!(e.buttons&1)){drop();return;}
+  if(!due)due=requestAnimationFrame(function(){due=0;if(held)tell('moved');});},true);
+ ['pointerup','pointercancel'].forEach(function(n){window.addEventListener(n,drop,true);});
+ c.addEventListener('dblclick',function(){tell('usual');});})();
+
 /* ---- interaction ---- */
 function snap(s){var o={sp:s.sp,bands:s.bands.slice(),rbands:s.rbands.slice(),link:s.link};for(var k in PID)if(k!=='freeze'&&k!=='bypass'&&k!=='lvl')o[k]=s[k];return o;}
 /* a new space brings its curve to both sides; the link state stays as it was */

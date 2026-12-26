@@ -24,6 +24,8 @@
   </defs>
 </svg>
 <div id="live"></div>
+<!-- The window's corner, to drag for another size: the plugin can't draw one over this page. -->
+<div id="corner" aria-hidden="true"></div>
 <!-- Status messages for screen readers, outside the page the interface redraws (app.js, say). -->
 <p id="nd-keys" class="vh">Up and Down change the decay time, Page Up and Page Down by a second, Home and End go to the shortest and the longest. Left and Right move to the next band.</p>
 <div id="say" class="vh" role="status" aria-live="polite" aria-atomic="true"></div>

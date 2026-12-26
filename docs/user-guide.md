@@ -88,7 +88,7 @@ The line describes whatever the pointer or the keyboard is on, with its value an
 - Click a value, or double-click its knob or slider, to type one. You can type "off" where a control has an Off, "centre" or "20% left" for the positions, and "12k" for frequencies. A decimal comma ("1,5") works as well as a point, and you can type in another unit: "0.1 s" for Pre-delay, "800 ms" for Decay.
 - With a control focused, the arrow keys nudge it, Page Up and Page Down take bigger steps, and Home and End go to the ends. Press Tab to reach the controls from the keyboard. A control you click or drag doesn't keep the keyboard, so your host's own keys, such as Space for play and Home for return to zero, still reach the host. A value you clicked to type gives the keyboard back when you press Enter or Escape. Keys with Ctrl, Alt or Cmd held go to the host too, except while you type. Delete and Backspace stay in the window, so they can't delete anything in your session.
 - Escape closes any window. While a window is open, Tab and Shift+Tab move round its controls only; when it closes, the keyboard goes back to the control that opened it, or to the host if you opened it with the mouse.
-- Drag the corner to resize the window. It keeps its shape, and the size is saved with the session.
+- Drag the bottom right corner to resize the window. It keeps its shape, and the size is saved with the session. Double-click the corner for the usual size.
 
 ### Studio and Stage
 

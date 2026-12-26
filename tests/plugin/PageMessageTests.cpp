@@ -558,6 +558,24 @@ TEST_CASE ("A key the page has no use for goes to the window, and is kept nowher
     CHECK (steps() != before);
 }
 
+TEST_CASE ("The page's corner asks the window for another size, and nothing else does", "[bridge]")
+{
+    Bridge b;
+    using Corner = PageMessages::Window::Corner;
+    const auto before = b.messages.reportInfo (true)["steps"].toString();
+
+    for (const auto* what : { "taken", "moved", "moved", "usual", "larger" })
+        CHECK (b.messages.handle ("corner", what));
+
+    CHECK (b.send ("corner", R"({"width": 9000})"));
+
+    CHECK (b.send ("corner"));
+    CHECK ((b.window.corner == std::vector<Corner> { Corner::taken, Corner::moved, Corner::moved, Corner::usualSize }));
+
+    // A bug report lists what was done, and a drag would fill it.
+    CHECK (b.messages.reportInfo (true)["steps"].toString() == before);
+}
+
 TEST_CASE ("The person's own impulse responses are listed for the page and played by what it calls them", "[bridge][ownfiles][messageloop]")
 {
     DRENCHED_NEEDS_MESSAGE_LOOP();

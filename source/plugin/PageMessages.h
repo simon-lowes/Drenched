@@ -141,6 +141,11 @@ public:
 
         /** A key the page has no use for: the host's (Space for play, say). */
         virtual void passKey (const HostKeys::Key&) = 0;
+
+        /** The corner of the page is dragged, which changes the window's size: the button went
+            down on it, the mouse moved, or it was double-clicked for the usual size. */
+        enum class Corner { taken, moved, usualSize };
+        virtual void cornerDragged (Corner) = 0;
     };
 
     /** importFolder is where copies of dropped impulse responses are kept, crashFolder

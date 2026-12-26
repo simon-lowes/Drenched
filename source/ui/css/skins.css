@@ -23,6 +23,7 @@ body{font:14px system-ui,sans-serif;color:#eee}
 #live{position:absolute;inset:0;overflow:hidden}
 #live>.screen{position:absolute;left:0;top:0;transform-origin:0 0}
 /* Shown while a file is dragged over the window, whatever the skin. */
+#corner{position:fixed;right:0;bottom:0;width:16px;height:16px;z-index:90;cursor:nwse-resize;touch-action:none;clip-path:polygon(100% 0,100% 100%,0 100%);background:repeating-linear-gradient(135deg,transparent 0 2.6px,#808080 2.6px 3.8px)}
 #drop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.62);pointer-events:none;z-index:100}
 #drop.on{display:flex}
 #drop>p{margin:0;padding:28px 40px;border:2px dashed rgba(255,255,255,.7);border-radius:12px;font:500 18px system-ui,sans-serif;color:#fff}

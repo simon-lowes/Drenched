@@ -37,6 +37,7 @@ namespace testing
         void copyToClipboard (const juce::String& text) override { clipboard = text; }
         juce::String clipboardText() override { return clipboard; }
         void passKey (const drenched::HostKeys::Key& key) override { keys.push_back (key); }
+        void cornerDragged (Corner what) override { corner.push_back (what); }
 
         /** How many times anything at all was asked. */
         size_t calls() const
@@ -50,6 +51,7 @@ namespace testing
         std::vector<bool> displays;
         std::vector<juce::var> prefs;
         std::vector<drenched::HostKeys::Key> keys;
+        std::vector<Corner> corner;
         drenched::StartingPreset starting;
         std::vector<juce::String> chosen;
         juce::StringArray looks, opened, recent;

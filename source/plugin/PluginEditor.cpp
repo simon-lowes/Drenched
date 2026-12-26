@@ -116,7 +116,9 @@ DrenchedEditor::DrenchedEditor (DrenchedProcessor& p)
     const auto savedWidth = static_cast<int> (processor.getUiState().getProperty (UiIDs::width, designWidth));
     const auto width = juce::jlimit (minWidth, maxWidth, savedWidth > 0 ? savedWidth : designWidth);
 
-    setResizable (true, true);
+    // The web view is a window of its own, over anything JUCE draws in this one: the corner to
+    // drag is the page's (cornerDragged). Only the panel shown without a web view needs JUCE's.
+    setResizable (true, missingWebView != nullptr);
     setResizeLimits (minWidth, minWidth * designHeight / designWidth, maxWidth, maxWidth * designHeight / designWidth);
     getConstrainer()->setFixedAspectRatio (static_cast<double> (designWidth) / designHeight);
     setSize (width, juce::roundToInt (width * static_cast<double> (designHeight) / designWidth));
@@ -365,6 +367,32 @@ void DrenchedEditor::copyToClipboard (const juce::String& text)
 juce::String DrenchedEditor::clipboardText()
 {
     return juce::SystemClipboard::getTextFromClipboard();
+}
+
+void DrenchedEditor::cornerDragged (Corner what)
+{
+    if (what == Corner::usualSize)
+    {
+        setSize (designWidth, designHeight);
+        return;
+    }
+
+    // The mouse itself is asked, not the page: its distances are in the page's pixels, which
+    // aren't the window's in a host that scales it, and they change as the page grows.
+    const auto mouse = getMouseXYRelative();
+
+    if (what == Corner::taken)
+    {
+        cornerTakenAt = mouse;
+        sizeWhenTaken = getBounds();
+    }
+    else if (! sizeWhenTaken.isEmpty())
+    {
+        const auto moved = mouse - cornerTakenAt;
+        getConstrainer()->setBoundsForComponent (this, getBounds().withSize (std::max (1, sizeWhenTaken.getWidth() + moved.x),
+                                                                            std::max (1, sizeWhenTaken.getHeight() + moved.y)),
+                                                 false, false, true, true);
+    }
 }
 
 void DrenchedEditor::passKey (const HostKeys::Key& key)
