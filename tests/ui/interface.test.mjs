@@ -1943,6 +1943,11 @@ test ('Status messages are announced from one region the redraws never touch', a
     await page.waitForTimeout (50);
     assert.match ((await regions()).alert, /didn.t load\. Not a sound file\./);
 
+    // One file of a pair plays, and it is said what is missing.
+    await fromPlugin ('state', { ui: { irEvent: 3, irError: '', irRemark: 'Hall <b>R.wav belongs with it. Load them together to hear the whole recording.' } });
+    await page.waitForTimeout (50);
+    assert.match ((await regions()).polite, /loaded\. Hall <b>R\.wav belongs with it\./);
+
     await page.evaluate (() => { st.capture = true; window.schedule(); });
     await page.waitForTimeout (50);
     await fromPlugin ('capture', { stage: 'failed', progress: 0, peakDb: -100, message: 'No microphone signal.' });
@@ -4724,6 +4729,91 @@ test ('A space is heard from its row in Spaces, or from the button beside the ar
         // The DAW starting to play ends it.
         await says ({ state: 'off', again: true });
         assert.equal (await pressed (hall), 'false', look);
+        assert.deepEqual (errors, [], look);
+    }
+});
+
+test ('A file of your own is heard from its row, and presets while they are gone through, in every look', async () =>
+{
+    const asked = () => page.evaluate (() => window.__sent.flatMap (([n, p]) => n === 'irsLoad' ? [p.id] : n === 'listen' ? [p.sound ? p.sound + (p.again ? ', on and on' : '') : 'stop'] : []));
+    const forget = () => page.evaluate (() => { window.__sent = []; });
+    const says = async state => { await fromPlugin ('listening', state); await drawn(); };
+    const row = id => '.irs [data-act="irsplay"][data-v="' + id + '"]', pressed = selector => page.getAttribute (selector, 'aria-pressed');
+    const list = ['Hall.wav', 'Barn.wav', 'Attic <b>.wav'].map ((name, i) => ({ id: 'f' + i, name, group: 'Mine' }));
+    let event = 100;
+    const loaded = async (id, error = '') =>
+    {
+        await fromPlugin ('state', { ui: { ...(error ? {} : { spaceId: 'user', ir: { id, name: id, ch: 2, rate: 48000, W: 20, D: 30, H: 10, bands: [2, 2, 2, 2, 2, 2, 2, 2] } }), irEvent: ++event, irError: error } });
+        await drawn();
+    };
+
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await fromPlugin ('state', { ui: { irEvent: event } });
+        await page.evaluate (() => { st.irs = true; window.schedule(); });
+        await fromPlugin ('irs', { list, folder: '/IRs', missing: false, reading: false, more: false, current: '' });
+        await drawn();
+
+        // The file goes first, so the plugin knows what the sound waits for.
+        await forget();
+        await page.click (row ('f1'));
+        assert.deepEqual (await asked(), ['f1', 'drums'], look);
+        assert.deepEqual ([await pressed (row ('f0')), await pressed (row ('f1'))], ['false', 'true'], look);
+        await loaded ('f1');
+        await says ({ state: 'playing', again: false });
+        assert.equal (await pressed (row ('f1')), 'true', look);
+
+        // Pressed while it sounds, it stops; pressed again, the file needn't be read again.
+        await forget();
+        await page.click (row ('f1'));
+        assert.equal (await pressed (row ('f1')), 'false', look);
+        await page.click (row ('f1'));
+        assert.deepEqual (await asked(), ['stop', 'drums'], look);
+
+        // The keyboard does the same. A file that can't be read isn't the one that plays.
+        await page.focus ('.irr[data-v="f1"]');
+        await page.keyboard.press ('ArrowDown');
+        await forget();
+        await page.keyboard.press ('Control+Enter');
+        assert.equal (await page.evaluate (() => document.activeElement.textContent), 'Attic <b>.wav', look);
+        assert.deepEqual (await asked(), ['f2', 'drums'], look);
+        await loaded ('f2', 'It isn\u2019t a sound file.');
+        await says ({ state: 'off', again: false });
+        assert.deepEqual ([await pressed (row ('f1')), await pressed (row ('f2'))], ['false', 'false'], look);
+        assert.match (await page.textContent ('.irs [role="status"]'), /isn.t a sound file/, look);
+
+        // Why nothing is heard is said here, and forgotten at the next try.
+        await page.click (row ('f1'));
+        await says ({ state: 'stopped', again: false });
+        assert.match (await page.textContent ('.irs [role="status"]'), /^Your DAW is resting\./, look);
+        await page.click (row ('f1'));
+        assert.doesNotMatch (await page.textContent ('.irs [role="status"]'), /resting/, look);
+
+        const place = await page.evaluate (() => { const b = document.querySelector ('.irs .irl').getBoundingClientRect(), n = document.querySelector ('.irs .irr').getBoundingClientRect(), l = document.querySelector ('.irs .scl');
+                                                   return { w: b.width, h: b.height, over: b.right - n.left, wide: l.scrollWidth - l.clientWidth }; });
+        assert.ok (place.w >= 24 && place.h >= 24 && place.over <= 0.5 && place.wide <= 0, look + JSON.stringify (place));
+        await says ({ state: 'off', again: false });
+
+        // In Presets it goes on until it's stopped, whichever is loaded meanwhile.
+        await page.evaluate (() => { st.irs = false; st.prs = true; window.schedule(); });
+        await fromPlugin ('presets', { list: [{ name: 'One', space: 'Hall' }, { name: 'Two', space: 'Plate' }], ready: [] });
+        await drawn();
+        const play = '.prs [data-act="listen"]';
+        await forget();
+        await page.click (play);
+        await says ({ state: 'playing', again: true });
+        await page.click ('.prs [data-act="prsload"][data-v="Two"]');
+        assert.deepEqual (await asked(), ['drums, on and on'], look);
+        assert.equal (await pressed (play), 'true', look);
+        const [b, q] = await page.evaluate (() => ['.prs .prl', '#prs-q', '.prs .cbox'].map (s => { const r = document.querySelector (s).getBoundingClientRect(); return [r.left, r.right, r.width, r.height]; }));
+        assert.ok (b[2] >= 24 && b[3] >= 24 && b[0] >= q[1], look + JSON.stringify ([b, q]));
+        await page.click (play);
+        assert.deepEqual ((await asked()).at (-1), 'stop', look);
+        await page.click (play);
+        await says ({ state: 'stopped', again: true });
+        assert.match (await page.textContent ('.prs [role="status"]'), /^Your DAW is resting\./, look);
         assert.deepEqual (errors, [], look);
     }
 });

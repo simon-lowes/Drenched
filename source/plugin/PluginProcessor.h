@@ -229,6 +229,10 @@ public:
         Message thread only. */
     void loadImpulseResponseAsync (const juce::File& file, bool keepSettings = false);
 
+    /** What the person should know of the impulse response loaded last: that other files
+        belong with it. Usually "". Message thread. */
+    const juce::String& impulseResponseRemark() const noexcept { return irRemark; }
+
     /** The same for what the person picked in a file chooser: a file, or together the files of
         a set (see SplitFiles.h). Any others together are refused, saying why where a file that
         can't be read says it. Where a session's missing set is looked for, one of its files
@@ -578,7 +582,7 @@ private:
     void loadLibrarySpace (const juce::String& id, bool now, const juce::String& spot);
 
     void applyLoadedImpulseResponse (const juce::File& file, std::shared_ptr<const RecordedResponse> loaded, const juce::String& error,
-                                     bool measuredDecay = true);
+                                     bool measuredDecay = true, const juce::String& remark = {});
 
     juce::ValueTree scenes();
     juce::ValueTree findScene (int number);
@@ -805,6 +809,8 @@ private:
     SoundCheck soundCheck;
     int soundCheckChannels = 2; // of the main input, that it plays into. Written in prepareToPlay.
     SoundCheck::Reverb reverbNow() const; // message thread
+    juce::String irRemark;  // what there is to say of the impulse response loaded last; message thread
+    int filesBeingRead = 0; // impulse responses chosen that don't play yet; message thread
 
     juce::SharedResourcePointer<LicenceManager> licence;
 

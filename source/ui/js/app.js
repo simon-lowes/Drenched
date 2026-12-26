@@ -60,8 +60,8 @@ function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},fro
  if('scenes' in u)setScenes(u.scenes);
  if(p.scene!=null){var sn=Math.round(+p.scene);if(sceneSeen&&sn!==st.scene&&sn>0&&sceneOf(sn)){st.hint=null;settle=true;st.note='<b>'+esc(sceneOf(sn).name)+'</b> recalled: scene '+sn+', '+esc(sceneOf(sn).space)+'.';}st.scene=isFinite(sn)?sn:0;sceneSeen=true;}
  if(u.irEvent!=null){var ev=+u.irEvent;if(irEvent!==null&&ev!==irEvent&&!(u.irError&&dropPair)){st.hint=null;settle=true;
-   st.note=u.irError?'<b>That didn\u2019t load.</b> '+esc(u.irError):'<b>'+esc(SPACES[USER]?SPACES[USER].name:'Your IR')+'</b> loaded. '+(esc(capRemark())||'The graph shows its measured decay; drag a band to reshape it.');if(u.irError)errNote=st.note;
-   st.irsBad=!!u.irError;st.irsMsg=u.irError?String(u.irError):(SPACES[USER]?SPACES[USER].name+' is playing.':'');if(u.irError&&st.irsCur===st.irsAsked)st.irsCur=st.irsWas;}
+   st.note=u.irError?'<b>That didn\u2019t load.</b> '+esc(u.irError):'<b>'+esc(SPACES[USER]?SPACES[USER].name:'Your IR')+'</b> loaded. '+(esc(capRemark()||u.irRemark||'')||'The graph shows its measured decay; drag a band to reshape it.');if(u.irError)errNote=st.note;
+   st.irsLoading=false;st.irsBad=!!u.irError;st.irsMsg=u.irError?String(u.irError):(SPACES[USER]?SPACES[USER].name+' is playing.'+(u.irRemark?' '+String(u.irRemark):''):'');if(u.irError&&st.irsCur===st.irsAsked)st.irsCur=st.irsWas;}
   irEvent=ev;}
  // a value that isn't a number arrives as null, which + would read as 0
  for(var id in p){if(p[id]==null)continue;var v=+p[id];if(!isFinite(v))continue;lastSent[id]=v;var bi=BAND_ID.indexOf(id);if(bi>=0){st.bands[bi]=v;continue;}
@@ -461,8 +461,8 @@ function listen(on){st.brwMsg='';st.hint=null;
  sync();syncUi();/* the space and its settings first: the sound waits for them */st.listen='waiting';st.listenOn=on;JUCE.emitEvent('listen',{sound:st.sound,again:on});
  if(st.bypass)listenBad('<b>Bypass is on</b>, so only the dry sound is heard.');}
 function listenStop(){st.brwMsg='';st.listen='off';if(JUCE)JUCE.emitEvent('listen',{});}
-/* why it can't be heard, on the main display and in the space browser when that is open over it */
-function listenBad(why){st.hint=null;errNote=st.note=why;if(st.browse)st.brwMsg=plain(why);}
+/* why it can't be heard, on the main display and in the window that is open over it */
+function listenBad(why){st.hint=null;errNote=st.note=why;var w=plain(why);if(st.browse)st.brwMsg=w;if(st.irs){st.irsMsg=w;st.irsBad=true;}if(st.prs){st.prsMsg=w;st.prsBad=true;}}
 function onListening(m){if(!m||typeof m!=='object')return;var was=st.listen;st.listen=/^(waiting|playing|stopped)$/.test(m.state)?m.state:'off';st.listenOn=!!m.again;
  if(st.listen==='stopped'&&was!=='stopped')listenBad('<b>Your DAW is resting.</b> It runs no audio through Drenched while it\u2019s stopped. Press play in it, then try again.');
  schedule();}
@@ -534,7 +534,7 @@ function presetRename(n,to){to=to.trim().slice(0,64);if(!to||to===n)return;var x
  if(y&&y!==x){st.prsMsg='There is already a preset called '+y.name+'.';st.prsBad=true;return;}
  presetAct('Rename',n,to);if(JUCE&&x)x.name=to;}
 /* ---- the person's own impulse responses: a folder of them, searched and played from a list ---- */
-st.irs=false;st.irsList=[];st.irsFolder='';st.irsMissing=false;st.irsReading=true;st.irsMore=false;st.irsCur='';st.irsWas='';st.irsAsked='';st.irsQ='';st.irsMsg='';st.irsBad=false;st.irsSaving=false;st.irsFav=false;st.irsSort=false;st.irsInfo={};
+st.irs=false;st.irsList=[];st.irsFolder='';st.irsMissing=false;st.irsReading=true;st.irsMore=false;st.irsCur='';st.irsWas='';st.irsAsked='';st.irsLoading=false;st.irsQ='';st.irsMsg='';st.irsBad=false;st.irsSaving=false;st.irsFav=false;st.irsSort=false;st.irsInfo={};
 var IRS_SHOWN=300,irsWant='';
 function onIrs(m){if(!m||typeof m!=='object')return;st.irsList=(Array.isArray(m.list)?m.list:[]).map(function(x){return {id:String(x&&x.id||''),name:String(x&&x.name||''),group:String(x&&x.group||'')};}).filter(function(x){return x.id&&x.name;});
  st.irsFolder=String(m.folder||'');st.irsMissing=!!m.missing;st.irsReading=!!m.reading;st.irsMore=!!m.more;st.irsCur=String(m.current||'');
@@ -565,10 +565,13 @@ function irsPic(what){var u=irsPlays();st.irsMsg='';st.irsBad=false;if(u)JUCE.em
 function irsPhoto(f,id){st.irsBad=false;st.irsMsg='Reading '+f.name+'\u2026';
  photoOf(f).then(function(im){var w=im.naturalWidth||im.width,h=im.naturalHeight||im.height,k=Math.min(1,1920/Math.max(w,h)),c=drawnPhoto(im,Math.max(1,Math.round(w*k)),Math.max(1,Math.round(h*k))),d=c.toDataURL('image/jpeg',0.9),at=d.indexOf(';base64,');
    if(at<0)throw new Error();JUCE.emitEvent('irsPicture',{id:id,jpeg:d.slice(at+8)});}).catch(function(){st.irsMsg=f.name+' couldn\u2019t be read as a picture. Drenched reads JPEG, PNG and GIF.';st.irsBad=true;if(!st.irs)errNote=st.note=esc(st.irsMsg);schedule();});}
-function irsLoad(id){st.irsWas=st.irsCur;st.irsCur=st.irsAsked=id;st.irsBad=false;st.irsMsg='Loading\u2026';if(JUCE)JUCE.emitEvent('irsLoad',{id:id});}
+function irsLoad(id){st.irsWas=st.irsCur;st.irsCur=st.irsAsked=id;st.irsBad=false;st.irsMsg='Loading\u2026';if(JUCE){st.irsLoading=true;JUCE.emitEvent('irsLoad',{id:id});}}
+/* a file is chosen and heard, as a row of the space browser is (brwPlay) */
+function irsHears(id){return listening(st)&&id===st.irsCur&&(st.sp===USER||st.irsLoading);}
+function irsPlay(id){var on=listening(st)&&st.listenOn;if(irsHears(id)){listenStop();return;}st.irsMsg='';st.irsBad=false;if(st.sp!==USER||id!==st.irsCur)irsLoad(id);listen(on);}
 function irsHTML(){var found=irsFound(),left=irsUnknown(found),flat=st.irsSort&&!left,last=null,on=st.sp===USER;found=irsOrdered(found);var rows=found.slice(0,IRS_SHOWN).map(function(x){var h=!flat&&x.group!==last?'<h3>'+esc(x.group)+'</h3>':'';last=x.group;
-  var d=st.irsInfo[x.id],dt=d?(d.decay?f1(d.decay)+' s':'')+(d.decay&&d.kind?', ':'')+(d.kind||'Can\u2019t be read'):'',fv=irsStarred(x.id);
-  return h+'<div class="irw"><button class="irr" data-act="irsload" data-v="'+esc(x.id)+'" data-fid="irs-'+esc(x.id)+'"'+(dt?' aria-describedby="ird-'+esc(x.id)+'"':'')+' aria-current="'+(on&&x.id===st.irsCur)+'" title="'+esc(x.name+(flat?', in '+x.group:''))+'">'+esc(x.name)+'</button><span class="ird" id="ird-'+esc(x.id)+'">'+esc(dt)+'</span><button class="irv" data-act="irsfav" data-v="'+esc(x.id)+'" tabindex="-1" aria-pressed="'+fv+'" aria-label="Favourite '+esc(x.name)+'" title="'+(fv?'Remove from Favourites':'Add to Favourites')+'">'+STAR_ICON+'</button></div>';}).join('');
+  var d=st.irsInfo[x.id],dt=d?(d.decay?f1(d.decay)+' s':'')+(d.decay&&d.kind?', ':'')+(d.kind||'Can\u2019t be read'):'',fv=irsStarred(x.id),hr=irsHears(x.id);
+  return h+'<div class="irw"><button class="irl" data-act="irsplay" data-v="'+esc(x.id)+'" tabindex="-1" aria-pressed="'+hr+'" aria-label="Listen to '+esc(x.name)+'" title="'+(hr?'Stop the test sound':'Play the test sound through it')+'">'+(hr?ICON.stop:ICON.play)+'</button><button class="irr" data-act="irsload" data-v="'+esc(x.id)+'" data-fid="irs-'+esc(x.id)+'"'+(dt?' aria-describedby="ird-'+esc(x.id)+'"':'')+' aria-current="'+(on&&x.id===st.irsCur)+'" title="'+esc(x.name+(flat?', in '+x.group:''))+'">'+esc(x.name)+'</button><span class="ird" id="ird-'+esc(x.id)+'">'+esc(dt)+'</span><button class="irv" data-act="irsfav" data-v="'+esc(x.id)+'" tabindex="-1" aria-pressed="'+fv+'" aria-label="Favourite '+esc(x.name)+'" title="'+(fv?'Remove from Favourites':'Add to Favourites')+'">'+STAR_ICON+'</button></div>';}).join('');
  var none=!JUCE?'Your files are listed inside the plugin.':st.irsReading?'Looking through your files\u2026':st.irsFav&&st.irsList.length&&!st.irsQ.trim()?'No favourites here yet. Click the star at the end of a file, or press '+(MAC?'Cmd':'Ctrl')+'+D on it.':st.irsQ.trim()&&st.irsList.length?'Nothing matches \u201c'+esc(st.irsQ.trim())+'\u201d.':'No impulse responses here yet. Choose the folder yours are in, or load a single file.';
  var said=st.irsMsg?esc(st.irsMsg):st.irsMissing?'That folder isn\u2019t there now. Connect its disk, or choose another.':left&&JUCE?'Measuring to sort them: '+(found.length-left)+' of '+found.length:found.length>IRS_SHOWN?(flat?'The shortest ':'The first ')+IRS_SHOWN+' of '+found.length+(st.irsMore?' or more':'')+'. Search to narrow them down.':st.irsMore?'There are too many to list them all. Choose a folder with fewer.':found.length?found.length+(found.length===1?' IR':' IRs'):'';
  var plays=irsPlays();
@@ -598,7 +601,7 @@ function presetsHTML(){var rows=st.presets.map(function(x,i){if(!prsFound(x))ret
  return '<div class="cap scn prs" role="dialog" aria-modal="true" aria-labelledby="prs-h" tabindex="-1" data-fid="dlg-prs"><div class="cbox"><div class="chd"><h2 id="prs-h">Presets</h2><button class="cx" data-act="presets" aria-label="Close">Close</button></div>'+
   '<p>A preset keeps every setting, the space and your mics in a file of its own, so you can load it in any project. Freeze, Bypass, Low CPU, the Scene and anything you have locked stay as they are.</p>'+
   '<div class="prs-new"><input data-fid="prs-name" data-in="prsName" type="text" maxlength="64" autocomplete="off" spellcheck="false" aria-label="Name for the new preset" placeholder="'+esc(spOf(st).name)+'" value="'+esc(st.prsName)+'"><button class="cgo" data-act="prssave">Save new</button></div>'+
-  '<div class="prs-find"><div class="seg" role="radiogroup" aria-label="Which presets">'+tab('own','Yours')+tab('ready','Ready-made')+'</div><input id="prs-q" data-fid="prs-q" type="text" autocomplete="off" spellcheck="false" aria-label="Search the presets" placeholder="Search by name or space" value="'+esc(st.prsQ)+'"></div>'+
+  '<div class="prs-find"><div class="seg" role="radiogroup" aria-label="Which presets">'+tab('own','Yours')+tab('ready','Ready-made')+'</div><input id="prs-q" data-fid="prs-q" type="text" autocomplete="off" spellcheck="false" aria-label="Search the presets" placeholder="Search by name or space" value="'+esc(st.prsQ)+'">'+listenBtn(st,'prl')+'</div>'+
   (q&&!many(own?'own':'ready')&&(st.presets.length||st.prsReady.length)?'<p class="sce">Nothing here matches \u201c'+esc(q)+'\u201d.'+(many(own?'ready':'own')?' There are matches in '+(own?'Ready-made':'Yours')+'.':'')+'</p>':own?rows?'<div class="scl">'+rows+'</div>':'<p class="sce">No presets yet. Set up a sound you like, then save it.</p>':ready?'<div class="scl rdy">'+ready+'</div>':'<p class="sce">The ready-made presets are listed inside the plugin.</p>')+
   '<div class="cft">'+(st.prsBack?'<button class="lsm" data-act="prsback">Go back</button>':'')+abBtn()+'<button class="lsm" data-act="prsfolder">Show the folder</button><span class="ct'+(st.prsBad?' err':'')+'" role="status">'+(st.prsMsg?esc(st.prsMsg):st.prsStart||st.prsStartReady?'New instances open with '+esc(st.prsStart||st.prsStartReady)+'.':'Copy the files to back them up or send them to someone.')+'</span></div></div></div>';}
 
@@ -992,6 +995,7 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='d'||e.key==='D')&&st.irs&&t.matches&&t.matches('.irr')){e.preventDefault();if(e.repeat)return;var fl=Array.prototype.slice.call(live.querySelectorAll('.irr')),fi=fl.indexOf(t);irsStar(t.getAttribute('data-v'));renderLive();
   /* unstarred out of the Favourites, the next one takes the keyboard */
   var fn=live.querySelectorAll('.irr'),fx=fn[Math.min(fi,fn.length-1)]||live.querySelector('#irs-q');if(fx)fx.focus();return;}
+ if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key==='Enter'&&st.irs&&t.matches&&t.matches('.irr')){e.preventDefault();if(!e.repeat){irsPlay(t.getAttribute('data-v'));renderLive();sync();syncUi();}return;}
  if(e.ctrlKey||e.metaKey||e.altKey||!t.matches)return;
  // after a click the keyboard is on the window itself: typing in one with a list searches it
  if(e.key&&e.key.length===1&&e.key!==' '&&t===topDialog()){var sf=t.querySelector('#brw-q,#irs-q,#prs-q');if(sf){sf.focus({preventScroll:true});sf.selectionStart=sf.selectionEnd=sf.value.length;clickedIn=sf;}return;}
@@ -1219,6 +1223,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'scenes':st.scn=!st.scn;st.browse=false;st.hint=null;break;
   case 'irs':st.irs=!st.irs;st.browse=false;st.hint=null;st.irsQ='';st.irsMsg='';st.irsBad=false;if(st.irs&&JUCE)JUCE.emitEvent('irsOpen',{});break;
   case 'irsload':irsLoad(v);break;
+  case 'irsplay':irsPlay(v);break;
   case 'irsfav':irsStar(v);break;
   case 'irsfavs':st.irsFav=!st.irsFav;break;
   case 'irssort':st.irsSort=!st.irsSort;irsTop();break;
@@ -1277,7 +1282,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'pos':if(+v!==st.sp){var ps=SPACES[+v],held=changeSpace(+v);if(ps&&ps.position)st.note='<b>'+esc(ps.position)+(ps.atM!=null?', '+f1(ps.atM)+' m from the stage':'')+'.</b> '+esc(ps.mics)+(ps.mics?', ':'')+esc(ps.name)+'. '+(held.length?'Locked and held: '+held.join(', ')+'.':'The old position rings out while this one takes the sound.');}break;
   case 'prev':changeSpace((st.sp+SPACES.length-1)%SPACES.length);break;
   case 'next':changeSpace((st.sp+1)%SPACES.length);break;
-  case 'listen':if(listening(st)){listenStop();st.hint=st.note=null;}else{listen(true);if(listening(st)&&!st.bypass)st.note='<b>Test sound: '+soundName(st).toLowerCase()+'.</b> Press again to stop. Choose another in Spaces.';}break;
+  case 'listen':if(st.prs){st.prsMsg='';st.prsBad=false;}if(listening(st)){listenStop();st.hint=st.note=null;}else{listen(true);if(listening(st)&&!st.bypass)st.note='<b>Test sound: '+soundName(st).toLowerCase()+'.</b> Press again to stop. Choose another in Spaces.';}break;
   case 'brwplay':brwPlay(+v);brwAt(+v);break;
   case 'skins':st.skins=!st.skins;break;
   case 'tips':openTour(false);break;
