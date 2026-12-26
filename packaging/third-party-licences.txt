@@ -236,7 +236,11 @@ December 2026 with OpenAI's GPT Image 2.5, through ElevenLabs, so that they look
 like a small stone chapel, a car park and a studio live room, and
 `rooms/sp-tyndaris-theatre.jpg` and `rooms/sp-taull-climent.jpg` were made the
 same way, from descriptions of the Ancient Theatre of Tyndaris and of Sant
-Climent de Taüll. The originals,
+Climent de Taüll. In December 2026 `rooms/sp-aachen-stnicholas.jpg`, `rooms/sp-arvedi.jpg`,
+`rooms/sp-maida-vale-4.jpg`, `rooms/sp-maida-vale-5.jpg`, `rooms/sp-thk-audimax.jpg`
+and `rooms/sp-thk-classroom.jpg` were made with Google Gemini, from descriptions
+of those rooms, replacing the kind picture (or, for Arvedi, an earlier
+illustration) that did not look like the place. The originals,
 with their prompts and Content Credentials (C2PA) where the generator gave them,
 are kept outside the plugin; the copies here are re-encoded, so they no longer
 carry that metadata.
