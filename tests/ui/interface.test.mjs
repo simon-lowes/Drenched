@@ -6647,6 +6647,13 @@ test ('The Waterfall window shows the response as a waveform too, whole or its s
                        decay: Array.from ({ length: 200 }, (_, i) => -i * 0.3), decayStep: 0.01, rt60: Array (8).fill (2), wave: wave (2), early: wave (0.2) };
     const view = (id) => '[data-act="wfview"][data-v="' + id + '"]';
 
+    // The row above the drawing fits: no words are cut short, and nothing overlaps.
+    const rowFits = async (what) =>
+    {
+        const row = await page.evaluate (() => [...document.querySelectorAll ('.wfw .wfh > span')].map (e => ({ cut: e.scrollWidth > e.clientWidth + 1, left: e.getBoundingClientRect().left, right: e.getBoundingClientRect().right })));
+        assert.ok (row.length === 2 && ! row.some (r => r.cut) && row[0].right <= row[1].left, what + ': ' + JSON.stringify (row));
+    };
+
     // How far the drawing reaches above and below the middle of each lane at the click, and just beside it.
     const reach = () => page.evaluate (() =>
     {
@@ -6674,6 +6681,7 @@ test ('The Waterfall window shows the response as a waveform too, whole or its s
         await fromPlugin ('analysis', response);
         await drawn();
         assert.equal (await page.getAttribute (view ('energy'), 'aria-pressed'), 'true', look + ': it opens on the energy');
+        await rowFits (look + ' energy');
 
         for (const [id, name] of [['wave', 'whole'], ['early', 'first 0.2 seconds']])
         {
@@ -6687,11 +6695,8 @@ test ('The Waterfall window shows the response as a waveform too, whole or its s
             assert.ok (click[0] && click[0][0] > 50 && click[0][1] < 4, look + ' ' + id + ': the left goes up at the click: ' + click[0]);
             assert.ok (click[1] && click[1][1] > 50 && click[1][0] < 4, look + ' ' + id + ': the right goes down there: ' + click[1]);
             assert.ok (beside.every (b => b && b[0] < 4 && b[1] < 4), look + ' ' + id + ': elsewhere a thin line: ' + beside);
+            await rowFits (look + ' ' + id);
         }
-
-        // The row above the drawing fits: no words are cut short, and nothing overlaps.
-        const row = await page.evaluate (() => [...document.querySelectorAll ('.wfw .wfh > span')].map (e => ({ cut: e.scrollWidth > e.clientWidth + 1, left: e.getBoundingClientRect().left, right: e.getBoundingClientRect().right })));
-        assert.ok (row.length === 2 && ! row.some (r => r.cut) && row[0].right <= row[1].left, look + ': ' + JSON.stringify (row));
     }
 
     // Two outputs that cancel leave nothing to draw, and it says so rather than fail.
@@ -6702,6 +6707,88 @@ test ('The Waterfall window shows the response as a waveform too, whole or its s
     await drawn();
     assert.equal (await page.getAttribute (view ('energy'), 'aria-pressed'), 'true');
     assert.deepEqual (errors, []);
+});
+
+test ('The Waterfall kept open in a window of its own shows that alone, whole in every look, and changes nothing', async () =>
+{
+    // The button hands the view over and gives the main display back.
+    await open ('anodised');
+    await page.click ('[data-act="wf"]');
+    await page.click ('[data-act="wfview"][data-v="early"]');
+    await page.click ('[data-act="wfout"]');
+    assert.deepEqual (await sentAs ('displayWindow', 1), [{ view: 'early' }]);
+    assert.equal (await page.$ ('.wfd'), null);
+    assert.deepEqual (errors, []);
+
+    const response = { seconds: 2, bands: [], waterfall: Array.from ({ length: 40 }, () => Array.from ({ length: 31 }, () => -20)), sliceSeconds: 0.05,
+                       decay: Array.from ({ length: 200 }, (_, i) => -i * 0.3), decayStep: 0.01, rt60: Array (8).fill (2), wave: wave (2), early: wave (0.2) };
+    const name = 'The Church of the Long and Winding Name That Nobody Would Ever Think to Shorten, York';
+    const alone = await browser.newPage ({ viewport: { width: 900, height: 560 } }), wrong = [];
+    alone.on ('pageerror', e => wrong.push (String (e)));
+    alone.on ('console', m => { if (m.type() === 'error') wrong.push (m.text()); });
+
+    try
+    {
+        await alone.addInitScript (fakePlugin);
+        await alone.addInitScript (() =>
+        {
+            const look = location.search.slice (3);
+            // What a first start and a waiting crash report bring up in the main window has no place here.
+            window.__JUCE__.initialisationData = { drenched: [{ display: 'early', ui: { spaceId: 'user', skin: look, ir: { name: 'Hall', missing: false, ch: 2 } }, library: [], tipsSeen: false }] };
+        });
+        const tell = (event, payload) => alone.evaluate (([n, p]) => window.__fromPlugin (n, p), [event, payload]);
+        const settle = () => alone.evaluate (() => new Promise (r => requestAnimationFrame (() => requestAnimationFrame (r))));
+
+        for (const look of everyLook)
+        {
+            await alone.goto (page0 + '?k=' + look);
+            await alone.evaluate (() => document.fonts.ready);
+            await tell ('analysis', response);
+            await tell ('spectrum', { levels: Array (31).fill (-20) });
+            await settle();
+            assert.ok (await alone.$ ('.screen.s-' + look), look);
+            assert.equal (await alone.textContent ('.wfd h2'), 'Hall', look);
+            assert.equal (await alone.getAttribute ('[data-act="wfview"][data-v="early"]', 'aria-pressed'), 'true', look + ': it starts on the view it had');
+
+            await tell ('state', { ui: { ir: { name, missing: false, ch: 2 }, spaceId: 'user' } });
+
+            for (const view of ['wave', 'energy'])
+            {
+                await alone.click ('[data-act="wfview"][data-v="' + view + '"]');
+                await settle();
+                const at = await alone.evaluate (() =>
+                {
+                    const cut = e => e.scrollWidth > e.clientWidth + 1, box = document.querySelector ('.wfd .cbox'), cv = document.querySelector ('canvas[data-cv="wf"]');
+                    return { dialogs: document.querySelectorAll ('[role="dialog"]').length, buttons: [...document.querySelectorAll ('button')].map (b => b.dataset.act + ' ' + b.dataset.v),
+                             words: [...document.querySelectorAll ('.wfh > span,.wfh > b,.ct')].filter (cut).map (e => e.textContent), title: document.querySelector ('.wfd h2').getBoundingClientRect().right,
+                             fits: box.scrollHeight <= box.clientHeight && box.getBoundingClientRect().width === 900 && box.getBoundingClientRect().height === 560,
+                             drawn: cv.getContext ('2d').getImageData (0, 0, cv.width, cv.height).data.some (v => v) };
+                });
+                assert.deepEqual (at.buttons, ['wfview energy', 'wfview wave', 'wfview early'], look);
+                assert.deepEqual ([at.dialogs, at.words, at.fits, at.drawn], [0, [], true, true], look + ' ' + view + ': ' + JSON.stringify (at));
+                assert.ok (at.title <= 875, look + ': a long name stays inside');
+            }
+
+            // Keys do nothing here but what they do in the host.
+            await alone.keyboard.press ('Escape');
+            await alone.keyboard.press ('?');
+            await settle();
+            assert.equal (await alone.locator ('.wfd').count(), 1, look + ': Escape doesn\'t empty the window');
+            assert.equal (await alone.locator ('.screen > *').count(), 1, look);
+            const sent = await alone.evaluate (() => [...new Set (window.__sent.map (([n]) => n))]);
+            assert.deepEqual (sent.filter (n => n !== 'hostKey'), ['ready'], look);
+        }
+
+        // Another look and another size: the drawing fills the window, as sharp as before.
+        await tell ('state', { ui: { skin: 'field' } });
+        await alone.setViewportSize ({ width: 1350, height: 840 });
+        await settle();
+        assert.ok (await alone.$ ('.screen.s-field'));
+        const big = await alone.evaluate (() => { const r = document.querySelector ('.wfd .cbox').getBoundingClientRect(), cv = document.querySelector ('canvas[data-cv="wf"]'); return [Math.round (r.width), Math.round (r.height), Math.round (cv.width / 538 * 10) / 10]; });
+        assert.deepEqual (big, [1350, 840, 1.5 * await alone.evaluate (() => devicePixelRatio)]);
+        assert.deepEqual (wrong, []);
+    }
+    finally { await alone.close(); }
 });
 
 test ('Undo and Redo sit beside A and B in every look, say what they change, and take the usual keys', async () =>

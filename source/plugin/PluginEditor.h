@@ -1,10 +1,10 @@
 #pragma once
 
-#include "MovedFiles.h"
+#include "DisplayWindow.h"
+#include "InterfacePage.h"
 #include "PageMessages.h"
 #include "ParameterWatch.h"
 #include "PluginProcessor.h"
-#include "WebView.h"
 
 #include <juce_gui_extra/juce_gui_extra.h>
 
@@ -45,11 +45,13 @@ public:
     static constexpr int maxWidth = 2400;
 
 private:
+    juce::WebBrowserComponent::Options pageOptions();
     juce::WebBrowserComponent::Options makeOptions();
     std::optional<juce::WebBrowserComponent::Resource> getResource (const juce::String& url) const;
 
     juce::var parameterValues (bool onlyChanged);
     juce::var uiValues();
+    juce::var displayValues();
     void sendFullState();
 
     // PageMessages::Window
@@ -58,6 +60,7 @@ private:
     void interfaceChanged() override;
     void captureChanged() override;
     void displaysOpened (bool open) override;
+    void openDisplayWindow (const juce::String& view) override;
     void chooseImpulseResponse (bool keepSettings) override;
     juce::File ownIrFolder() override;
     void chooseOwnIrFolder() override;
@@ -80,6 +83,7 @@ private:
     void cornerDragged (Corner) override;
 
     void sendDisplays();
+    void sendToDisplays (const juce::Identifier& event, const juce::var& payload);
     void sendCaptureStatus();
     void sendLicenceStatus();
 
@@ -131,46 +135,13 @@ private:
     // What the page's events do. Before the web view, whose listeners call it.
     PageMessages messages;
 
-    /** The interface's web view. It shows only the interface's own page (webView::navigationFor):
-        the page takes files dropped on it itself (PageMessages, dropIr), and one that gets past it
-        is handed to onFile instead of opening in place of the interface. A web page opens in the
-        person's browser, never in the window, where it would get the native bridge. */
-    struct Page final : juce::WebBrowserComponent
-    {
-        using juce::WebBrowserComponent::WebBrowserComponent;
+    InterfacePage web;
 
-        bool pageAboutToLoad (const juce::String& url) override
-        {
-            switch (webView::navigationFor (url, getResourceProviderRoot()))
-            {
-                case webView::Navigation::load:
-                    return true;
-
-                case webView::Navigation::openFile:
-                    if (onFile != nullptr && ! movedFiles::isNetworkPath (url))
-                    {
-                        const auto file = juce::URL (url).getLocalFile();
-
-                        if (! movedFiles::isNetworkPath (file.getFullPathName()))
-                            onFile (file);
-                    }
-                    return false;
-
-                case webView::Navigation::openInBrowser:
-                    juce::URL (url).launchInDefaultBrowser();
-                    return false;
-
-                case webView::Navigation::refuse:
-                    break;
-            }
-
-            return false;
-        }
-
-        std::function<void (const juce::File&)> onFile;
-    };
-
-    Page web;
+    // The Waterfall in a window of its own, while it is open, and whether its page has loaded and
+    // is still to be told of a change of the space or the look.
+    std::unique_ptr<DisplayWindow> displayWindow;
+    bool displayLoaded = false;
+    std::atomic<bool> displayDirty { false };
 
     // Shown instead of the page where the system has no web view to show it in.
     std::unique_ptr<juce::Component> missingWebView;

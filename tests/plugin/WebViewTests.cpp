@@ -1,6 +1,9 @@
 #include <catch2/catch_test_macros.hpp>
 
+#include <DisplayWindow.h>
 #include <WebView.h>
+
+#include <cstdlib>
 
 using drenched::webView::Navigation;
 using drenched::webView::navigationFor;
@@ -62,5 +65,45 @@ TEST_CASE ("The plugin window shows only the interface's own page", "[webview]")
     {
         CHECK (navigationFor ("juce://juce.backend/", "") == Navigation::refuse);
         CHECK (navigationFor ("about:blank", "") == Navigation::load);
+    }
+}
+
+TEST_CASE ("The display's own window opens beside the plugin's, whole and on the screen", "[webview]")
+{
+    using drenched::DisplayWindow;
+    using Area = juce::Rectangle<int>;
+
+    const auto whole = [] (Area place, Area screen)
+    {
+        INFO (place.toString() << " on " << screen.toString());
+        CHECK (screen.contains (place));
+        CHECK (std::abs (place.getWidth() * DisplayWindow::designHeight - place.getHeight() * DisplayWindow::designWidth) <= DisplayWindow::designWidth);
+    };
+
+    SECTION ("to its right where there is room, else to its left")
+    {
+        const Area wide { 0, 0, 2560, 1440 };
+        const Area left { 100, 200, 1200, 760 }, right { 1300, 200, 1200, 760 };
+
+        CHECK (DisplayWindow::placeBeside (left, wide) == Area { 1312, 200, 900, 560 });
+        CHECK (DisplayWindow::placeBeside (right, wide) == Area { 388, 200, 900, 560 });
+    }
+
+    SECTION ("over its middle on a screen with room for neither")
+    {
+        const Area laptop { 0, 25, 1440, 800 };
+        const auto place = DisplayWindow::placeBeside ({ 120, 40, 1200, 760 }, laptop);
+
+        whole (place, laptop);
+        CHECK (place.getWidth() == DisplayWindow::designWidth);
+        CHECK (std::abs (place.getCentreX() - 720) <= 1);
+    }
+
+    SECTION ("smaller on a small screen, and on a second one to the left of the first")
+    {
+        const Area small { 0, 0, 800, 480 }, second { -1920, 0, 1920, 1080 };
+
+        whole (DisplayWindow::placeBeside ({ 0, 0, 900, 570 }, small), small);
+        whole (DisplayWindow::placeBeside ({ -1900, 900, 900, 570 }, second), second);
     }
 }
