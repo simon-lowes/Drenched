@@ -28,7 +28,7 @@ const WINDOW_ONLY = new Set (['abback', 'abcopy', 'brwclear', 'brwfav', 'brwkind
     'findir', 'liccode', 'liccopy', 'licgo', 'licoff', 'licoffline', 'licpage', 'licpaste', 'loadir', 'irs', 'irsload', 'irsfolder', 'irssave', 'irsfav', 'irsfavs', 'irspic', 'irspicoff', 'irssort', 'brwlvl', 'note', 'repcopy', 'repdismiss',
     'presets', 'prsdelete', 'prsfolder', 'prsback', 'prsload', 'prsready', 'prssave', 'prsstart', 'prsstartready', 'prstab', 'prsupdate', 'repsend', 'repshow', 'scdelete', 'scenes', 'screcall', 'scstore', 'scupdate', 'skin', 'speakers', 'spkmute', 'spkreset', 'spksolo', 'tips', 'tourback',
     'tournext', 'tourskip', 'micadd', 'grpadd', 'micpick', 'micsolo', 'micinvert', 'micremove', 'grpremove', 'grpout', 'spotget', 'rigundo',
-    'taghide', 'tagshow', 'tipsshow']);
+    'taghide', 'tagshow', 'tipsshow', 'wfview']);
 
 const sentences = (e) => [e.tip, e.on, ...(e.v ? Object.values (e.v) : [])].filter (s => s != null);
 

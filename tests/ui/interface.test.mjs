@@ -85,6 +85,15 @@ const shown = (fid) => page.evaluate (f => [...document.querySelectorAll ('[data
 // Messages the plugin really sends (PluginEditor.cpp), with awkward but possible contents.
 const NAMES = ['St Paul\'s <Nave> & "Choir"', '', 'x'.repeat (200), 'é日本 room', '<img src=x onerror=window.__ran=1>', 'a\\b\'c'];
 
+/** A waveform as the plugin sends one: quiet, but for a click a quarter of the way along, up in the left output and down in the right. */
+const wave = (seconds) =>
+{
+    const flat = () => Array.from ({ length: 480 }, () => 0), low = [flat(), flat()], high = [flat(), flat()];
+    high[0].fill (100000, 118, 123);
+    low[1].fill (-100000, 118, 123);
+    return { seconds, low, high };
+};
+
 function pluginMessage (rnd, pick)
 {
     const name = pick (NAMES), decays = () => Array.from ({ length: 8 }, () => pick ([0.1, 1, 2.5, 20]));
@@ -134,7 +143,8 @@ function pluginMessage (rnd, pick)
         const seconds = pick ([0.01, 2.5, 20]);
         return ['analysis', { seconds, bands: Array.from ({ length: 31 }, (_, i) => 20 * Math.pow (2, i / 3)),
                               waterfall: Array.from ({ length: 40 }, () => Array.from ({ length: 31 }, () => pick ([-100, -20, 0]))), sliceSeconds: seconds / 40,
-                              decay: Array.from ({ length: 200 }, (_, i) => -i * 0.4), decayStep: seconds / 199, rt60: decays() }];
+                              decay: Array.from ({ length: 200 }, (_, i) => -i * 0.4), decayStep: seconds / 199, rt60: decays(),
+                              ...pick ([{}, { wave: { seconds, low: [], high: [] } }, { wave: wave (seconds), early: wave (Math.min (seconds, 0.2)) }]) }];
     }
 
     if (r < 0.975)
@@ -6628,6 +6638,69 @@ test ('Presets: saved, loaded, renamed, and replaced or deleted only when asked 
     await page.keyboard.press ('Escape');
     await drawn();
     assert.equal (await page.$ ('.prs'), null);
+    assert.deepEqual (errors, []);
+});
+
+test ('The Waterfall window shows the response as a waveform too, whole or its start, in every look', async () =>
+{
+    const response = { seconds: 2, bands: [], waterfall: Array.from ({ length: 40 }, () => Array.from ({ length: 31 }, () => -20)), sliceSeconds: 0.05,
+                       decay: Array.from ({ length: 200 }, (_, i) => -i * 0.3), decayStep: 0.01, rt60: Array (8).fill (2), wave: wave (2), early: wave (0.2) };
+    const view = (id) => '[data-act="wfview"][data-v="' + id + '"]';
+
+    // How far the drawing reaches above and below the middle of each lane at the click, and just beside it.
+    const reach = () => page.evaluate (() =>
+    {
+        const cv = document.querySelector ('canvas[data-cv="wf"]'), scale = cv.width / 538, ctx = cv.getContext ('2d'), accent = document.createElement ('canvas').getContext ('2d');
+        accent.fillStyle = getComputedStyle (cv).getPropertyValue ('--ac');
+        accent.fillRect (0, 0, 1, 1);
+        const ac = accent.getImageData (0, 0, 1, 1).data;
+        const column = (x) => [6, 129].map (top =>
+        {
+            const px = ctx.getImageData (Math.round (x * scale), Math.round (top * scale), 1, Math.round (112 * scale)).data, on = [];
+            for (let i = 0; i < px.length; i += 4)
+                if (px[i + 3] > 200 && [0, 1, 2].every (k => Math.abs (px[i + k] - ac[k]) < 12))
+                    on.push (i / 4 / scale);
+            return on.length ? [Math.round (56 - on[0]), Math.round (on.at (-1) - 56)] : null;
+        });
+        return { click: column (40 + 484 * 120.5 / 480), beside: column (40 + 484 * 0.4) };
+    });
+
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.evaluate (() => { st.wf = true; window.schedule(); });
+        await drawn();
+        await fromPlugin ('analysis', response);
+        await drawn();
+        assert.equal (await page.getAttribute (view ('energy'), 'aria-pressed'), 'true', look + ': it opens on the energy');
+
+        for (const [id, name] of [['wave', 'whole'], ['early', 'first 0.2 seconds']])
+        {
+            await page.click (view (id));
+            await drawn();
+            assert.equal (await page.getAttribute (view (id), 'aria-pressed'), 'true', look);
+            assert.equal (await page.locator ('.wfv [aria-pressed="true"]').count(), 1, look);
+            assert.ok ((await page.getAttribute ('canvas[data-cv="wf"]', 'aria-label')).includes (name), look + ': the drawing says what it shows');
+
+            const { click, beside } = await reach();
+            assert.ok (click[0] && click[0][0] > 50 && click[0][1] < 4, look + ' ' + id + ': the left goes up at the click: ' + click[0]);
+            assert.ok (click[1] && click[1][1] > 50 && click[1][0] < 4, look + ' ' + id + ': the right goes down there: ' + click[1]);
+            assert.ok (beside.every (b => b && b[0] < 4 && b[1] < 4), look + ' ' + id + ': elsewhere a thin line: ' + beside);
+        }
+
+        // The row above the drawing fits: no words are cut short, and nothing overlaps.
+        const row = await page.evaluate (() => [...document.querySelectorAll ('.wfw .wfh > span')].map (e => ({ cut: e.scrollWidth > e.clientWidth + 1, left: e.getBoundingClientRect().left, right: e.getBoundingClientRect().right })));
+        assert.ok (row.length === 2 && ! row.some (r => r.cut) && row[0].right <= row[1].left, look + ': ' + JSON.stringify (row));
+    }
+
+    // Two outputs that cancel leave nothing to draw, and it says so rather than fail.
+    await fromPlugin ('analysis', { ...response, wave: { seconds: 2, low: [[], []], high: [[], []] } });
+    await page.click (view ('wave'));
+    await drawn();
+    await page.click (view ('energy'));
+    await drawn();
+    assert.equal (await page.getAttribute (view ('energy'), 'aria-pressed'), 'true');
     assert.deepEqual (errors, []);
 });
 

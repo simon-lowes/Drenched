@@ -323,11 +323,18 @@ var SPEC_FALL=1.5; /* dB per tick at 25 Hz, so a bar takes about two seconds to 
 /* the parameters whose change rebuilds the response, so a new analysis is on its way */
 var REBUILD={lx:1,sx:1,size:1,dist:1,el:1,living:1,diff:1,dens:1,rev:1,gate:1,gateNote:1,attack:1,dLvl:1,dDel:1,dCol:1,xfeed:1,cpu:1};
 function rebuilds(id){var k=keyOf(id);return BAND_ID.indexOf(id)>=0||RBAND_ID.indexOf(id)>=0||id===LINK_ID||!!(k&&REBUILD[k]);}
+/* the main panel's views: the energy of each band over time, or the response as a waveform, all of
+   it or its start alone, where the single reflections can be told apart */
+st.wfView='energy';
+var WF_VIEWS=[['energy','Energy over time','A ridge per moment, 0 to \u221272 dB','Waterfall of the response: level in each third-octave band from 20 Hz to 20 kHz, one ridge per slice of time'],
+ ['wave','Waveform','Left and right, 0 to \u221280 dB','Waveform of the whole response, the left output above the right'],
+ ['early','Early reflections','The first 0.2 s, 0 to \u221250 dB','Waveform of the first 0.2 seconds of the response, the left output above the right']];
+function wfView(){return WF_VIEWS.filter(function(v){return v[0]===st.wfView;})[0]||WF_VIEWS[0];}
 function wfHTML(){if(!JUCE){var sig=st.sp+'|'+curBands(st).join(',');if(!ana||ana.sig!==sig){ana=fakeAnalysis(st);ana.sig=sig;}}
- var rt=ana?ana.rt60:null,cells='';for(var i=0;i<8;i++){var v=rt?+rt[i]:0,ok=v>0;cells+='<div'+(ok?'':' class="na" title="Not measurable in this response"')+' aria-label="'+BAND_NAMES[i]+', '+(ok?v.toFixed(2)+' seconds':'not measurable')+'"><b>'+(ok?v.toFixed(2):'\u2013')+'</b><span>'+BAND_NAMES[i]+'</span></div>';}
+ var vw=wfView(),rt=ana?ana.rt60:null,cells='';for(var i=0;i<8;i++){var v=rt?+rt[i]:0,ok=v>0;cells+='<div'+(ok?'':' class="na" title="Not measurable in this response"')+' aria-label="'+BAND_NAMES[i]+', '+(ok?v.toFixed(2)+' seconds':'not measurable')+'"><b>'+(ok?v.toFixed(2):'\u2013')+'</b><span>'+BAND_NAMES[i]+'</span></div>';}
  return '<div class="cap wfd" role="dialog" aria-modal="true" aria-labelledby="wf-h" tabindex="-1" data-fid="dlg-wf"><div class="cbox"><div class="chd"><h2 id="wf-h">Waterfall</h2><button class="cx" data-act="wf" aria-label="Close">Close</button></div>'+
-  '<p>The response you are hearing: each third-octave band falling away over time, the broadband decay with the RT60 measured in each octave, and the live spectrum of the reverb.</p>'+
-  '<div class="wfg"><div class="wfp wfw"><div class="wfh"><b>Energy over time</b><span>A ridge per moment, the start at the back, 0 to \u221272 dB</span></div><canvas data-cv="wf" data-w="538" data-h="262" style="width:538px;height:262px" role="img" aria-label="Waterfall of the response: level in each third-octave band from 20 Hz to 20 kHz, one ridge per slice of time"></canvas></div>'+
+  '<p>The response you are hearing: its bands falling away over time or its waveform, the broadband decay with the RT60 measured in each octave, and the live spectrum of the reverb.</p>'+
+  '<div class="wfg"><div class="wfp wfw"><div class="wfh"><span class="wfv" role="group" aria-label="Show">'+WF_VIEWS.map(function(v){return '<button data-act="wfview" data-v="'+v[0]+'" data-fid="wfview-'+v[0]+'" aria-pressed="'+(v===vw)+'">'+v[1]+'</button>';}).join('')+'</span><span>'+vw[2]+'</span></div><canvas data-cv="wf" data-w="538" data-h="262" style="width:538px;height:262px" role="img" aria-label="'+vw[3]+'"></canvas></div>'+
   '<div class="wfp"><div class="wfh"><b>Decay</b><span>Broadband, dB</span></div>'+decayCurveSVG(ana,292,136)+'</div>'+
   '<div class="wfp"><div class="wfh"><b>RT60 by octave</b><span>Seconds to \u221260 dB</span></div><div class="wfn" role="group" aria-label="Measured RT60 per octave band">'+cells+'</div></div>'+
   '<div class="wfp wfs"><div class="wfh"><b>Live spectrum</b><span>The reverb alone, dB</span></div><canvas data-cv="spec" data-w="848" data-h="100" style="width:848px;height:100px" role="img" aria-label="Live spectrum of the reverb in third-octave bands"></canvas></div></div>'+
@@ -351,7 +358,7 @@ function syncDisplays(){var want=!!(st.wf||st.eq||st.graph==='eq');if(want===dis
 function cvCtx(cv){var w=+cv.getAttribute('data-w'),h=+cv.getAttribute('data-h'),el=live.firstElementChild,sc=Math.min(3,(window.devicePixelRatio||1)*(el?el.getBoundingClientRect().width/W:1)),bw=Math.max(1,Math.round(w*sc)),bh=Math.max(1,Math.round(h*sc));
  if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;}var c=cv.getContext('2d');c.setTransform(bw/w,0,0,bh/h,0,0);c.clearRect(0,0,w,h);return c;}
 function tok(el,name){return getComputedStyle(el).getPropertyValue(name).trim()||'#888';}
-function drawDisplays(){var wc=live.querySelector('canvas[data-cv="wf"]');if(wc)drawWaterfall(wc);drawSpectra();wfNote();}
+function drawDisplays(){var wc=live.querySelector('canvas[data-cv="wf"]');if(wc)(wfView()[0]==='energy'?drawWaterfall:drawWave)(wc);drawSpectra();wfNote();}
 function drawSpectra(){var cs=live.querySelectorAll('canvas[data-cv="spec"]');for(var i=0;i<cs.length;i++)drawSpectrum(cs[i]);
  /* behind an EQ curve the spectrum is bars in the graph itself, moved in place: on a polar graph each bar grows outward from the inner ring */
  var gs=live.querySelectorAll('[data-spec]');for(var k=0;k<gs.length;k++){var g=gs[k],svg=g.closest('svg'),pol=g.getAttribute('data-spec')==='pol',T=+svg.getAttribute('data-t'),ph=+svg.getAttribute('data-ph'),r0=+svg.getAttribute('data-r0'),r1=+svg.getAttribute('data-r1'),bars=g.children;
@@ -382,6 +389,24 @@ function drawWaterfall(cv){var a=ana,c=cvCtx(cv),w=+cv.getAttribute('data-w'),h=
   c.beginPath();for(i=0;i<n;i++)c[i&&on[i-1]?'lineTo':'moveTo'](X(fr,i),top[i]);c.globalAlpha=0.35+0.65*fr;c.strokeStyle=ac;c.lineWidth=r?1:1.25;c.stroke();}
  c.globalAlpha=1;c.textAlign='center';c.textBaseline='alphabetic';c.fillStyle=tx2;
  WF_LAB.forEach(function(l){c.fillText(l[1],X(0,l[0]),h-6);});}
+/* the waveform: a lane for the left output and one for the right, each step of time a stroke from
+   its lowest sample to its highest. The height is in dB below the loudest sample, as a tail and
+   most reflections would be a flat line beside the direct sound on a plain scale: 80 dB for the
+   whole, 50 for the start, where the single reflections should stand out */
+function drawWave(cv){var c=cvCtx(cv),w=+cv.getAttribute('data-w'),h=+cv.getAttribute('data-h'),box=cv.closest('.cbox'),ac=tok(box,'--ac'),tx2=tok(box,'--tx2'),ln=tok(box,'--ln'),early=wfView()[0]==='early',a=ana&&ana[early?'early':'wave'],RANGE=early?50:80;
+ var L=40,R=14,T=6,B=20,GAP=10,pw=w-L-R,lh=(h-T-B-GAP)/2,secs=a?+a.seconds:0;c.font='10px '+tok(box,'--fnum');c.textBaseline='middle';c.fillStyle=tx2;
+ if(!a||!(secs>0)||!a.low||!a.low[0]||!a.low[0].length){c.textAlign='center';c.fillText(ana?'Nothing to draw: this response is silent':'Waiting for the response to play',L+pw/2,h/2);return;}
+ var tall=function(v){v=+v/100000;var to=v?clamp(1+20*Math.log(Math.abs(v))/Math.LN10/RANGE,0,1):0;return v<0?-to:to;};
+ c.lineWidth=1;c.textBaseline='alphabetic';
+ for(var t=0,stp=secs<=0.25?(secs>0.12?0.05:secs>0.05?0.02:0.01):timeStep(secs);t<=secs*1.0001;t+=stp){var x=L+pw*t/secs;c.strokeStyle=ln;c.beginPath();c.moveTo(Math.round(x)+0.5,T);c.lineTo(Math.round(x)+0.5,h-B);c.stroke();
+  c.textAlign=t?(x>L+pw-14?'right':'center'):'left';c.fillText(!t?'0':secs<=0.25?Math.round(t*1000)+' ms':(+t.toFixed(2))+' s',c.textAlign==='right'?L+pw:x,h-6);}
+ for(var k=0;k<2;k++){var mid=T+lh/2+k*(lh+GAP),lo=a.low[k],hi=a.high[k],n=lo.length,half=lh/2;
+  c.textBaseline='middle';c.textAlign='right';c.fillStyle=tx2;c.fillText('0',L-8,mid-half+5);c.fillText('0',L-8,mid+half-5);c.fillText('\u2212'+RANGE,L-8,mid);c.textAlign='left';c.fillText(k?'R':'L',2,mid);
+  /* the zero line, and the strokes joined into one shape at least a line thick */
+  c.strokeStyle=ln;c.beginPath();c.moveTo(L,mid);c.lineTo(L+pw,mid);c.stroke();
+  c.beginPath();for(var i=0;i<n;i++){x=L+pw*(i+0.5)/n;c[i?'lineTo':'moveTo'](x,mid-half*tall(hi[i])-0.5);}
+  for(i=n-1;i>=0;i--)c.lineTo(L+pw*(i+0.5)/n,mid-half*tall(lo[i])+0.5);
+  c.closePath();c.fillStyle=ac;c.fill();}}
 /* the live spectrum: a bar per third-octave band; behind the EQ curve it is drawn faintly on
    the curve's own frequency axis */
 function drawSpectrum(cv){var c=cvCtx(cv),w=+cv.getAttribute('data-w'),h=+cv.getAttribute('data-h'),box=cv.closest('.cbox'),ac=tok(box,'--ac'),tx2=tok(box,'--tx2'),ln=tok(box,'--ln');
@@ -396,7 +421,11 @@ function fakeAnalysis(s){var b=curBands(s),rt=BANDS31.map(function(f){var x=Math
  var shape=function(i){return -Math.abs(i-15)*0.35-(i>24?(i-24)*1.2:0);};
  for(var r=0;r<40;r++){var row=[];for(var i=0;i<31;i++)row.push(Math.round(10*clamp(shape(i)-60*r*sl/rt[i]+(hash(i,r)-0.5)*3,-90,0))/10);wf.push(row);}
  for(var k=0;k<200;k++){var e=0;for(i=0;i<31;i++)e+=Math.pow(10,(shape(i)-60*k*step/rt[i])/10);if(!k)e0=e;dec.push(Math.round(10*10*Math.log10(e/e0))/10);}
- return {seconds:secs,bands:BANDS31.slice(),waterfall:wf,sliceSeconds:sl,decay:dec,decayStep:step,rt60:b.slice()};}
+ /* a waveform with that decay: the direct sound, reflections that crowd together, then the tail */
+ var wave=function(len){var o={seconds:len,low:[],high:[]};for(var c=0;c<2;c++){var lo=[],hi=[];for(var i=0;i<480;i++){var t=len*i/480,e=Math.pow(10,-3*t/rt[17]),d=len/480;
+   var thick=clamp(t/0.08,0.12,1)*clamp(d/0.001,0.35,1),hit=hash(i,c*7+3)<clamp(t/0.05,0.12,1)?1:0.12,v=i?(i<4&&len<1?0:0.42*e*hit*(0.5+0.5*hash(i,c+11))*(0.55+0.45*thick)):1;
+   hi.push(Math.round(100000*v*(i?0.6+0.4*hash(i,c+21):1)));lo.push(-Math.round(100000*v*(i?0.6+0.4*hash(i,c+31):0.3)));}o.low.push(lo);o.high.push(hi);}return o;};
+ return {seconds:secs,bands:BANDS31.slice(),waterfall:wf,sliceSeconds:sl,decay:dec,decayStep:step,wave:wave(secs),early:wave(Math.min(secs,0.2)),rt60:b.slice()};}
 function fakeSpectrum(){var t=Date.now()/1000,env=0.5+0.5*Math.sin(t*0.9),lv=[];for(var i=0;i<31;i++)lv.push(-24-Math.abs(i-14)*1.4-14*(1-env)+(hash(i,Math.floor(t*12))-0.5)*5);onSpectrum({levels:lv});}
 
 /* ---- the space browser: the search, the kind, the words that describe a space, the reference space of Similar (an index into
@@ -1209,6 +1238,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'eqsolo':eqSolo(+b.getAttribute('data-i'));break;
   case 'eqremove':eqRemove(+b.getAttribute('data-i'));st.hint=null;break;
   case 'wf':st.wf=!st.wf;st.browse=false;st.hint=null;break;
+  case 'wfview':st.wfView=v;break;
   case 'eqreset':st.eqMsg='';eqReset();break;
   case 'eqtame':eqTame();break;
   case 'scstore':sceneAct('store',0,'');st.hint=null;st.note='<b>Stored.</b> Automate Scene to recall it on the cut.';break;

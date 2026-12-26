@@ -16,6 +16,23 @@ inline constexpr std::array<float, 31> analysisBands { 20.0f,   25.0f,   31.5f, 
                                                        800.0f,  1000.0f, 1250.0f, 1600.0f, 2000.0f, 2500.0f, 3150.0f, 4000.0f,
                                                        5000.0f, 6300.0f, 8000.0f, 10000.0f, 12500.0f, 16000.0f, 20000.0f };
 
+/** A stretch of a response as a waveform, for a sample editor's view of it. */
+struct ResponseWaveform
+{
+    static constexpr std::size_t numPoints = 480;
+
+    /** The lowest and the highest sample in each of numPoints equal steps of time. */
+    struct Channel
+    {
+        std::vector<float> low, high;
+    };
+
+    /** The left and the right output, for one click played into both inputs. Full
+        scale (1) is the loudest sample of the whole response. */
+    std::array<Channel, 2> channels;
+    double seconds = 0.0;
+};
+
 /** What the reverb's current response looks like, for the decay displays. */
 struct ResponseAnalysis
 {
@@ -39,6 +56,11 @@ struct ResponseAnalysis
     /** How long the displays span: until the decay reaches -60 dB, or the
         response ends. */
     double seconds = 0.0;
+
+    /** The response itself, over `seconds` and over its first earlySeconds (or all of
+        it, if it is shorter), where the single reflections can be told apart. */
+    static constexpr double earlySeconds = 0.2;
+    ResponseWaveform waveform, earlyWaveform;
 };
 
 /** Analyses a response with every path summed by energy. Allocates and runs

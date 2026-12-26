@@ -376,7 +376,7 @@ The EQ is worked in two places with the same points: on the main display, where 
 
 ### Waterfall
 
-The response you are hearing, measured: **Energy over time** (a ridge per moment in third-octave bands, 0 to -72 dB), the broadband **Decay**, **RT60 by octave** (a dash means a band couldn't be measured) and the **Live spectrum** of the reverb alone, whatever the mix. Drenched only analyses while this window or the Wet EQ is open. After a change it shows "Measuring the new response" until the new one is ready.
+The response you are hearing, measured. The large panel shows it one of three ways: **Energy over time** (a ridge per moment in third-octave bands, 0 to -72 dB), **Waveform** (the whole response, left above right, 0 to -80 dB below its loudest moment) and **Early reflections** (its first 0.2 seconds the same way, 0 to -50 dB, where the direct sound and the first reflections stand apart). Beside it are the broadband **Decay**, **RT60 by octave** (a dash means a band couldn't be measured) and the **Live spectrum** of the reverb alone, whatever the mix. Drenched only analyses while this window or the Wet EQ is open. After a change it shows "Measuring the new response" until the new one is ready.
 
 ### Mics
 

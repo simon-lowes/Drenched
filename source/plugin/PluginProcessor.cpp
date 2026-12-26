@@ -2431,6 +2431,37 @@ juce::var DrenchedProcessor::analysisToVar (const ResponseAnalysis& analysis)
     object->setProperty ("decay", list (analysis.decayDb));
     object->setProperty ("decayStep", analysis.decayStepSeconds);
 
+    // Hundred-thousandths of the loudest sample, as whole numbers.
+    const auto waveform = [] (const ResponseWaveform& drawn)
+    {
+        const auto samples = [] (const std::vector<float>& values)
+        {
+            juce::Array<juce::var> out;
+
+            for (const auto v : values)
+                out.add (juce::roundToInt (v * 100000.0f));
+
+            return juce::var (out);
+        };
+
+        juce::Array<juce::var> low, high;
+
+        for (const auto& channel : drawn.channels)
+        {
+            low.add (samples (channel.low));
+            high.add (samples (channel.high));
+        }
+
+        auto view = std::make_unique<juce::DynamicObject>();
+        view->setProperty ("seconds", drawn.seconds);
+        view->setProperty ("low", low);
+        view->setProperty ("high", high);
+        return juce::var (view.release());
+    };
+
+    object->setProperty ("wave", waveform (analysis.waveform));
+    object->setProperty ("early", waveform (analysis.earlyWaveform));
+
     juce::Array<juce::var> rt60;
 
     for (const auto v : analysis.rt60)
