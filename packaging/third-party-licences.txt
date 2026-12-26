@@ -233,7 +233,10 @@ looks. The pictures of the kinds of space (`chapel.jpg`, `garage.jpg`,
 modelled spaces, and `user.jpg` and `welcome.jpg` depict a kind of space, not a
 real room; `chapel.jpg`, `garage.jpg` and `room.jpg` were made again in
 December 2026 with OpenAI's GPT Image 2.5, through ElevenLabs, so that they look
-like a small stone chapel, a car park and a studio live room. The originals,
+like a small stone chapel, a car park and a studio live room, and
+`rooms/sp-tyndaris-theatre.jpg` and `rooms/sp-taull-climent.jpg` were made the
+same way, from descriptions of the Ancient Theatre of Tyndaris and of Sant
+Climent de Taüll. The originals,
 with their prompts and Content Credentials (C2PA) where the generator gave them,
 are kept outside the plugin; the copies here are re-encoded, so they no longer
 carry that metadata.
