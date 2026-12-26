@@ -42,6 +42,10 @@ Where the source was a burst, its colour is taken out, and what the recorder's l
 down at its start is given back. A file its makers faded out has the fade undone first, as
 far as its hiss shows it.
 
+A space measured with one microphone, moved from place to place (University of Rochester), is
+made into true stereo from two of its places for each of two loudspeakers. The loudspeaker's
+colour is taken out, and the files, each normalised, are brought to one level of reverberation.
+
 A space whose stereo comes from omnis can also keep the B-format of a 32-capsule
 spherical microphone at the same spot (ChurchIR), with the source on either side:
 each encoded to first order and toned to match the omni there, for its spot mics
@@ -291,6 +295,33 @@ GDYNIA_SPEAKER = ((80, -11.0), (100, -5.0), (125, 2.5), (160, 6.5), (200, 9.5), 
 def gdynia (seat, md5):
     page = "spatial-acoustic-impulse-response-dataset-of-the-main-auditorium-musical-theatre-in-gdynia,225073258258139-0"
     return f"https://mostwiedzy.pl/en/open-research-data/{page}/download#ambisonics/5oa-36ch/pkt{seat:02}_5oa-36ch.wav#{md5}"
+
+
+# University of Rochester room impulse response dataset (Rutowski, DiPassio, Thompson, Heilemann
+# and Bocko, CC BY 4.0): fourteen rooms, each with a loudspeaker in two corners and one
+# measurement microphone at three places for each, a mono file for each, normalised to its direct
+# sound. Room 13's files for its second loudspeaker are those for its first again.
+def rochester (room, speaker, mic, md5):
+    folder = {"2a": "Room002/withoutWindows"}.get (room, f"Room{room:0>3}")
+    return ("https://ndownloader.figshare.com/files/48711175"
+            f"#{folder}/Room{room}_IRwavs/Room{room}_Speak{speaker}_Mic{mic}.wav#{md5}")
+
+
+# How its loudspeaker colours a room, in dB by frequency: the level the reverberation starts
+# from, which in a room is the power the loudspeaker gave out over the room's size, in third
+# octaves, the middle of the five largest rooms. From 500 Hz to 6 kHz they agree within 0.8 dB, and
+# with the maker's own chart, which comes with the recordings. It stood in the rooms' corners,
+# whose three surfaces give up to 9 dB more of the low notes than the open floor other spaces were
+# played from: that is taken out too, below 100 Hz and less and less up to 400 Hz.
+ROCHESTER_SPEAKER = ((50, 7.0), (63, 12.0), (100, 12.0), (125, 10.0), (160, 7.5), (200, 6.5), (250, 4.5), (315, 2.5), (400, 0.0),
+                     (500, 3.0), (630, 1.0), (800, -0.5), (1250, -2.0), (1600, -1.5), (2000, 0.0), (3150, -0.5), (4000, 1.0),
+                     (6300, 2.3), (12700, 2.0), (16000, -5.5))
+
+# Room 3 and most of room 8 were recorded with something duller: the middle of the two rooms, held
+# above 12.7 kHz.
+ROCHESTER_DULL = ((63, -1.0), (80, 3.5), (100, 5.0), (125, 6.5), (160, 2.0), (200, -1.0), (250, -2.0), (315, 0.5), (400, 3.0),
+                  (500, 2.5), (630, 1.0), (1000, -0.5), (1600, 0.5), (2000, 1.5), (2500, -3.5), (3150, -3.0), (4000, 1.5), (5000, 2.0),
+                  (6300, -1.0), (8000, -6.0), (10000, -10.0), (12700, -15.0))
 
 
 # Stage positions (MAIR guide, Fig. 2): S3 and S6 are front-row speakers either
@@ -622,6 +653,55 @@ SOURCES = {
     "gdynia-theatre-balcony": {"bformat": gdynia (15, "5da6c4d12ef92b72d62c98561d60e3bd"),
                                "acn": 36, "swept": GDYNIA_SWEEP, "speaker": GDYNIA_SPEAKER,
                                "straighten": True, "rumble": 200, "quieten": (1.5, 2.6)},
+
+    # University of Rochester: for each loudspeaker, two of the places it was heard at, left and
+    # right, chosen so the two stand about as far from it, the nearer one on its own side. The
+    # files end two seconds after the direct sound: in the rotunda that is long before the hall has
+    # died away, so its file is kept whole. Room 8's first two for its first loudspeaker
+    # are nearly one recording, and made with the equipment of the other rooms.
+    "rochester-mixing": {"places": [rochester ("2a", 1, 1, "843447dbc179147127f4f93584a2c7a8"),
+                                    rochester ("2a", 1, 3, "f001afbc76ff3a6812e42fd503cdb9cf"),
+                                    rochester ("2a", 2, 3, "c9f65f1c480a7b11aab126aaebfe6e22"),
+                                    rochester ("2a", 2, 2, "c2dc885d3d50eb2a79d9a132f5b7e702")],
+                         "speaker": ROCHESTER_SPEAKER},
+    "rochester-control": {"places": [rochester ("4", 1, 1, "bffa0e8b9f9d5ca0612505bd9b978d4a"),
+                                     rochester ("4", 1, 2, "8a3bfd3856f8c29c663f86f583e7db0b"),
+                                     rochester ("4", 2, 3, "c5d3203abe9a35d75d3a3ed2d6091391"),
+                                     rochester ("4", 2, 1, "91d1e48e7eaac747f6c6dd8d018fe97a")],
+                          "speaker": ROCHESTER_SPEAKER},
+    "rochester-live": {"places": [rochester ("6", 1, 1, "925495bad602c4b2fe2201aa0e64f37c"),
+                                  rochester ("6", 1, 3, "07f7e1e67421dfa6f5c508b689daf687"),
+                                  rochester ("6", 2, 3, "b7a4992edb0a6be9edeee20f1e7b2ad2"),
+                                  rochester ("6", 2, 2, "22ea28992df3235a546c374b2041a03c")],
+                       "speaker": ROCHESTER_SPEAKER},
+    "rochester-live-tall": {"places": [rochester ("8", 1, 1, "33777c9c12198db757e703678e801f23"),
+                                       rochester ("8", 1, 3, "a33d455a939082a0b205de2647753376"),
+                                       rochester ("8", 2, 1, "9a9dc6d828ead3855b9c5c2961de61dd"),
+                                       rochester ("8", 2, 3, "6f95a08e26c251f1af24d9fa5a7c2590")],
+                            "speaker": [ROCHESTER_SPEAKER, ROCHESTER_DULL, ROCHESTER_DULL, ROCHESTER_DULL]},
+    "rochester-hall": {"places": [rochester ("9", 1, 2, "cad0090772b352babc8632411fb2a709"),
+                                  rochester ("9", 1, 1, "3bf9b7bc6cadfa7fca6825329f56e81c"),
+                                  rochester ("9", 2, 2, "dddae2608cf9a77b1176277ad18092c5"),
+                                  rochester ("9", 2, 3, "bccbbfc88c9aec7e0fb1c9de6cc6c181")],
+                       "speaker": ROCHESTER_SPEAKER},
+    "rochester-eastman": {"places": [rochester ("11", 1, 1, "a96d2f6dc67ffb6772688d8ff249516d"),
+                                     rochester ("11", 1, 2, "5eb5cccf725e1eaae964e8dbee966525"),
+                                     rochester ("11", 2, 2, "57e4ab8232148edbfc20d8dbed072d21"),
+                                     rochester ("11", 2, 1, "2e1e54953ccca1e4b2e2713c175c7c0c")],
+                          "speaker": ROCHESTER_SPEAKER},
+    "rochester-chapel": {"places": [rochester ("12", 1, 2, "8ec1a9f2a267cc1a0676e5f33a7f9ec4"),
+                                    rochester ("12", 1, 1, "378f0fa6efbb8202c3da7467a4d290ce"),
+                                    rochester ("12", 2, 3, "9829454137c8364c14eaee14da94fcc5"),
+                                    rochester ("12", 2, 1, "7582d84ed6bee5f0beda554b6b84466a")],
+                         "speaker": ROCHESTER_SPEAKER},
+    "rochester-atrium": {"places": [rochester ("13", 1, 2, "ebd491a65cf0780d4cef4afe082fd49c"),
+                                    rochester ("13", 1, 3, "d758348fef834060c569292e2e4969b4")],
+                         "speaker": ROCHESTER_SPEAKER},
+    "rochester-rotunda": {"places": [rochester ("14", 1, 2, "c4b6686ceda09c55e4820ee6703b9cad"),
+                                     rochester ("14", 1, 3, "7f008994fbf969d31e8e6dacdb0bc27b"),
+                                     rochester ("14", 2, 2, "bdff0812967bb2709ab6d35e8abbf061"),
+                                     rochester ("14", 2, 1, "8128579ad975e558fbac2cb064120424")],
+                          "speaker": ROCHESTER_SPEAKER, "trim": False},
 }
 
 
@@ -943,6 +1023,28 @@ def microphone_pairs (paths, recipe):
     if len (set (rates)) != 1:
         sys.exit ("mixed sample rates in one space")
     return channels, rates[0]
+
+
+def one_microphone (paths, recipe):
+    """The responses heard at places one after another with a single microphone, and the sample
+    rate: each from 5 ms before its direct sound, with the loudspeaker's colour ("speaker", one
+    for all or one for each) taken out, all
+    brought to one level of reverberation (250 Hz to 4 kHz, 30-500 ms after the direct sound),
+    which for one loudspeaker is the same all over a room however near the microphone stood."""
+    signals, rates = zip (*(read (path) for path in paths))
+    if len (set (rates)) != 1:
+        sys.exit ("mixed sample rates in one space")
+    rate, places = rates[0], []
+    colours = recipe["speaker"] if isinstance (recipe["speaker"], list) else [recipe["speaker"]] * len (signals)
+    for signal, colour in zip (signals, colours):
+        signal = without_speaker (signal, rate, colour)
+        onset = int (np.argmax (np.abs (signal) > 0.3 * np.max (np.abs (signal))))
+        signal = signal[max (0, onset - rate // 200):].copy()
+        signal[:rate // 1000] *= np.linspace (0.0, 1.0, rate // 1000)
+        late = signal[rate // 200 + int (0.03 * rate):rate // 200 + int (0.5 * rate)]
+        places.append (signal / np.sqrt (np.sum (np.abs (np.fft.rfft (late, rate))[250:4000] ** 2))) # 1 Hz a bin
+    n = min (len (place) for place in places)
+    return [place[:n] for place in places], rate
 
 
 def first_order (path, recipe):
@@ -1358,6 +1460,9 @@ def build (space_id, recipe, source_dir):
     elif "pairs" in recipe:
         channels, rate = microphone_pairs ([local (source_dir, url) for url in recipe["pairs"]], recipe)
         trimmed = True
+    elif "places" in recipe:
+        channels, rate = one_microphone ([local (source_dir, url) for url in recipe["places"]], recipe)
+        trimmed = recipe.get ("trim", True)
     elif "left" in recipe:
         (ll, lr), rate = stereo_from (recipe["left"], source_dir)
         (rl, rr), other = stereo_from (recipe["right"], source_dir)
