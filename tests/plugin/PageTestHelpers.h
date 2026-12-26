@@ -18,6 +18,7 @@ namespace testing
         void interfaceChanged() override { ++interface; }
         void captureChanged() override { ++capture; }
         void displaysOpened (bool open) override { displays.push_back (open); }
+        void openDisplayWindow (const juce::String& view) override { displayViews.push_back (view); }
         void chooseImpulseResponse (bool keep) override { chosen.push_back (keep ? "keep" : "new"); }
         juce::File ownIrFolder() override { return irFolder; }
         void chooseOwnIrFolder() override { chosen.push_back ("folder"); }
@@ -42,13 +43,14 @@ namespace testing
         /** How many times anything at all was asked. */
         size_t calls() const
         {
-            return sent.size() + static_cast<size_t> (ready + interface + capture + tips) + displays.size() + chosen.size() + prefs.size() + keys.size()
+            return sent.size() + static_cast<size_t> (ready + interface + capture + tips) + displays.size() + displayViews.size() + chosen.size() + prefs.size() + keys.size()
                  + static_cast<size_t> (looks.size() + opened.size()) + (clipboard.isEmpty() ? 0u : 1u);
         }
 
         std::vector<std::pair<juce::String, juce::var>> sent;
         int ready = 0, interface = 0, capture = 0, tips = 0;
         std::vector<bool> displays;
+        std::vector<juce::String> displayViews;
         std::vector<juce::var> prefs;
         std::vector<drenched::HostKeys::Key> keys;
         std::vector<Corner> corner;

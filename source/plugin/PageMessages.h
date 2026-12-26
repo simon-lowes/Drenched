@@ -89,6 +89,10 @@ public:
         /** The decay displays have opened or closed. */
         virtual void displaysOpened (bool open) = 0;
 
+        /** Opens the Waterfall in a window of its own, or brings it to the front: view is what
+            its main panel shows first (energy, wave or early). */
+        virtual void openDisplayWindow (const juce::String& view) = 0;
+
         /** Opens the file chooser for an impulse response (keep: a session's missing file). */
         virtual void chooseImpulseResponse (bool keepSettings) = 0;
 

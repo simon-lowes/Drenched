@@ -111,6 +111,7 @@ set_source_files_properties(PluginProcessor.cpp PROPERTIES COMPILE_DEFINITIONS
 
 target_sources(Drenched PRIVATE
     CrashReports.cpp
+    DisplayWindow.cpp
     DrySounds.cpp
     Library.cpp
     LicenceManager.cpp

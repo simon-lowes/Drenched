@@ -1208,6 +1208,12 @@ TEST_CASE ("The window's own messages go to the window", "[bridge]")
     b.send ("displays");
     CHECK (b.window.displays == std::vector<bool> { true, false, false });
 
+    // A display kept open in a window of its own starts on the view it had, if it is one.
+    b.send ("displayWindow", R"({"view": "early"})");
+    b.send ("displayWindow", R"({"view": "<b>"})");
+    b.send ("displayWindow");
+    CHECK (b.window.displayViews == std::vector<juce::String> { "early", "energy", "energy" });
+
     b.send ("copyText", R"({"text": "ABC-123"})");
     CHECK (b.window.clipboard == "ABC-123");
 

@@ -6,6 +6,11 @@
 var live=document.getElementById('live');
 var W=1200,H=760;
 var JUCE=(window.__JUCE__&&window.__JUCE__.backend)?window.__JUCE__.backend:null;
+/* The page also draws the Waterfall kept open in a window of its own (DisplayWindow.h): that
+   display alone, in the look in use, which changes nothing in the plugin. */
+var ALONE=false;
+function displayAlone(){var to=JUCE;ALONE=st.wf=true;st.helpTags=false;W=900;H=560;document.body.classList.add('alone');
+ if(to)JUCE={addEventListener:function(n,f){if(/^(state|library|analysis|spectrum)$/.test(n))to.addEventListener(n,f);},emitEvent:function(n,m){if(n==='ready'||n==='hostKey')to.emitEvent(n,m);}};}
 
 /* ---- parameters: UI keys on the left, plugin parameter ids on the right ---- */
 var PID={mix:'mix',pre:'predelay',size:'size',bright:'brightness',el:'earlyLate',dist:'distance',output:'output',freeze:'freeze',bypass:'bypass',
@@ -326,14 +331,15 @@ function rebuilds(id){var k=keyOf(id);return BAND_ID.indexOf(id)>=0||RBAND_ID.in
 /* the main panel's views: the energy of each band over time, or the response as a waveform, all of
    it or its start alone, where the single reflections can be told apart */
 st.wfView='energy';
-var WF_VIEWS=[['energy','Energy over time','A ridge per moment, 0 to \u221272 dB','Waterfall of the response: level in each third-octave band from 20 Hz to 20 kHz, one ridge per slice of time'],
+var WF_VIEWS=[['energy','Energy over time','Each moment, 0 to \u221272 dB','Waterfall of the response: level in each third-octave band from 20 Hz to 20 kHz, one ridge per slice of time'],
  ['wave','Waveform','Left and right, 0 to \u221280 dB','Waveform of the whole response, the left output above the right'],
  ['early','Early reflections','The first 0.2 s, 0 to \u221250 dB','Waveform of the first 0.2 seconds of the response, the left output above the right']];
 function wfView(){return WF_VIEWS.filter(function(v){return v[0]===st.wfView;})[0]||WF_VIEWS[0];}
 function wfHTML(){if(!JUCE){var sig=st.sp+'|'+curBands(st).join(',');if(!ana||ana.sig!==sig){ana=fakeAnalysis(st);ana.sig=sig;}}
  var vw=wfView(),rt=ana?ana.rt60:null,cells='';for(var i=0;i<8;i++){var v=rt?+rt[i]:0,ok=v>0;cells+='<div'+(ok?'':' class="na" title="Not measurable in this response"')+' aria-label="'+BAND_NAMES[i]+', '+(ok?v.toFixed(2)+' seconds':'not measurable')+'"><b>'+(ok?v.toFixed(2):'\u2013')+'</b><span>'+BAND_NAMES[i]+'</span></div>';}
- return '<div class="cap wfd" role="dialog" aria-modal="true" aria-labelledby="wf-h" tabindex="-1" data-fid="dlg-wf"><div class="cbox"><div class="chd"><h2 id="wf-h">Waterfall</h2><button class="cx" data-act="wf" aria-label="Close">Close</button></div>'+
-  '<p>The response you are hearing: its bands falling away over time or its waveform, the broadband decay with the RT60 measured in each octave, and the live spectrum of the reverb.</p>'+
+ return (ALONE?'<div class="cap wfd" role="region" aria-labelledby="wf-h"><div class="cbox"><div class="chd"><h2 id="wf-h">'+esc(spOf(st).name)+'</h2></div>':
+  '<div class="cap wfd" role="dialog" aria-modal="true" aria-labelledby="wf-h" tabindex="-1" data-fid="dlg-wf"><div class="cbox"><div class="chd"><h2 id="wf-h">Waterfall</h2><span class="wfb">'+(JUCE?'<button class="cx" data-act="wfout" data-fid="wfout">Keep open in its own window</button>':'')+'<button class="cx" data-act="wf" aria-label="Close">Close</button></span></div>'+
+  '<p>The response you are hearing: its bands falling away over time or its waveform, the broadband decay with the RT60 measured in each octave, and the live spectrum of the reverb.</p>')+
   '<div class="wfg"><div class="wfp wfw"><div class="wfh"><span class="wfv" role="group" aria-label="Show">'+WF_VIEWS.map(function(v){return '<button data-act="wfview" data-v="'+v[0]+'" data-fid="wfview-'+v[0]+'" aria-pressed="'+(v===vw)+'">'+v[1]+'</button>';}).join('')+'</span><span>'+vw[2]+'</span></div><canvas data-cv="wf" data-w="538" data-h="262" style="width:538px;height:262px" role="img" aria-label="'+vw[3]+'"></canvas></div>'+
   '<div class="wfp"><div class="wfh"><b>Decay</b><span>Broadband, dB</span></div>'+decayCurveSVG(ana,292,136)+'</div>'+
   '<div class="wfp"><div class="wfh"><b>RT60 by octave</b><span>Seconds to \u221260 dB</span></div><div class="wfn" role="group" aria-label="Measured RT60 per octave band">'+cells+'</div></div>'+
@@ -636,7 +642,7 @@ function tourTarget(sc,sel){if(!sc||!sel)return null;var ns=sc.querySelectorAll(
 function tourSteps(){var sc=live.firstElementChild,out=[];if(!sc)return out;var has=function(sel){return !!tourTarget(sc,sel);};TIPS.forEach(function(t,i){if(has(t.sel))out.push({i:i,alt:false});else if(t.alt&&has(t.alt.sel))out.push({i:i,alt:true});});return out;}
 /* the tip at a step of the tour, with the words and control it shows there */
 function tourTip(list,i){var e=list[Math.min(i,list.length-1)],t=TIPS[e.i];return e.alt?Object.assign({},t,t.alt):t;}
-function openTour(welcome){st.browse=false;st.hint=null;st.tourList=null;st.tour=welcome?-1:0;tourNew=!!welcome;}
+function openTour(welcome){if(ALONE)return;st.browse=false;st.hint=null;st.tourList=null;st.tour=welcome?-1:0;tourNew=!!welcome;}
 function closeTour(){st.tour=null;st.tourList=null;if(tourNew&&JUCE)JUCE.emitEvent('tipsSeen',{});tourNew=false;}
 function tourList(){if(!st.tourList)st.tourList=tourSteps();return st.tourList;}
 function tourNext(){var n=tourList().length;if(st.tour<0&&n)st.tour=0;else if(st.tour+1<n)st.tour++;else closeTour();}
@@ -747,7 +753,7 @@ function fitText(){var sc=live.querySelector('.screen');if(!sc)return;
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',function(){fitText();});
 function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,fid=af?af.getAttribute('data-fid'):null,bl=live.querySelector('.brw-list,.scl,.crs'),blt=bl?bl.scrollTop:0;
  var text=!!af&&af.matches('input,textarea'),v=text?af.value:'',s0=text?af.selectionStart:0,s1=text?af.selectionEnd:0,all=text&&s0===0&&s1===v.length,typed=text&&af!==committed&&v!==af.defaultValue?af:null;
- resetIds();var html=screenHTML(st.skin,viewState());if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.prs)html=html.slice(0,-6)+presetsHTML()+'</div>';if(st.irs)html=html.slice(0,-6)+irsHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';html=uniqueFids(html);
+ resetIds();var html=ALONE?'<div class="sys s-'+st.skin+' screen"'+(STYLE[st.skin]?' style="'+STYLE[st.skin](st)+'"':'')+'></div>':screenHTML(st.skin,viewState());if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.prs)html=html.slice(0,-6)+presetsHTML()+'</div>';if(st.irs)html=html.slice(0,-6)+irsHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';html=uniqueFids(html);
  var t=document.createElement('template');t.innerHTML=html;morphKids(live,t.content,typed);
  var kept=!!af&&live.contains(af);
  if(kept&&typed){if(af.value!==v){af.value=v;af.setSelectionRange(s0,s1);}}
@@ -779,7 +785,7 @@ function menuFit(){var pm=live.querySelector('.pc-menu');if(!pm)return;var sc=li
 var noteShown=null,noteAt=0,noteT=0;
 function noteTimer(){if(st.note===noteShown)return;noteShown=st.note;noteAt=Date.now();clearTimeout(noteT);
  if(st.note)noteT=setTimeout(function(){if(st.note===noteShown&&!st.noteOpen){st.note=null;renderLive();}},st.note===errNote?15000:9000);}
-function dialogOpen(){return !!(st.mics||st.skins||st.browse||st.capture||st.desc||st.lic||st.rep||st.credits||st.spk||st.scn||st.prs||st.irs||st.eq||st.wf||st.tour!=null);}
+function dialogOpen(){return !ALONE&&!!(st.mics||st.skins||st.browse||st.capture||st.desc||st.lic||st.rep||st.credits||st.spk||st.scn||st.prs||st.irs||st.eq||st.wf||st.tour!=null);}
 function topDialog(){var sc=live.firstElementChild,d=null;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling)if(c.getAttribute('role')==='dialog')d=c;return d;}
 function modal(d){var sc=live.firstElementChild;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling){var bg=!!d&&c!==d;if(bg!==c.hasAttribute('inert')){if(bg)c.setAttribute('inert','');else c.removeAttribute('inert');}}}
 function tabStops(d){return Array.prototype.filter.call(d.querySelectorAll('button,input,select,textarea,[tabindex]'),function(x){return !x.disabled&&x.getAttribute('tabindex')!=='-1'&&!x.closest('[inert]')&&x.getClientRects().length>0;});}
@@ -1239,6 +1245,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'eqremove':eqRemove(+b.getAttribute('data-i'));st.hint=null;break;
   case 'wf':st.wf=!st.wf;st.browse=false;st.hint=null;break;
   case 'wfview':st.wfView=v;break;
+  case 'wfout':st.wf=false;st.hint=null;JUCE.emitEvent('displayWindow',{view:wfView()[0]});break;
   case 'eqreset':st.eqMsg='';eqReset();break;
   case 'eqtame':eqTame();break;
   case 'scstore':sceneAct('store',0,'');st.hint=null;st.note='<b>Stored.</b> Automate Scene to recall it on the cut.';break;
@@ -1339,13 +1346,13 @@ var PREVIEW_LIBRARY=[
 /* ---- files dropped on the window: an impulse response goes to the plugin in pieces, which
    keeps a copy and loads it. Nothing dropped may open in place of the interface. ---- */
 var DROP_TYPES=/\.(wav|wave|amb|aif|aiff|flac|sofa)$/i,DROP_REC=/\.(wav|wave|amb|aif|aiff|flac|ogg|m4a|mp3|mp4|caf|aac|wma)$/i,DROP_PRESET=/\.drenchedpreset$/i,DROP_PHOTO=/\.(jpe?g|png|gif|webp|bmp)$/i,DROP_MAX=512*1024*1024,DROP_PIECE=3*1024*1024,dropping=null,dropDepth=0,dropVeil=document.getElementById('drop');
-function hasFiles(e){var t=e.dataTransfer&&e.dataTransfer.types;return !!t&&Array.prototype.indexOf.call(t,'Files')>=0;}
+function hasFiles(e){if(ALONE)return false;var t=e.dataTransfer&&e.dataTransfer.types;return !!t&&Array.prototype.indexOf.call(t,'Files')>=0;}
 function capWaits(){return st.capture&&st.cap.where==='away';} // for a recording to be dropped
 function showDrop(on){if(!dropVeil)return;if(on)dropVeil.firstElementChild.textContent=capWaits()?'Drop the recording to turn it into a space':st.irs&&irsPlays()?'Drop a picture for the space that plays, or an impulse response to load it':'Drop an impulse response or a preset to load it';dropVeil.classList.toggle('on',on);}
 document.addEventListener('dragenter',function(e){e.preventDefault();if(!hasFiles(e))return;dropDepth++;showDrop(true);});
 document.addEventListener('dragover',function(e){e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect=hasFiles(e)?'copy':'none';});
 document.addEventListener('dragleave',function(e){if(!hasFiles(e))return;if(--dropDepth<=0){dropDepth=0;showDrop(false);}});
-document.addEventListener('drop',function(e){e.preventDefault();dropDepth=0;showDrop(false);var fs=e.dataTransfer&&e.dataTransfer.files;if(fs&&fs.length)dropFiles(fs);});
+document.addEventListener('drop',function(e){e.preventDefault();dropDepth=0;showDrop(false);var fs=e.dataTransfer&&e.dataTransfer.files;if(!ALONE&&fs&&fs.length)dropFiles(fs);});
 /* Presets someone sent, kept in the presets folder; one alone is loaded. An impulse response
    dropped with it is played if the plugin answers that the preset's own is missing (onPresets),
    and until the plugin has read it (dropPair) that one isn't announced as missing. */
@@ -1422,6 +1429,7 @@ function sendDropped(fs,keep,method){var id=Date.now()%1e9,n=dropName(fs),all=dr
    function(){if(dropId!==id)return;var rec=dropRec;JUCE.emitEvent('dropIr',{stage:'cancel',id:id});dropping=null;dropRec=dropPair=false;if(rec)capFail(f.name+' couldn\u2019t be read.');else dropBad(f.name,'couldn\u2019t be read.');schedule();});})();}
 var init=null;
 try{var d=window.__JUCE__&&window.__JUCE__.initialisationData&&window.__JUCE__.initialisationData.drenched;if(d&&d.length)init=d[0];}catch(_){}
+if(init&&init.display){displayAlone();if(WF_VIEWS.some(function(v){return v[0]===init.display;}))st.wfView=init.display;}
 if(init){setLibrary(init.library);Object.assign(st,{sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});applyFromHost(init);if(init.licence)Object.assign(st.licence,init.licence);if(init.report){Object.assign(st.report,init.report);if(init.report.crash)st.rep=true;}st.bits=+init.bits||64;if(init.prefs&&init.prefs.helpTags===false)st.helpTags=false;if(init.prefs&&Array.isArray(init.prefs.hiddenTips))st.tipsHidden=init.prefs.hiddenTips.filter(function(k){return typeof k==='string'&&HELP[k];});if(init.prefs&&Array.isArray(init.prefs.favourites))st.favs=init.prefs.favourites.filter(function(k){return typeof k==='string';});if(init.prefs&&SOUNDS.some(function(x){return x[0]===init.prefs.sound;}))st.sound=init.prefs.sound;if(init.tipsSeen===false&&!st.rep)openTour(true);}
 else{setLibrary(PREVIEW_LIBRARY);Object.assign(st,{bpm:120,sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});}
 try{var hs=(location.hash||'').slice(1);if(SKINS.some(function(x){return x.id===hs;}))st.skin=hs;if(/[?&]tips\b/.test(location.search))openTour(true);}catch(_){}

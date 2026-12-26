@@ -1,5 +1,6 @@
 #include "PluginEditor.h"
 #include "ChannelLayouts.h"
+#include "MovedFiles.h"
 #include "Settings.h"
 #include "WebView.h"
 
@@ -127,6 +128,7 @@ DrenchedEditor::DrenchedEditor (DrenchedProcessor& p)
 DrenchedEditor::~DrenchedEditor()
 {
     stopTimer();
+    displayWindow = nullptr;
     messages.noticeUse (juce::Time::getMillisecondCounterHiRes(), true);
     processor.setEqSolo (WetEqualiser::noSolo); // a solo is a thing of the window
     processor.setWetOnly (false);
@@ -139,7 +141,7 @@ DrenchedEditor::~DrenchedEditor()
 }
 
 //==============================================================================
-juce::WebBrowserComponent::Options DrenchedEditor::makeOptions()
+juce::WebBrowserComponent::Options DrenchedEditor::pageOptions()
 {
     using Options = juce::WebBrowserComponent::Options;
 
@@ -147,6 +149,22 @@ juce::WebBrowserComponent::Options DrenchedEditor::makeOptions()
         .withNativeIntegrationEnabled()
         .withKeepPageLoadedWhenBrowserIsHidden()
         .withResourceProvider ([this] (const auto& url) { return getResource (url); });
+
+   #if JUCE_WINDOWS
+    options = options.withBackend (Options::Backend::webview2)
+                     .withWinWebView2Options (Options::WinWebView2()
+                                                  .withUserDataFolder (settings::webViewDataFolder())
+                                                  .withStatusBarDisabled()
+                                                  .withBuiltInErrorPageDisabled()
+                                                  .withBackgroundColour (juce::Colours::black));
+   #endif
+
+    return options;
+}
+
+juce::WebBrowserComponent::Options DrenchedEditor::makeOptions()
+{
+    auto options = pageOptions();
 
     // Every event the page sends goes to PageMessages, which does what it says.
     for (const auto& name : PageMessages::names())
@@ -161,18 +179,7 @@ juce::WebBrowserComponent::Options DrenchedEditor::makeOptions()
     initial->setProperty ("tipsSeen", settings::loadTipsSeen());
     initial->setProperty ("prefs", settings::loadPrefs());
     initial->setProperty ("library", library::forInterface());
-    options = options.withInitialisationData ("drenched", juce::var (initial.release()));
-
-   #if JUCE_WINDOWS
-    options = options.withBackend (Options::Backend::webview2)
-                     .withWinWebView2Options (Options::WinWebView2()
-                                                  .withUserDataFolder (settings::webViewDataFolder())
-                                                  .withStatusBarDisabled()
-                                                  .withBuiltInErrorPageDisabled()
-                                                  .withBackgroundColour (juce::Colours::black));
-   #endif
-
-    return options;
+    return options.withInitialisationData ("drenched", juce::var (initial.release()));
 }
 
 std::optional<juce::WebBrowserComponent::Resource> DrenchedEditor::getResource (const juce::String& url) const
@@ -270,6 +277,20 @@ juce::var DrenchedEditor::uiValues()
     return juce::var (object.release());
 }
 
+juce::var DrenchedEditor::displayValues()
+{
+    auto ui = processor.getUiState();
+    auto values = std::make_unique<juce::DynamicObject>();
+
+    // What names the space, and the look. The rest it shows comes with the analysis.
+    values->setProperty ("spaceId", processor.chosenSpaceId());
+    values->setProperty ("skin", ui.getProperty (UiIDs::skin, settings::loadDefaultSkin()).toString());
+    values->setProperty ("ir", processor.impulseResponseInfo());
+    values->setProperty ("room", processor.describedRoomInfo());
+
+    return juce::var (values.release());
+}
+
 void DrenchedEditor::sendFullState()
 {
     uiDirty.store (false);
@@ -288,6 +309,12 @@ void DrenchedEditor::sendFullState()
 void DrenchedEditor::send (const juce::Identifier& event, const juce::var& payload)
 {
     web.emitEventIfBrowserIsVisible (event, payload);
+
+    if (event == PageEvents::library && displayWindow != nullptr)
+    {
+        displayWindow->send (event, payload);
+        displayDirty.store (true); // a space it didn't know may be the one that plays
+    }
 }
 
 void DrenchedEditor::pageReady()
@@ -311,7 +338,38 @@ void DrenchedEditor::captureChanged()
 void DrenchedEditor::displaysOpened (bool open)
 {
     displaysOpen = open;
-    analysedAny = analysedAny && displaysOpen; // reopening sends the analysis again
+    analysedAny = false; // opening them sends the analysis again
+}
+
+void DrenchedEditor::openDisplayWindow (const juce::String& view)
+{
+    if (displayWindow != nullptr)
+    {
+        displayWindow->toFront (true);
+        return;
+    }
+
+    auto initial = std::make_unique<juce::DynamicObject>();
+    initial->setProperty ("display", view.isEmpty() ? juce::String ("energy") : view);
+    initial->setProperty ("ui", displayValues());
+    initial->setProperty ("library", library::forInterface());
+
+    // It only shows, so of all the page can send it is heard for these two.
+    const auto options = pageOptions()
+        .withEventListener ("ready", [this] (const juce::var&)
+        {
+            displayLoaded = displayDirty = true;
+            analysedAny = false;
+        })
+        .withEventListener ("hostKey", [this] (const juce::var& key) { messages.handle ("hostKey", key); })
+        .withInitialisationData ("drenched", juce::var (initial.release()));
+
+    displayLoaded = false;
+    displayWindow = std::make_unique<DisplayWindow> (options, getScreenBounds(), [this]
+    {
+        displayWindow = nullptr;
+        displayLoaded = false;
+    });
 }
 
 void DrenchedEditor::lookChosen (const juce::String& skin)
@@ -586,6 +644,9 @@ void DrenchedEditor::valueTreePropertyChanged (juce::ValueTree& tree, const juce
 {
     const auto isUi = tree.getType() == UiIDs::tree && property != UiIDs::width;
 
+    if (isUi)
+        displayDirty.store (true); // also for what the page itself has set
+
     if ((! isUi && tree.getType() != SceneIDs::scene) || messages.isSettingInterface())
         return;
 
@@ -612,6 +673,7 @@ void DrenchedEditor::valueTreeRedirected (juce::ValueTree&)
     // A session or preset replaced the whole state: the page needs every value again.
     watch.resendAll();
 
+    displayDirty.store (true);
     uiDirty.store (true);
     triggerAsyncUpdate();
 }
@@ -674,7 +736,19 @@ void DrenchedEditor::timerCallback()
     {
         // Some hosts keep a closed window, where nothing could stop the sound check.
         processor.stopTestSound();
+
+        // Nor is there anything to feed the display with, which would stand still.
+        if (displayWindow != nullptr)
+            displayWindow->setVisible (false);
+
         return;
+    }
+
+    if (displayWindow != nullptr && ! displayWindow->isVisible())
+    {
+        displayWindow->setVisible (true);
+        displayDirty.store (true); // what it missed meanwhile
+        analysedAny = false;
     }
 
     sendCaptureStatus();
@@ -763,7 +837,14 @@ void DrenchedEditor::timerCallback()
 
 void DrenchedEditor::sendDisplays()
 {
-    if (! displaysOpen)
+    if (displayLoaded && displayDirty.exchange (false))
+    {
+        auto object = std::make_unique<juce::DynamicObject>();
+        object->setProperty ("ui", displayValues());
+        displayWindow->send (PageEvents::state, juce::var (object.release()));
+    }
+
+    if (! displaysOpen && ! displayLoaded)
         return;
 
     juce::Array<juce::var> levels;
@@ -773,7 +854,7 @@ void DrenchedEditor::sendDisplays()
 
     auto spectrum = std::make_unique<juce::DynamicObject>();
     spectrum->setProperty ("levels", levels);
-    web.emitEventIfBrowserIsVisible (PageEvents::spectrum, juce::var (spectrum.release()));
+    sendToDisplays (PageEvents::spectrum, juce::var (spectrum.release()));
 
     const auto version = processor.responseVersion();
 
@@ -792,8 +873,17 @@ void DrenchedEditor::sendDisplays()
         editor->analysedAny = ! result.isVoid();
 
         if (editor->analysedAny)
-            editor->web.emitEventIfBrowserIsVisible (PageEvents::analysis, result);
+            editor->sendToDisplays (PageEvents::analysis, result);
     });
+}
+
+void DrenchedEditor::sendToDisplays (const juce::Identifier& event, const juce::var& payload)
+{
+    if (displaysOpen)
+        web.emitEventIfBrowserIsVisible (event, payload);
+
+    if (displayLoaded)
+        displayWindow->send (event, payload);
 }
 
 //==============================================================================

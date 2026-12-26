@@ -100,6 +100,11 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "describe",      [] (M& m, V v) { m.onDescribe (v); } },
         { "describePhoto", [] (M& m, V v) { m.onDescribePhoto (v); } },
         { "displays", [] (M& m, V v) { m.window.displaysOpened (static_cast<bool> (v.getProperty ("open", false))); } },
+        { "displayWindow", [] (M& m, V v)
+          {
+              const auto view = v.getProperty ("view", {}).toString();
+              m.window.openDisplayWindow (juce::StringArray { "energy", "wave", "early" }.contains (view) ? view : juce::String ("energy"));
+          } },
         // Hear one EQ band alone while its node is held or its Solo is on (band -1: all of them).
         { "eqSolo",   [] (M& m, V v) { m.processor.setEqSolo (soloBandOf (v.getProperty ("band", WetEqualiser::noSolo))); } },
         // Where the room rings on, for the page to set a band of the EQ at each.
