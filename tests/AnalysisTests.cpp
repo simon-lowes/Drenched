@@ -92,6 +92,69 @@ TEST_CASE ("The waterfall shows low bands outlasting high ones in a dark room", 
     REQUIRE (fall (4000.0f) > fall (200.0f) + 10.0f);
 }
 
+TEST_CASE ("The waveform shows each output for a click in both inputs", "[analysis]")
+{
+    // A loud click at the start, then a quieter one 100 ms later that only the right
+    // output hears, half of it from each input, and a last one to give it length.
+    ImpulseResponseSet set;
+    set.sampleRate = rate;
+
+    for (auto& path : set.paths)
+        path.assign (48000, 0.0f);
+
+    set.paths[ImpulseResponseSet::leftToLeft][0] = 0.5f;
+    set.paths[ImpulseResponseSet::rightToRight][0] = -0.5f;
+    set.paths[ImpulseResponseSet::leftToRight][4800] = -0.05f;
+    set.paths[ImpulseResponseSet::rightToRight][4800] = -0.05f;
+    set.paths[ImpulseResponseSet::leftToLeft][47999] = 0.01f;
+
+    const auto analysis = analyseResponse (set);
+    const auto& [left, right] = analysis.waveform.channels;
+
+    REQUIRE (analysis.waveform.seconds == Catch::Approx (analysis.seconds));
+    REQUIRE (analysis.waveform.seconds == Catch::Approx (1.0).margin (0.001));
+    REQUIRE (left.low.size() == ResponseWaveform::numPoints);
+    REQUIRE (left.high.front() == Catch::Approx (1.0f));
+    REQUIRE (left.low.front() == 0.0f);
+    REQUIRE (right.low.front() == Catch::Approx (-1.0f));
+    REQUIRE (right.low[48] == Catch::Approx (-0.2f));
+    REQUIRE (left.low[48] == 0.0f);
+    REQUIRE (left.high.back() == Catch::Approx (0.02f));
+
+    // The start alone: the same scale, and the second click halfway along.
+    const auto& early = analysis.earlyWaveform;
+    REQUIRE (early.seconds == Catch::Approx (ResponseAnalysis::earlySeconds));
+    REQUIRE (early.channels[0].high.front() == Catch::Approx (1.0f));
+    REQUIRE (early.channels[1].low[240] == Catch::Approx (-0.2f));
+    REQUIRE (*std::max_element (early.channels[0].high.begin() + 1, early.channels[0].high.end()) == 0.0f);
+}
+
+TEST_CASE ("A response shorter than the waveform has steps still draws", "[analysis]")
+{
+    ImpulseResponseSet set;
+    set.sampleRate = rate;
+    set.paths[ImpulseResponseSet::leftToLeft] = { 0.5f, -1.0f, 0.25f };
+
+    const auto analysis = analyseResponse (set);
+
+    for (const auto* view : { &analysis.waveform, &analysis.earlyWaveform })
+    {
+        REQUIRE (view->channels[0].low.size() == ResponseWaveform::numPoints);
+        REQUIRE (view->channels[0].high.front() == Catch::Approx (0.5f));
+        REQUIRE (view->channels[0].low.back() == Catch::Approx (0.25f));
+        REQUIRE (*std::min_element (view->channels[0].low.begin(), view->channels[0].low.end()) == Catch::Approx (-1.0f));
+
+        for (const auto sample : view->channels[1].high)
+            REQUIRE (sample == 0.0f);
+    }
+
+    // Two inputs that cancel leave energy to measure, but no waveform.
+    set.paths[ImpulseResponseSet::rightToLeft] = { -0.5f, 1.0f, -0.25f };
+    const auto silent = analyseResponse (set);
+    REQUIRE (silent.seconds > 0.0);
+    REQUIRE (silent.waveform.channels[0].low.empty());
+}
+
 TEST_CASE ("An empty response has nothing to show", "[analysis]")
 {
     ImpulseResponseSet empty;

@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace drenched
 {
@@ -41,6 +42,55 @@ std::vector<float> thirdOctave (const std::vector<float>& signal, std::size_t le
     }
 
     return band;
+}
+
+/** Each output's answer to one click in both inputs. */
+std::array<std::vector<float>, 2> outputs (const ImpulseResponseSet& responses, std::size_t length)
+{
+    using Set = ImpulseResponseSet;
+    constexpr std::array<std::array<Set::Path, 2>, 2> into { { { Set::leftToLeft, Set::rightToLeft }, { Set::leftToRight, Set::rightToRight } } };
+    std::array<std::vector<float>, 2> sums;
+
+    for (std::size_t c = 0; c < sums.size(); ++c)
+    {
+        sums[c].assign (length, 0.0f);
+
+        for (const auto path : into[c])
+        {
+            const auto& from = responses.paths[path];
+
+            for (std::size_t n = 0; n < std::min (length, from.size()); ++n)
+                sums[c][n] += from[n];
+        }
+    }
+
+    return sums;
+}
+
+ResponseWaveform drawn (const std::array<std::vector<float>, 2>& signals, std::size_t length, float peak, double sampleRate)
+{
+    constexpr auto points = ResponseWaveform::numPoints;
+    ResponseWaveform waveform;
+    waveform.seconds = static_cast<double> (length) / sampleRate;
+    const auto start = [length] (std::size_t i) { return static_cast<std::size_t> (static_cast<std::uint64_t> (i) * length / points); };
+
+    for (std::size_t c = 0; c < signals.size(); ++c)
+    {
+        auto& channel = waveform.channels[c];
+        channel.low.resize (points);
+        channel.high.resize (points);
+
+        for (std::size_t i = 0; i < points; ++i)
+        {
+            const auto from = start (i), to = std::max (from + 1, start (i + 1));
+            const auto [low, high] = std::minmax_element (signals[c].begin() + static_cast<std::ptrdiff_t> (from),
+                                                          signals[c].begin() + static_cast<std::ptrdiff_t> (to));
+            channel.low[i] = *low / peak;
+            channel.high[i] = *high / peak;
+        }
+    }
+
+    return waveform;
 }
 
 } // namespace
@@ -91,6 +141,21 @@ ResponseAnalysis analyseResponse (const ImpulseResponseSet& responses)
     {
         const auto n = std::min (length - 1, static_cast<std::size_t> (std::lround (static_cast<double> (i) * analysis.decayStepSeconds * rate)));
         analysis.decayDb[i] = static_cast<float> (toDb (schroeder[n] / total, ResponseAnalysis::floorDb));
+    }
+
+    // The waveform, over all of that time and over the early reflections alone.
+    const auto signals = outputs (responses, length);
+    float loudest = 0.0f;
+
+    for (const auto& signal : signals)
+        for (const auto sample : signal)
+            loudest = std::max (loudest, std::abs (sample));
+
+    if (loudest > 0.0f)
+    {
+        const auto early = std::max<std::size_t> (1, static_cast<std::size_t> (ResponseAnalysis::earlySeconds * rate));
+        analysis.waveform = drawn (signals, end, loudest, rate);
+        analysis.earlyWaveform = drawn (signals, std::min (end, early), loudest, rate);
     }
 
     // The waterfall: each band's mean energy over a window from each slice.

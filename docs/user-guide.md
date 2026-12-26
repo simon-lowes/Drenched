@@ -115,8 +115,9 @@ Modelled spaces are synthesised from a room's size and decay rather than recorde
 
 **Algorithms** are classic reverb types, not places. Each plays early reflections worked out from its shape, then a smooth, slowly moving tail built to its decay, band by band. Their pictures are drawings of the type, not rooms. Two controls belong to algorithms alone, under **All parameters**: **Diffusion** (how quickly the first echoes smear into a smooth wash) and **Density** (how closely the echoes follow one another, grainy to smooth). Each algorithm brings its own settings for both. Movement and Movement rate drift the tail as they do the living tail. A session that plays an algorithm, in the session or any scene, needs this version of Drenched or later; an older one plays the first modelled space instead.
 
-- **Search** by name, place, kind ("church", "tunnel") or microphone ("ORTF").
+- **Search** by name, place, kind ("church", "tunnel"), sound or material ("dark", "stone") or microphone ("ORTF").
 - **Kind buttons** filter the list and show their counts. **Your IR** appears once you have loaded a file.
+- **Words**: under the kinds are words that describe a space: **Short**, **Long**, **Dark**, **Bright**, **Boomy**, **Small**, **Big**, **Stone**, **Wood**, **Brick**, **Concrete**, **Metal** and **Tiled**. Click one to list the spaces it fits, and another to narrow the list; click it again to take it off. The number beside a word is how many spaces a click would leave. A dot marks the words that fit the space you are playing, so one click finds others like it. Rest the pointer on a word to read what it means. The sound and size words are worked out from each space's own decay and volume, so they fit your own IRs too; the materials come from its description, so a space whose materials aren't known has none.
 - Each row shows the RT60, the volume and eight small bars of decay by band.
 - **Play**: the button on a row's picture chooses that space and plays a short dry recording through it, so you can compare spaces with your DAW stopped (see [Hearing a space without your DAW playing](#hearing-a-space-without-your-daw-playing)).
 - Click **RT60** or **Volume** above the list to put the shortest or smallest first; click again for the longest or biggest first, and once more for the usual order.
@@ -375,7 +376,7 @@ The EQ is worked in two places with the same points: on the main display, where 
 
 ### Waterfall
 
-The response you are hearing, measured: **Energy over time** (a ridge per moment in third-octave bands, 0 to -72 dB), the broadband **Decay**, **RT60 by octave** (a dash means a band couldn't be measured) and the **Live spectrum** of the reverb alone, whatever the mix. Drenched only analyses while this window or the Wet EQ is open. After a change it shows "Measuring the new response" until the new one is ready.
+The response you are hearing, measured. The large panel shows it one of three ways: **Energy over time** (a ridge per moment in third-octave bands, 0 to -72 dB), **Waveform** (the whole response, left above right, 0 to -80 dB below its loudest moment) and **Early reflections** (its first 0.2 seconds the same way, 0 to -50 dB, where the direct sound and the first reflections stand apart). Beside it are the broadband **Decay**, **RT60 by octave** (a dash means a band couldn't be measured) and the **Live spectrum** of the reverb alone, whatever the mix. Drenched only analyses while this window or the Wet EQ is open. After a change it shows "Measuring the new response" until the new one is ready.
 
 ### Mics
 

@@ -447,8 +447,9 @@ public:
     void findRingingAsync (std::function<void (const juce::var&)> done);
 
     /** An analysis as the interface takes it: seconds, the band centres (bands), the
-        waterfall (rows of dB, sliceSeconds apart), the decay curve (decay, decayStep) and
-        the measured rt60 per octave band, in tenths of a dB or millisecond. */
+        waterfall (rows of dB, sliceSeconds apart), the decay curve (decay, decayStep), the
+        waveform of it all and of its start (wave and early: seconds, and the low and high
+        of left and right in hundred-thousandths of the loudest sample) and the measured rt60 per octave band, in tenths of a dB or millisecond. */
     static juce::var analysisToVar (const ResponseAnalysis& analysis);
 
     /** The live spectrum of the reverb alone, third-octave levels in dB. Message thread only. */

@@ -27,6 +27,19 @@ TEST_CASE ("The playing response's analysis is sent in the form the interface re
     REQUIRE (result["rt60"].size() == 8);
     REQUIRE (static_cast<double> (result["seconds"]) > 0.0);
     REQUIRE (static_cast<double> (result["sliceSeconds"]) > 0.0);
+
+    for (const auto* view : { "wave", "early" })
+    {
+        const auto wave = result[view];
+        REQUIRE (static_cast<double> (wave["seconds"]) > 0.0);
+
+        for (const auto* edge : { "low", "high" })
+        {
+            REQUIRE (wave[edge].size() == 2);
+            REQUIRE (wave[edge][0].size() == static_cast<int> (ResponseWaveform::numPoints));
+            REQUIRE (wave[edge][1].size() == static_cast<int> (ResponseWaveform::numPoints));
+        }
+    }
 }
 
 TEST_CASE ("The live spectrum is silent before anything plays", "[plugin][displays]")

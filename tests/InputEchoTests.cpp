@@ -83,7 +83,9 @@ TEST_CASE ("Echoes come at the time asked for, each quieter than the last by the
     const auto asked = 20.0 * std::log10 (static_cast<double> (InputEcho::mostKept * amount));
 
     // The sound itself first, untouched.
-    CHECK (std::equal (y.begin(), y.begin() + static_cast<std::ptrdiff_t> (gap), x.begin()));
+    const auto apart = static_cast<std::size_t> (std::mismatch (y.begin(), y.begin() + static_cast<std::ptrdiff_t> (gap), x.begin()).first - y.begin());
+    INFO ("differs first at sample " << apart << " of " << gap << ": " << y[apart] << " played, " << x[apart] << " expected");
+    CHECK (apart == gap);
 
     for (std::size_t k = 1; k < 6; ++k)
     {

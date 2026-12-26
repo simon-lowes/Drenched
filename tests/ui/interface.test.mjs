@@ -85,6 +85,15 @@ const shown = (fid) => page.evaluate (f => [...document.querySelectorAll ('[data
 // Messages the plugin really sends (PluginEditor.cpp), with awkward but possible contents.
 const NAMES = ['St Paul\'s <Nave> & "Choir"', '', 'x'.repeat (200), 'é日本 room', '<img src=x onerror=window.__ran=1>', 'a\\b\'c'];
 
+/** A waveform as the plugin sends one: quiet, but for a click a quarter of the way along, up in the left output and down in the right. */
+const wave = (seconds) =>
+{
+    const flat = () => Array.from ({ length: 480 }, () => 0), low = [flat(), flat()], high = [flat(), flat()];
+    high[0].fill (100000, 118, 123);
+    low[1].fill (-100000, 118, 123);
+    return { seconds, low, high };
+};
+
 function pluginMessage (rnd, pick)
 {
     const name = pick (NAMES), decays = () => Array.from ({ length: 8 }, () => pick ([0.1, 1, 2.5, 20]));
@@ -134,7 +143,8 @@ function pluginMessage (rnd, pick)
         const seconds = pick ([0.01, 2.5, 20]);
         return ['analysis', { seconds, bands: Array.from ({ length: 31 }, (_, i) => 20 * Math.pow (2, i / 3)),
                               waterfall: Array.from ({ length: 40 }, () => Array.from ({ length: 31 }, () => pick ([-100, -20, 0]))), sliceSeconds: seconds / 40,
-                              decay: Array.from ({ length: 200 }, (_, i) => -i * 0.4), decayStep: seconds / 199, rt60: decays() }];
+                              decay: Array.from ({ length: 200 }, (_, i) => -i * 0.4), decayStep: seconds / 199, rt60: decays(),
+                              ...pick ([{}, { wave: { seconds, low: [], high: [] } }, { wave: wave (seconds), early: wave (Math.min (seconds, 0.2)) }]) }];
     }
 
     if (r < 0.975)
@@ -4469,7 +4479,7 @@ test ('Favourites: a starred space is kept by the plugin, filtered to, and starr
         await page.evaluate (() => { st.favs = []; window.schedule(); });
         await drawn();
         assert.match (await page.textContent ('.brw-empty'), /No favourites yet/, look);
-        assert.equal (await page.$$eval ('.brw-kinds button', l => new Set (l.map (e => e.getBoundingClientRect().top)).size), 1, look + ': the kinds on one line');
+        assert.equal (await page.$$eval ('.brw-kinds:not(.brw-words) button', l => new Set (l.map (e => e.getBoundingClientRect().top)).size), 1, look + ': the kinds on one line');
         assert.equal ((await sent()).length, 3);
 
         const box = await page.$eval ('.brw .cbox', e => { const r = e.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, over: e.scrollWidth - e.clientWidth }; });
@@ -4544,7 +4554,7 @@ test ('Recent: the spaces used lately, asked of the plugin each time Spaces open
         await fromPlugin ('recent', library.slice (0, 20).map (s => s.id));
         await drawn();
         assert.equal (await page.textContent (chip + ' em'), '20', look);
-        const kinds = await page.$$eval ('.brw-kinds button', l => l.map (e => ({ kind: e.dataset.v, top: e.getBoundingClientRect().top })));
+        const kinds = await page.$$eval ('.brw-kinds:not(.brw-words) button', l => l.map (e => ({ kind: e.dataset.v, top: e.getBoundingClientRect().top })));
         assert.equal (kinds.length, 12, look);
         assert.equal (new Set (kinds.map (k => k.top)).size, 1, look + ': the kinds on one line');
 
@@ -4554,6 +4564,79 @@ test ('Recent: the spaces used lately, asked of the plugin each time Spaces open
         assert.equal (await page.$eval ('.brw-list', l => l.scrollTop), 0, look);
         assert.deepEqual (errors, [], look);
     }
+});
+
+test ('A word that describes a space lists the others it fits, in every look', async () =>
+{
+    const library = ['library.json', 'newer.json'].flatMap (name => JSON.parse (fs.readFileSync (path.resolve (here, '../../library', name), 'utf8')));
+    const word = id => '[data-act="brwword"][data-v="' + id + '"]';
+    const listed = () => page.evaluate (() => browseResults (st).rows.map (r => r.sp.id));
+    const pressed = () => page.$$eval ('.brw-words [aria-pressed="true"]', l => l.map (e => e.dataset.v));
+    const count = async id => Number (await page.textContent (word (id) + ' em'));
+
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await fromPlugin ('library', library);
+        await page.evaluate (() => { st.sp = SPACES.findIndex (x => x.id === 'york-minster'); window.schedule(); });
+        await drawn();
+        await page.$eval ('[data-act="browse"]', e => e.click());
+        await drawn();
+        const all = (await listed()).length;
+
+        // They fit on one line, each says what it means, and those of the space that plays are marked.
+        const words = await page.$$eval ('.brw-words button', l => l.map (e => ({ id: e.dataset.v, top: e.getBoundingClientRect().top, says: e.title, dot: e.classList.contains ('me') })));
+        assert.equal (words.length, 13, look);
+        assert.equal (new Set (words.map (w => w.top)).size, 1, look + ': the words on one line');
+        assert.deepEqual (words.filter (w => w.dot).map (w => w.id), ['long', 'dark', 'big', 'stone'], look);
+        assert.ok (words.every (w => w.says.length > 10 && w.says.includes ('York Minster') === w.dot), look);
+
+        // The search says what it takes, whole, in the widest letters too.
+        assert.ok (await page.$eval ('#brw-q', e => { const c = document.createElement ('canvas').getContext ('2d'), s = getComputedStyle (e); c.font = s.fontSize + ' ' + s.fontFamily;
+                                                      return c.measureText (e.placeholder).width <= e.clientWidth - 24; }), look + ': the hint in the search is cut off');
+
+        // A click lists as many as the word said, all of them so; a second word narrows them.
+        const stone = await count ('stone');
+        await page.click (word ('stone'));
+        await drawn();
+        assert.equal ((await listed()).length, stone, look);
+        assert.ok (stone > 5 && stone < all && (await listed()).includes ('york-minster'), look);
+        const both = await count ('dark');
+        await page.click (word ('dark'));
+        await drawn();
+        assert.equal ((await listed()).length, both, look);
+        assert.ok (both > 0 && both < stone, look);
+
+        // Bright takes the place of Dark, as nothing is both.
+        await page.click (word ('bright'));
+        await drawn();
+        assert.deepEqual (await pressed(), ['bright', 'stone'], look);
+
+        // With a kind and typing they narrow together, and a word that would leave nothing can't be clicked.
+        await page.click (word ('bright'));
+        await page.click ('[data-act="brwkind"][data-v="chapel"]');
+        await drawn();
+        assert.deepEqual (await page.evaluate (() => [...new Set (browseResults (st).rows.map (r => r.sp.kind))]), ['chapel'], look);
+        assert.equal (await count ('metal'), 0, look);
+        assert.ok (await page.$eval (word ('metal'), e => e.disabled), look);
+
+        // Show every space, from an empty list, takes them all off.
+        await page.fill ('#brw-q', 'nowhere at all');
+        await drawn();
+        await page.click ('[data-act="brwclear"]');
+        await drawn();
+        assert.deepEqual (await pressed(), [], look);
+        assert.equal ((await listed()).length, all, look);
+        assert.deepEqual (errors, [], look);
+    }
+
+    // Typed, they do the same, and a space published later or a file of your own has them too.
+    const by = (q, w) => page.evaluate (([a, b]) => browseResults ({ brwQ: a, brwWords: b }).rows.map (r => r.sp.id), [q, w]);
+    assert.deepEqual (await by ('dark stone', []), await by ('', ['dark', 'stone']));
+    assert.deepEqual (await page.evaluate (() => ['York Minster', 'Plate'].map (n => wordsOf (SPACES.find (s => s.name === n)))), [['long', 'dark', 'big', 'stone'], ['bright', 'metal']]);
+    assert.deepEqual (await page.evaluate (() => wordsOf ({ name: 'My oak room', place: '', mat: '', bands: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.45], W: 5, D: 6, H: 3 })), ['short', 'bright', 'small', 'wood']);
+    assert.deepEqual (await page.evaluate (() => wordsOf ({ name: 'Ironstone Boardsley', place: '', mat: '', bands: [20, 2, 1.5, 1.5, 1.5, 1.2, 1, 0.8], W: 10, D: 10, H: 10 })), []);
 });
 
 /** What the plugin has been asked for since window.__sent was emptied, in order: a space, or the test sound. */
@@ -6555,6 +6638,69 @@ test ('Presets: saved, loaded, renamed, and replaced or deleted only when asked 
     await page.keyboard.press ('Escape');
     await drawn();
     assert.equal (await page.$ ('.prs'), null);
+    assert.deepEqual (errors, []);
+});
+
+test ('The Waterfall window shows the response as a waveform too, whole or its start, in every look', async () =>
+{
+    const response = { seconds: 2, bands: [], waterfall: Array.from ({ length: 40 }, () => Array.from ({ length: 31 }, () => -20)), sliceSeconds: 0.05,
+                       decay: Array.from ({ length: 200 }, (_, i) => -i * 0.3), decayStep: 0.01, rt60: Array (8).fill (2), wave: wave (2), early: wave (0.2) };
+    const view = (id) => '[data-act="wfview"][data-v="' + id + '"]';
+
+    // How far the drawing reaches above and below the middle of each lane at the click, and just beside it.
+    const reach = () => page.evaluate (() =>
+    {
+        const cv = document.querySelector ('canvas[data-cv="wf"]'), scale = cv.width / 538, ctx = cv.getContext ('2d'), accent = document.createElement ('canvas').getContext ('2d');
+        accent.fillStyle = getComputedStyle (cv).getPropertyValue ('--ac');
+        accent.fillRect (0, 0, 1, 1);
+        const ac = accent.getImageData (0, 0, 1, 1).data;
+        const column = (x) => [6, 129].map (top =>
+        {
+            const px = ctx.getImageData (Math.round (x * scale), Math.round (top * scale), 1, Math.round (112 * scale)).data, on = [];
+            for (let i = 0; i < px.length; i += 4)
+                if (px[i + 3] > 200 && [0, 1, 2].every (k => Math.abs (px[i + k] - ac[k]) < 12))
+                    on.push (i / 4 / scale);
+            return on.length ? [Math.round (56 - on[0]), Math.round (on.at (-1) - 56)] : null;
+        });
+        return { click: column (40 + 484 * 120.5 / 480), beside: column (40 + 484 * 0.4) };
+    });
+
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.evaluate (() => { st.wf = true; window.schedule(); });
+        await drawn();
+        await fromPlugin ('analysis', response);
+        await drawn();
+        assert.equal (await page.getAttribute (view ('energy'), 'aria-pressed'), 'true', look + ': it opens on the energy');
+
+        for (const [id, name] of [['wave', 'whole'], ['early', 'first 0.2 seconds']])
+        {
+            await page.click (view (id));
+            await drawn();
+            assert.equal (await page.getAttribute (view (id), 'aria-pressed'), 'true', look);
+            assert.equal (await page.locator ('.wfv [aria-pressed="true"]').count(), 1, look);
+            assert.ok ((await page.getAttribute ('canvas[data-cv="wf"]', 'aria-label')).includes (name), look + ': the drawing says what it shows');
+
+            const { click, beside } = await reach();
+            assert.ok (click[0] && click[0][0] > 50 && click[0][1] < 4, look + ' ' + id + ': the left goes up at the click: ' + click[0]);
+            assert.ok (click[1] && click[1][1] > 50 && click[1][0] < 4, look + ' ' + id + ': the right goes down there: ' + click[1]);
+            assert.ok (beside.every (b => b && b[0] < 4 && b[1] < 4), look + ' ' + id + ': elsewhere a thin line: ' + beside);
+        }
+
+        // The row above the drawing fits: no words are cut short, and nothing overlaps.
+        const row = await page.evaluate (() => [...document.querySelectorAll ('.wfw .wfh > span')].map (e => ({ cut: e.scrollWidth > e.clientWidth + 1, left: e.getBoundingClientRect().left, right: e.getBoundingClientRect().right })));
+        assert.ok (row.length === 2 && ! row.some (r => r.cut) && row[0].right <= row[1].left, look + ': ' + JSON.stringify (row));
+    }
+
+    // Two outputs that cancel leave nothing to draw, and it says so rather than fail.
+    await fromPlugin ('analysis', { ...response, wave: { seconds: 2, low: [[], []], high: [[], []] } });
+    await page.click (view ('wave'));
+    await drawn();
+    await page.click (view ('energy'));
+    await drawn();
+    assert.equal (await page.getAttribute (view ('energy'), 'aria-pressed'), 'true');
     assert.deepEqual (errors, []);
 });
 
