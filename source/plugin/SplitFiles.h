@@ -55,6 +55,9 @@ namespace splitFiles
     /** The name to list it under: a file's own, or for a set "Hall L+R.wav". */
     juce::String labelOf (const juce::File& path);
 
+    /** Names as a sentence has them: "Hall L.wav and Hall R.wav", or the first two "and 4 more". */
+    juce::String inSentence (const juce::StringArray& names);
+
     /** A file's name as a sentence has it: for a set, "Hall L.wav and Hall R.wav". */
     juce::String inWords (const juce::String& fileName);
 
@@ -80,6 +83,11 @@ namespace splitFiles
         channel it is a microphone's, and with two a recording from there. Reads the disk:
         not on the message thread. */
     std::vector<juce::File> gather (const std::vector<juce::File>& files);
+
+    /** The files in its folder that clearly belong with this one, as gather() has it, for one
+        opened without them: "Hall R.wav" for Hall L.wav. Empty for a file that is whole on its
+        own, and for a set's path. Reads the disk: not on the message thread. */
+    juce::StringArray othersOf (const juce::File& file);
 
     /** An impulse response opened for reading: one file, or a set as if it were one. */
     struct Opened

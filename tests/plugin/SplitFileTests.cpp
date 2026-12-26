@@ -616,6 +616,27 @@ TEST_CASE ("Only files that clearly belong together are put together in a list",
     }
 }
 
+TEST_CASE ("A file opened without the others of its set says which they are", "[split]")
+{
+    const Folder folder;
+
+    for (const auto* name : { "Hall L.wav", "Hall R.wav", "Hall.wav", "Barn L.wav", "Barn far LL.wav", "Barn far LR.wav", "Barn far RL.wav",
+                              "Barn far RR.wav", "Church 1.wav", "Church 2.wav", "Loft L.wav", "Loft R.aif", "._Barn R.wav" })
+        write (folder / name, room (1, 64));
+
+    const auto others = [&folder] (const char* name) { return splitFiles::othersOf (folder / name).joinIntoString (" | "); };
+
+    CHECK (others ("Hall L.wav") == "Hall R.wav");
+    CHECK (others ("Hall R.wav") == "Hall L.wav");
+    CHECK (others ("Barn far RL.wav") == "Barn far LL.wav | Barn far LR.wav | Barn far RR.wav");
+
+    for (const auto* whole : { "Hall.wav", "Barn L.wav", "Church 1.wav", "Loft L.wav", "Hall {L,R}.wav", "Not there L.wav" })
+    {
+        INFO (whole);
+        CHECK (others (whole).isEmpty());
+    }
+}
+
 TEST_CASE ("A set plays exactly as one file with all of its channels does", "[split]")
 {
     const Folder folder;

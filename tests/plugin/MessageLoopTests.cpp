@@ -705,6 +705,15 @@ TEST_CASE ("A file chosen and listened to at once is the one that is heard", "[p
         REQUIRE (testing::pumpUntil ([&] { run(); return state() != State::waiting; }));
         CHECK (state() == State::playing);
         CHECK (playingName (p) == "Barn");
+        CHECK (p.impulseResponseRemark().isEmpty());
+
+        // Half of a pair plays, and it is said what the other half is.
+        const auto left = dir.getChildFile ("Nave L.wav");
+        REQUIRE (good.copyFileTo (left));
+        REQUIRE (good.copyFileTo (dir.getChildFile ("Nave R.wav")));
+        p.loadImpulseResponseAsync (left);
+        REQUIRE (testing::pumpUntil ([&] { run(); return playingName (p) == "Nave L"; }));
+        CHECK (p.impulseResponseRemark() == "Nave R.wav belongs with it. Load them together to hear the whole recording.");
     }
 
     SECTION ("it is given up when the file can't be read")

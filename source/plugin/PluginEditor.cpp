@@ -263,6 +263,7 @@ juce::var DrenchedEditor::uiValues()
     object->setProperty ("spotMoves", DrenchedProcessor::movesAtSpot());
     object->setProperty ("ir", messages.withPicture (processor.impulseResponseInfo()));
     object->setProperty ("room", processor.describedRoomInfo());
+    object->setProperty ("irRemark", processor.impulseResponseRemark());
     object->setProperty ("irError", ui.getProperty (UiIDs::irError, "").toString());
     object->setProperty ("irEvent", static_cast<int> (ui.getProperty (UiIDs::irEvent, 0)));
     object->setProperty ("scenes", processor.sceneList());

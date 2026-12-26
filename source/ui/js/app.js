@@ -60,8 +60,8 @@ function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},fro
  if('scenes' in u)setScenes(u.scenes);
  if(p.scene!=null){var sn=Math.round(+p.scene);if(sceneSeen&&sn!==st.scene&&sn>0&&sceneOf(sn)){st.hint=null;settle=true;st.note='<b>'+esc(sceneOf(sn).name)+'</b> recalled: scene '+sn+', '+esc(sceneOf(sn).space)+'.';}st.scene=isFinite(sn)?sn:0;sceneSeen=true;}
  if(u.irEvent!=null){var ev=+u.irEvent;if(irEvent!==null&&ev!==irEvent&&!(u.irError&&dropPair)){st.hint=null;settle=true;
-   st.note=u.irError?'<b>That didn\u2019t load.</b> '+esc(u.irError):'<b>'+esc(SPACES[USER]?SPACES[USER].name:'Your IR')+'</b> loaded. '+(esc(capRemark())||'The graph shows its measured decay; drag a band to reshape it.');if(u.irError)errNote=st.note;
-   st.irsLoading=false;st.irsBad=!!u.irError;st.irsMsg=u.irError?String(u.irError):(SPACES[USER]?SPACES[USER].name+' is playing.':'');if(u.irError&&st.irsCur===st.irsAsked)st.irsCur=st.irsWas;}
+   st.note=u.irError?'<b>That didn\u2019t load.</b> '+esc(u.irError):'<b>'+esc(SPACES[USER]?SPACES[USER].name:'Your IR')+'</b> loaded. '+(esc(capRemark()||u.irRemark||'')||'The graph shows its measured decay; drag a band to reshape it.');if(u.irError)errNote=st.note;
+   st.irsLoading=false;st.irsBad=!!u.irError;st.irsMsg=u.irError?String(u.irError):(SPACES[USER]?SPACES[USER].name+' is playing.'+(u.irRemark?' '+String(u.irRemark):''):'');if(u.irError&&st.irsCur===st.irsAsked)st.irsCur=st.irsWas;}
   irEvent=ev;}
  // a value that isn't a number arrives as null, which + would read as 0
  for(var id in p){if(p[id]==null)continue;var v=+p[id];if(!isFinite(v))continue;lastSent[id]=v;var bi=BAND_ID.indexOf(id);if(bi>=0){st.bands[bi]=v;continue;}

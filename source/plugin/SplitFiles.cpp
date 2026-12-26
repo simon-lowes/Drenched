@@ -414,20 +414,6 @@ namespace
         return (start + gap + end).trim();
     }
 
-    juce::String inSentence (const juce::StringArray& names)
-    {
-        if (names.size() <= 1)
-            return names[0];
-
-        if (names.size() == 2)
-            return names[0] + " and " + names[1];
-
-        if (names.size() == 3)
-            return names[0] + ", " + names[1] + " and " + names[2];
-
-        return names[0] + ", " + names[1] + " and " + juce::String (names.size() - 2) + " more";
-    }
-
     //==============================================================================
     /** Whether a word can begin or end between these two characters of a name: at anything
         but a letter or digit, between letters and digits, and at a capital after a small
@@ -665,6 +651,20 @@ juce::String labelOf (const juce::File& path)
         parts.add (part);
 
     return name->before + parts.joinIntoString ("+") + name->after;
+}
+
+juce::String inSentence (const juce::StringArray& names)
+{
+    if (names.size() <= 1)
+        return names[0];
+
+    if (names.size() == 2)
+        return names[0] + " and " + names[1];
+
+    if (names.size() == 3)
+        return names[0] + ", " + names[1] + " and " + names[2];
+
+    return names[0] + ", " + names[1] + " and " + juce::String (names.size() - 2) + " more";
 }
 
 juce::String inWords (const juce::String& fileName)
@@ -961,6 +961,53 @@ std::vector<juce::File> gather (const std::vector<juce::File>& files)
     }
 
     return out;
+}
+
+juce::StringArray othersOf (const juce::File& file)
+{
+    if (! file.existsAsFile())
+        return {};
+
+    // Only names that differ in one short place can belong together, which spares a large
+    // folder's other files being looked into.
+    constexpr int longestPart = 24;
+    const auto stem = file.getFileNameWithoutExtension();
+
+    const auto alike = [&stem] (const juce::String& other)
+    {
+        const auto shortest = std::min (stem.length(), other.length());
+        int start = 0, end = 0;
+
+        while (start < shortest && stem[start] == other[start])
+            ++start;
+
+        while (end < shortest - start && stem[stem.length() - 1 - end] == other[other.length() - 1 - end])
+            ++end;
+
+        return std::max (stem.length(), other.length()) - start - end <= longestPart;
+    };
+
+    std::vector<juce::File> files;
+
+    for (const auto& item : juce::RangedDirectoryIterator (file.getParentDirectory(), false, "*", juce::File::findFiles))
+        if (const auto other = item.getFile(); other.getFileExtension() == file.getFileExtension()
+                                               && ! other.getFileName().startsWithChar ('.') && alike (other.getFileNameWithoutExtension()))
+            files.push_back (other);
+
+    std::sort (files.begin(), files.end()); // the disk's order is any
+
+    for (const auto& path : gather (files))
+    {
+        auto names = namesOf (path.getFileName());
+
+        if (const auto own = names.indexOf (file.getFileName()); own >= 0 && ! path.existsAsFile())
+        {
+            names.remove (own);
+            return names;
+        }
+    }
+
+    return {};
 }
 
 Opened open (const juce::File& path, juce::String& error)

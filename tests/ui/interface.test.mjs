@@ -1943,6 +1943,11 @@ test ('Status messages are announced from one region the redraws never touch', a
     await page.waitForTimeout (50);
     assert.match ((await regions()).alert, /didn.t load\. Not a sound file\./);
 
+    // One file of a pair plays, and it is said what is missing.
+    await fromPlugin ('state', { ui: { irEvent: 3, irError: '', irRemark: 'Hall <b>R.wav belongs with it. Load them together to hear the whole recording.' } });
+    await page.waitForTimeout (50);
+    assert.match ((await regions()).polite, /loaded\. Hall <b>R\.wav belongs with it\./);
+
     await page.evaluate (() => { st.capture = true; window.schedule(); });
     await page.waitForTimeout (50);
     await fromPlugin ('capture', { stage: 'failed', progress: 0, peakDb: -100, message: 'No microphone signal.' });

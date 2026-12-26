@@ -1624,8 +1624,14 @@ void DrenchedProcessor::loadImpulseResponseAsync (const juce::File& file, bool k
     {
         juce::String error;
         auto loaded = readImpulseResponse (file, error);
+        juce::String remark;
 
-        juce::MessageManager::callAsync ([this, file, alive, loaded = std::move (loaded), error, keepSettings]() mutable
+        if (loaded != nullptr)
+            if (const auto others = splitFiles::othersOf (file); ! others.isEmpty())
+                remark = splitFiles::inSentence (others) + (others.size() == 1 ? " belongs" : " belong")
+                         + " with it. Load them together to hear the whole recording.";
+
+        juce::MessageManager::callAsync ([this, file, alive, loaded = std::move (loaded), error, remark, keepSettings]() mutable
         {
             if (alive.expired())
                 return;
@@ -1636,7 +1642,7 @@ void DrenchedProcessor::loadImpulseResponseAsync (const juce::File& file, bool k
             if (loaded == nullptr && soundCheck.state() == SoundCheck::State::waiting)
                 soundCheck.stop();
 
-            applyLoadedImpulseResponse (file, std::move (loaded), error, ! keepSettings);
+            applyLoadedImpulseResponse (file, std::move (loaded), error, ! keepSettings, remark);
         });
     });
 }
@@ -2518,8 +2524,9 @@ SpectrumTap::Levels DrenchedProcessor::wetSpectrum()
 }
 
 void DrenchedProcessor::applyLoadedImpulseResponse (const juce::File& file, std::shared_ptr<const RecordedResponse> loaded,
-                                                    const juce::String& error, bool measuredDecay)
+                                                    const juce::String& error, bool measuredDecay, const juce::String& remark)
 {
+    irRemark = remark;
     auto ui = getUiState();
     ui.setProperty (UiIDs::irEvent, static_cast<int> (ui.getProperty (UiIDs::irEvent, 0)) + 1, nullptr);
 
