@@ -9239,6 +9239,267 @@
     }
    ]
   },
+  "gdynia-theatre": {
+   "bundled": "Amphitheatre, front",
+   "spots": [
+    {
+     "id": "seat01",
+     "name": "Stalls, far left",
+     "file": "gdynia-theatre.seat01.foa.flac",
+     "bytes": 291925,
+     "sha256": "2890ea00b3e0a43bd9473996b0faa8ed592b5ff21cc07b0f684bed10744c2ab1",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.98,
+     "sources": [
+      {
+       "file": "pkt01_5oa-36ch.wav",
+       "md5": "ec617ed6be550650a37ec7cf5c9b6864"
+      }
+     ]
+    },
+    {
+     "id": "seat03",
+     "name": "Left box",
+     "file": "gdynia-theatre.seat03.foa.flac",
+     "bytes": 384520,
+     "sha256": "6229bda3262cd9ace06da897ee388a96e0692e82b7bfab227f95cae0bcd13206",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.98,
+     "sources": [
+      {
+       "file": "pkt03_5oa-36ch.wav",
+       "md5": "fd24a4332fc669faf66e33cfa699c6e4"
+      }
+     ]
+    },
+    {
+     "id": "seat05",
+     "name": "Balcony 1, left",
+     "file": "gdynia-theatre.seat05.foa.flac",
+     "bytes": 319859,
+     "sha256": "a758bb57c2a2dc756eade36c017b8b9cd409edd5cd43d005c451f79e4ace63b7",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.0,
+     "sources": [
+      {
+       "file": "pkt05_5oa-36ch.wav",
+       "md5": "2166b33a9e7cf26d9c44fe57e3c01a72"
+      }
+     ]
+    },
+    {
+     "id": "seat06",
+     "name": "Balcony 1, far left",
+     "file": "gdynia-theatre.seat06.foa.flac",
+     "bytes": 337537,
+     "sha256": "6fde855e84de07171ee545f64f13754832b94f59881c3f2712a27a468a07b47d",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.91,
+     "sources": [
+      {
+       "file": "pkt06_5oa-36ch.wav",
+       "md5": "a13a24410f3325644878c85fef56f9ab"
+      }
+     ]
+    },
+    {
+     "id": "seat07",
+     "name": "Balcony 2, left",
+     "file": "gdynia-theatre.seat07.foa.flac",
+     "bytes": 328430,
+     "sha256": "b93ea705cb371c13f823eac379898ce4eb3661bbf8c2fc89eb2d2b85797d2182",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.98,
+     "sources": [
+      {
+       "file": "pkt07_5oa-36ch.wav",
+       "md5": "6df6eecf72112175095c161273f9f2a9"
+      }
+     ]
+    },
+    {
+     "id": "seat10",
+     "name": "Balcony 2, front",
+     "file": "gdynia-theatre.seat10.foa.flac",
+     "bytes": 312996,
+     "sha256": "003b88473de28aee6692076a27d6021cf25963b7575c872635f70ad6f117b97c",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.76,
+     "sources": [
+      {
+       "file": "pkt10_5oa-36ch.wav",
+       "md5": "deaa5204cfc4d507c94d58a51f95e20e"
+      }
+     ]
+    },
+    {
+     "id": "seat11",
+     "name": "Balcony 2, front right",
+     "file": "gdynia-theatre.seat11.foa.flac",
+     "bytes": 305107,
+     "sha256": "35a7c940cfbe3440ed60f60f27d17c60990e456462c0f06ff16c54bd44e52226",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.0,
+     "sources": [
+      {
+       "file": "pkt11_5oa-36ch.wav",
+       "md5": "b393b36c6827d33b99036d239f5aa8e8"
+      }
+     ]
+    },
+    {
+     "id": "seat12",
+     "name": "Balcony 2, back",
+     "file": "gdynia-theatre.seat12.foa.flac",
+     "bytes": 319355,
+     "sha256": "b59112b7a6bba7f3414c4984ce10c20dd06f44f3763fba9168cdae1f0e8d4b44",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.93,
+     "sources": [
+      {
+       "file": "pkt12_5oa-36ch.wav",
+       "md5": "9b9d8d8c6fe541df050e76066e86c9d4"
+      }
+     ]
+    },
+    {
+     "id": "seat15",
+     "name": "Balcony 1, centre",
+     "file": "gdynia-theatre.seat15.foa.flac",
+     "bytes": 264650,
+     "sha256": "7c5dba49bc98d2c761432528d3aac71d711ca7feda78ba51cb1250f4a1c1a858",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.0,
+     "sources": [
+      {
+       "file": "pkt15_5oa-36ch.wav",
+       "md5": "5da6c4d12ef92b72d62c98561d60e3bd"
+      }
+     ]
+    },
+    {
+     "id": "seat18",
+     "name": "Balcony 2, right",
+     "file": "gdynia-theatre.seat18.foa.flac",
+     "bytes": 336246,
+     "sha256": "88cf44c66fea4bfbad304c201c347d05769da0b2a40e7e44f34caa7dbe218c53",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.0,
+     "sources": [
+      {
+       "file": "pkt18_5oa-36ch.wav",
+       "md5": "8b2f01f264447a5bec3dc8aed8f599ff"
+      }
+     ]
+    },
+    {
+     "id": "seat20",
+     "name": "Balcony 1, far right",
+     "file": "gdynia-theatre.seat20.foa.flac",
+     "bytes": 326831,
+     "sha256": "25b243d6923cceee553cedbb6ef7591635b24e15ebf01ceb9a024d55fba6b5a3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.0,
+     "sources": [
+      {
+       "file": "pkt20_5oa-36ch.wav",
+       "md5": "2cf4e7d8332348bf4c171bbf1cf87082"
+      }
+     ]
+    },
+    {
+     "id": "seat23",
+     "name": "Right box",
+     "file": "gdynia-theatre.seat23.foa.flac",
+     "bytes": 350288,
+     "sha256": "aa65c219ac1d0a82ecbda2a0e21ac1d2b99680c7089b9b8b4a3ae048dc435a4b",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.0,
+     "sources": [
+      {
+       "file": "pkt23_5oa-36ch.wav",
+       "md5": "19bf276565631bbe954f00f2271b642d"
+      }
+     ]
+    },
+    {
+     "id": "seat27",
+     "name": "Stalls, centre",
+     "file": "gdynia-theatre.seat27.foa.flac",
+     "bytes": 309618,
+     "sha256": "66378281a856f6c20c7b46deb751f5d5c8354ae62b0bd333c1031ac85bdb3539",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.0,
+     "sources": [
+      {
+       "file": "pkt27_5oa-36ch.wav",
+       "md5": "9f12c65ff261a1700e2fcaaa7635a263"
+      }
+     ]
+    },
+    {
+     "id": "seat31",
+     "name": "Amphitheatre, left",
+     "file": "gdynia-theatre.seat31.foa.flac",
+     "bytes": 323967,
+     "sha256": "e116e12bd50a93c991d6f149b96c131cc6fe1e3edb37558028a055c9ceb593cc",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.95,
+     "sources": [
+      {
+       "file": "pkt31_5oa-36ch.wav",
+       "md5": "6425e67aaa247c964562f77949cffa0c"
+      }
+     ]
+    },
+    {
+     "id": "seat32",
+     "name": "Amphitheatre, right",
+     "file": "gdynia-theatre.seat32.foa.flac",
+     "bytes": 309721,
+     "sha256": "3ce8e7e3c0e3b29e198fb003b82775f78bbdef660741bc08475fe2bf742186e3",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 2.84,
+     "sources": [
+      {
+       "file": "pkt32_5oa-36ch.wav",
+       "md5": "8628b4fc4b45b844c9bdc3404a5ff595"
+      }
+     ]
+    },
+    {
+     "id": "seat33",
+     "name": "Amphitheatre, back",
+     "file": "gdynia-theatre.seat33.foa.flac",
+     "bytes": 326461,
+     "sha256": "18da22d6baf8a3afc01532c080120d5fde68f7101f767eb2643cf1fa34fffdf9",
+     "channels": 4,
+     "rate": 48000,
+     "seconds": 3.0,
+     "sources": [
+      {
+       "file": "pkt33_5oa-36ch.wav",
+       "md5": "985b96eab243202f081c9fdf3eefad6f"
+      }
+     ]
+    }
+   ]
+  },
   "gillheads-mine": {
    "bundled": "Site 2, 2-way source",
    "spots": [
