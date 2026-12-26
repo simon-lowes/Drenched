@@ -48,11 +48,19 @@ class Pipe:
     def __init__ (self, seconds=60):
         to, back = ((f"/tmp/audacity_script_pipe.to.{os.getuid()}", f"/tmp/audacity_script_pipe.from.{os.getuid()}") if MAC
                     else (r"\\.\pipe\ToSrvPipe", r"\\.\pipe\FromSrvPipe"))
-        for _ in range (seconds):
-            if os.path.exists (to):
-                break
-            time.sleep (1)
-        self.to, self.back = open (to, "w", encoding="utf-8"), open (back, encoding="utf-8")
+        end = time.time() + seconds
+        self.to, self.back = self.opened (to, "w", end), self.opened (back, "r", end)
+
+    @staticmethod
+    def opened (path, mode, end):
+        # Tried until it opens: only looking whether it's there uses up a turn on Windows.
+        while True:
+            try:
+                return open (path, mode, encoding="utf-8")
+            except OSError:
+                if time.time() > end:
+                    raise
+                time.sleep (1)
 
     def __call__ (self, command):
         self.to.write (command + ("\n" if MAC else "\r\n\0"))
@@ -92,8 +100,10 @@ def tone (path, rate=48000):
         file.writeframes ((np.repeat (sound[:, None], 2, axis=1) * 32767).astype ("<i2").tobytes())
 
 
-# What Audacity asks when it is new, and the button that says no.
-QUESTIONS = {"Audacity Project Files": "No", "App updates & usage info": "Disable UUID"}
+# What Audacity asks or shows when it is new, the ones in front first, and the button that
+# says no or puts it away.
+QUESTIONS = {"Audacity Project Files": "No", "App updates & usage info": "Disable UUID", "Install Audacity 4": "No thanks",
+             "Automatic Crash Recovery": "Skip", "Music Import": "No", "Welcome to Audacity!": "OK"}
 
 
 def tell (script):
@@ -104,19 +114,22 @@ def tell (script):
 
 
 def decline():
-    """Answers the questions that are open; true if there were any."""
-    asked = False
+    """Answers what is open; the titles of what it answered."""
+    answered = []
     for title, button in QUESTIONS.items():
         if MAC:
-            asked |= tell (f'click button "{button}" of window "{title}"')[0]
+            done = tell (f'click button "{button}" of window "{title}"')[0] or tell (f'click (first button of window "{title}" whose subrole is "AXCloseButton")')[0]
         else:
             from pywinauto import Desktop
+            done = False
             for window in Desktop (backend="win32").windows (title=title, visible_only=True):
-                for child in window.children():
-                    if child.window_text().replace ("&", "") == button:
-                        child.click()
-                        asked = True
-    return asked
+                buttons = [c for c in window.descendants() if c.window_text().replace ("&", "") == button]
+                buttons[0].click() if buttons else window.close()
+                done = True
+        if done:
+            answered.append (title)
+            time.sleep (1)
+    return answered
 
 
 def settle (seconds, name):
@@ -124,8 +137,8 @@ def settle (seconds, name):
     end = time.time() + seconds
     while time.time() < end:
         time.sleep (3)
-        if decline():
-            print ("said no", flush=True)
+        if answered := decline():
+            print ("answered", answered, flush=True)
     shot (name)
 
 
@@ -190,6 +203,7 @@ try:
     print ("Drenched's commands:", json.dumps (ours, indent=1)[:2000], flush=True)
 
     pipe (f'Import2: Filename="{sound}"')
+    settle (8, "imported")
     pipe ("SelectAll:")
     shot ("with-the-sound")
     menus = pipe ("GetInfo: Type=Menus Format=JSON")
@@ -198,7 +212,7 @@ try:
     assert path is not None, "Drenched is not in Audacity's menus"
 
     threading.Thread (target=choose, args=(path,), daemon=True).start()
-    for seconds in (4, 6, 10):
+    for seconds in (3, 5, 12):
         time.sleep (seconds)
         shot ("drenched")
 except Exception:
