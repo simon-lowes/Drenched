@@ -1093,6 +1093,106 @@ TEST_CASE ("A session the host loads on a thread of its own plays in a bounce st
     CHECK (energy (out, at + 1) < 1.0e-9);
 }
 
+TEST_CASE ("A session the host loads on a thread of its own tells its delay at once", "[plugin][host]")
+{
+    // A host asks for the delay as soon as it has loaded a session, and may start to bounce
+    // straight away. Told a tick later, with the bounce begun, it lines the track up again
+    // while it plays: Ardour then lost the first block of it, with Low CPU on.
+    struct Host final : juce::AudioProcessorListener
+    {
+        int told = 0;
+
+        void audioProcessorParameterChanged (juce::AudioProcessor*, int, float) override {}
+
+        void audioProcessorChanged (juce::AudioProcessor*, const ChangeDetails& details) override
+        {
+            if (details.latencyChanged)
+                ++told;
+        }
+    };
+
+    constexpr int block = 512;
+    const auto delayAt = [] (double rate) { return static_cast<int> (ConvolutionReverb::lowCpuLatency (rate)); };
+
+    testing::Plugin p;
+    p->setNonRealtime (true);
+    prepare (*p, 48000.0, block);
+
+    const auto set = [&p] (const char* id, float value)
+    {
+        auto* parameter = dynamic_cast<juce::RangedAudioParameter*> (p->getState().getParameter (id));
+        parameter->setValueNotifyingHost (parameter->convertTo0to1 (value));
+    };
+
+    const auto saved = [&p]
+    {
+        juce::MemoryBlock session;
+        p->getStateInformation (session);
+        return session;
+    };
+
+    const auto tick = [&p] { ((juce::Timer&) *p).timerCallback(); };
+    const auto load = [&p] (const juce::MemoryBlock& session)
+    {
+        std::thread ([&] { p->setStateInformation (session.getData(), static_cast<int> (session.getSize())); }).join();
+    };
+
+    set (ParamIDs::mix, 0.0f);
+    const auto without = saved();
+    set (ParamIDs::lowCpu, 1.0f);
+    const auto with = saved();
+    set (ParamIDs::lowCpu, 0.0f);
+    set (ParamIDs::mix, 100.0f);
+    tick();
+    REQUIRE (p->getLatencySamples() == 0);
+
+    Host host;
+    p->addListener (&host);
+
+    load (with);
+    CHECK (p->getLatencySamples() == delayAt (48000.0));
+    CHECK (host.told == 1);
+
+    // The bounce plays the session loaded, exactly as late as the host was told.
+    std::vector<float> click (static_cast<size_t> (block * 20), 0.0f);
+    click[0] = 1.0f;
+    const auto out = play (*p, click, [] (int) { return block; });
+    CHECK (out[static_cast<size_t> (delayAt (48000.0))] == 1.0f);
+    CHECK (energy (out, static_cast<size_t> (delayAt (48000.0)) + 1) < 1.0e-9);
+
+    // The timer has nothing to add to that.
+    tick();
+    CHECK (p->getLatencySamples() == delayAt (48000.0));
+    CHECK (host.told == 1);
+
+    load (without);
+    CHECK (p->getLatencySamples() == 0);
+    tick();
+    CHECK (p->getLatencySamples() == 0);
+    CHECK (host.told == 2);
+
+    // Prepared at another rate before the timer got to the session, the delay is that rate's.
+    load (with);
+    std::thread ([&p] { p->prepareToPlay (96000.0, block); }).join();
+    CHECK (p->getLatencySamples() == delayAt (96000.0));
+    tick();
+    CHECK (p->getLatencySamples() == delayAt (96000.0));
+
+    // A session from before Low CPU doesn't mention it, and plays without a delay.
+    auto xml = juce::AudioProcessor::getXmlFromBinary (with.getData(), static_cast<int> (with.getSize()));
+    REQUIRE (xml != nullptr);
+    auto older = juce::ValueTree::fromXml (*xml);
+    older.removeChild (older.getChildWithProperty ("id", ParamIDs::lowCpu), nullptr);
+    juce::MemoryBlock before;
+    juce::AudioProcessor::copyXmlToBinary (*older.createXml(), before);
+    load (before);
+    CHECK (p->getLatencySamples() == 0);
+    tick();
+    CHECK (p->getLatencySamples() == 0);
+
+    p->removeListener (&host);
+}
+
 TEST_CASE ("A bounce on a thread of its own waits only once for a session the host loaded", "[plugin][host]")
 {
     // Bouncing on a thread of its own, the plugin waits for the message thread to apply a

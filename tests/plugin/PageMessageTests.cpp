@@ -531,6 +531,51 @@ TEST_CASE ("Undo and redo take back what the page changed, tell it what is next,
     }
 }
 
+TEST_CASE ("A key the page has no use for goes to the window, and is kept nowhere", "[bridge][hostkeys]")
+{
+    Bridge b;
+    const auto offered = b.window.calls();
+    const auto steps = [&b] { return b.messages.reportInfo (true)["steps"].toString(); };
+    const auto before = steps();
+
+    CHECK (b.send ("hostKey", R"({"code": "KeyS", "keyCode": 83, "down": true, "repeat": false, "shift": true, "ctrl": true, "alt": false, "meta": false})"));
+    CHECK (b.send ("hostKey", R"({"code": "KeyS", "keyCode": 83, "down": false, "repeat": false, "shift": false, "ctrl": false, "alt": false, "meta": false})"));
+
+    REQUIRE (b.window.keys.size() == 2);
+    CHECK (b.window.keys[0].virtualKey == 83);
+    CHECK ((b.window.keys[0].down && b.window.keys[0].shift && b.window.keys[0].control));
+    CHECK_FALSE (b.window.keys[1].down);
+
+    // Not a key: nothing is asked of the window.
+    CHECK (b.send ("hostKey"));
+    CHECK (b.send ("hostKey", R"({"code": "Tab", "keyCode": 9, "down": true})"));
+    CHECK (b.send ("hostKey", R"("Space")"));
+    CHECK (b.window.calls() == offered + 2);
+
+    // What someone types for their host is no business of a bug report's.
+    CHECK (steps() == before);
+    b.send ("displays");
+    CHECK (steps() != before);
+}
+
+TEST_CASE ("The page's corner asks the window for another size, and nothing else does", "[bridge]")
+{
+    Bridge b;
+    using Corner = PageMessages::Window::Corner;
+    const auto before = b.messages.reportInfo (true)["steps"].toString();
+
+    for (const auto* what : { "taken", "moved", "moved", "usual", "larger" })
+        CHECK (b.messages.handle ("corner", what));
+
+    CHECK (b.send ("corner", R"({"width": 9000})"));
+
+    CHECK (b.send ("corner"));
+    CHECK ((b.window.corner == std::vector<Corner> { Corner::taken, Corner::moved, Corner::moved, Corner::usualSize }));
+
+    // A bug report lists what was done, and a drag would fill it.
+    CHECK (b.messages.reportInfo (true)["steps"].toString() == before);
+}
+
 TEST_CASE ("The person's own impulse responses are listed for the page and played by what it calls them", "[bridge][ownfiles][messageloop]")
 {
     DRENCHED_NEEDS_MESSAGE_LOOP();
@@ -2199,7 +2244,8 @@ TEST_CASE ("The record the interface tests follow is up to date", "[bridge]")
     lines.add ("  \"interfaceKeys\": " + list (PageMessages::interfaceKeys()) + ",");
     lines.add ("  \"sounds\": " + list ({ drySounds::ids.data(), static_cast<int> (drySounds::ids.size()) }) + ",");
     lines.add ("  \"rigOps\": " + list (rig::opNames()) + ",");
-    lines.add ("  \"rigErrors\": " + list (rig::errorCodes()));
+    lines.add ("  \"rigErrors\": " + list (rig::errorCodes()) + ",");
+    lines.add ("  \"hostKeys\": " + list (HostKeys::codes()));
     lines.add ("}");
 
     const auto wanted = lines.joinIntoString ("\n") + "\n";

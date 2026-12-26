@@ -730,14 +730,16 @@ function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,f
  if(fid&&!kept){var n=live.querySelector('[data-fid="'+fid+'"]');if(n&&!n.closest('[inert]')){n.focus({preventScroll:true});if(n.matches('input,textarea'))n.selectionStart=n.selectionEnd=n.value.length;}}
  // A dialog keeps the keyboard even when the control that had it is redrawn away.
  if(dl&&!dl.contains(document.activeElement)){var d=st.browse?live.querySelector('#brw-q'):st.desc&&dl.classList.contains('dsc')?dl.querySelector('#desc-q:not([disabled])'):st.skins?dl.querySelector('.sk[aria-current="true"]'):dl.querySelector('.cgo:not([disabled])')||dl.querySelector('.cx');(d||dl).focus({preventScroll:true});}
- // Closed, it gives the keyboard back to the control that opened it.
- else if(!dl&&opener){var o=live.querySelectorAll(opener.sel),oe=o[opener.i]||o[0];opener=null;if(oe&&!live.contains(document.activeElement))oe.focus({preventScroll:true});}
+ // Closed, it gives the keyboard back to the control that opened it; one opened with the mouse to the page, for Tab to go on from there.
+ else if(!dl&&opener){var o=live.querySelectorAll(opener.sel),oe=o[opener.i]||o[0],om=opener.mouse;opener=null;if(oe&&!live.contains(document.activeElement)){oe.focus({preventScroll:true});if(om)oe.blur();}}
  if(!dl)opener=null;
  announce();}
 /* ---- windows: an open one is modal. What is behind it is inert, so neither the keyboard nor
    a screen reader reaches it, Tab and Shift+Tab go round the window's own controls, and
    closing it, however it closes, gives the keyboard back to the control that opened it (kept
-   as a selector and its place among the matches, as the page is redrawn in between). ---- */
+   as a selector and its place among the matches, as the page is redrawn in between). Opened
+   with the mouse and closed without a Tab, it leaves the keyboard to the page: Space is the host's
+   play then, and must not press that control again. ---- */
 var opener=null;
 /* More shows only when the note doesn't fit its strip */
 function cutNote(){var m=live.firstElementChild&&live.firstElementChild.querySelector('.hint-more');if(!m||!m.hidden)return;var h=m.previousElementSibling;if(h&&!h.classList.contains('empty')&&(h.scrollWidth>h.clientWidth+1||h.scrollHeight>h.clientHeight+1))m.hidden=false;}
@@ -785,6 +787,17 @@ window.schedule=schedule;
 window.addEventListener('resize',fit);
 if(window.ResizeObserver)new ResizeObserver(fit).observe(live);
 
+/* The window's corner. The plugin follows the mouse itself, and is told when to look. Only the
+   button ends it: some hosts take the keyboard from the page for a moment at every press. */
+(function(){var c=document.getElementById('corner'),held=false,due=0;
+ function tell(what){JUCE.emitEvent('corner',what);}
+ function drop(){if(held&&due)tell('moved');held=false;}
+ c.addEventListener('pointerdown',function(e){if(e.button!==0)return;held=true;try{c.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();tell('taken');});
+ window.addEventListener('pointermove',function(e){if(!held)return;if(!(e.buttons&1)){drop();return;}
+  if(!due)due=requestAnimationFrame(function(){due=0;if(held)tell('moved');});},true);
+ ['pointerup','pointercancel'].forEach(function(n){window.addEventListener(n,drop,true);});
+ c.addEventListener('dblclick',function(){tell('usual');});})();
+
 /* ---- interaction ---- */
 function snap(s){var o={sp:s.sp,bands:s.bands.slice(),rbands:s.rbands.slice(),link:s.link};for(var k in PID)if(k!=='freeze'&&k!=='bypass'&&k!=='lvl')o[k]=s[k];return o;}
 /* a new space brings its curve to both sides; the link state stays as it was */
@@ -796,7 +809,7 @@ function changeSpace(i){var old=snap(st),sp=SPACES[i],held=[];if(i!==st.sp)fadeF
 var drag=null,eqTap=null,knTap=null;
 /* the field that types control k's value, nearest the control first; it takes the keyboard with its text selected */
 function typeValue(k,near){var sel='input[data-type="'+k+'"]',fs=Array.prototype.slice.call(near.querySelectorAll(sel)).concat(Array.prototype.slice.call(live.querySelectorAll(sel)));
- for(var i=0;i<fs.length;i++)if(fs[i].getClientRects().length&&!fs[i].closest('[inert]')){fs[i].focus({preventScroll:true});fs[i].select();return true;}return false;}
+ for(var i=0;i<fs.length;i++)if(fs[i].getClientRects().length&&!fs[i].closest('[inert]')){fs[i].focus({preventScroll:true});fs[i].select();clickedIn=fs[i];return true;}return false;}
 var MAC=/Mac/.test(navigator.platform||'');
 // Only the main button drags: a right press, or a Control click on a Mac, opens the host's menu for a control.
 live.addEventListener('pointerdown',function(e){var t=e.target;endDrag();rigUp();tw=null;if(t.closest('input,button,select'))return;if(e.button!==0||(MAC&&e.ctrlKey))return;
@@ -844,13 +857,36 @@ window.addEventListener('blur',endDrag);document.addEventListener('visibilitycha
    the arrows are the host's own (play, return to zero, delete), and a control holding the
    keyboard would take them and change the sound instead. Once the click has done its work,
    the keyboard goes back to the page, or to an open window itself, which takes no keys but
-   Tab and Escape; a text field keeps it. Tab still reaches every control from the keyboard. */
-var pointing=false;
-function pointed(){if(!pointing)return;pointing=false;var a=document.activeElement;if(!a||a===document.body||!live.contains(a)||a.matches('input,textarea'))return;
- var dl=topDialog();if(dl){if(a!==dl)dl.focus({preventScroll:true});}else a.blur();}
-document.addEventListener('pointerdown',function(){pointing=true;},true);
+   Tab and Escape; a text field keeps it. Tab still reaches every control from the keyboard.
+   A value field or a drop-down that was clicked (clickedIn) gives it back too, once a value has been
+   entered or chosen there, so that Space plays again; one reached with Tab keeps it. */
+var pointing=false,clickedIn=null;
+/* On Linux a drop-down's open list takes the mouse, and the page never hears the button let go. The
+   web view then thinks it is still down and leaves pointerdown out of the next press, so a knob
+   dragged straight after would stay where it is. That press gets the one it lacks from here. */
+var listTook=false,pressTold=false;
+document.addEventListener('pointerdown',function(e){pressTold=true;listTook=e.target.matches('select');},true);
+['pointerup','pointercancel'].forEach(function(n){document.addEventListener(n,function(){pressTold=listTook=false;},true);});
+document.addEventListener('mousedown',function(e){var told=pressTold;pressTold=false;if(told||!listTook||e.button!==0)return;
+ var p=new PointerEvent('pointerdown',{bubbles:true,cancelable:true,composed:true,view:window,pointerId:1,pointerType:'mouse',isPrimary:true,button:0,buttons:1,detail:e.detail,
+  clientX:e.clientX,clientY:e.clientY,screenX:e.screenX,screenY:e.screenY,ctrlKey:e.ctrlKey,shiftKey:e.shiftKey,altKey:e.altKey,metaKey:e.metaKey});
+ var used=!e.target.dispatchEvent(p);pressTold=false;if(used){e.preventDefault();e.stopPropagation();}},true);
+function letGo(){var a=document.activeElement,dl=topDialog();clickedIn=null;if(dl){if(a!==dl)dl.focus({preventScroll:true});}else if(a&&a!==document.body&&live.contains(a))a.blur();}
+/* A drop-down's list is still open when a quick click ends, and would close if it lost the keyboard
+   then. On a Mac the click ends for the page only once the list has closed. */
+function pointed(){if(!pointing)return;pointing=false;var a=document.activeElement;if(!a||a===document.body||!live.contains(a)||a.matches(MAC?'input,textarea':'input,textarea,select'))return;letGo();}
+document.addEventListener('pointerdown',function(e){pointing=true;clickedIn=e.target.closest?e.target.closest('input,select'):null;},true);
+document.addEventListener('keydown',function(e){if(e.key==='Tab'){clickedIn=null;if(opener)opener.mouse=false;}},true);
 document.addEventListener('pointerup',function(){setTimeout(pointed,0);},true);
 document.addEventListener('pointercancel',function(){setTimeout(pointed,0);},true);
+/* A value that is clicked is selected whole (focusin), so that what is typed replaces it. WebKit
+   then puts the caret where the mouse lets go, and typing would go into the middle of the old
+   value: so the click that brought the keyboard (justIn) selects it again and ends there. Text
+   the mouse was dragged over stays as it was chosen. */
+var justIn=null;
+document.addEventListener('mousedown',function(){justIn=null;},true);
+document.addEventListener('mouseup',function(e){var f=justIn;justIn=null;if(!f||f!==document.activeElement)return;
+ var a=f.selectionStart,b=f.selectionEnd;if(a===b||(a===0&&b===f.value.length)){f.select();e.preventDefault();}},true);
 /* ---- The mouse wheel and trackpad. Over a knob, a slider, a decay point or a value field,
    scrolling changes it: up or right raises it, Shift gives fine steps, and each notch of a
    wheel moves it at least one step. Over a wet EQ bell it sets the Q. The host is told the
@@ -859,7 +895,8 @@ document.addEventListener('pointercancel',function(){setTimeout(pointed,0);},tru
    only while it has the keyboard, so the list still scrolls. Ctrl and Cmd are left to the web view. ---- */
 var wheel=null;
 function endWheel(){if(!wheel)return;var w=wheel;wheel=null;clearTimeout(w.timer);gesture(w.ids,false);}
-function inScroller(el){for(var n=el.parentElement;n&&n!==live;n=n.parentElement){if(n.scrollHeight>n.clientHeight+1&&/(auto|scroll)/.test(getComputedStyle(n).overflowY))return true;}return false;}
+function scrolls(n){for(;n&&n!==live;n=n.parentElement){if(n.scrollHeight>n.clientHeight+1&&/(auto|scroll)/.test(getComputedStyle(n).overflowY))return true;}return false;}
+function inScroller(el){return scrolls(el.parentElement);}
 /* what the wheel would change under element t: a parameter key, a band, or a wet EQ band's Q */
 function wheelTarget(t){if(!t||!t.closest)return null;var n=t.closest('[data-eqn],[data-node],[data-knob],input[data-type]');if(!n||!live.contains(n))return null;
  if(n.closest('[inert]'))return null;
@@ -895,7 +932,8 @@ live.addEventListener('wheel',function(e){if(e.ctrlKey||e.metaKey)return;var tg=
 
 /* Keys are heard on the whole document, so an open window still hears Tab and Escape when the
    keyboard is on the window itself. A key the page has no use for (and any with Ctrl, Alt or
-   Cmd held) is left alone, not prevented, so the web view can pass it on to the host. */
+   Cmd held) is left alone here, not prevented: it is the host's (see hostKey below). */
+var VALUE_FIELD='input[data-type],input[data-spk],input[data-rig]';
 document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10};
  if(e.key==='Tab'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){var dw=topDialog();if(!dw)return;var ts=tabStops(dw),ae=document.activeElement,ti=ts.indexOf(ae);
   if(!ts.length){e.preventDefault();dw.focus({preventScroll:true});return;}
@@ -904,9 +942,9 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
   // from the window itself, or past either end, round to the other end
   if(ti<0||(e.shiftKey?ti===0:ti===ts.length-1)){e.preventDefault();ts[e.shiftKey?ts.length-1:0].focus({preventScroll:true});}return;}
  // Escape in a field that has been edited puts back the value it had; a second Escape goes on to close
- if(e.key==='Escape'&&t.matches&&t.matches('input[data-type],input[data-spk],input[data-scn],input[data-prs]')&&t.value!==t.defaultValue){t.value=t.defaultValue;t.select();e.preventDefault();return;}
+ if(e.key==='Escape'&&t.matches&&t.matches(VALUE_FIELD+',input[data-scn],input[data-prs]')&&(t.value!==t.defaultValue||(t===clickedIn&&!dialogOpen()))){t.value=t.defaultValue;if(t===clickedIn)letGo();else t.select();e.preventDefault();return;}
  if(e.key==='Escape'&&st.tag){tagEsc=st.tag.key;hideTag();e.preventDefault();return;}
- if(e.key==='Escape'&&st.posOpen&&!dialogOpen()){st.posOpen=false;e.preventDefault();renderLive();var pb=live.querySelector('.pc-b');if(pb)pb.focus({preventScroll:true});return;}
+ if(e.key==='Escape'&&st.posOpen&&!dialogOpen()){var inMenu=t.closest&&t.closest('.pc');st.posOpen=false;e.preventDefault();renderLive();var pb=live.querySelector('.pc-b');if(pb&&inMenu)pb.focus({preventScroll:true});return;}
  if(e.key==='Escape'&&st.noteOpen&&!dialogOpen()){st.noteOpen=null;e.preventDefault();renderLive();return;}
  if(st.tour!=null&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!(t.matches&&t.matches('input,textarea'))){if(e.key==='ArrowRight')tourNext();else tourBack();e.preventDefault();renderLive();sync();syncUi();return;}
  if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!dialogOpen()&&!(t.matches&&t.matches('input,textarea'))){openTour(false);e.preventDefault();renderLive();return;}
@@ -920,6 +958,9 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
   /* unstarred out of the Favourites, the next one takes the keyboard */
   var fn=live.querySelectorAll('.irr'),fx=fn[Math.min(fi,fn.length-1)]||live.querySelector('#irs-q');if(fx)fx.focus();return;}
  if(e.ctrlKey||e.metaKey||e.altKey||!t.matches)return;
+ // after a click the keyboard is on the window itself: typing in one with a list searches it
+ if(e.key&&e.key.length===1&&e.key!==' '&&t===topDialog()){var sf=t.querySelector('#brw-q,#irs-q,#prs-q');if(sf){sf.focus({preventScroll:true});sf.selectionStart=sf.selectionEnd=sf.value.length;clickedIn=sf;}return;}
+ if(e.key==='Enter'&&t===clickedIn&&t.matches(VALUE_FIELD)){e.preventDefault();t.blur();letGo();return;}
  if(rigKey(e))return;
  var pm=t.closest('.pc-menu');if(pm&&(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Home'||e.key==='End')){var pit=Array.prototype.slice.call(pm.querySelectorAll('.pc-i')),pc=pit.indexOf(t),pn=e.key==='Home'?0:e.key==='End'?pit.length-1:clamp(pc+(e.key==='ArrowDown'?1:-1),0,pit.length-1);if(pit[pn])pit[pn].focus({preventScroll:true});e.preventDefault();return;}
  if(st.irs&&(e.key==='ArrowDown'||e.key==='ArrowUp')&&(t.id==='irs-q'||t.matches('.irr'))){var ir=Array.prototype.slice.call(live.querySelectorAll('.irr')),ii=ir.indexOf(t)+(e.key==='ArrowDown'?1:-1),to=ii<0?live.querySelector('#irs-q'):ir[Math.min(ii,ir.length-1)];if(to&&!(t.id==='irs-q'&&e.key==='ArrowUp'))to.focus();e.preventDefault();return;}
@@ -928,11 +969,11 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
   if(mv){if(n){st.brwCur=clamp(bc+mv,0,n-1);renderLive();brwReveal();}e.preventDefault();return;}
   if(e.key==='Enter'&&t.id==='brw-q'){e.preventDefault();if(!n)return;var br=R.rows[bc];
    if(e.shiftKey){st.brwSim=br.i;st.brwCur=0;renderLive();brwReveal();}
-   else{st.browse=false;changeSpace(br.i);renderLive();sync();syncUi();var ob=live.querySelector('[data-act="browse"]');if(ob)ob.focus({preventScroll:true});}return;}}
+   else{var bm=opener&&opener.mouse;st.browse=false;changeSpace(br.i);renderLive();sync();syncUi();var ob=live.querySelector('[data-act="browse"]');if(ob&&!bm)ob.focus({preventScroll:true});}return;}}
  if(e.key==='Enter'&&t.id==='lic-key'){e.preventDefault();licActivate();renderLive();return;}
  if(e.key==='Enter'&&t.id==='desc-q'){e.preventDefault();clearTimeout(descT);st.descWords=t.value;descApply();renderLive();return;}
  if(e.key==='Enter'&&t.matches('input[data-in="prsName"]')){e.preventDefault();st.prsName=t.value;presetSave();renderLive();return;}
- if(e.key==='Enter'&&t.matches('input[data-scn],input[data-prs]')){e.preventDefault();t.blur();return;}
+ if(e.key==='Enter'&&t.matches('input[data-scn],input[data-prs]')){e.preventDefault();t.blur();if(t===clickedIn)letGo();return;}
  if(t.matches('.sk')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.click();return;}
  // a captured position marked on a drawing is an SVG button: Enter and Space press it
  if(t.matches('svg [data-act]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();t.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));return;}
@@ -953,6 +994,33 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
   var dk={ArrowUp:0.1,ArrowDown:-0.1,PageUp:1,PageDown:-1}[e.key];if(dk||e.key==='Home'||e.key==='End'){var cb=curBands(st);cb[i]=e.key==='Home'?0.1:e.key==='End'?20:clamp(Math.round((cb[i]+(e.shiftKey&&Math.abs(dk)<1?dk/10:dk))*100)/100,0.1,20);st.lastBand=i;st.hint='decay';st.note=null;e.preventDefault();schedule();}}
  else if(t.matches('[data-drag="src"]')){if(e.key==='ArrowLeft'||e.key==='ArrowRight')st.sx=clamp(st.sx+(e.key==='ArrowRight'?3:-3),6,94);else if(e.key==='Home'||e.key==='End')st.sx=e.key==='Home'?6:94;else return;st.hint='sx';st.note=null;e.preventDefault();schedule();}
  else if(t.matches('[data-drag]')){if(e.key==='ArrowUp'||e.key==='ArrowDown')st.dist=clamp(st.dist+(e.key==='ArrowDown'?2:-2),0,100);else if(e.key==='ArrowLeft'||e.key==='ArrowRight')st.lx=clamp(st.lx+(e.key==='ArrowRight'?3:-3),6,94);else if(e.key==='Home'||e.key==='End')st.dist=e.key==='Home'?0:100;else return;st.hint='dist';st.note=null;e.preventDefault();schedule();}});
+/* ---- The host's own keys. Space plays, Home returns to zero, and so on, with Drenched's window
+   in front as well. A Mac's web view hands every key the page hasn't used back to the host itself.
+   On Windows and Linux it drops them, so each goes to the plugin instead, which gives it to the
+   host's window (HostKeys.cpp). The page keeps what belongs to it: anything typed in a field, Tab, Enter
+   and Space on a control they press, the keys that scroll a list the keyboard is in, and copying
+   selected text. Delete and Backspace alone go no further either: pressed with a mic or a band of
+   the EQ in mind, they would delete something in the host. A key passed on going down is passed on
+   coming up, or when the window loses the keyboard with it held. ---- */
+var HOST_KEY=/^(Key[A-Z]|Digit\d|F([1-9]|1\d|2[0-4])|Arrow(Up|Down|Left|Right)|Page(Up|Down)|Home|End|Insert|Delete|Backspace|Enter|Escape|Space|Numpad(\d|Enter|Add|Subtract|Multiply|Divide|Decimal)|Minus|Equal|Bracket(Left|Right)|Semicolon|Quote|Backquote|Backslash|IntlBackslash|Comma|Period|Slash)$/;
+var hostHeld={};
+function hostKey(code,num,down,repeat,e){JUCE.emitEvent('hostKey',{code:code,keyCode:num,down:down,repeat:repeat,shift:!!e.shiftKey,ctrl:!!e.ctrlKey,alt:!!e.altKey,meta:!!e.metaKey});}
+function pageKeeps(e){var t=document.activeElement||document.body,k=e.key,held=e.ctrlKey||e.altKey||e.metaKey;
+ if(!HOST_KEY.test(e.code)||e.isComposing||e.keyCode===229||(e.getModifierState&&e.getModifierState('AltGraph')))return true;
+ if(t.matches('input,textarea,select'))return true;
+ if((k==='Enter'||k===' ')&&!held&&t.closest('button,a[href],[data-act],[role="option"]'))return true;
+ if(!held&&(k===' '||/^(Arrow|Page|Home$|End$)/.test(k))&&scrolls(t))return true;
+ if((e.ctrlKey||e.metaKey)&&(e.code==='KeyC'||e.code==='Insert')&&String(window.getSelection()))return true;
+ return e.altKey&&!e.ctrlKey&&(e.code==='F4'||e.code==='Space');/* closing the window and its menu are the system's */}
+window.addEventListener('keydown',function(e){if(!JUCE||e.defaultPrevented)return;var a=document.activeElement||document.body;
+ if((e.key==='Delete'||e.key==='Backspace')&&!e.ctrlKey&&!e.altKey&&!e.metaKey){if(!a.matches('input,textarea'))e.preventDefault();return;}
+ if(MAC)return;
+ // a drop-down that was clicked, and closed again without a choice, still has the keyboard
+ if(a===clickedIn&&a.matches('select'))letGo();
+ if(pageKeeps(e))return;
+ e.preventDefault();hostKey(e.code,e.keyCode,true,e.repeat||e.code in hostHeld,e);hostHeld[e.code]=e.keyCode;});
+window.addEventListener('keyup',function(e){if(!(e.code in hostHeld))return;var n=hostHeld[e.code];delete hostHeld[e.code];hostKey(e.code,n,false,false,e);});
+window.addEventListener('blur',function(){var was=hostHeld;hostHeld={};for(var c in was)hostKey(c,was[c],false,false,{});});
 /* The numbers in what someone typed, however they write them: "1,5" or "1.5", ".5", a minus
    or dash for negative and, where a value can reach thousands, "12,000" or "12 000". */
 function typedNumbers(raw,thousands){var t=raw.replace(/[\u2212\u2013]/g,'-');
@@ -990,7 +1058,7 @@ function onChange(e){var t=e.target;
  else setParam(st,ty,v);
  st.note=null;renderLive();sync();}
 /* the field being committed takes its new, formatted value when the page is redrawn */
-live.addEventListener('change',function(e){committed=e.target;try{onChange(e);}finally{committed=null;}});
+live.addEventListener('change',function(e){committed=e.target;try{onChange(e);}finally{committed=null;}if(e.target===clickedIn&&e.target.matches('select'))letGo();});
 live.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-in');if(st.tag&&e.target.matches('input.ro')){st.tagVal=true;renderLive();}if(k==='licKey'||k==='licCode'||k==='repText'||k==='repMail'||k==='prsName')st[k]=e.target.value;
  if(k==='descWords'){st.descWords=e.target.value;clearTimeout(descT);descT=setTimeout(descPreview,250);var go=live.querySelector('[data-act="describego"]');if(go)go.disabled=!e.target.value.trim()||!!st.descBusy;}
  if(e.target.id==='brw-q'){var ss=e.target.selectionStart;st.brwQ=e.target.value;st.brwCur=0;renderLive();var q=live.querySelector('#brw-q');if(q&&q!==e.target){q.focus({preventScroll:true});q.selectionStart=q.selectionEnd=ss;}brwReveal();}
@@ -1013,9 +1081,11 @@ function setPeek(){var p=peekHov||peekFoc;if(JSON.stringify(p)===JSON.stringify(
  if(p&&st.note&&!st.noteOpen&&Date.now()-noteAt>1500)st.note=null;tagPlan();renderLive();}
 live.addEventListener('pointerover',function(e){if(drag)return;peekSrc=e.target;peekVis=true;peekHov=peekOf(e.target);setPeek();});
 live.addEventListener('pointerleave',function(){peekHov=null;peekVis=false;setPeek();});
-live.addEventListener('focusin',function(e){if(e.target.matches('input.ro'))e.target.select();peekSrc=e.target;peekVis=!!peekHov||e.target.matches(':focus-visible');peekFoc=peekOf(e.target);setPeek();});
+live.addEventListener('focusin',function(e){if(e.target.matches('input.ro')){e.target.select();justIn=e.target;}peekSrc=e.target;peekVis=!!peekHov||e.target.matches(':focus-visible');peekFoc=peekOf(e.target);setPeek();});
 live.addEventListener('focusout',function(e){var to=e.relatedTarget;if(!to||!live.contains(to)){peekFoc=null;setPeek();}
  if(st.posOpen&&to&&!to.closest('.pc')){st.posOpen=false;renderLive();}});
+// the window lost the keyboard: WebKit tells the field that has it in the page nothing but a blur of its own
+window.addEventListener('blur',function(){peekFoc=null;setPeek();});
 /* ---- the help tag: the catalogue's sentence beside the control the pointer rests on or the
    keyboard has, after 0.7 s (0.1 s while moving on from one tag to the next), the same words the
    strip shows. It never covers its control: above it, else below. Drawn as part of the screen
@@ -1185,7 +1255,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'skin':if(SKINS.some(function(x){return x.id===v;})){st.skin=v;st.note='<b>'+esc(skinOf(v).name)+'.</b> Click the Drenched name to change the look again.';st.hint=null;}st.skins=false;break;
  }
  // the control that opened a window gets the keyboard back when it closes (see drawLive)
- var closed=wasOpen&&!dialogOpen();if(!wasOpen&&dialogOpen())opener=from;
+ var closed=wasOpen&&!dialogOpen();if(!wasOpen&&dialogOpen()){opener=from;if(opener)opener.mouse=e.detail>0;}
  twStart(before);renderLive();sync();syncUi();
  if(closed)return;
  if(a==='browse'&&st.browse){brwFocus();brwReveal();}

@@ -37,6 +37,7 @@ add_executable(drenched_plugin_tests
     AudioThreadTests.cpp
     HostTextTests.cpp
     HeldControlsTests.cpp
+    HostKeysTests.cpp
     ParameterWatchTests.cpp
     MessageLoopTests.cpp
     PageMessageTests.cpp
@@ -44,6 +45,10 @@ add_executable(drenched_plugin_tests
     WebViewTests.cpp)
 
 target_link_libraries(drenched_plugin_tests PRIVATE Drenched Catch2::Catch2)
+if(UNIX AND NOT APPLE)
+    # HostKeysTests.cpp makes windows of its own to stand for a host's.
+    target_link_libraries(drenched_plugin_tests PRIVATE xcb)
+endif()
 target_include_directories(drenched_plugin_tests PRIVATE
     $<TARGET_PROPERTY:Drenched,INCLUDE_DIRECTORIES>
     ${PROJECT_SOURCE_DIR}/source/plugin

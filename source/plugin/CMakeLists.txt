@@ -114,6 +114,7 @@ target_sources(Drenched PRIVATE
     DrySounds.cpp
     Library.cpp
     LicenceManager.cpp
+    HostKeys.cpp
     PageMessages.cpp
     PluginProcessor.cpp
     PluginEditor.cpp

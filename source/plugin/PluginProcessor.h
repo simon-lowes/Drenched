@@ -531,9 +531,12 @@ private:
     std::optional<ImpulseResponseRequest> currentRequest (double sampleRate) const;
     void fillSettings (ImpulseResponseRequest& request, double sampleRate) const; // what every space shares: the controls, outputs, latency
 
-    /** The latency Low CPU asks for at a sample rate, or 0, and telling the host. */
+    /** The latency Low CPU asks for at a sample rate, or 0, and telling the host when it has
+        changed: on any thread the host loads a session or prepares from. */
     int wantedLatency (double sampleRate) const;
-    void updateLatency (double sampleRate);
+    void updateLatency();
+    std::atomic<int> toldLatency { 0 };
+    std::atomic<bool> tellingLatency { false };
 
     /** Copies the chosen space and listener position out of the interface state, for other
         threads. Message thread only (or while nothing else runs, as in the constructor). */
@@ -696,7 +699,7 @@ private:
     // their own: the state's value tree belongs to the message thread. The timer copies it
     // when it has changed; getStateInformation adds the parameters as they are at the time.
     // A session the host loaded on another thread waits in pendingSession for the timer.
-    std::mutex savedLock;
+    mutable std::mutex savedLock;
     juce::ValueTree savedSession, pendingSession;
     std::atomic<bool> sessionChanged { true };
     mutable std::atomic<bool> newerSession { false }; // the loaded session asked for a newer reader

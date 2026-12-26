@@ -76,6 +76,8 @@ private:
     void showFolder (const juce::File&) override;
     void copyToClipboard (const juce::String&) override;
     juce::String clipboardText() override;
+    void passKey (const HostKeys::Key&) override;
+    void cornerDragged (Corner) override;
 
     void sendDisplays();
     void sendCaptureStatus();
@@ -115,6 +117,13 @@ private:
 
     std::unique_ptr<juce::FileChooser> chooser;
     bool choosing = false;
+
+    // Gives the host the keys the page has no use for.
+    HostKeys hostKeys;
+
+    /** Where the mouse took the page's corner, and the size of the window then. */
+    juce::Point<int> cornerTakenAt;
+    juce::Rectangle<int> sizeWhenTaken;
 
     // Report a bug's sender, shared by every window in the process.
     juce::SharedResourcePointer<ReportSender> reports;

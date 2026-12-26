@@ -323,12 +323,14 @@ test ('A value typed while the plugin sends updates is what was typed, and only 
         await page.keyboard.press ('Enter');
         await page.waitForTimeout (50);
 
-        const end = await page.evaluate (() => ({ mix: st.mix, value: document.activeElement.value,
+        // A field that was clicked gives the keyboard back at Enter, so the value is read from the field itself.
+        const shown = (await visible ('input[data-fid="ro-mix"]'))[0];
+        const end = await page.evaluate (() => ({ mix: st.mix,
                                                   sent: window.__sent.filter (([n, p]) => n === 'params' && 'mix' in p).map (([, p]) => p.mix) }));
         assert.deepEqual (mid, { value: '1', same: true }, look + ': the field was disturbed by the update');
         assert.equal (end.mix, 12, look);
         assert.deepEqual (end.sent, [12], look + ': values sent to the plugin');
-        assert.equal (end.value, '12%', look + ': the entered value is shown formatted');
+        assert.equal (await shown.inputValue(), '12%', look + ': the entered value is shown formatted');
     }
 
     assert.ok (tried >= 3, 'looks with a Mix value field: ' + tried);
@@ -1134,15 +1136,21 @@ test ('A window holds the keyboard, and gives it back to the control that opened
     assert.deepEqual (errors, []);
 });
 
+/** The keys the page has passed on for the host since this last looked: each by its place on the
+    keyboard, with the ones held with it, and with a minus as it comes up. */
+const passed = () => page.evaluate (() =>
+{
+    const keys = window.__sent.filter (([name]) => name === 'hostKey').map (([, k]) =>
+        (k.down ? '' : '-') + ['ctrl', 'alt', 'shift', 'meta'].filter (m => k[m]).map (m => m + '+').join ('') + k.code + (k.repeat ? '...' : ''));
+    window.__sent.length = 0;
+    return keys;
+});
+
 test ('A control clicked or dragged leaves the host its keys, and the keyboard keeps every control', async () =>
 {
     await page.goto ('about:blank');
     await open ('anodised');
-    await page.evaluate (() =>
-    {
-        window.__prevented = [];
-        window.addEventListener ('keydown', e => window.__prevented.push ([e.key, e.defaultPrevented]));
-    });
+    await passed();
 
     const centre = async (sel) => { const b = await (await page.$ (sel)).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
     const decay = () => page.evaluate (() => decayOf (st.bands));
@@ -1155,7 +1163,7 @@ test ('A control clicked or dragged leaves the host its keys, and the keyboard k
     await page.keyboard.press ('ArrowUp');
     await page.waitForTimeout (50);
     assert.equal (await decay(), d0, 'Home or an arrow after a click changed Decay');
-    assert.deepEqual (await page.evaluate (() => window.__prevented.filter (([, p]) => p)), [], 'a key the page did not use was prevented');
+    assert.deepEqual (await passed(), ['Home', '-Home', 'ArrowUp', '-ArrowUp'], 'keys the page did not use');
 
     // Drag Mix, then the arrows: Mix stays where the drag left it.
     const [mx, my] = await centre ('[data-fid="kn-mix"]');
@@ -1168,6 +1176,7 @@ test ('A control clicked or dragged leaves the host its keys, and the keyboard k
     await page.keyboard.press ('ArrowDown');
     await page.keyboard.press ('End');
     assert.equal (await page.evaluate (() => st.mix), mix);
+    assert.deepEqual (await passed(), ['ArrowDown', '-ArrowDown', 'End', '-End']);
 
     // Click Freeze, then Space (play and stop in every host): Freeze stays on.
     await page.click ('[data-act="freeze"]');
@@ -1175,6 +1184,7 @@ test ('A control clicked or dragged leaves the host its keys, and the keyboard k
     await page.keyboard.press (' ');
     await page.waitForTimeout (50);
     assert.equal (await page.evaluate (() => st.freeze), true, 'Space after a click toggled Freeze back');
+    assert.deepEqual (await passed(), ['Space', '-Space']);
 
     // Click a point on the decay graph, then the arrows: the band stays.
     const band = await page.evaluate (() => st.bands[3]);
@@ -1198,6 +1208,7 @@ test ('A control clicked or dragged leaves the host its keys, and the keyboard k
     await page.keyboard.press ('Delete');
     await page.waitForTimeout (50);
     assert.equal (await page.evaluate (() => st.eq3g), 6, 'Delete after a click reset the EQ point');
+    assert.deepEqual ((await passed()).filter (k => /Delete/.test (k)), [], 'Delete went to the host, which would delete something of its own');
     assert.deepEqual (await whereFocus(), { inDialog: true, body: false, behindInert: true, fid: 'dlg-eq', act: null });
 
     // From the keyboard every one of them still works.
@@ -1215,19 +1226,439 @@ test ('A control clicked or dragged leaves the host its keys, and the keyboard k
     const low = await decay();
     assert.ok (low < 0.11, 'Home on Decay focused from the keyboard: ' + low);
 
+    assert.deepEqual (await passed(), [], 'keys that worked a control went to the host as well');
+
     // Keys with Ctrl, Alt or Cmd held are the host's, even on a focused control.
-    await page.evaluate (() => { window.__prevented = []; });
     await page.keyboard.press ('Control+ArrowUp');
     await page.keyboard.press ('Alt+End');
     await page.keyboard.press ('Meta+ArrowUp');
+    await page.keyboard.press ('Control+Shift+KeyS');
     assert.equal (await decay(), low);
-    assert.deepEqual (await page.evaluate (() => window.__prevented.filter (([, p]) => p)), []);
+    assert.deepEqual (await passed(), ['ctrl+ArrowUp', '-ctrl+ArrowUp', 'alt+End', '-alt+End', 'meta+ArrowUp', '-meta+ArrowUp', 'ctrl+shift+KeyS', '-ctrl+shift+KeyS']);
 
     // A text field clicked keeps the keyboard, to type in.
     await page.click ('input[data-fid="ro-mix"]');
     await page.waitForTimeout (50);
     assert.equal (await page.evaluate (() => document.activeElement.getAttribute ('data-fid')), 'ro-mix');
     assert.deepEqual (errors, []);
+});
+
+/** Clicks the middle of an element with the mouse, and waits for what the click leaves the page to do. */
+async function clickOn (sel)
+{
+    const b = await (await page.$ (sel)).boundingBox();
+    await page.mouse.click (b.x + b.width / 2, b.y + b.height / 2);
+    await page.waitForTimeout (50);
+}
+
+/** Presses Space and says whether the host got it (it would play). */
+async function playsHost()
+{
+    await passed();
+    await page.keyboard.press (' ');
+    await page.waitForTimeout (20);
+    const keys = await passed();
+    assert.ok (keys.length === 0 || keys.join() === 'Space,-Space', 'one press sent ' + keys);
+    return keys.length > 0;
+}
+
+test ('Every key that can be the host\'s is passed on, and no other', async () =>
+{
+    const codes = JSON.parse (fs.readFileSync (path.resolve (here, 'bridge.json'), 'utf8')).hostKeys;
+    assert.ok (codes.length > 100, 'keys the plugin knows: ' + codes.length);
+    await page.goto ('about:blank');
+    await open ('anodised');
+    await passed();
+
+    // The keys as a browser says them, whatever this one makes of a keyboard it hasn't got.
+    const press = (code, more = {}) => page.evaluate (([code, more]) =>
+    {
+        const { altGraph, ...rest } = more;
+        const e = new KeyboardEvent ('keydown', { code, key: 'x', keyCode: 88, bubbles: true, cancelable: true, modifierAltGraph: !! altGraph, ...rest });
+        document.activeElement.dispatchEvent (e);
+        document.activeElement.dispatchEvent (new KeyboardEvent ('keyup', { code, key: 'x', bubbles: true }));
+        return e.defaultPrevented;
+    }, [code, more]);
+
+    for (const code of codes)
+    {
+        assert.equal (await press (code), true, code + ' was left to the web view too');
+        assert.deepEqual (await passed(), [code, '-' + code]);
+    }
+
+    for (const code of ['Tab', 'ShiftLeft', 'ControlRight', 'AltLeft', 'MetaLeft', 'CapsLock', 'NumLock', 'ContextMenu', 'PrintScreen', 'MediaPlayPause', 'F0', 'F25', '', 'Unidentified'])
+        assert.equal (await press (code), false, code);
+
+    // Something still being written, a letter typed with AltGr, and the window's own menu and closing.
+    assert.equal (await press ('KeyA', { isComposing: true }), false);
+    assert.equal (await press ('KeyA', { keyCode: 229 }), false);
+    assert.equal (await press ('KeyQ', { ctrlKey: true, altKey: true, altGraph: true }), false);
+    assert.equal (await press ('F4', { altKey: true }), false);
+    assert.equal (await press ('Space', { altKey: true, key: ' ' }), false);
+    assert.deepEqual (await passed(), []);
+
+    // Copying what is selected is the page's; with nothing selected the host copies.
+    await press ('KeyC', { ctrlKey: true });
+    assert.deepEqual (await passed(), ['ctrl+KeyC', '-KeyC']);
+    await page.evaluate (() => { const b = document.createElement ('p'); b.id = 'words'; b.textContent = 'some words'; b.style.userSelect = 'text'; document.body.append (b); getSelection().selectAllChildren (b); });
+    assert.equal (await press ('KeyC', { ctrlKey: true }), false);
+    await page.evaluate (() => { getSelection().removeAllRanges(); document.getElementById ('words').remove(); });
+
+    // Delete and Backspace alone go no further than the window, and with Ctrl they do.
+    for (const key of ['Delete', 'Backspace'])
+    {
+        assert.equal (await press (key, { key }), true);
+        assert.deepEqual (await passed(), [], key);
+        await press (key, { key, ctrlKey: true });
+        assert.deepEqual (await passed(), ['ctrl+' + key, '-' + key]);
+    }
+
+    assert.deepEqual (errors, []);
+});
+
+test ('A key held is passed on as held, and let go when the window loses the keyboard', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('anodised');
+    await passed();
+
+    await page.keyboard.down (' ');
+    await page.keyboard.down (' ');
+    assert.deepEqual (await passed(), ['Space', 'Space...']);
+    await page.evaluate (() => window.dispatchEvent (new Event ('blur')));
+    assert.deepEqual (await passed(), ['-Space']);
+    await page.keyboard.up (' ');
+    assert.deepEqual (await passed(), [], 'let go twice');
+
+    // One that went down in a field comes up there too, wherever the keyboard is by then.
+    await clickOn ('input[data-fid="ro-mix"]');
+    await page.keyboard.down ('1');
+    await page.evaluate (() => document.activeElement.blur());
+    await page.keyboard.up ('1');
+    assert.deepEqual (await passed(), []);
+    assert.deepEqual (errors, []);
+});
+
+test ('A click on a value selects it whole in every look, so that typing replaces it', async (t) =>
+{
+    const selected = () => page.evaluate (() => { const a = document.activeElement; return a.value.slice (a.selectionStart, a.selectionEnd); });
+
+    for (const look of everyLook)
+    {
+        await t.test (look, async () =>
+        {
+            await page.goto ('about:blank');
+            await open (look);
+
+            // WebKit, the web view on macOS and Linux, puts the caret where the mouse lets go of
+            // text that was selected under it, unless the page has kept the release to itself.
+            await page.evaluate (() => window.addEventListener ('mouseup', (e) =>
+            {
+                const a = document.activeElement;
+
+                if (! e.defaultPrevented && a.matches ('input') && a.selectionStart === 0 && a.selectionEnd === a.value.length)
+                    a.setSelectionRange (1, 1);
+            }));
+
+            const value = await page.evaluate (() =>
+            {
+                const seen = (n) => { const r = n.getBoundingClientRect(); return r.width > 0 && document.elementFromPoint (r.x + r.width / 2, r.y + r.height / 2) === n; };
+                return [...document.querySelectorAll ('input.ro[data-type]')].filter (seen).map ((n) => n.dataset.fid).find ((f) => /size|decay/.test (f));
+            });
+            assert.ok (value, 'no value to click');
+            const box = await (await page.$ (`[data-fid="${value}"]`)).boundingBox();
+            const middle = box.y + box.height / 2;
+
+            await page.mouse.click (box.x + box.width / 2, middle, { delay: 20 });
+            assert.equal (await selected(), await page.evaluate (() => document.activeElement.value), 'after a click');
+            assert.equal (await page.evaluate (() => document.activeElement.dataset.fid), value);
+
+            // Once it has the keyboard, a click puts the caret where it is wanted, as in any field.
+            await page.waitForTimeout (600);
+            await page.mouse.click (box.x + box.width / 2, middle, { delay: 20 });
+            assert.equal (await selected(), '', 'after a second click');
+            assert.deepEqual (errors, []);
+        });
+    }
+});
+
+test ('Once a value is typed the host has its keys again, unless Tab brought the keyboard there', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('anodised');
+    const mix = () => page.evaluate (() => st.mix);
+
+    // Clicked, typed, entered.
+    await clickOn ('input[data-fid="ro-mix"]');
+    await passed();
+    await page.keyboard.press ('Control+KeyA');
+    await page.keyboard.type ('31 ');
+    assert.deepEqual (await passed(), [], 'what was typed went to the host');
+    await page.keyboard.press ('Enter');
+    assert.deepEqual (await passed(), [], 'the Enter that ends it went to the host');
+    assert.equal (await mix(), 31);
+    assert.equal (await playsHost(), true, 'Space after a typed value');
+    assert.equal (await shown ('ro-mix'), '31%');
+
+    // Thought better of: the value it had, and the host's keys.
+    await clickOn ('input[data-fid="ro-mix"]');
+    await page.keyboard.press ('Control+KeyA');
+    await page.keyboard.type ('77');
+    await page.keyboard.press ('Escape');
+    assert.equal (await playsHost(), true, 'Space after Escape');
+    assert.equal (await mix(), 31);
+    assert.equal (await shown ('ro-mix'), '31%');
+
+    // A knob clicked twice to type.
+    const knob = await (await page.$ ('[data-fid="kn-mix"]')).boundingBox();
+    await page.mouse.dblclick (knob.x + knob.width / 2, knob.y + knob.height / 2);
+    await page.waitForTimeout (50);
+    await page.keyboard.type ('42');
+    await page.keyboard.press ('Enter');
+    assert.equal (await mix(), 42);
+    assert.equal (await playsHost(), true, 'Space after a value typed for a knob');
+
+    // Reached with Tab, a field keeps the keyboard, for Tab to go on from.
+    await page.focus ('input[data-fid="ro-mix"]');
+    await page.keyboard.press ('Control+KeyA');
+    await page.keyboard.type ('55');
+    await page.keyboard.press ('Enter');
+    assert.equal (await mix(), 55);
+    assert.equal ((await whereFocus()).fid, 'ro-mix');
+    assert.equal (await playsHost(), false, 'Space in a field');
+
+    // So does one clicked first and then left and come back to with Tab.
+    await clickOn ('input[data-fid="ro-mix"]');
+    await page.keyboard.press ('Tab');
+    await page.keyboard.press ('Shift+Tab');
+    assert.equal ((await whereFocus()).fid, 'ro-mix');
+    await page.keyboard.press ('Enter');
+    assert.equal ((await whereFocus()).fid, 'ro-mix');
+    assert.deepEqual (errors, []);
+});
+
+test ('A window opened with the mouse gives the host its keys back when it closes', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('anodised');
+    const space = () => page.evaluate (() => SPACES[st.sp].id);
+    const first = await space();
+
+    // Spaces, a search and Enter: a new space, and Space plays.
+    await clickOn ('[data-act="browse"]');
+    await page.keyboard.type ('chapel');
+    await page.waitForTimeout (50);
+    await page.keyboard.press ('Enter');
+    await page.waitForTimeout (50);
+    const second = await space();
+    assert.notEqual (second, first);
+    assert.equal (await playsHost(), true, 'Space after choosing a space');
+    assert.equal (await page.evaluate (() => st.browse), false, 'Space opened Spaces again');
+
+    // Closed without choosing.
+    await clickOn ('[data-act="browse"]');
+    await page.keyboard.press ('Escape');
+    await page.waitForTimeout (50);
+    assert.equal (await playsHost(), true, 'Space after closing Spaces');
+    assert.equal (await page.evaluate (() => st.browse), false);
+
+    // Tab goes on from the control that opened it all the same.
+    await clickOn ('[data-act="browse"]');
+    await page.keyboard.press ('Escape');
+    await page.waitForTimeout (50);
+    await page.keyboard.press ('Tab');
+    await page.keyboard.press ('Shift+Tab');
+    assert.equal ((await whereFocus()).act, 'browse');
+
+    // From the keyboard, that control has it back, and Space presses it.
+    await page.keyboard.press ('Enter');
+    await page.waitForTimeout (50);
+    assert.equal (await page.evaluate (() => st.browse), true);
+    await page.keyboard.press ('Escape');
+    await page.waitForTimeout (50);
+    assert.equal ((await whereFocus()).act, 'browse');
+    assert.equal (await playsHost(), false);
+    assert.equal (await page.evaluate (() => st.browse), true, 'Space on the focused control');
+    assert.deepEqual (errors, []);
+});
+
+test ('In a window with a list the host has its keys, and a letter typed searches', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('anodised');
+    await clickOn ('[data-act="browse"]');
+
+    // A click beside the list: the keyboard is on the window itself.
+    await clickOn ('.brw h2, .brw .dt, .brw b');
+    assert.deepEqual ((await whereFocus()).fid, await page.evaluate (() => document.querySelector ('.brw').getAttribute ('data-fid')), 'the window itself has the keyboard');
+    assert.equal (await playsHost(), true, 'Space in Spaces, with nothing being typed');
+    await passed();
+    await page.keyboard.type ('ch');
+    await page.waitForTimeout (50);
+    assert.equal (await page.$eval ('#brw-q', q => q.value), 'ch');
+    assert.deepEqual (await passed(), [], 'letters typed to search went to the host');
+    assert.equal (await playsHost(), false, 'Space in the search');
+    assert.deepEqual (errors, []);
+});
+
+test ('A drop-down that was clicked gives the host its keys back once something is chosen', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('anodised');
+    await clickOn ('[data-act="browse"]');
+    const drop = '.brw-snd select';
+    const other = await page.$eval (drop, s => [...s.options].map (o => o.value).find (v => v !== s.value));
+
+    // However short the click, its list stays open; closed without a choice, the keys are the host's again.
+    const isOpen = () => page.$eval (drop, s => s === document.activeElement && s.matches (':open'));
+    await clickOn (drop);
+    assert.equal (await isOpen(), true, 'the list a click opened');
+    await page.keyboard.press ('Escape');
+    assert.equal (await isOpen(), false, 'the list after Escape');
+    assert.equal (await page.evaluate (() => !! st.browse), true, 'the window after the list closed');
+    assert.equal (await playsHost(), true, 'Space after a list closed without a choice');
+
+    // The list itself is the system's, which a test can't click in: opened, and then its choice made.
+    await clickOn (drop);
+    await page.selectOption (drop, other);
+    await page.waitForTimeout (50);
+    assert.equal (await page.$eval (drop, s => s.value), other);
+    assert.equal (await playsHost(), true, 'Space after a choice');
+
+    // Focused from the keyboard it keeps it, as its own keys choose.
+    await page.focus (drop);
+    await passed();
+    await page.keyboard.press ('ArrowUp');
+    await page.waitForTimeout (50);
+    assert.equal (await page.evaluate (d => document.activeElement === document.querySelector (d), drop), true);
+    assert.deepEqual (await passed(), []);
+    assert.deepEqual (errors, []);
+});
+
+test ('The corner can be dragged for another size in every look, and covers nothing', async () =>
+{
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+
+        const box = await (await page.$ ('#corner')).boundingBox();
+        const { width, height } = page.viewportSize();
+        assert.deepEqual ([box.x + box.width, box.y + box.height], [width, height], look + ': it is the corner of the window');
+
+        const under = await page.evaluate (() =>
+        {
+            const c = document.getElementById ('corner'), r = c.getBoundingClientRect();
+            const top = document.elementFromPoint (r.right - 3, r.bottom - 3) === c;
+            c.style.pointerEvents = 'none';
+            const e = document.elementFromPoint (r.right - 3, r.bottom - 3);
+            c.style.pointerEvents = '';
+            return { top, control: !! (e && e.closest ('button, input, select, [data-act], [data-type]')) };
+        });
+        assert.deepEqual (under, { top: true, control: false }, look);
+
+        const told = () => page.evaluate (() => window.__sent.filter (([n]) => n === 'corner').map (([, what]) => what));
+        const x = box.x + box.width - 3, y = box.y + box.height - 3;
+        await page.mouse.move (x, y);
+        await page.mouse.move (x - 1, y);
+        assert.deepEqual (await told(), [], look + ': only pointing at it');
+
+        await page.mouse.down();
+        await page.evaluate (() => window.dispatchEvent (new Event ('blur'))); // as in some hosts at every press
+        await page.mouse.move (x - 100, y - 60, { steps: 5 });
+        await page.waitForTimeout (40);
+        await page.mouse.up();
+        const drag = await told();
+        assert.equal (drag[0], 'taken', look);
+        assert.ok (drag.length > 1 && drag.slice (1).every (w => w === 'moved'), look + ': ' + drag);
+
+        await page.mouse.move (x - 200, y - 120, { steps: 3 });
+        await page.waitForTimeout (40);
+        assert.equal ((await told()).length, drag.length, look + ': let go');
+
+        await page.mouse.dblclick (x, y);
+        assert.equal ((await told()).at (-1), 'usual', look);
+    }
+
+    assert.deepEqual (errors, []);
+});
+
+test ('The press after a drop-down was used works, though Linux leaves half of it out', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('anodised');
+
+    // WebKitGTK gives the mouse to an open list: the page isn't told that the button came up,
+    // and then not that it went down again either, but for mousedown.
+    await page.evaluate (() =>
+    {
+        let down = null;
+        const hide = e => e.stopImmediatePropagation();
+        window.addEventListener ('pointerdown', e => { if (! e.isTrusted) return; if (down) hide (e); else if (e.target.matches ('select')) down = e.target; }, true);
+        window.addEventListener ('pointerup', e => { if (down && e.target === down) hide (e); else down = null; }, true);
+    });
+
+    const drop = '.brw-snd select';
+    const drag = async () =>
+    {
+        const before = await page.evaluate (() => st.mix);
+        const knob = await (await page.$ ('[data-fid="kn-mix"]')).boundingBox();
+        await page.mouse.move (knob.x + knob.width / 2, knob.y + knob.height / 2);
+        await page.mouse.down();
+        await page.mouse.move (knob.x + knob.width / 2, knob.y + knob.height / 2 - 20, { steps: 4 });
+        await page.mouse.up();
+        await page.waitForTimeout (50);
+        return await page.evaluate (() => st.mix) - before;
+    };
+
+    await clickOn ('[data-act="browse"]');
+    await clickOn (drop);
+    await page.keyboard.press ('Escape');
+    await clickOn (drop);
+    await page.keyboard.press ('Escape');
+    assert.equal (await playsHost(), true, 'Space after a list opened twice and closed');
+
+    await clickOn (drop);
+    await page.keyboard.press ('Escape');
+    await page.evaluate (() => { st.browse = false; window.schedule(); });
+    await page.waitForTimeout (50);
+    const first = await drag(), second = await drag();
+    assert.ok (first > 0, 'the first drag after a drop-down moved the knob by ' + first);
+    assert.ok (second > 0 && Math.abs (second - first) <= 1, `one drag moved it by ${first}, the next by ${second}`);
+    assert.deepEqual (errors, []);
+});
+
+test ('A Mac\'s web view hands keys on by itself, so there the page passes none', async () =>
+{
+    const mac = await browser.newPage ({ viewport: { width: 1200, height: 760 } });
+
+    try
+    {
+        await mac.addInitScript (() => Object.defineProperty (navigator, 'platform', { get: () => 'MacIntel' }));
+        await mac.addInitScript (fakePlugin);
+        await mac.goto (page0 + '?k=anodised#anodised');
+        await mac.waitForTimeout (100);
+        await mac.evaluate (() => { window.__left = []; window.addEventListener ('keydown', e => window.__left.push ([e.key, e.defaultPrevented])); });
+
+        for (const key of [' ', 'Home', 'Meta+KeyS', 'Delete', 'Backspace'])
+            await mac.keyboard.press (key);
+
+        assert.deepEqual (await mac.evaluate (() => window.__sent.filter (([n]) => n === 'hostKey')), []);
+        assert.deepEqual (await mac.evaluate (() => window.__left.filter (([k]) => k !== 'Meta')),
+                          [[' ', false], ['Home', false], ['s', false], ['Delete', true], ['Backspace', true]]);
+
+        // There the click on a drop-down ends for the page once its list has closed.
+        await mac.evaluate (() => { st.browse = true; window.schedule(); });
+        await mac.waitForTimeout (100);
+        const drop = await (await mac.$ ('.brw-snd select')).boundingBox();
+        await mac.mouse.click (drop.x + drop.width / 2, drop.y + drop.height / 2);
+        await mac.waitForTimeout (50);
+        assert.equal (await mac.evaluate (() => document.activeElement.matches ('select')), false, 'a drop-down kept the keyboard');
+    }
+    finally
+    {
+        await mac.close();
+    }
 });
 
 test ('Every focusable field has its own focus id in every look, so a redraw keeps focus where it was', async () =>
@@ -3119,6 +3550,11 @@ test ('A help tag names the control under the pointer or the keyboard in every l
     await page.waitForTimeout (900);
     at = await tag ('[data-knob="' + knob + '"]');
     assert.ok (at.tag && at.words === await page.evaluate (k => HELP[k].tip, knob), 'a tag for the focused knob ' + knob + ': ' + JSON.stringify (at));
+
+    // It goes when the window loses the keyboard, of which WebKit tells the window alone
+    await page.evaluate (() => window.dispatchEvent (new Event ('blur')));
+    await page.waitForTimeout (300);
+    assert.equal ((await tag ('[data-knob="' + knob + '"]')).tag, null, 'a tag left behind when the keyboard went to another window');
 
     // Help tags in the Spaces window turns the tags off, tells the plugin, and leaves the strip
     await page.click ('[data-act="browse"]');
@@ -5173,6 +5609,57 @@ test ('Mics: the window fits and reads in every look', async () =>
             return low;
         });
         assert.ok (worst[0] >= 4.5, look + ': ' + worst[0].toFixed (2) + ':1, ' + worst[1]);
+        assert.deepEqual (errors, [], look);
+    }
+});
+
+test ('Every drop-down is drawn in its look\'s own colours, and so is its list', async () =>
+{
+    // Left to the system, a drop-down in the web view on Linux is the desktop's own light button, with a
+    // dark look's light words on it. No browser here does that, so what is held is that none is left to it.
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.evaluate (() => { st.sp = SPACES.findIndex (x => ! x.recorded && ! x.algorithm && x.kind === 'hall'); });
+        await page.$eval ('[data-act="mics"]', e => e.click());
+        await page.$eval ('.rmd [data-act="micadd"]', e => e.click());
+        await drawn();
+
+        const found = () => page.evaluate (() =>
+        {
+            const rgb = v => v.match (/[\d.]+/g).map (Number), solid = c => c.length < 4 || c[3] === 1;
+            const lum = c => { const [r, g, b] = c.map (x => { x /= 255; return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+            const reads = (e, back) => { const [a, b] = [lum (rgb (getComputedStyle (e).color).slice (0, 3)), lum (back.slice (0, 3))]; return (Math.max (a, b) + 0.05) / (Math.min (a, b) + 0.05) >= 4.5; };
+
+            return [...document.querySelectorAll ('select')].map (e =>
+            {
+                const s = getComputedStyle (e), back = rgb (s.backgroundColor), name = e.getAttribute ('aria-label') || e.closest ('label').firstChild.textContent.trim(), wrong = [];
+
+                if (s.appearance !== 'none')
+                    wrong.push ('left to the system');
+
+                if (! solid (back) || ! reads (e, back))
+                    wrong.push ('faint words');
+
+                if ((s.backgroundImage.match (/gradient/g) || []).length !== 2 || parseFloat (s.paddingRight) < 16)
+                    wrong.push ('no arrow, or no room for it');
+
+                for (const o of e.options)
+                    if (! solid (rgb (getComputedStyle (o).backgroundColor)) || (! o.disabled && ! reads (o, rgb (getComputedStyle (o).backgroundColor))))
+                        wrong.push ('faint in its list: ' + o.textContent);
+
+                return name + ': ' + (wrong.join (', ') || 'fine');
+            });
+        });
+
+        const mics = await found();
+        assert.equal (mics.length, 5, look);
+        assert.deepEqual (mics.filter (x => ! x.endsWith (': fine')), [], look);
+
+        await page.evaluate (() => { st.mics = false; st.browse = true; window.schedule(); });
+        await drawn();
+        assert.deepEqual (await found(), ['Test sound: fine'], look);
         assert.deepEqual (errors, [], look);
     }
 });

@@ -192,6 +192,20 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
         { "spaceGet",   [] (M& m, V v) { m.processor.downloadSpace (v["id"].toString()); m.refreshNewer(); } },
         { "recent",     [] (M& m, V)   { m.window.send (PageEvents::recent, m.window.recentSpaces()); } },
         { "pasteText",  [] (M& m, V v) { m.onPasteText (v); } },
+        // A key pressed in the window that the page has no use for.
+        { "hostKey",    [] (M& m, V v)
+          {
+              if (const auto key = HostKeys::read (v))
+                  m.window.passKey (*key);
+          } },
+        { "corner",     [] (M& m, V v)
+          {
+              const auto what = v.toString();
+
+              if (what == "taken")       m.window.cornerDragged (Window::Corner::taken);
+              else if (what == "moved")  m.window.cornerDragged (Window::Corner::moved);
+              else if (what == "usual")  m.window.cornerDragged (Window::Corner::usualSize);
+          } },
         { "tipsSeen",   [] (M& m, V)   { m.window.tipsSeen(); } },
         { "prefs",      [] (M& m, V v) { m.onPrefs (v); } },
     };
@@ -1409,7 +1423,7 @@ void PageMessages::noteStep (const juce::String& name, const juce::var& payload)
 {
     juce::String what;
 
-    if (name == "gesture" || name == "copyText" || name == "pasteText" || name == "eqSolo" || name == "wetOnly" || name == "speakerSolo" || name == "recent")
+    if (name == "gesture" || name == "copyText" || name == "pasteText" || name == "eqSolo" || name == "wetOnly" || name == "speakerSolo" || name == "recent" || name == "hostKey" || name == "corner")
         return;
 
     if (name == "params" || name == "ui")

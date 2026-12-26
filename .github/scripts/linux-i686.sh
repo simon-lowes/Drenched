@@ -24,6 +24,8 @@ git config --global --add safe.directory '*'
 cmake -S . -B "$BUILD_DIR" -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build "$BUILD_DIR" --parallel
 ctest --test-dir "$BUILD_DIR" --label-exclude "^timing$" --output-on-failure
+# The few tests that open windows skip themselves without a display; here they have one.
+DRENCHED_NEEDS_DISPLAY=1 xvfb-run -a ctest --test-dir "$BUILD_DIR" --label-regex "^display$" --no-tests=error --output-on-failure
 # Tests that time the code fail when the machine is busy, so they run on their own and
 # get two more tries before failing (see tests/CMakeLists.txt).
 ctest --test-dir "$BUILD_DIR" --label-regex "^timing$" --repeat until-pass:3 --output-on-failure
