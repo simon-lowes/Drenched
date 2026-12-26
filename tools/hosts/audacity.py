@@ -169,8 +169,45 @@ def choose (path):
 
 
 def listed (answer):
-    """The JSON in one of the pipe's answers."""
-    return json.loads (answer[answer.index ("["):answer.rindex ("]") + 1])
+    """The JSON in one of the pipe's answers, where Audacity leaves a path's backslashes bare."""
+    text = answer[answer.index ("["):answer.rindex ("]") + 1]
+    return json.loads (re.sub (r'\\(?!")', r"\\\\", text))
+
+
+def apply():
+    """Presses Apply in Drenched's window and waits for the window to go."""
+    if MAC:
+        print ("Apply:", tell ('click button "Apply" of window "Drenched"'), flush=True)
+    else:
+        from pywinauto import Desktop
+        for window in Desktop (backend="win32").windows (title="Drenched", visible_only=True):
+            for button in [c for c in window.descendants() if c.window_text().replace ("&", "") == "Apply"]:
+                button.click()
+
+    for _ in range (30):
+        time.sleep (1)
+        if "Drenched" not in windows():
+            return
+    raise RuntimeError ("Drenched's window stayed open after Apply")
+
+
+def escape():
+    if MAC:
+        print ("Escape:", tell ("key code 53"), flush=True)
+    else:
+        from pywinauto.keyboard import send_keys
+        send_keys ("{ESC}")
+
+
+def levels (path):
+    """How loud the note is, and what comes after it, in dB."""
+    import wave
+    with wave.open (str (path)) as file:
+        assert file.getsampwidth() == 2, f"{file.getsampwidth()} bytes a sample"
+        rate, sound = file.getframerate(), np.frombuffer (file.readframes (file.getnframes()), "<i2") / 32768
+        sound = sound.reshape (-1, file.getnchannels())
+    level = lambda a, b: round (float (20 * np.log10 (1e-9 + np.sqrt (np.mean (sound[int (a * rate):int (b * rate)] ** 2)))), 1)
+    return level (0.1, 0.4), level (0.6, 1.1)
 
 
 def give_up():
@@ -215,6 +252,21 @@ try:
     for seconds in (3, 5, 12):
         time.sleep (seconds)
         shot ("drenched")
+
+    apply()
+    shot ("applied")
+    after = OUT / "after.wav"
+    pipe (f'Export2: Filename="{after}" NumChannels=2')
+    note, rings = levels (after)
+    print ("The note is", note, "dB and what follows it", rings, "dB; before,", levels (sound), flush=True)
+    assert note > -40 and rings > -70, "no reverb after the note"
+
+    # Escape puts away Drenched's welcome where the page hears keys, and the whole window where not.
+    threading.Thread (target=choose, args=(path,), daemon=True).start()
+    time.sleep (10)
+    escape()
+    time.sleep (2)
+    shot ("after-escape")
 except Exception:
     traceback.print_exc()
     shot ("stopped-here")
