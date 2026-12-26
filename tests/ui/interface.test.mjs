@@ -887,6 +887,22 @@ test ('A recording dropped on Capture a space is sent to become one, and can be 
         await fromPlugin ('capture', { stage: 'idle', message: 'Stopped.' });
     }
 
+    // A recorder that writes a file for each microphone: they go together, and the plugin says if they don't belong.
+    await openCapture ('away', 'sweep');
+    await drop ([['Nave_Tr1.wav', 10], ['notes.txt', 3], ['Nave_Tr2.wav', 12]]);
+    await ended();
+    const [both] = await sentAs ('dropIr', 1);
+    assert.deepEqual ([both.name, both.size, both.recording], ['Nave_Tr1.wav and Nave_Tr2.wav', 22, 'sweep']);
+    assert.deepEqual (both.files, [{ name: 'Nave_Tr1.wav', size: 10 }, { name: 'Nave_Tr2.wav', size: 12 }]);
+    await fromPlugin ('dropFailed', { name: both.name, why: 'Drenched can\'t tell <b>which</b>.' });
+    await drawn();
+    assert.deepEqual ((await captureShown()).wrong, ['Drenched can\'t tell <b>which</b>.']);
+    await drop ([['Nave_Tr1.wav', 10], ['Nave_Tr2.wav', 12]]);
+    await ended();
+    await fromPlugin ('dropFailed', { name: both.name, large: true });
+    await drawn();
+    assert.deepEqual ((await captureShown()).wrong, ['Nave_Tr1.wav and Nave_Tr2.wav are too large to drop here. Use Load the recording.']);
+
     // One that is still on its way is stopped here: the plugin is told to forget it, and is sent no more.
     await openCapture ('away', 'sweep');
     await page.evaluate (() =>

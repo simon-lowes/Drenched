@@ -100,6 +100,30 @@ namespace splitFiles
 
     /** Opens it, or says why it can't be read. Reads the disk: not on the message thread. */
     Opened open (const juce::File& path, juce::String& error);
+
+    /** The files of one recording made with several microphones, as a recorder or DAW that
+        writes a file for each input leaves them. No session names these, and nobody keeps
+        them as a set, so they are read more freely than an impulse response's: inputs can be
+        any numbers ("Nave_Tr3", "Nave_Tr4"). */
+    struct Tracks
+    {
+        struct Track
+        {
+            size_t file = 0;     // which of the names
+            size_t channels = 0; // how many it has to have by its name; 0 for any number
+        };
+
+        std::vector<Track> files; // in the order of the channels they make together
+        juce::String name;        // what they are of, "Nave"; may be empty
+        std::optional<AmbisonicFormat> bFormat;
+    };
+
+    /** What the names of two or more files chosen as one recording say, or {} with the reason
+        for the person. Doesn't look at the disk. */
+    std::optional<Tracks> tracksOf (const juce::StringArray& fileNames, juce::String& problem);
+
+    /** Files read as the channels of one: each one's in turn, silent after its end. */
+    std::unique_ptr<juce::AudioFormatReader> join (std::vector<std::unique_ptr<juce::AudioFormatReader>> readers);
 }
 
 } // namespace drenched

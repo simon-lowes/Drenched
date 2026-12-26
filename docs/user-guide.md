@@ -475,7 +475,7 @@ Click **Start capture**; **Stop capture** cancels. Drenched tells you if the mic
 
 1. Click **Save the sweep**. Drenched saves it as a WAV in **Documents/Drenched/Sweeps** and shows you the folder. Copy it to whatever will play it in the room.
 2. In the room, stand the speaker where the sound should come from and the microphones where you would listen. Start recording, play the sweep as loud as the speaker stays clean, and stop once the last chirp has died away. If something interrupts it, just play it again: the best one is used.
-3. Back at Drenched, click **Load the recording...**, or drop the file on the Capture window. The window's settings needn't match the sweep's, as Drenched can tell which one it hears.
+3. Back at Drenched, click **Load the recording...**, or drop the file on the Capture window. If the recorder wrote a file for each microphone, choose or drop them all together. The window's settings needn't match the sweep's, as Drenched can tell which one it hears.
 
 For a clap there is nothing to save: record a few, then load the recording. The loudest clap in the first three minutes that didn't clip is used, so cut out anything louder, such as the recorder being put down.
 
@@ -485,6 +485,7 @@ A few things make a better capture:
 - **Record a WAV at 48 kHz** if you can. WAV, AIFF and FLAC recordings load everywhere; on a Mac, so do a phone's .m4a files.
 - **One speaker**'s sweep is a mono file, so play it from a single speaker, or switch the other one off. **Left, then right** is a stereo file for a pair.
 - **More than two microphones** play in a surround file's order: front left and right, centre, LFE, then the surrounds. Three, five and seven leave out the LFE, and four are the front and rear pairs. With a sweep from two speakers they make two files, one for each speaker, which play as one: true surround.
+- **A file for each microphone** works when the names differ only by a number or a side: "Nave_Tr1" and "Nave_Tr2", in the order of their numbers, or "Nave L" and "Nave R". Use the files of one take, at their full length.
 - **An Ambisonic microphone**'s recording needs to be B-format, with "AmbiX" or "FuMa" in its name.
 
 If the space could be better, because the recording was noisy, clipped or changed level by itself, the window stays open to say so and what to try.

@@ -1824,6 +1824,26 @@ TEST_CASE ("A recording dropped for a capture is worked out, not loaded as it is
     CHECK_FALSE (b.importFolder.exists()); // nothing of it is kept
     CHECK (b.plugin->chosenSpaceId() == spaceBefore);
 
+    // With a file for each microphone, every one of them gets there, and its own bytes with it.
+    b.send ("dropIr", R"({"stage": "start", "id": 4, "name": "Nave_Tr3.wav and Nave_Tr4.wav", "size": 5, "recording": "sweep",
+                          "files": [{"name": "Nave_Tr3.wav", "size": 2}, {"name": "Nave_Tr4.wav", "size": 3}]})");
+    b.send ("dropIr", R"({"stage": "piece", "id": 4, "data": "AQIDBAU="})");
+    b.send ("dropIr", R"({"stage": "end", "id": 4})");
+    CHECK (b.window.capture == 2);
+    CHECK (b.plugin->captureStatus()["message"] == "Looking for the sweep in Nave_Tr3.wav and Nave_Tr4.wav.");
+    REQUIRE (testing::pumpUntil ([&] { return b.plugin->captureStatus()["stage"] == "failed"; }));
+    CHECK (b.plugin->captureStatus()["message"].toString().startsWith ("Nave_Tr3.wav isn't an audio file"));
+    CHECK (b.window.sent.empty());
+
+    // Files that aren't one recording are refused before any of them is sent.
+    b.send ("dropIr", R"({"stage": "start", "id": 5, "name": "Near.wav and Far.wav", "size": 5, "recording": "sweep",
+                          "files": [{"name": "Near.wav", "size": 2}, {"name": "Far.wav", "size": 3}]})");
+    REQUIRE (b.window.sent.size() == 1);
+    CHECK (b.window.sent[0].first == "dropFailed");
+    CHECK (b.window.sent[0].second["why"].toString().contains ("which microphone each file is"));
+    CHECK (b.window.sent[0].second["large"] == juce::var (false));
+    b.window.sent.clear();
+
     // The next drop is a file like any other again.
     dropPlate (b, smallPlate(), false);
     CHECK (testing::pumpUntil ([&] { return b.plugin->impulseResponseInfo()["name"].toString().contains ("plate"); }));

@@ -925,7 +925,7 @@ TEST_CASE ("A recording made with the saved sweep becomes a space, and plays", "
     {
         juce::MemoryBlock bytes;
         REQUIRE (quiet.loadFileAsData (bytes));
-        p.useRecordingAsync (dir.getChildFile ("not there").getChildFile ("Dropped.wav"), false, std::move (bytes));
+        p.useRecordingAsync (recordedCapture::Recording ({ dir.getChildFile ("not there").getChildFile ("Dropped.wav") }, { bytes }), false);
         REQUIRE (testing::pumpUntil (done, 60000));
         INFO (status()["message"].toString());
         CHECK (status()["loaded"] == juce::var (true));

@@ -566,20 +566,20 @@ void DrenchedEditor::chooseRecordingToCapture (bool clap)
     formats.registerBasicFormats();
 
     choosing = true;
-    chooser = std::make_unique<juce::FileChooser> ("Capture a space: choose the recording you made in it", settings::loadMatchFolder(),
+    chooser = std::make_unique<juce::FileChooser> ("Capture a space: choose the recording you made in it, or all its files", settings::loadMatchFolder(),
                                                    formats.getWildcardForAllFormats());
 
-    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles,
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems,
                           [this, clap] (const juce::FileChooser& fc)
                           {
-                              const auto file = fc.getResult();
+                              const auto files = fc.getResults();
                               choosing = false;
 
-                              if (file == juce::File())
+                              if (files.isEmpty())
                                   return; // cancelled
 
-                              settings::saveMatchFolder (file.getParentDirectory());
-                              processor.useRecordingAsync (file, clap);
+                              settings::saveMatchFolder (files.getFirst().getParentDirectory());
+                              processor.useRecordingAsync (recordedCapture::Recording ({ files.begin(), files.end() }), clap);
                               sendCaptureStatus();
                           });
 }

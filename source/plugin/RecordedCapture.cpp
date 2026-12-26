@@ -1,6 +1,7 @@
 #include "RecordedCapture.h"
 #include "ChannelLayouts.h"
 #include "PluginProcessor.h"
+#include "SplitFiles.h"
 
 #include <drenched/ClapCapture.h>
 
@@ -10,6 +11,87 @@ namespace drenched::recordedCapture
 namespace
 {
     using Channels = std::vector<std::vector<float>>;
+
+    /** A recording opened for reading, as one file however many it is in. */
+    struct Opened
+    {
+        std::unique_ptr<juce::AudioFormatReader> reader;
+        std::optional<AmbisonicFormat> bFormat;
+        juce::String name; // what the space is to be called
+    };
+
+    /** Opens it, or says why it can't be used. */
+    Opened open (const Recording& recording, juce::String& error)
+    {
+        juce::AudioFormatManager formats;
+        formats.registerBasicFormats();
+        std::vector<std::unique_ptr<juce::AudioFormatReader>> readers;
+        juce::StringArray names;
+
+        for (std::size_t n = 0; n < recording.files.size(); ++n)
+        {
+            const auto& file = recording.files[n];
+            readers.emplace_back (recording.bytes.empty() ? formats.createReaderFor (file)
+                                                          : formats.createReaderFor (std::make_unique<juce::MemoryInputStream> (recording.bytes[n], false)));
+            names.add (file.getFileName());
+
+            if (readers.back() == nullptr || readers.back()->numChannels < 1 || ! (readers.back()->sampleRate > 0.0))
+            {
+                error = file.getFileName() + " isn't an audio file Drenched can read. Use WAV, AIFF or FLAC.";
+                return {};
+            }
+        }
+
+        if (readers.size() == 1)
+        {
+            const auto& file = recording.files.front();
+            const auto bFormat = channelLayouts::bFormatOf (file, readers.front()->metadataValues, static_cast<int> (readers.front()->numChannels));
+            return { std::move (readers.front()), bFormat, file.getFileNameWithoutExtension() };
+        }
+
+        const auto tracks = splitFiles::tracksOf (names, error);
+
+        if (! tracks.has_value())
+            return {};
+
+        std::vector<std::unique_ptr<juce::AudioFormatReader>> inOrder;
+        const auto channelsOf = [] (unsigned int count) { return juce::String (count) + (count == 1 ? " channel" : " channels"); };
+        juce::uint32 channels = 0;
+
+        for (const auto& track : tracks->files)
+        {
+            const auto& reader = *readers[track.file];
+            const auto& first = *readers[tracks->files.front().file];
+            const auto both = [&] (const juce::String& saysFirst, const juce::String& saysThis)
+            {
+                return names[static_cast<int> (tracks->files.front().file)] + saysFirst + " and " + names[static_cast<int> (track.file)] + saysThis;
+            };
+
+            if (! juce::exactlyEqual (reader.sampleRate, first.sampleRate))
+                error = both (" is at " + juce::String (juce::roundToInt (first.sampleRate)) + " Hz", " is at " + juce::String (juce::roundToInt (reader.sampleRate)) + " Hz")
+                      + ". The files of one recording have to be at the same sample rate.";
+            else if (track.channels > 0 && reader.numChannels != track.channels)
+                error = names[static_cast<int> (track.file)] + " has " + channelsOf (reader.numChannels) + ". By its name it should have " + (track.channels == 1 ? "one." : "two.");
+            else if (track.channels == 0 && reader.numChannels != first.numChannels)
+                error = both (" has " + channelsOf (first.numChannels), " has " + channelsOf (reader.numChannels)) + ", so they aren't one recording.";
+
+            // Inputs recorded together stop together. Two takes would be two rooms' worth of
+            // guesses about where the microphones stood.
+            else if (const auto difference = static_cast<double> (std::abs (reader.lengthInSamples - first.lengthInSamples)) / reader.sampleRate; difference > 0.1)
+                error = both ({}, {}) + " aren't equally long, so they weren't recorded together. Load the files of one take.";
+
+            if (error.isNotEmpty())
+                return {};
+
+            channels += reader.numChannels;
+        }
+
+        for (const auto& track : tracks->files)
+            inOrder.push_back (std::move (readers[track.file]));
+
+        const auto isWhole = channels == 4 || channels == 9 || channels == 16;
+        return { splitFiles::join (std::move (inOrder)), isWhole ? tracks->bFormat : std::nullopt, tracks->name.isNotEmpty() ? tracks->name : juce::String ("Recording") };
+    }
 
     /** The channels from `start` on, into the vectors that aren't empty. */
     bool read (juce::AudioFormatReader& reader, std::size_t start, Channels& into)
@@ -104,6 +186,16 @@ namespace
     }
 }
 
+juce::String Recording::inWords() const
+{
+    juce::StringArray names;
+
+    for (const auto& file : files)
+        names.add (file.getFileName());
+
+    return splitFiles::inSentence (names);
+}
+
 juce::File saveSweep (const SweepFile& sweep, const juce::File& folder, juce::String& error)
 {
     const auto signal = sweepFileSignal (sweep);
@@ -135,22 +227,17 @@ juce::File saveSweep (const SweepFile& sweep, const juce::File& folder, juce::St
                                                 data, error);
 }
 
-Result workOut (const juce::File& recording, const juce::MemoryBlock* dropped, bool clap, const juce::File& folder,
+Result workOut (const Recording& recording, bool clap, const juce::File& folder,
                 const std::function<bool (double progress)>& goOn)
 {
     constexpr int mostChannels = 64;
     Result result;
+    const auto opened = open (recording, result.error);
+    const auto& reader = opened.reader;
+    const auto& bFormat = opened.bFormat;
 
-    juce::AudioFormatManager formats;
-    formats.registerBasicFormats();
-    const std::unique_ptr<juce::AudioFormatReader> reader (dropped == nullptr ? formats.createReaderFor (recording)
-                                                                              : formats.createReaderFor (std::make_unique<juce::MemoryInputStream> (*dropped, false)));
-
-    if (reader == nullptr || reader->numChannels < 1 || ! (reader->sampleRate > 0.0))
-    {
-        result.error = recording.getFileName() + " isn't an audio file Drenched can read. Use WAV, AIFF or FLAC.";
+    if (reader == nullptr)
         return result;
-    }
 
     if (clap && ! (reader->sampleRate >= 8000.0 && reader->sampleRate <= 384000.0))
     {
@@ -159,7 +246,6 @@ Result workOut (const juce::File& recording, const juce::MemoryBlock* dropped, b
     }
 
     const auto channels = static_cast<int> (std::min (reader->numChannels, static_cast<unsigned int> (mostChannels)));
-    const auto bFormat = channelLayouts::bFormatOf (recording, reader->metadataValues, static_cast<int> (reader->numChannels));
     auto rate = reader->sampleRate;
     auto speakers = 1;
     Channels heard;
@@ -215,7 +301,7 @@ Result workOut (const juce::File& recording, const juce::MemoryBlock* dropped, b
         return result;
     }
 
-    result.file = save (files, rate, folder, recording.getFileNameWithoutExtension().substring (0, 80), bFormat);
+    result.file = save (files, rate, folder, opened.name.substring (0, 80), bFormat);
 
     if (result.file == juce::File())
         result.error = "The space couldn't be saved in " + folder.getFullPathName() + ". Is the disk full?";
