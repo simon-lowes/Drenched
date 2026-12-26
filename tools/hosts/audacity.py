@@ -8,6 +8,7 @@ import json
 import os
 import pathlib
 import re
+import struct
 import subprocess
 import sys
 import threading
@@ -200,13 +201,30 @@ def escape():
 
 
 def levels (path):
-    """How loud the note is, and what comes after it, in dB."""
-    import wave
-    with wave.open (str (path)) as file:
-        assert file.getsampwidth() == 2, f"{file.getsampwidth()} bytes a sample"
-        rate, sound = file.getframerate(), np.frombuffer (file.readframes (file.getnframes()), "<i2") / 32768
-        sound = sound.reshape (-1, file.getnchannels())
-    level = lambda a, b: round (float (20 * np.log10 (1e-9 + np.sqrt (np.mean (sound[int (a * rate):int (b * rate)] ** 2)))), 1)
+    """How loud the note is, and what comes after it, in dB. Reads 16-bit WAV, and AIFF, which
+    is what Audacity writes on a Mac whatever the file is called."""
+    data = path.read_bytes()
+    order = {b"RIFF": "<", b"FORM": ">"}[data[:4]]
+    parts, at = {}, 12
+    while at + 8 <= len (data):
+        size, = struct.unpack_from (order + "I", data, at + 4)
+        parts[data[at:at + 4]] = data[at + 8:at + 8 + size]
+        at += 8 + size + size % 2
+
+    if order == "<":
+        _, channels, rate, _, _, bits = struct.unpack_from ("<HHIIHH", parts[b"fmt "])
+        sound = parts[b"data"]
+    else:
+        channels, _, bits, exponent, mantissa = struct.unpack_from (">hIhHQ", parts[b"COMM"])
+        rate = round (mantissa * 2.0 ** (exponent - 16383 - 63))
+        sound = parts[b"SSND"][8:]
+
+    assert bits == 16, f"{bits} bits a sample"
+    sound = np.frombuffer (sound, order + "i2").reshape (-1, channels) / 32768
+
+    def level (start, end):
+        return round (float (20 * np.log10 (1e-9 + np.sqrt (np.mean (sound[int (start * rate):int (end * rate)] ** 2)))), 1)
+
     return level (0.1, 0.4), level (0.6, 1.1)
 
 
@@ -239,7 +257,8 @@ try:
     ours = [c for c in listed (commands) if "renched" in json.dumps (c)]
     print ("Drenched's commands:", json.dumps (ours, indent=1)[:2000], flush=True)
 
-    pipe (f'Import2: Filename="{sound}"')
+    # With slashes: Audacity takes the \n of a Windows path for a new line.
+    pipe (f'Import2: Filename="{sound.as_posix()}"')
     settle (8, "imported")
     pipe ("SelectAll:")
     shot ("with-the-sound")
@@ -256,7 +275,7 @@ try:
     apply()
     shot ("applied")
     after = OUT / "after.wav"
-    pipe (f'Export2: Filename="{after}" NumChannels=2')
+    pipe (f'Export2: Filename="{after.as_posix()}" NumChannels=2')
     note, rings = levels (after)
     print ("The note is", note, "dB and what follows it", rings, "dB; before,", levels (sound), flush=True)
     assert note > -40 and rings > -70, "no reverb after the note"
