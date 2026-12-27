@@ -5730,10 +5730,12 @@ test ('Recording credits stays on the screen, and its list is read to the end fr
     assert.deepEqual (errors, []);
 });
 
-test ("What's new lists what changed, marks what came since the last look, and opens each window, in every look", async () =>
+test ("What's new lists what changed, marks what came since the last look, and opens each window, in every look", async t =>
 {
-    const start = (news, tipsSeen) => page.addInitScript (([n, t]) => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: {}, version: '0.1.0', build: 560,
-        prefs: { helpTags: true, news: n }, tipsSeen: t, library: [] }] }; }, [news, tipsSeen]);
+    const start = (news, tipsSeen) => page.addInitScript (([n, s]) => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: {}, version: '0.1.0', build: 560,
+        prefs: { helpTags: true, news: n }, tipsSeen: s, library: [] }] }; }, [news, tipsSeen]);
+    // later tests open as the ones before this one did, even if this one fails: tags off, no welcome
+    t.after (() => page.addInitScript (() => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: {}, prefs: { helpTags: false }, tipsSeen: true, library: [] }] }; }));
     const tool = () => page.$eval ('.brw [data-act="news"]', e => ({ says: e.querySelector ('small').textContent, marked: e.classList.contains ('mnew') }));
     const prefs = () => page.evaluate (() => window.__sent.filter (([m]) => m === 'prefs').map (([, p]) => p));
     const openTool = async () => { await page.evaluate (() => { st.browse = true; window.schedule(); }); await drawn(); };
