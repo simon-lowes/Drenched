@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 #include "CrashReports.h"
+#include "KnobPages.h"
 #include "Settings.h"
 #include "ChannelLayouts.h"
 #include "MovedFiles.h"
@@ -3879,6 +3880,28 @@ void DrenchedProcessor::processBlockBypassed (juce::AudioBuffer<float>& buffer, 
 juce::AudioProcessorParameter* DrenchedProcessor::getBypassParameter() const
 {
     return state.getParameter (ParamIDs::bypass);
+}
+
+std::uint32_t DrenchedProcessor::remoteControlsPageCount() noexcept
+{
+    return static_cast<std::uint32_t> (knobPages.size());
+}
+
+bool DrenchedProcessor::remoteControlsPageFill (std::uint32_t pageIndex, juce::String& sectionName, std::uint32_t& pageID, juce::String& pageName,
+                                                std::array<juce::AudioProcessorParameter*, CLAP_REMOTE_CONTROLS_COUNT>& knobs) noexcept
+{
+    if (pageIndex >= knobPages.size())
+        return false;
+
+    const auto& page = knobPages[pageIndex];
+    sectionName = page.section;
+    pageID = pageIndex;
+    pageName = page.name;
+
+    // A page of fewer than eight leaves the rest of the knobs alone.
+    std::transform (page.knobs.begin(), page.knobs.end(), knobs.begin(),
+                    [this] (const char* id) { return id != nullptr ? state.getParameter (id) : nullptr; });
+    return true;
 }
 
 void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)

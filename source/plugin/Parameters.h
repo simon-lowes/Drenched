@@ -10,8 +10,10 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <memory>
 #include <type_traits>
 #include <utility>
+#include <vector>
 
 namespace drenched
 {
@@ -408,6 +410,74 @@ namespace shimmerIntervals
 
 inline constexpr std::array<float, 8> defaultDecay { 2.9f, 2.8f, 2.6f, 2.4f, 2.3f, 2.0f, 1.6f, 1.1f };
 
+/** A folder in the list of parameters a host shows: a VST3 unit, an Audio Unit's clump or a
+    CLAP module. A parameter in none stands beside them. */
+struct ParameterFolder
+{
+    const char* id;
+    const char* name;
+    const char* first;
+    const char* last;
+};
+
+/** Every folder, in the order of the parameters. Some hosts keep automation by a parameter's place
+    in that order, so it never changes for the sake of a folder: each is a run of neighbours, and
+    what came in several goes (the EQ, the mic groups, ducking) takes several. No session or host
+    keeps a folder's id or name. */
+inline constexpr std::array<ParameterFolder, 18> parameterFolders { {
+    { "toneAndWidth", "Tone, width and ducking", ParamIDs::crossover, ParamIDs::monoBelow },
+    { "decay", "Decay", ParamIDs::decay.front(), ParamIDs::decay.back() },
+    { "livingTail", "Living tail", ParamIDs::living, ParamIDs::movementRate },
+    { "envelope", "Envelope", ParamIDs::reverse, ParamIDs::attack },
+    { "directSound", "Direct sound", ParamIDs::directLevel, ParamIDs::directColour },
+    { "stereo", "Stereo and position", ParamIDs::crossFeed, ParamIDs::cloudSize },
+    { "eq1to6", "EQ bands 1 to 6", ParamIDs::eqFrequency[0], ParamIDs::eqGain[5] },
+    { "rightDecay", "Right decay", ParamIDs::decayLink, ParamIDs::decayRight.back() },
+    { "eqEndsQ", "EQ low and high Q", ParamIDs::eqQ[0], ParamIDs::eqQ[5] },
+    { "eq7to12", "EQ bands 7 to 12", ParamIDs::eqFrequency[6], ParamIDs::eqQ[11] },
+    { "eqShapes", "EQ shapes", ParamIDs::eqShape.front(), ParamIDs::eqShape.back() },
+    { "eqSwitches", "EQ switches", ParamIDs::eqOn.front(), ParamIDs::eqOn.back() },
+    { "algorithm", "Algorithm", ParamIDs::diffusion, ParamIDs::density },
+    { "micGroups", "Mic groups", ParamIDs::closeFar, ParamIDs::micGroupMute.back() },
+    { "shimmerAndMorph", "Shimmer and morph", ParamIDs::shimmer, ParamIDs::morph },
+    { "micGroupMoves", "Mic group positions", ParamIDs::micGroupAcross.front(), ParamIDs::micGroupTurn.back() },
+    { "duckingMore", "Ducking and level match", ParamIDs::duckSidechain, ParamIDs::duckFocus },
+    { "intoReverb", "Into the reverb", ParamIDs::deEss, ParamIDs::drive } } };
+
+/** The parameters in the order given, which is the one hosts keep, each folder's inside it. */
+inline juce::AudioProcessorValueTreeState::ParameterLayout inFolders (std::vector<std::unique_ptr<juce::RangedAudioParameter>> parameters)
+{
+    juce::AudioProcessorValueTreeState::ParameterLayout layout;
+    std::unique_ptr<juce::AudioProcessorParameterGroup> open;
+    auto folder = parameterFolders.begin();
+
+    for (auto& parameter : parameters)
+    {
+        const auto id = parameter->getParameterID();
+
+        if (open == nullptr && folder != parameterFolders.end() && id == folder->first)
+            open = std::make_unique<juce::AudioProcessorParameterGroup> (folder->id, folder->name, ": ");
+
+        if (open == nullptr)
+        {
+            layout.add (std::move (parameter));
+            continue;
+        }
+
+        open->addChild (std::move (parameter));
+
+        if (id == folder->last)
+        {
+            layout.add (std::move (open));
+            ++folder;
+        }
+    }
+
+    // Every folder was found, and in the order of the table.
+    jassert (open == nullptr && folder == parameterFolders.end());
+    return layout;
+}
+
 inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout()
 {
     using namespace juce;
@@ -444,7 +514,16 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
         return range;
     };
 
-    AudioProcessorValueTreeState::ParameterLayout layout;
+    // In the order hosts see them: a new parameter goes last, and its version hint (the number
+    // beside its id) is one more than the last one's. Logic and GarageBand keep automation by a
+    // parameter's place in the Audio Unit's list, which JUCE sorts by hint, then by the id's hash:
+    // one that shared an older one's hint would land among those and move their automation about.
+    // Those with 1 are what build 467 had, a beta people have made songs with.
+    struct
+    {
+        void add (std::unique_ptr<RangedAudioParameter> parameter) { all.push_back (std::move (parameter)); }
+        std::vector<std::unique_ptr<RangedAudioParameter>> all;
+    } layout;
 
     layout.add (std::make_unique<Float> ("Mix", ParameterID { ParamIDs::mix, 1 }, "Mix",
                                          NormalisableRange<float> (0.0f, 100.0f, 1.0f), 30.0f, percent));
@@ -702,43 +781,43 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
     }
 
     // Ducking follows the input until told to follow the sidechain, as it always did.
-    layout.add (std::make_unique<Bool> ("Duck SC", ParameterID { ParamIDs::duckSidechain, 1 }, "Ducking from sidechain", false));
+    layout.add (std::make_unique<Bool> ("Duck SC", ParameterID { ParamIDs::duckSidechain, 2 }, "Ducking from sidechain", false));
 
     // 250 ms is how it always came back.
-    layout.add (std::make_unique<Float> ("Duck ret", ParameterID { ParamIDs::duckReturn, 1 }, "Ducking return",
+    layout.add (std::make_unique<Float> ("Duck ret", ParameterID { ParamIDs::duckReturn, 3 }, "Ducking return",
                                          logRange (50.0f, 2000.0f, 1.0f), 250.0f, millis));
 
     // Off is how spaces always played: brought to one energy, not one loudness.
-    layout.add (std::make_unique<Bool> ("LvlMatch", ParameterID { ParamIDs::levelMatch, 1 }, "Level match", false));
+    layout.add (std::make_unique<Bool> ("LvlMatch", ParameterID { ParamIDs::levelMatch, 4 }, "Level match", false));
 
     // 0 % turns the whole reverb down, which is all ducking used to do.
-    layout.add (std::make_unique<Float> ("Duck foc", ParameterID { ParamIDs::duckFocus, 1 }, "Ducking focus",
+    layout.add (std::make_unique<Float> ("Duck foc", ParameterID { ParamIDs::duckFocus, 5 }, "Ducking focus",
                                          NormalisableRange<float> (0.0f, 100.0f, 1.0f), 0.0f, percent));
 
     // The same notes as the pre-delay's, but the first is Gate's own milliseconds.
     auto gateNames = noteNames;
     gateNames.set (0, "In ms");
-    layout.add (std::make_unique<Choice> ("GateNote", ParameterID { ParamIDs::gateNote, 1 }, "Gate note", gateNames, 0));
+    layout.add (std::make_unique<Choice> ("GateNote", ParameterID { ParamIDs::gateNote, 6 }, "Gate note", gateNames, 0));
 
-    layout.add (std::make_unique<Float> ("De-ess", ParameterID { ParamIDs::deEss, 1 }, "De-ess",
+    layout.add (std::make_unique<Float> ("De-ess", ParameterID { ParamIDs::deEss, 7 }, "De-ess",
                                          NormalisableRange<float> (0.0f, 100.0f, 1.0f), 0.0f, percent));
 
-    layout.add (std::make_unique<Float> ("Echo", ParameterID { ParamIDs::echo, 1 }, "Echo",
+    layout.add (std::make_unique<Float> ("Echo", ParameterID { ParamIDs::echo, 8 }, "Echo",
                                          NormalisableRange<float> (0.0f, 100.0f, 1.0f), 0.0f, percent));
-    layout.add (std::make_unique<Float> ("EchoTime", ParameterID { ParamIDs::echoTime, 1 }, "Echo time",
+    layout.add (std::make_unique<Float> ("EchoTime", ParameterID { ParamIDs::echoTime, 9 }, "Echo time",
                                          logRange (30.0f, 2000.0f, 1.0f), 375.0f, millis));
 
     // Silent until Echo is turned up, so it can start on the note echoes are most used at.
-    layout.add (std::make_unique<Choice> ("EchoNote", ParameterID { ParamIDs::echoNote, 1 }, "Echo note", gateNames,
+    layout.add (std::make_unique<Choice> ("EchoNote", ParameterID { ParamIDs::echoNote, 10 }, "Echo note", gateNames,
                                           gateNames.indexOf ("1/8D")));
 
-    layout.add (std::make_unique<Float> ("Drive", ParameterID { ParamIDs::drive, 1 }, "Drive",
+    layout.add (std::make_unique<Float> ("Drive", ParameterID { ParamIDs::drive, 11 }, "Drive",
                                          NormalisableRange<float> (0.0f, 100.0f, 1.0f), 0.0f, percent));
 
     // Off, Morph moves the whole room, which is all it used to do.
-    layout.add (std::make_unique<Bool> ("MrphTail", ParameterID { ParamIDs::morphTail, 1 }, "Morph the tail only", false));
+    layout.add (std::make_unique<Bool> ("MrphTail", ParameterID { ParamIDs::morphTail, 12 }, "Morph the tail only", false));
 
-    return layout;
+    return inFolders (std::move (layout.all));
 }
 
 } // namespace drenched

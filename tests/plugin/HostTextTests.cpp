@@ -4,7 +4,11 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <set>
 
 using namespace drenched;
@@ -12,7 +16,8 @@ using namespace drenched;
 /*  Hosts show each control by its name and its value as text (automation lanes, generic
     editors, control surfaces) and let people type a value in. The names must tell controls
     apart even where a host has room for only a few characters, the text must read back as
-    the value it shows, and a typed value must mean what it would in the plugin's own fields. */
+    the value it shows, and a typed value must mean what it would in the plugin's own fields.
+    Some hosts also show the controls in folders, and some hand a controller pages of them. */
 
 namespace
 {
@@ -160,4 +165,107 @@ TEST_CASE ("Hosts with little room still tell every control apart", "[plugin][ho
     CHECK (find (*p, ParamIDs::eqOn[7]).getName (8) == "EQ 8 on");   // the whole name fits
     CHECK (find (*p, ParamIDs::eqOn[11]).getName (7) == "EQ 12 O");
     CHECK (find (*p, ParamIDs::mix).getName (8) == "Mix");
+}
+
+TEST_CASE ("Hosts get the controls in folders", "[plugin][hosttext]")
+{
+    testing::Plugin p;
+    juce::StringArray beside;
+    std::set<juce::String> names;
+    std::set<int> units;
+    std::size_t folder = 0;
+
+    for (const auto* node : p->getParameterTree())
+    {
+        const auto* group = node->getGroup();
+
+        if (group == nullptr)
+        {
+            beside.add (dynamic_cast<juce::RangedAudioParameter&> (*node->getParameter()).paramID);
+            continue;
+        }
+
+        INFO (group->getName());
+        REQUIRE (folder < parameterFolders.size());
+        const auto& wanted = parameterFolders[folder++];
+        CHECK (group->getName() == wanted.name);
+
+        // An Audio Unit has no folders inside folders, and a CLAP host reads a slash as one.
+        CHECK (group->getSubgroups (true).isEmpty());
+        CHECK_FALSE (group->getName().containsChar ('/'));
+        CHECK (names.insert (group->getName()).second);
+
+        // A VST3 host knows a folder by this number, where 0 is the plugin itself.
+        const auto unit = group->getID().hashCode() & 0x7fffffff;
+        CHECK (unit != 0);
+        CHECK (units.insert (unit).second);
+
+        const auto inside = group->getParameters (false);
+        REQUIRE (inside.size() >= 2);
+        CHECK (dynamic_cast<juce::RangedAudioParameter&> (*inside.getFirst()).paramID == wanted.first);
+        CHECK (dynamic_cast<juce::RangedAudioParameter&> (*inside.getLast()).paramID == wanted.last);
+    }
+
+    CHECK (folder == parameterFolders.size());
+
+    // Few enough to find beside the folders. A new control belongs here only if it is one
+    // people reach for first; otherwise in a folder, a new one if it can't join the last.
+    CHECK (beside == juce::StringArray { ParamIDs::mix, ParamIDs::output, ParamIDs::predelay, ParamIDs::size, ParamIDs::brightness,
+                                         ParamIDs::earlyLate, ParamIDs::distance, ParamIDs::freeze, ParamIDs::predelaySync,
+                                         ParamIDs::scene, ParamIDs::bypass, ParamIDs::predelayNote, ParamIDs::gateNote, ParamIDs::morphTail });
+}
+
+TEST_CASE ("A controller gets the controls in pages of eight knobs", "[plugin][hosttext]")
+{
+    testing::Plugin p;
+    REQUIRE (p->supportsRemoteControls());
+
+    std::set<std::uint32_t> ids;
+    std::set<juce::String> names;
+    std::set<juce::AudioProcessorParameter*> onPages;
+    juce::StringArray sections;
+    std::uint32_t id = 0;
+    juce::String section, name;
+    std::array<juce::AudioProcessorParameter*, CLAP_REMOTE_CONTROLS_COUNT> knobs {};
+
+    for (std::uint32_t page = 0; page < p->remoteControlsPageCount(); ++page)
+    {
+        REQUIRE (p->remoteControlsPageFill (page, section, id, name, knobs));
+        INFO (section << ", " << name);
+        CHECK (ids.insert (id).second);
+        CHECK (names.insert (name).second);
+        CHECK (name.isNotEmpty());
+
+        // A section's pages follow one another: hosts step through them with one button.
+        if (sections.isEmpty() || sections[sections.size() - 1] != section)
+        {
+            CHECK_FALSE (sections.contains (section));
+            sections.add (section);
+        }
+
+        // Knobs without gaps, each a control of this plugin that can be automated, on one page only.
+        auto count = std::size_t { 0 };
+
+        while (count < knobs.size() && knobs[count] != nullptr)
+        {
+            INFO (knobs[count]->getName (100));
+            CHECK (p->getParameters().contains (knobs[count]));
+            CHECK (knobs[count]->isAutomatable());
+            CHECK (onPages.insert (knobs[count]).second);
+            ++count;
+        }
+
+        CHECK (count >= 5);
+        CHECK (std::all_of (knobs.begin() + static_cast<std::ptrdiff_t> (count), knobs.end(), [] (const auto* knob) { return knob == nullptr; }));
+    }
+
+    CHECK_FALSE (p->remoteControlsPageFill (p->remoteControlsPageCount(), section, id, name, knobs));
+
+    // The first page is the main controls, and the decay curve is a page, low to high.
+    REQUIRE (p->remoteControlsPageFill (0, section, id, name, knobs));
+    CHECK (knobs[0] == &find (*p, ParamIDs::mix));
+    CHECK (knobs[7] == &find (*p, ParamIDs::output));
+    REQUIRE (p->remoteControlsPageFill (1, section, id, name, knobs));
+    CHECK (knobs[0] == &find (*p, ParamIDs::decay.front()));
+    CHECK (knobs[7] == &find (*p, ParamIDs::decay.back()));
 }

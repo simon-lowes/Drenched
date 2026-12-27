@@ -30,6 +30,7 @@ var NEWS=[
   [203,'Undo and Redo','Beside A and B: up to 100 steps back through what you change in this window.'],
   [241,'Waterfall in its own window','Keep it open beside your DAW while you work.','wf','Waterfall'],
   [228,'Mute and Solo for each speaker','In Reverb speakers, to check what each one gets.','speakers','Reverb speakers'],
+  [251,'Folders in your DAW\u2019s parameter list','DAWs that group a plugin\u2019s parameters show Drenched\u2019s in folders, such as Decay and Mic groups. In Bitwig Studio, a controller\u2019s eight knobs have pages ready made.'],
   [238,'At home in more DAWs','The space bar and other keys you don\u2019t use here reach your DAW again, the corner drags to resize, and exports keep their first moments.']]]];
 var NEWS_LATEST=NEWS.reduce(function(m,g){return g[1].reduce(function(n,x){return Math.max(n,x[0]);},m);},0);
 /* how many entries came after the one numbered `seen` */

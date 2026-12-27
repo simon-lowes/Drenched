@@ -6,13 +6,17 @@
 
 #include <catch2/catch_test_macros.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdlib>
 #include <functional>
 #include <map>
 #include <numbers>
 #include <optional>
+#include <set>
+#include <tuple>
 #include <vector>
 
 using namespace drenched;
@@ -1587,6 +1591,52 @@ TEST_CASE ("Every parameter that has shipped is still there, the same", "[sessio
     // In the same order, which some hosts follow.
     if (unlisted.isEmpty() && listed.size() == shipped.size())
         CHECK (listed == shipped);
+}
+
+TEST_CASE ("New parameters leave the ones before them where an Audio Unit listed them", "[sessions]")
+{
+    // Logic and GarageBand keep automation by a parameter's place in the Audio Unit's list, not by
+    // its id. JUCE sorts that list by version hint, then by the id's hash (GetParameterList in
+    // juce_audio_plugin_client_AU_1.mm), so a new parameter that shared the hint of older ones would
+    // land among them, and a song's automation of one control would play another. Each new one takes
+    // the next hint instead, which puts it last. (Build 467, the testers' beta of 17 December 2026,
+    // had the first 135, all with hint 1: that list is as it is.)
+    constexpr std::size_t inBuild467 = 135;
+    testing::Plugin plugin;
+    std::vector<const juce::RangedAudioParameter*> parameters;
+
+    for (const auto* parameter : plugin->getParameters())
+        parameters.push_back (dynamic_cast<const juce::RangedAudioParameter*> (parameter));
+
+    // The list of a version with only the first so many of them.
+    const auto listOf = [&] (std::size_t count)
+    {
+        std::vector<std::tuple<int, int, juce::String>> list;
+
+        for (std::size_t i = 0; i < count; ++i)
+            list.emplace_back (parameters[i]->getVersionHint(), parameters[i]->paramID.hashCode() & 0x7fffffff, parameters[i]->paramID);
+
+        std::sort (list.begin(), list.end());
+        return list;
+    };
+
+    REQUIRE (parameters.size() >= inBuild467);
+
+    for (std::size_t i = 0; i < inBuild467; ++i)
+        CHECK (parameters[i]->getVersionHint() == 1);
+
+    for (auto count = inBuild467; count < parameters.size(); ++count)
+    {
+        INFO (parameters[count]->paramID << " needs version hint " << parameters[count - 1]->getVersionHint() + 1);
+        const auto before = listOf (count), after = listOf (count + 1);
+        CHECK (std::equal (before.begin(), before.end(), after.begin()));
+    }
+
+    // Two ids with one hash would be one parameter to every host.
+    std::set<int> hashes;
+
+    for (const auto* parameter : parameters)
+        CHECK (hashes.insert (parameter->paramID.hashCode() & 0x7fffffff).second);
 }
 
 TEST_CASE ("Every parameter is in the list the interface follows", "[session]")
