@@ -20,6 +20,72 @@ permissions:
   contents: read
 
 jobs:
+  # For trying the two scripts only: main's installers, opened on a Mac and on Windows.
+  see-trial-mac:
+    name: Trial, the installed app on a Mac
+    if: github.event_name == 'pull_request'
+    runs-on: macos-15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          run-id: 52109502585
+          github-token: ${{ github.token }}
+          name: Drenched-0.1.0-build-649-macOS.dmg
+          path: got
+      - name: Install
+        run: |
+          ls -la got
+          hdiutil attach -nobrowse -mountpoint "$RUNNER_TEMP/disk" got/*.dmg
+          sudo installer -pkg "$RUNNER_TEMP"/disk/*.pkg -target /
+      - name: Open the installed app and look at its window
+        run: |
+          mkdir -p "$RUNNER_TEMP/seen"
+          bash .github/scripts/see-app.sh /Applications/Drenched.app "$RUNNER_TEMP/seen/drenched-mac.png"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: seen-mac
+          path: ${{ runner.temp }}/seen
+          retention-days: 3
+
+  see-trial-windows:
+    name: Trial, the installed app on Windows
+    if: github.event_name == 'pull_request'
+    runs-on: windows-2022
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          run-id: 52109502585
+          github-token: ${{ github.token }}
+          name: Drenched-0.1.0-build-649-Windows-Setup.exe
+          path: got
+      - name: Install
+        shell: pwsh
+        run: |
+          Get-ChildItem got
+          $run = Start-Process (Get-ChildItem got\*.exe)[0].FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
+          if ($run.ExitCode -ne 0) { exit 1 }
+      - name: Open the installed app and look at its window
+        shell: powershell
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\seen" | Out-Null
+          & .github\scripts\see-app.ps1 -App "$env:ProgramFiles\Drenched\Drenched.exe" -Picture "$env:RUNNER_TEMP\seen\drenched-windows.png"
+          exit $LASTEXITCODE
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: seen-windows
+          path: ${{ runner.temp }}/seen
+          retention-days: 3
+
   server:
     name: Activation server
     if: github.event_name != 'schedule'
