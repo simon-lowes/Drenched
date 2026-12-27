@@ -1,0 +1,47 @@
+name: Publish the list of spaces
+
+# Puts library/spaces.json, as it is on this branch, in the prerelease it names ("spaces-1"),
+# without building any recording. Every Drenched fetches that list once a day when Spaces is
+# opened, so this is how copies already out hear of
+# - words that changed for a space published before, which they show from their next start;
+# - the picture of such a space ("pic"), if they hold it: the pictures are inside the plugin,
+#   so a copy made before the picture goes on showing the one for that kind of space;
+# - a newer Drenched: commit
+#     "latest": {"version": "0.2.0", "build": 600}
+#   to library/spaces.json (the build number is the Build workflow's run number for those
+#   installers) once the installers are where people get them. What's new then says so in
+#   every older build.
+# Runs only by hand (Actions > Publish the list of spaces > Run workflow).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: spaces
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TAG: spaces-1
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the list
+        run: |
+          gh release view "$TAG" --json assets > "$RUNNER_TEMP/release.json"
+          gh release download "$TAG" --pattern spaces.json --dir "$RUNNER_TEMP"
+          python3 tools/library/check_listing.py library/spaces.json "$RUNNER_TEMP/spaces.json" "$RUNNER_TEMP/release.json"
+      - name: Upload it to the release
+        # --clobber takes the old list away first, so a failed upload is tried again at once.
+        run: |
+          for wait in 5 20 60; do
+            gh release upload "$TAG" --clobber library/spaces.json && exit 0
+            sleep "$wait"
+          done
+          gh release upload "$TAG" --clobber library/spaces.json

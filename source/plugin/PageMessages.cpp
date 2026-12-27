@@ -469,8 +469,8 @@ void PageMessages::onGesture (const juce::var& payload)
 }
 
 /** A preference the page keeps per computer: only the keys the settings know, helpTags read as a
-    boolean, hiddenTips as a list of catalogue keys (anything else in it dropped) and favourite
-    as a space's id, starred or not, so the page
+    boolean, hiddenTips as a list of catalogue keys (anything else in it dropped), news as a
+    whole number and favourite as a space's id, starred or not, so the page
     can never write anything else into the settings file. */
 void PageMessages::onPrefs (const juce::var& payload)
 {
@@ -495,6 +495,9 @@ void PageMessages::onPrefs (const juce::var& payload)
 
         if (key == "sound" && drySounds::exists (value.toString()))
             out->setProperty (key, value.toString());
+
+        if (key == "news" && value.isInt() && static_cast<int> (value) > 0)
+            out->setProperty (key, value);
 
         if (key == "favourite" && settings::isSpaceId (value["id"].toString()))
         {

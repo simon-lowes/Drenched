@@ -51,7 +51,7 @@ function gesture(ids,begin){if(JUCE)JUCE.emitEvent('gesture',{ids:ids,begin:!!be
 var irEvent=null,shortened=0,sceneSeen=false;
 function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},from=twSnap(),settle=false;
  if(u.bpm!=null)st.bpm=+u.bpm||0;
- if(u.newer!=null){var nw=!!u.newer;if(nw&&!st.newer){st.hint=null;st.note='<b>Saved by a newer Drenched.</b> This version plays the session differently, and keeps what it saved untouched until you change it.';}st.newer=nw;}
+ if(u.newer!=null){var nw=!!u.newer;if(nw&&!st.savedByNewer){st.hint=null;st.note='<b>Saved by a newer Drenched.</b> This version plays the session differently, and keeps what it saved untouched until you change it.';}st.savedByNewer=nw;}
  if(u.shortened!=null){var sh=+u.shortened||0;if(sh>0&&sh!==shortened){st.hint=null;
    st.note='<b>Shortened to '+sh.toFixed(1)+' s.</b> The 32-bit version only has memory for this much of a surround reverb at this sample rate. The 64-bit version plays it in full.';}
   shortened=sh;}
@@ -240,7 +240,20 @@ function creditsHTML(){var seen={},rows=[];LIBRARY.forEach(function(x){var k=x.c
  return '<div class="cap crd" role="dialog" aria-modal="true" aria-labelledby="crd-h" tabindex="-1" data-fid="dlg-crd"><div class="cbox"><div class="chd"><h2 id="crd-h">Recording credits</h2><button class="cx" data-act="credits" aria-label="Close">Close</button></div>'+
   '<p>The recorded spaces, the photographs of them and the test sounds are used under the licences below. Thank you to everyone who made and shared them.</p>'+
   '<div class="crs" role="region" data-fid="crd-list" tabindex="0" aria-label="Credits and licences"><h3>Recordings</h3>'+(rows.length?creditList(rows):'<p>This build has no recorded spaces.</p>')+'<h3>Photographs of the spaces</h3>'+creditList(PHOTOS)+'<h3>Test sounds</h3>'+creditList(DRY)+'<h3>The scene model that reads photographs</h3>'+model+'</div>'+
-  '<p>The other pictures are photorealistic illustrations made with AI (Google Gemini; OpenAI GPT Image for the chapel, car park, live room, Tyndaris and Sant Climent de Ta\u00fcll) for Drenched, not photographs. Each recorded space\u2019s was made from a description of that room: an impression of it, not how it looks exactly. The modelled spaces, your own IR and the welcome show a kind of space.</p></div></div>';}
+  '<p>The other pictures are photorealistic illustrations made with AI (Google Gemini; OpenAI GPT Image for the chapel, car park, live room, Tyndaris, Gdynia and Sant Climent de Ta\u00fcll) for Drenched, not photographs. Each recorded space\u2019s was made from a description of that room: an impression of it, not how it looks exactly. The modelled spaces, your own IR and the welcome show a kind of space.</p></div></div>';}
+
+/* ---- what's new (news.js): what changed, marked where it came after the last look on this computer
+   (st.newsFrom, as it was when the page opened, so the marks are still there on coming back from a
+   window an entry opened), and the name of a newer Drenched when the list of spaces told of one ---- */
+st.news=false;st.newsSeen=0;st.newsFrom=0;st.about={version:'',build:0};st.latest=null;
+function newsRead(){if(st.newsSeen>=NEWS_LATEST)return;st.newsSeen=NEWS_LATEST;if(JUCE)JUCE.emitEvent('prefs',{news:NEWS_LATEST});}
+function openNews(){st.news=true;newsRead();}
+function newsHTML(){var n=newsAfter(st.newsFrom),v=st.about.version;
+ return '<div class="cap crd nws" role="dialog" aria-modal="true" aria-labelledby="nws-h" tabindex="-1" data-fid="dlg-nws"><div class="cbox"><div class="chd"><h2 id="nws-h">What\u2019s new</h2><button class="cx" data-act="news" aria-label="Close">Close</button></div>'+
+  (st.latest?'<p class="nws-out"><b>Drenched '+esc(st.latest.version)+' is out.</b> Get it where you got this one, and install it over the top. Your projects, presets and downloads stay.</p>':'')+
+  '<p>'+(v?'You have Drenched '+esc(v)+(st.about.build?', build '+st.about.build:'')+'. ':'')+(n&&st.newsFrom?n+(n===1?' new thing is':' new things are')+' marked below.':'The latest additions, with a button to try them.')+'</p>'+
+  '<div class="crs" role="region" data-fid="nws-list" tabindex="0" aria-label="What changed">'+NEWS.map(function(g){return '<h3>'+esc(g[0])+'</h3><ul class="crl">'+g[1].map(function(x){
+   return '<li><div><b>'+esc(x[1])+(st.newsFrom&&x[0]>st.newsFrom?' <em>New</em>':'')+'</b><span>'+esc(x[2])+'</span></div>'+(x[3]?'<button data-act="newsgo" data-v="'+x[3]+'">Open '+esc(x[4])+'</button>':'')+'</li>';}).join('')+'</ul>';}).join('')+'</div></div></div>';}
 
 /* ---- each speaker's reverb level and delay, its mute and a solo, with a meter per output ---- */
 st.spk=false;st.speakers=[];st.spkSolo=[];st.outputs=[{name:'L',wet:true},{name:'R',wet:true}];st.spkM=[];
@@ -353,7 +366,7 @@ var pendingSpace='';
 function onLibrary(list){if(!Array.isArray(list))return;st.brwSim=null;recompose(function(){setLibrary(list);});
  if(pendingSpace){var pi=spaceIndex(pendingSpace);if(pi>=0){st.sp=pi;lastUi.spaceId=pendingSpace;pendingSpace='';}}renderLive();}
 /* the spaces published since this build, for the browser */
-function onNewer(m){if(!m||typeof m!=='object')return;st.newer=m;if(st.browse)renderLive();}
+function onNewer(m){if(!m||typeof m!=='object')return;st.newer=m;st.latest=m.latest&&typeof m.latest.version==='string'?m.latest:null;if(st.browse||st.news)renderLive();}
 /* the spaces used lately, by id: asked for each time the browser opens, as other windows and projects add to them */
 function onRecent(ids){if(!Array.isArray(ids))return;st.recent=ids.filter(function(k){return typeof k==='string';});if(!st.browse)return;if(st.brwKind==='recent')brwHere();renderLive();if(st.brwKind==='recent')brwReveal();}
 function onSpectrum(m){if(!m||!Array.isArray(m.levels))return;for(var i=0;i<31;i++){var v=+m.levels[i];if(!isFinite(v))v=-100;specCur[i]=Math.max(v,specCur[i]-SPEC_FALL);}drawSpectra();}
@@ -757,7 +770,7 @@ function fitText(){var sc=live.querySelector('.screen');if(!sc)return;
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',function(){fitText();});
 function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,fid=af?af.getAttribute('data-fid'):null,bl=live.querySelector('.brw-list,.scl,.crs'),blt=bl?bl.scrollTop:0;
  var text=!!af&&af.matches('input,textarea'),v=text?af.value:'',s0=text?af.selectionStart:0,s1=text?af.selectionEnd:0,all=text&&s0===0&&s1===v.length,typed=text&&af!==committed&&v!==af.defaultValue?af:null;
- resetIds();var html=ALONE?'<div class="sys s-'+st.skin+' screen"'+(STYLE[st.skin]?' style="'+STYLE[st.skin](st)+'"':'')+'></div>':screenHTML(st.skin,viewState());if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.prs)html=html.slice(0,-6)+presetsHTML()+'</div>';if(st.irs)html=html.slice(0,-6)+irsHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';html=uniqueFids(html);
+ resetIds();var html=ALONE?'<div class="sys s-'+st.skin+' screen"'+(STYLE[st.skin]?' style="'+STYLE[st.skin](st)+'"':'')+'></div>':screenHTML(st.skin,viewState());if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.news)html=html.slice(0,-6)+newsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.prs)html=html.slice(0,-6)+presetsHTML()+'</div>';if(st.irs)html=html.slice(0,-6)+irsHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';html=uniqueFids(html);
  var t=document.createElement('template');t.innerHTML=html;morphKids(live,t.content,typed);
  var kept=!!af&&live.contains(af);
  if(kept&&typed){if(af.value!==v){af.value=v;af.setSelectionRange(s0,s1);}}
@@ -789,7 +802,7 @@ function menuFit(){var pm=live.querySelector('.pc-menu');if(!pm)return;var sc=li
 var noteShown=null,noteAt=0,noteT=0;
 function noteTimer(){if(st.note===noteShown)return;noteShown=st.note;noteAt=Date.now();clearTimeout(noteT);
  if(st.note)noteT=setTimeout(function(){if(st.note===noteShown&&!st.noteOpen){st.note=null;renderLive();}},st.note===errNote?15000:9000);}
-function dialogOpen(){return !ALONE&&!!(st.mics||st.skins||st.browse||st.capture||st.desc||st.lic||st.rep||st.credits||st.spk||st.scn||st.prs||st.irs||st.eq||st.wf||st.tour!=null);}
+function dialogOpen(){return !ALONE&&!!(st.mics||st.skins||st.browse||st.capture||st.desc||st.lic||st.rep||st.credits||st.news||st.spk||st.scn||st.prs||st.irs||st.eq||st.wf||st.tour!=null);}
 function topDialog(){var sc=live.firstElementChild,d=null;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling)if(c.getAttribute('role')==='dialog')d=c;return d;}
 function modal(d){var sc=live.firstElementChild;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling){var bg=!!d&&c!==d;if(bg!==c.hasAttribute('inert')){if(bg)c.setAttribute('inert','');else c.removeAttribute('inert');}}}
 function tabStops(d){return Array.prototype.filter.call(d.querySelectorAll('button,input,select,textarea,[tabindex]'),function(x){return !x.disabled&&x.getAttribute('tabindex')!=='-1'&&!x.closest('[inert]')&&x.getClientRects().length>0;});}
@@ -987,7 +1000,7 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
  if(e.key==='Escape'&&st.noteOpen&&!dialogOpen()){st.noteOpen=null;e.preventDefault();renderLive();return;}
  if(st.tour!=null&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!(t.matches&&t.matches('input,textarea'))){if(e.key==='ArrowRight')tourNext();else tourBack();e.preventDefault();renderLive();sync();syncUi();return;}
  if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!dialogOpen()&&!(t.matches&&t.matches('input,textarea'))){openTour(false);e.preventDefault();renderLive();return;}
- if(e.key==='Escape'&&dialogOpen()){if(st.tour!=null)closeTour();else if(st.skins||st.browse){st.skins=false;st.browse=false;}else if(st.wf)st.wf=false;else if(st.mics)st.mics=false;else if(st.eq)st.eq=false;else if(st.prs)st.prs=false;else if(st.irs)st.irs=false;else if(st.scn)st.scn=false;else if(st.spk)st.spk=false;else if(st.credits)st.credits=false;else if(st.rep)st.rep=false;else if(st.lic)st.lic=false;else if(st.desc)st.desc=false;else st.capture=false;e.preventDefault();renderLive();sync();return;}
+ if(e.key==='Escape'&&dialogOpen()){if(st.tour!=null)closeTour();else if(st.skins||st.browse){st.skins=false;st.browse=false;}else if(st.wf)st.wf=false;else if(st.mics)st.mics=false;else if(st.eq)st.eq=false;else if(st.prs)st.prs=false;else if(st.irs)st.irs=false;else if(st.scn)st.scn=false;else if(st.spk)st.spk=false;else if(st.credits)st.credits=false;else if(st.news)st.news=false;else if(st.rep)st.rep=false;else if(st.lic)st.lic=false;else if(st.desc)st.desc=false;else st.capture=false;e.preventDefault();renderLive();sync();return;}
  // Undo and Redo, but in a text field, which has its own; with nothing to undo the key is left for the host
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!(t.matches&&t.matches('input,textarea'))){var zk=e.key.toLowerCase(),hs=zk==='z'?(e.shiftKey?'redo':'undo'):zk==='y'&&!e.shiftKey&&!MAC?'redo':'';
   if(hs&&st[hs]&&JUCE){JUCE.emitEvent(hs,{});e.preventDefault();return;}}
@@ -1169,6 +1182,8 @@ function describeControls(){var sc=live.firstElementChild;if(!sc)return;var els=
 live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
  if(!b){var was=st.posOpen;st.posOpen=false;if(st.browse&&!e.target.closest('.brw .cbox')){st.browse=false;renderLive();}else if(was)renderLive();return;}
  var a=b.getAttribute('data-act'),v=b.getAttribute('data-v'),wasOpen=dialogOpen(),from=refOf(b),before=twSnap();if(a!=='browse'&&a!=='pick'&&a!=='helptags'&&a!=='tipsshow'&&a.indexOf('brw')!==0)st.browse=false;if(a!=='posmenu')st.posOpen=false;clearTimeout(tagT);var was=st.tag;st.tag=null;
+ // What's new opens the window an entry is about, in its own place
+ if(a==='newsgo'){st.news=false;a=v;v=null;}
  if(rigAct(a,v)){}else switch(a){
   case 'mode':st.mode=v;st.note=v==='stage'?'<b>Stage view</b> for post: large numerals, channel meters and locks, on the same tokens.':'<b>Studio view</b>: the space and its decay lead.';st.hint=null;break;
   case 'slot':if(v!==st.slot){st.slots[st.slot]=snap(st);var nx=st.slots[v]||snap(st);Object.keys(nx).forEach(function(k){st[k]=Array.isArray(nx[k])?nx[k].slice():nx[k];});st.slot=v;st.abWas=null;st.hint=null;st.note='<b>Snapshot '+v+'.</b> Changes now go to '+v+'. Switch back to compare; Presets can copy '+v+' over '+(v==='A'?'B':'A')+'.';
@@ -1210,6 +1225,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'brwclear':st.brwQ='';st.brwKind='all';st.brwWords=[];st.brwCur=0;break;
   case 'findir':st.browse=false;st.hint=null;if(JUCE){JUCE.emitEvent('loadIr',{keep:true});st.note='Choose the file this session used. Your decay and other settings stay as they are.';}else st.note='<b>Find</b> opens a file chooser in the plugin.';break;
   case 'loadir':st.browse=false;st.irs=false;st.hint=null;if(JUCE){JUCE.emitEvent('loadIr',{});st.note='Choose a WAV, AIFF, FLAC or SOFA impulse response: mono, stereo, true stereo, surround up to 9.1.6, or B-format. If it is split by channel, such as Hall L and Hall R, select all its files.';}else st.note='<b>Load your own IR</b> opens a file chooser in the plugin.';break;
+  case 'news':if(st.news)st.news=false;else openNews();st.browse=false;st.hint=null;break;
   case 'credits':st.credits=!st.credits;st.browse=false;st.hint=null;break;
   case 'loadclear':st.loadOver=0;st.loadNear=0;st.loadLog=[];st.note='The CPU warning is cleared. Nothing was changed for you.';break;
   case 'report':st.rep=!st.rep;st.browse=false;st.hint=null;if(st.rep){st.report.message='';st.report.state='idle';if(JUCE)JUCE.emitEvent('reportOpen',{});}break;
@@ -1369,7 +1385,7 @@ function dropPresets(ps,irs){var n=ps.length===1?ps[0].name:'These presets';drop
  if(!JUCE){st.note='Dropping a preset adds it in the plugin.';schedule();return;}
  if(dropBytes(ps)>DROP_PIECE||ps.length>200){dropBad(n,ps.length===1?'is too large to be a preset.':'are too many at once. Drop fewer.');schedule();return;}
  Promise.all(ps.map(function(p){return p.text();})).then(function(ts){
-   dropWith={irs:irs,many:ps.length>1};st.wf=st.mics=st.eq=st.irs=st.scn=st.spk=st.credits=st.rep=st.desc=st.skins=false;if(st.tour!=null)closeTour();st.prs=true;st.prsTab='own';st.prsQ='';st.prsMsg='';st.prsBad=false;st.prsAsk='';
+   dropWith={irs:irs,many:ps.length>1};st.wf=st.mics=st.eq=st.irs=st.scn=st.spk=st.credits=st.news=st.rep=st.desc=st.skins=false;if(st.tour!=null)closeTour();st.prs=true;st.prsTab='own';st.prsQ='';st.prsMsg='';st.prsBad=false;st.prsAsk='';
    JUCE.emitEvent('presetAdd',{files:ps.map(function(p,i){return {name:p.name.replace(/\.[^.]+$/,''),text:ts[i]};})});schedule();},
   function(){dropBad(n,'couldn\u2019t be read.');schedule();});}
 /* What is wrong with a dropped file, on the main display and in the Presets window, which may
@@ -1437,7 +1453,9 @@ function sendDropped(fs,keep,method){var id=Date.now()%1e9,n=dropName(fs),all=dr
 var init=null;
 try{var d=window.__JUCE__&&window.__JUCE__.initialisationData&&window.__JUCE__.initialisationData.drenched;if(d&&d.length)init=d[0];}catch(_){}
 if(init&&init.display){displayAlone();if(WF_VIEWS.some(function(v){return v[0]===init.display;}))st.wfView=init.display;}
-if(init){setLibrary(init.library);Object.assign(st,{sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});applyFromHost(init);if(init.licence)Object.assign(st.licence,init.licence);if(init.report){Object.assign(st.report,init.report);if(init.report.crash)st.rep=true;}st.bits=+init.bits||64;if(init.prefs&&init.prefs.helpTags===false)st.helpTags=false;if(init.prefs&&Array.isArray(init.prefs.hiddenTips))st.tipsHidden=init.prefs.hiddenTips.filter(function(k){return typeof k==='string'&&HELP[k];});if(init.prefs&&Array.isArray(init.prefs.favourites))st.favs=init.prefs.favourites.filter(function(k){return typeof k==='string';});if(init.prefs&&SOUNDS.some(function(x){return x[0]===init.prefs.sound;}))st.sound=init.prefs.sound;if(init.tipsSeen===false&&!st.rep)openTour(true);}
+if(init){setLibrary(init.library);Object.assign(st,{sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});applyFromHost(init);if(init.licence)Object.assign(st.licence,init.licence);if(init.report){Object.assign(st.report,init.report);if(init.report.crash)st.rep=true;}st.bits=+init.bits||64;if(init.prefs&&init.prefs.helpTags===false)st.helpTags=false;if(init.prefs&&Array.isArray(init.prefs.hiddenTips))st.tipsHidden=init.prefs.hiddenTips.filter(function(k){return typeof k==='string'&&HELP[k];});if(init.prefs&&Array.isArray(init.prefs.favourites))st.favs=init.prefs.favourites.filter(function(k){return typeof k==='string';});if(init.prefs&&SOUNDS.some(function(x){return x[0]===init.prefs.sound;}))st.sound=init.prefs.sound;st.about={version:String(init.version||''),build:+init.build||0};st.newsSeen=+(init.prefs&&init.prefs.news)||0;
+ // nothing is new to someone who starts here
+ if(init.tipsSeen===false)newsRead();st.newsFrom=st.newsSeen;if(init.tipsSeen===false&&!st.rep)openTour(true);}
 else{setLibrary(PREVIEW_LIBRARY);Object.assign(st,{bpm:120,sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});}
 try{var hs=(location.hash||'').slice(1);if(SKINS.some(function(x){return x.id===hs;}))st.skin=hs;if(/[?&]tips\b/.test(location.search))openTour(true);}catch(_){}
 Object.assign(lastSent,paramValues(st));Object.assign(lastUi,uiState(st));

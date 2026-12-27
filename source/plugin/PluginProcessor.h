@@ -388,6 +388,11 @@ public:
         the look. Plain text, one fact per line. Message thread only. */
     juce::String bugReportDetails();
 
+    /** This build's version, such as 0.1.0, and its number, which counts up with every
+        build (0 for a local one). */
+    static juce::String versionNumber();
+    static int buildNumber();
+
     /** The first lines of a bug report: version and build, format, host and computer. */
     juce::String aboutThisBuild() const;
 
