@@ -229,22 +229,26 @@ this project. Each recorded space has its own picture in
 `source/ui/spaces/rooms/` (`library.json` names it as `pic`), made from a
 description of that room or place: an impression of it, not a record of how it
 looks. The pictures of the kinds of space (`chapel.jpg`, `garage.jpg`,
-`hall.jpg`, `outdoor.jpg`, `room.jpg`, `underground.jpg`), shown for the
-modelled spaces, and `user.jpg` and `welcome.jpg` depict a kind of space, not a
-real room; `chapel.jpg`, `garage.jpg` and `room.jpg` were made again in
-December 2026 with OpenAI's GPT Image 2.5, through ElevenLabs, so that they look
-like a small stone chapel, a car park and a studio live room, and
-`rooms/sp-tyndaris-theatre.jpg`, `rooms/sp-taull-climent.jpg` and
-`rooms/sp-gdynia-theatre.jpg` were made the same way, from descriptions of the
-Ancient Theatre of Tyndaris, of Sant Climent de Taüll and of the Musical Theatre
-in Gdynia. In December 2026 `rooms/sp-aachen-stnicholas.jpg`, `rooms/sp-arvedi.jpg`,
-`rooms/sp-maida-vale-4.jpg`, `rooms/sp-maida-vale-5.jpg`, `rooms/sp-thk-audimax.jpg`
-and `rooms/sp-thk-classroom.jpg` were made with Google Gemini, from descriptions
-of those rooms, replacing the kind picture (or, for Arvedi, an earlier
-illustration) that did not look like the place. The originals,
-with their prompts and Content Credentials (C2PA) where the generator gave them,
-are kept outside the plugin; the copies here are re-encoded, so they no longer
-carry that metadata.
+`hall.jpg`, `outdoor.jpg`, `room.jpg`, `underground.jpg`, `vehicle.jpg`), shown
+for the modelled spaces and for recorded ones without a picture of their own,
+and `user.jpg` and `welcome.jpg` depict a kind of space, not a real room;
+`chapel.jpg`, `garage.jpg` and `room.jpg` were made again in December 2026 with
+OpenAI's GPT Image 2.5, through ElevenLabs, so that they look like a small stone
+chapel, a car park and a studio live room, and `rooms/sp-tyndaris-theatre.jpg`,
+`rooms/sp-taull-climent.jpg` and `rooms/sp-gdynia-theatre.jpg` were made the
+same way, from descriptions of the Ancient Theatre of Tyndaris, of Sant Climent
+de Taüll and of the Musical Theatre in Gdynia. In December 2026
+`rooms/sp-aachen-stnicholas.jpg`, `rooms/sp-arvedi.jpg`,
+`rooms/sp-maida-vale-4.jpg`, `rooms/sp-maida-vale-5.jpg`,
+`rooms/sp-thk-audimax.jpg` and `rooms/sp-thk-classroom.jpg` were made with
+Google Gemini, from descriptions of those rooms, replacing the kind picture (or,
+for Arvedi, an earlier illustration) that did not look like the place.
+`vehicle.jpg` and `rooms/sp-closed-car-behind.jpg`, the inside of a small car
+seen towards the front and towards the back, were made in December 2026 on our
+own computers with Z-Image-Turbo by Tongyi-MAI, a model under the Apache License
+2.0 that is not part of Drenched. The originals, with their prompts and Content
+Credentials (C2PA) where the generator gave them, are kept outside the plugin;
+the copies here are re-encoded, so they no longer carry that metadata.
 
 Twenty-six pictures in `source/ui/spaces/rooms/` are photographs of the places themselves,
 used under these licences:

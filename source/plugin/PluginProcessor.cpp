@@ -2118,7 +2118,8 @@ namespace
 int DrenchedProcessor::describedBase (const juce::String& kind) noexcept
 {
     // The modelled space whose early pattern and tail the described room borrows: the
-    // open air borrows the hall's sparse early reflections, the underground the car park's.
+    // open air borrows the hall's sparse early reflections, the underground the car park's,
+    // the inside of a vehicle the small room's.
     for (size_t i = 0; i < bundledSpaces.size(); ++i)
         if (kind == juce::String (bundledSpaces[i].id).fromLastOccurrenceOf ("-", false, false))
             return static_cast<int> (i);

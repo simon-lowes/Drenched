@@ -45,7 +45,7 @@ constexpr std::array<Material, 32> materials {{
     { "fabric|cloth|upholstered|upholstery|padded|soft furnishings|cushions|sofa|sofas|armchairs|bedding|bed|duvet", "Soft furnishings", furnishing, 0.6f, { 0.20f, 0.20f, 0.30f, 0.45f, 0.55f, 0.60f, 0.60f, 0.60f } },
     { "foam|acoustic foam|acoustic panels|absorbers|absorber|treated|acoustic treatment|bass traps|rockwool|mineral wool|wedges", "Acoustic foam", walls | ceiling, 0.7f, { 0.10f, 0.10f, 0.25f, 0.70f, 0.95f, 0.95f, 0.95f, 0.95f } },
     { "acoustic tiles|ceiling tiles|suspended ceiling|acoustic ceiling|tiled ceiling", "Acoustic ceiling", ceiling,   1.0f, { 0.20f, 0.20f, 0.50f, 0.70f, 0.80f, 0.80f, 0.70f, 0.70f } },
-    { "metal|steel|iron|corrugated|tin|aluminium|aluminum|sheet metal|metallic",   "Metal",        walls | ceiling,         1.0f, { 0.05f, 0.05f, 0.10f, 0.10f, 0.10f, 0.07f, 0.02f, 0.02f } },
+    { "metal|steel|iron|corrugated|tin|aluminium|aluminum|sheet metal|metallic",   "Metal",        walls | ceiling,         1.0f, { 0.10f, 0.10f, 0.10f, 0.10f, 0.10f, 0.08f, 0.06f, 0.06f } },
     { "books|bookshelves|bookcases|shelves|shelving|library shelves",             "Bookshelves",  walls,                   0.6f, { 0.20f, 0.20f, 0.30f, 0.40f, 0.40f, 0.40f, 0.40f, 0.40f } },
     { "water|pool water|wet floor|flooded",                                       "Water",        floor,                   1.0f, { 0.01f, 0.01f, 0.01f, 0.01f, 0.02f, 0.02f, 0.03f, 0.03f } },
     { "earth|soil|dirt|mud|gravel|ground|grass|lawn|turf|moss",                    "Earth",        floor,                   1.0f, { 0.15f, 0.15f, 0.25f, 0.40f, 0.55f, 0.60f, 0.60f, 0.60f } },
@@ -85,7 +85,7 @@ struct Kind
 {
     const char* names;
     const char* shown;      // "a stone chapel": what the space's place line says it was taken for
-    const char* uiKind;     // hall, chapel, garage, room, outdoor or underground
+    const char* uiKind;     // hall, chapel, garage, room, outdoor, underground or vehicle
     float width, depth, height;
     int wallMaterial, floorMaterial, ceilingMaterial; // indices into materials; -1 = open to the sky
     float furnishing;       // how much of the floor area is covered by things that absorb, 0 .. 1
@@ -100,7 +100,7 @@ constexpr int tile = 0, marble = 1, stone = 2, concrete = 3, brick = 4, plaster 
               leather = 25, pews = 26, seats = 27, people = 28, clutter = 29, plastic = 30, ice = 31;
 constexpr int open = -1;
 
-constexpr std::array<Kind, 76> kinds {{
+constexpr std::array<Kind, 90> kinds {{
     // Small rooms
     { "bathroom|bathrooms|shower room|shower|showers|wet room|toilet|toilets|washroom|lavatory|loo|wc|restroom|bath", "a bathroom", "room", 2.2f, 2.6f, 2.4f, tile, tile, plaster, 0.15f, soft, 30.0f },
     { "kitchen|kitchens|galley|scullery|pantry|utility room",                 "a kitchen",           "room", 3.2f, 4.0f, 2.5f, plaster, tile, plaster, 0.3f, clutter, 35.0f },
@@ -115,13 +115,13 @@ constexpr std::array<Kind, 76> kinds {{
     { "stairwell|stairwells|staircase|stairs|stairway|fire escape|fire stairs", "a stairwell",       "room", 3.0f, 3.5f, 10.0f, concrete, concrete, concrete, 0.0f, clutter, 50.0f },
     { "attic|loft|roof space|garret|eaves",                                  "an attic",            "room", 5.0f, 8.0f, 2.2f, wood, wood, wood, 0.3f, clutter, 40.0f },
     { "cellar|cellars|basement|basements|undercroft|crypt|crypts|vault|vaults|wine cellar|boiler room|catacomb|catacombs|dungeon|bunker|bunkers|air raid shelter|shelter", "a cellar", "underground", 5.0f, 8.0f, 2.4f, stone, concrete, stone, 0.15f, clutter, 40.0f },
-    { "garage|garages|lock-up|lockup|workshop|workshops|shed|sheds|outbuilding|barn|barns|stable|stables|cowshed|boathouse|boat house", "a garage", "garage", 3.5f, 6.0f, 2.6f, brick, concrete, metal, 0.3f, clutter, 40.0f },
+    { "garage|garages|lock-up|lockup|workshop|workshops|shed|sheds|outbuilding|barn|barns|stable|stables|cowshed|boathouse|boat house|boat shed|coach house|carriage house|car garage|car workshop|car wash", "a garage", "garage", 3.5f, 6.0f, 2.6f, brick, concrete, metal, 0.3f, clutter, 40.0f },
     { "shop|shops|store|supermarket|showroom|boutique|salon|hairdresser|barber|barbers|cafe|coffee shop|restaurant|canteen|diner|bistro|bar|pub|tavern|inn|saloon|nightclub|night club|club|disco|dance floor|dancefloor", "a shop", "room", 8.0f, 12.0f, 3.5f, plaster, tile, acousticCeiling, 0.4f, clutter, 45.0f },
     { "library|libraries|reading room|archive|archives|bookshop|book shop",   "a library",           "room", 10.0f, 16.0f, 4.5f, books, carpet, plaster, 0.3f, seats, 45.0f },
     { "museum|gallery|art gallery|galleries|exhibition hall|exhibition|atrium|atria|mall|shopping centre|shopping mall|concourse|hall of mirrors", "a gallery", "hall", 14.0f, 22.0f, 7.0f, plaster, marble, plaster, 0.05f, clutter, 50.0f },
     { "hospital|ward|wards|clinic|operating theatre|operating room|morgue|mortuary|laboratory|lab", "a hospital ward", "room", 7.0f, 10.0f, 3.0f, plaster, vinyl, acousticCeiling, 0.25f, soft, 40.0f },
     { "prison|jail|cell|cells|cell block|prison cell|police station",         "a prison cell",       "room", 2.5f, 3.5f, 2.8f, concrete, concrete, concrete, 0.1f, soft, 30.0f },
-    { "lift|elevator|cabin|car interior|inside a car|in a car|car|van|bus|coach|train carriage|carriage|caravan|camper|cockpit|aeroplane|airplane|plane cabin|cabin of a plane|submarine", "a vehicle", "room", 1.8f, 2.4f, 1.4f, soft, carpet, soft, 0.5f, soft, 20.0f },
+    { "lift|elevator|goods lift|service lift|freight elevator",               "a lift",              "room", 1.6f, 1.5f, 2.3f, metal, vinyl, metal, 0.0f, clutter, 20.0f },
     { "tent|marquee|yurt|gazebo|pavilion|big top",                            "a tent",              "room", 5.0f, 7.0f, 3.0f, canvas, earth, canvas, 0.2f, soft, 40.0f },
     { "greenhouse|conservatory|glasshouse|orangery|sunroom|sun room|winter garden", "a conservatory", "room", 4.0f, 6.0f, 3.0f, glass, tile, glass, 0.3f, foliage, 40.0f },
     { "sauna|steam room|changing room|changing rooms|locker room|dressing room|green room", "a changing room", "room", 3.5f, 5.0f, 2.6f, tile, tile, plaster, 0.2f, soft, 35.0f },
@@ -133,14 +133,15 @@ constexpr std::array<Kind, 76> kinds {{
     { "chapel|chapels|oratory|chantry|lady chapel|side chapel|chapel of rest|meeting house|prayer room|prayer hall", "a chapel", "chapel", 8.0f, 16.0f, 7.0f, stone, stone, wood, 0.2f, pews, 45.0f },
     { "church|churches|parish church|kirk|minster|priory|abbey|abbeys|monastery|convent|synagogue|temple|temples|mosque|mosques|shrine|basilica|chancel|nave|transept|choir|cloister church|country church|village church|stone church", "a church", "chapel", 14.0f, 36.0f, 14.0f, stone, stone, wood, 0.2f, pews, 50.0f },
     { "cathedral|cathedrals|duomo|dom|great church|abbey church|minster church|notre dame", "a cathedral", "chapel", 26.0f, 90.0f, 24.0f, stone, stone, stone, 0.3f, pews, 55.0f },
-    { "gym|gymnasium|sports hall|sports centre|leisure centre|basketball court|squash court|badminton hall|indoor court|hangar|aircraft hangar|hanger|drill hall|exhibition centre|conference centre|convention centre|convention center", "a sports hall", "garage", 24.0f, 40.0f, 10.0f, brick, woodFloor, metal, 0.05f, clutter, 50.0f },
+    { "gym|gymnasium|sports hall|sports centre|leisure centre|basketball court|squash court|badminton hall|indoor court|drill hall|exhibition centre|conference centre|convention centre|convention center", "a sports hall", "garage", 24.0f, 40.0f, 10.0f, brick, woodFloor, metal, 0.05f, clutter, 50.0f },
     { "swimming pool|pool|baths|indoor pool|leisure pool|lido|aquatics centre|aquarium|bathhouse|bath house|hammam|turkish bath|thermal baths", "a swimming pool", "garage", 20.0f, 32.0f, 8.0f, tile, water, metal, 0.0f, clutter, 50.0f },
+    { "hangar|hangars|aircraft hangar|plane hangar|aeroplane hangar|airplane hangar|airship hangar|hanger", "a hangar", "garage", 45.0f, 60.0f, 14.0f, metal, concrete, metal, 0.05f, clutter, 50.0f },
     { "warehouse|warehouses|depot|storehouse|storeroom|stockroom|distribution centre|cold store|silo|grain store|loading bay|loading dock", "a warehouse", "garage", 30.0f, 60.0f, 9.0f, metal, concrete, metal, 0.3f, clutter, 50.0f },
-    { "factory|factories|mill|mills|foundry|plant|works|machine shop|assembly line|production hall|industrial unit|industrial|shipyard|dockyard|dry dock|boiler house|engine room|turbine hall|power station|powerhouse|power plant", "a factory", "garage", 30.0f, 60.0f, 10.0f, brick, concrete, metal, 0.4f, clutter, 50.0f },
+    { "factory|factories|mill|mills|foundry|plant|works|machine shop|assembly line|production hall|industrial unit|industrial|shipyard|dockyard|dry dock|boatyard|boat yard|submarine pen|submarine base|submarine dock|boiler house|engine room|turbine hall|power station|powerhouse|power plant", "a factory", "garage", 30.0f, 60.0f, 10.0f, brick, concrete, metal, 0.4f, clutter, 50.0f },
     { "car park|carpark|parking garage|multi-storey|multi storey|parking|underground car park|parking lot|parking level|garage level|parking deck", "a car park", "garage", 44.0f, 58.0f, 3.0f, concrete, concrete, concrete, 0.2f, clutter, 45.0f },
-    { "station|train station|railway station|subway|underground station|metro|metro station|tube station|platform|ticket hall|airport|terminal|airport terminal|bus station|bus garage|tram depot|train shed|departure hall|arrivals hall", "a station", "garage", 30.0f, 80.0f, 12.0f, tile, paving, metal, 0.1f, people, 55.0f },
+    { "station|train station|railway station|subway|underground station|metro|metro station|tube station|platform|ticket hall|airport|terminal|airport terminal|bus station|coach station|bus garage|bus depot|train depot|tram depot|train shed|departure hall|arrivals hall", "a station", "garage", 30.0f, 80.0f, 12.0f, tile, paving, metal, 0.1f, people, 55.0f },
     { "tank|water tank|cistern|oil tank|empty tank|steel tank|boiler|pipe|pipes|culvert|sewer|sewers|drain|storm drain|reservoir|underground reservoir|vat|silo tank", "a tank", "underground", 6.0f, 12.0f, 5.0f, metal, metal, metal, 0.0f, clutter, 50.0f },
-    { "tunnel|tunnels|railway tunnel|road tunnel|subway tunnel|underpass|passage underground|adit", "a tunnel", "underground", 6.0f, 120.0f, 5.5f, brick, paving, brick, 0.0f, clutter, 55.0f },
+    { "tunnel|tunnels|railway tunnel|train tunnel|road tunnel|car tunnel|subway tunnel|underpass|passage underground|adit", "a tunnel", "underground", 6.0f, 120.0f, 5.5f, brick, paving, brick, 0.0f, clutter, 55.0f },
     { "mine|mines|mineshaft|mine shaft|colliery|pit|quarry|quarries|underground quarry|cavern|caverns|cave|caves|grotto|grottoes|cave system|pothole|sinkhole|lava tube|catacombs underground|salt mine", "a cave", "underground", 10.0f, 40.0f, 6.0f, stone, stone, stone, 0.0f, clutter, 50.0f },
     { "well|wellshaft|shaft|lift shaft|elevator shaft|chimney|ventilation shaft|borehole|silo shaft|tower|bell tower|clock tower|lighthouse|turret|spiral staircase", "a shaft", "underground", 3.0f, 3.0f, 18.0f, brick, stone, open, 0.0f, clutter, 50.0f },
     { "kiln|kilns|oven|furnace|brick kiln|lime kiln|bottle kiln|ice house|icehouse|cold store cellar|dome|domed|rotunda|cupola|planetarium|observatory|mausoleum|tomb|tombs|burial chamber|pyramid", "a domed chamber", "underground", 9.0f, 9.0f, 8.0f, brick, stone, brick, 0.0f, clutter, 45.0f },
@@ -159,7 +160,7 @@ constexpr std::array<Kind, 76> kinds {{
     { "stadium outdoors|open air stadium|football ground|football stadium|cricket ground|racecourse|race track|racetrack|athletics track|running track|sports field|pitch|football pitch|playing field|playing fields|showground|fairground|festival site|festival field|open air|open-air|outdoors|outside|outdoor|in the open|al fresco|exterior|street market|car boot sale|bandstand|open air theatre|open-air theatre|amphitheatre outdoors", "the open air", "outdoor", 90.0f, 140.0f, 25.0f, seats, earth, open, 0.3f, people, 65.0f },
     { "bridge|underneath a bridge|under a bridge|viaduct|arches|railway arches|railway arch|overpass|flyover|motorway bridge|aqueduct", "under a bridge", "outdoor", 10.0f, 30.0f, 7.0f, brick, paving, brick, 0.0f, clutter, 45.0f },
     { "ruin|ruins|ruined|roofless|abbey ruins|castle ruins|derelict|abandoned building|abandoned factory|abandoned warehouse|abandoned|disused", "a ruin", "outdoor", 14.0f, 30.0f, 10.0f, stone, earth, open, 0.1f, clutter, 50.0f },
-    { "ship|ships|hold|cargo hold|ship's hold|ferry|cruise ship|liner|vessel|hull|deck below|below deck|engine room ship|barge|boat|yacht|narrowboat|container|shipping container|lorry trailer|trailer|truck trailer|skip", "a ship's hold", "garage", 12.0f, 30.0f, 6.0f, metal, metal, metal, 0.2f, clutter, 50.0f },
+    { "ship|ships|hold|cargo hold|ship's hold|ferry|car ferry|car deck|cruise ship|liner|vessel|hull|deck below|below deck|engine room ship", "a ship's hold", "garage", 12.0f, 30.0f, 6.0f, metal, metal, metal, 0.2f, clutter, 50.0f },
     { "barracks|army camp|military base|hut|nissen hut|quonset hut|portakabin|portacabin|cabin|log cabin|chalet|lodge|hunting lodge|hut mountain|bothy|summer house|summerhouse|beach hut|shepherd's hut", "a cabin", "room", 4.5f, 7.0f, 2.8f, wood, wood, wood, 0.3f, soft, 40.0f },
     { "bank|bank hall|banking hall|post office|courthouse|court room|courtroom|court house|council chamber|chamber|debating chamber|parliament|senate|civic hall|city hall|registry office|register office|town house", "a civic hall", "hall", 15.0f, 22.0f, 9.0f, plaster, marble, plaster, 0.2f, seats, 50.0f },
     { "school|schools|college|university|campus|academy|nursery school|kindergarten|canteen school|dining hall school|refectory school|assembly school", "a school hall", "hall", 12.0f, 20.0f, 6.0f, plaster, woodFloor, plaster, 0.2f, seats, 50.0f },
@@ -171,18 +172,37 @@ constexpr std::array<Kind, 76> kinds {{
     { "small room|little room|box room|spare room|back room|side room|anteroom|ante room|utility|cloakroom|cloak room|vestry|sacristy|robing room", "a small room", "room", 2.8f, 3.4f, 2.5f, plaster, carpet, plaster, 0.4f, clutter, 35.0f },
     // The plain room. "big room", "long room" and the like are this with a size word, so they
     // are not names of it: a name of a kind is never also read as a size.
-    { "room|rooms|double room|open space|empty space|unit|space|chamber room|interior|inside|indoor|indoors", "a room", "room", 5.0f, 7.0f, 2.8f, plaster, woodFloor, plaster, 0.3f, soft, 40.0f },
+    { "room|rooms|double room|chamber room", "a room", "room", 5.0f, 7.0f, 2.8f, plaster, woodFloor, plaster, 0.3f, soft, 40.0f },
     { "hangar outdoors|runway|airfield|aerodrome|tarmac apron|apron|helipad|airstrip", "an airfield", "outdoor", 200.0f, 400.0f, 60.0f, foliage, paving, open, 0.0f, clutter, 60.0f },
     { "stadium tunnel|players tunnel|players' tunnel|tunnel entrance|vomitorium|gateway|gatehouse|gate house|archway|porte cochere|carriage arch|covered passage|covered market|market hall|indoor market|arcade covered", "a covered passage", "garage", 8.0f, 24.0f, 7.0f, brick, paving, brick, 0.1f, people, 50.0f },
     { "reverb chamber|echo chamber|echo room|live chamber|chamber reverb|plate room|reverb room|acoustic chamber", "an echo chamber", "room", 3.5f, 6.0f, 3.5f, plaster, tile, plaster, 0.0f, clutter, 50.0f },
     { "washroom public|public toilets|public toilet|gents|ladies|lavatories|changing cubicle|cubicle shower", "public toilets", "room", 4.0f, 6.0f, 2.8f, tile, tile, plaster, 0.1f, clutter, 35.0f },
     { "scullery kitchen|restaurant kitchen|commercial kitchen|professional kitchen|canteen kitchen|hotel kitchen|galley kitchen", "a commercial kitchen", "room", 6.0f, 10.0f, 3.0f, tile, tile, metal, 0.3f, metal, 40.0f },
     { "cathedral crypt|crypt cathedral|undercroft cathedral|chapter crypt|church crypt|crypt chapel|charnel house|ossuary|bone house", "a crypt", "underground", 10.0f, 20.0f, 4.0f, stone, stone, stone, 0.05f, clutter, 45.0f },
-    { "subway car|subway train|train|tube train|metro train|carriage train|railway carriage|railcar|tram|trolley|streetcar", "a train carriage", "room", 2.6f, 18.0f, 2.2f, plastic, vinyl, plastic, 0.5f, seats, 40.0f },
+    // Vehicles, at the size of the inside; the car's and the submarine's decays are near those
+    // measured in real ones. A lorry or a trailer is the box behind, not the cab.
+    { "car|car interior|car cabin|taxi|saloon car|sports car|estate car|hatchback|limousine|limo", "a car", "vehicle", 1.4f, 2.0f, 1.2f, glass, carpet, soft, 0.9f, soft, 20.0f },
+    { "cab|truck cab|lorry cab|van cab|tractor cab|driver's cab|truck cabin|lorry cabin|cab of a truck|cab of a lorry|tractor", "a driver's cab", "vehicle", 2.1f, 1.7f, 1.6f, glass, vinyl, soft, 0.7f, soft, 15.0f },
+    { "van|delivery van|transit van|panel van|ambulance",                     "a van",               "vehicle", 1.7f, 3.2f, 1.7f, wood, vinyl, metal, 0.3f, clutter, 25.0f },
+    { "minibus|minivan|people carrier",                                       "a minibus",           "vehicle", 1.7f, 4.4f, 1.7f, glass, vinyl, plastic, 0.7f, seats, 30.0f },
+    { "caravan|camper|camper van|campervan|motorhome|motor home|mobile home|trailer home", "a caravan", "vehicle", 2.1f, 4.6f, 1.95f, wood, carpet, wood, 0.5f, soft, 30.0f },
+    { "bus|coach|double decker|double-decker|school bus|tour bus|trolleybus", "a bus",               "vehicle", 2.3f, 10.5f, 2.0f, glass, vinyl, plastic, 0.6f, seats, 40.0f },
+    { "train|train carriage|carriage|subway car|subway train|tube train|metro train|carriage train|railway carriage|sleeper train|railcar|tram|trolley|streetcar|monorail|funicular", "a train carriage", "vehicle", 2.6f, 18.0f, 2.2f, glass, vinyl, plastic, 0.6f, seats, 40.0f },
+    { "berth|sleeping car|sleeper|sleeping compartment|train compartment|railway compartment|couchette", "a sleeping compartment", "vehicle", 1.9f, 2.1f, 2.2f, wood, carpet, plastic, 0.6f, soft, 20.0f },
+    { "cable car|ski gondola|gondola lift",                                   "a cable car",         "vehicle", 2.2f, 3.4f, 2.2f, glass, vinyl, metal, 0.3f, clutter, 30.0f },
+    { "plane|aeroplane|airplane|aircraft|airliner|jet|jumbo jet|private jet|plane cabin|plane's cabin|cabin of a plane|aircraft cabin|aeroplane cabin|airplane cabin", "a plane's cabin", "vehicle", 3.5f, 25.0f, 2.1f, plastic, carpet, plaster, 0.8f, seats, 40.0f },
+    { "cockpit|flight deck|helicopter|fighter jet|space capsule",             "a cockpit",           "vehicle", 1.4f, 1.8f, 1.3f, glass, carpet, plastic, 0.7f, soft, 15.0f },
+    { "submarine|u-boat",                                                     "a submarine",         "vehicle", 4.5f, 12.0f, 2.4f, metal, vinyl, metal, 0.6f, soft, 40.0f },
+    { "boat|yacht|narrowboat|barge|houseboat|canal boat|sailing boat|ship's cabin|cabin on a ship|cabin on a boat|ship cabin|cruise ship cabin", "a boat's cabin", "vehicle", 2.2f, 4.5f, 1.95f, wood, wood, wood, 0.5f, soft, 30.0f },
+    { "container|shipping container|trailer|lorry trailer|truck trailer|lorry|truck|box van|horsebox|boxcar|box car|railway wagon|goods wagon|skip", "a shipping container", "garage", 2.35f, 12.0f, 2.4f, metal, wood, metal, 0.1f, clutter, 40.0f },
     { "classroom lecture|lecture|lectures|lecture theatre large|auditorium large|conference hall|congress hall|congress centre|plenary hall|plenary", "a lecture theatre", "hall", 14.0f, 20.0f, 7.0f, plaster, carpet, acousticCeiling, 0.6f, seats, 55.0f },
     { "studio apartment|loft apartment|penthouse|artist's loft|artists loft|artist loft|converted warehouse|warehouse apartment|loft conversion|new york loft", "a loft apartment", "room", 8.0f, 14.0f, 4.0f, brick, woodFloor, wood, 0.3f, soft, 40.0f },
     { "hotel lobby|hotel foyer|hotel atrium|grand lobby|entrance hall|reception hall|grand entrance|grand staircase|stair hall|marble hall|marble foyer", "an entrance hall", "hall", 12.0f, 16.0f, 8.0f, marble, marble, plaster, 0.1f, soft, 50.0f },
 }};
+
+/** Words for being in a room of some sort: the plain one, unless the words name a kind
+    anywhere ("inside a church" is the church). */
+constexpr const char* anyRoom = "open space|empty space|unit|space|interior|inside|indoor|indoors";
 
 /** Words that change a room's size or shape. */
 struct SizeWord
@@ -961,13 +981,13 @@ DescribedRoom describeRoom (std::string_view words)
             if (std::string_view (k.names).rfind ("room|", 0) == 0)
                 kind = &k;
 
-        room.knownRoom = false;
+        kindAt = findWord (plain, anyRoom, &kindLength);
     }
-    else
-    {
-        room.knownRoom = true;
+
+    room.knownRoom = kindAt != std::string::npos;
+
+    if (room.knownRoom)
         room.understood.push_back (text.substr (kindAt + 1, kindLength - 2));
-    }
 
     room.kind = kind->uiKind;
     room.place = kind->shown;
@@ -1040,8 +1060,9 @@ DescribedRoom describeRoom (std::string_view words)
     if (m.seats && *m.seats > 0.0)
     {
         // About 8 cubic metres a seat in a hall, a church or a theatre, over a floor of
-        // about 0.7 square metres a seat; the proportions stay the kind's.
-        const auto volume = std::max (20.0, *m.seats * 8.0);
+        // about 0.7 square metres a seat, and about one in a car, a bus or a plane; the
+        // proportions stay the kind's.
+        const auto volume = room.kind == "vehicle" ? std::max (2.0, *m.seats) : std::max (20.0, *m.seats * 8.0);
         const auto k = std::cbrt (volume / (W * D * H));
         W *= k;
         D *= k;

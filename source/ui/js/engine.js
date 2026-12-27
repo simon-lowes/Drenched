@@ -32,9 +32,10 @@ var ALGORITHMS=[
 var LIBRARY=[],SPACES=MODELLED.concat(ALGORITHMS),USER=SPACES.length,DESCRIBED=-1,userRec=null,roomRec=null;
 /* The kinds a space can be. They pick the plan and section drawing, the pixel room, the
    Material palette and the photograph: garage is any bare concrete or industrial space,
-   outdoor is open to the sky, underground is a tunnel, mine, cave, kiln or buried hall.
+   outdoor is open to the sky, underground is a tunnel, mine, cave, kiln or buried hall,
+   vehicle is the inside of anything that travels: a car, a carriage, an aircraft, a ship.
    Only halls and churches have a stage (stageDepth). An unknown kind draws as a hall. */
-var KINDS={hall:1,chapel:1,garage:1,room:1,outdoor:1,underground:1};
+var KINDS={hall:1,chapel:1,garage:1,room:1,outdoor:1,underground:1,vehicle:1};
 /* A space's picture classes: its kind's picture (ph-), and over it the picture of that
    very room when the library gives one (pp-, from library.json's pic). The pixel-room
    look keeps drawing the kind, since its rules are more specific. */
@@ -516,12 +517,26 @@ function decayCurveSVG(a,w,h){var L=30,R=12,T=10,B=20,pw=w-L-R,ph=h-T-B;
 /* a readable spacing of time labels over secs seconds */
 function timeStep(secs){return secs>12?4:secs>6?2:secs>3?1:secs>1.5?0.5:secs>0.6?0.25:0.1;}
 
-/* photographs */
+/* pictures */
 function photoEl(s,w,h,extra){var z=1+(1-s.dist/100)*0.22,st2=w?'width:'+w+'px;height:'+h+'px;':'',tr=' style="transform:scale('+z.toFixed(3)+')"';
  /* after a change of space the old photograph lies over the new one and fades (s.fade, kept
     by the page for a moment); as the page redraws in place, the fade runs on */
  var old=s.fade&&s.fade.cls!==phc(spOf(s))?'<div class="phi ph-old '+s.fade.cls+'"'+tr+'></div>':'';
  return '<div class="phw" style="'+st2+(extra||'')+'" role="img" aria-label="'+esc(spOf(s).name)+'"><div class="phi '+phc(spOf(s))+'"'+tr+'></div>'+old+'</div>';}
+/* The spaces' pictures that are photographs of them (NOTICE.md, Images); the others are illustrations. */
+var PHOTOS=[
+ {credit:'Noh Seung Ju: AIRCHIVE IR library (2026)',licence:'CC BY 4.0',source:'https://zenodo.org/records/23091674',spaces:['Salzburg Cathedral Crypt','Frohnburg Palace Hall','Scharfling Railway Tunnel'],changes:'Cropped, toned.'},
+ {credit:'Sonic Palimpsest Impulse Response library \u00a9 2022 by the Sonic Palimpsest team, University of Kent',licence:'CC BY 4.0',source:'https://research.kent.ac.uk/sonic-palimpsest/impulse-responses/',spaces:['Chatham Ropery','Chatham Tarred Yarn Store','Chatham Covered Slip','HMS Cavalier','Commissioner\'s House','Chatham Air Raid Shelter'],changes:'Cropped, enlarged, toned.'},
+ {credit:'ClemRutter: Ocelot-Periscopes.JPG (2007), the control room',licence:'CC BY 2.5',source:'https://commons.wikimedia.org/wiki/File:Ocelot-Periscopes.JPG',spaces:['HM Submarine Ocelot'],changes:'Scaled, toned.'},
+ {credit:'Sergio de las Heras, Nils Meyer-Kahlen, Tapio Lokki and Johannes M. Arend, Aalto University: OK5 dataset (2026)',licence:'CC BY 4.0',source:'https://zenodo.org/records/18622201',spaces:['Stair Hall, Otakaari 5','Stairwell, Otakaari 5','Corridor, Otakaari 5','Lecture Hall, Otakaari 5','Lecture Room, Otakaari 5','Washroom, Otakaari 5'],changes:'Cropped, toned.'},
+ {credit:'Paul Popp, Lukas Treybig, Georg Stolz, Johannes Fried, Florian Klein and Stephan Werner, Technische Universit\u00e4t Ilmenau: IOT-SRIR dataset',licence:'CC BY 4.0',source:'https://zenodo.org/records/24275634',spaces:['University Hallway, Ilmenau','Outside the Hallway Door, Ilmenau'],changes:'Scaled, toned.'},
+ {credit:'Grace Chesworth, Amy Bastine and Thushara Abhayapala, Australian National University: RSoANU dataset (2024)',licence:'CC BY 4.0',source:'https://zenodo.org/records/10720345',spaces:['ANU Recording Studio'],changes:'Parts of two panoramas, toned.'},
+ {credit:'Georg G\u00f6tz, Sebastian J. Schlecht and Ville Pulkki, Aalto University: Motus dataset (2021)',licence:'CC BY 4.0',source:'https://zenodo.org/records/4923187',spaces:['Motus Room'],changes:'Views out of two 360-degree photographs, toned. The bare room\u2019s shows another of its layouts, with a carpet.'},
+ {credit:'Jenna Rutowski, Tre DiPassio, Benjamin R. Thompson, Michael C. Heilemann and Mark F. Bocko, University of Rochester: University of Rochester room impulse response dataset (2024)',licence:'CC BY 4.0',source:'https://doi.org/10.60593/ur.d.26801089.v2',spaces:['Glass Atrium, Rochester'],changes:'Cropped, toned.'}];
+/* What the picture of a space is: its owner's, an algorithm's drawn plate, a photograph of it, or an
+   illustration. A photograph's space is named in PHOTOS up to the comma. */
+function picSays(sp){return sp.pic==='own'?'Your picture':sp.algorithm?'Drawn, not a place':
+ sp.pic&&PHOTOS.some(function(p){return p.spaces.some(function(n){return (sp.name+',').indexOf(n+',')===0;});})?'Site photograph':'AI illustration';}
 
 /* the captured positions on the drawing: a station mark where each recording was made, the
    current one ringed, labelled unless the drawing is small. at(metres) gives the point. */
@@ -531,6 +546,28 @@ function planMarks(s,cp,at,lab){var CP=positionsOf(s);if(!CP)return '';var out='
 /* rock or earth beyond a line: short ticks every 8px, leaning the way d says */
 function hatchLine(x1,y1,x2,y2,d){var out='',L=Math.hypot(x2-x1,y2-y1),ux=(x2-x1)/L,uy=(y2-y1)/L,n=Math.floor(L/8);
  for(var i=1;i<n;i++){var x=x1+ux*i*8,y=y1+uy*i*8;out+='M'+x.toFixed(1)+' '+y.toFixed(1)+'l'+(-uy*d+ux*d*0.6).toFixed(1)+' '+(ux*d+uy*d*0.6).toFixed(1);}return out;}
+/* A vehicle's shell. One this short is a car, drawn with its glass and seats; anything longer (a bus, a
+   carriage, an aircraft, a ship) is a round-cornered hull on its frames. The sound is always at the drawing's
+   top, or its left in section, so a car heard from behind or from a side (its position says so) is turned round. */
+var CAR_LENGTH=3.5;
+function carTurned(sp){var m=/\b(behind|left|right)\b/.exec(sp.position||'');return m?m[1]:'';}
+/* its recordings were made with the loudspeaker outside, so the source stands at the shell */
+function fromOutside(sp){return sp.kind==='vehicle'&&sp.D<CAR_LENGTH&&/^From /.test(sp.position||'');}
+function framesEvery(sc){return Math.max(1.2,Math.ceil(10/(1.2*sc))*1.2);}
+/* P(u,v) is a point of the drawing: u across the car from its left, v back from its nose, both 0 to 1 */
+function carPlan(sp,X,Y,W,D,label){var turn=carTurned(sp),
+ P=function(u,v){var a=turn==='behind'?[1-u,1-v]:turn==='left'?[1-v,u]:turn==='right'?[v,1-u]:[u,v];return X(a[0]*W).toFixed(1)+' '+Y(a[1]*D).toFixed(1);},
+ box=function(u,v,w,d){return 'M'+P(u,v)+'L'+P(u+w,v)+'L'+P(u+w,v+d)+'L'+P(u,v+d)+'Z';},
+ seat=function(u,w,v){return box(u,v,w,0.21)+box(u+0.02,v+0.18,w-0.04,0.07);};
+ return '<path class="pl-f" d="M'+P(0.05,0.2)+'Q'+P(0.5,0.04)+' '+P(0.95,0.2)+'M'+P(0.07,0.95)+'Q'+P(0.5,0.99)+' '+P(0.93,0.95)+seat(0.1,0.34,0.34)+seat(0.56,0.34,0.34)+seat(0.1,0.8,0.68)+'"/>'+
+  (label&&!turn?'<text class="pl-t" x="'+X(W/2).toFixed(1)+'" y="'+(Y(D*0.12)-6).toFixed(1)+'" text-anchor="middle">WINDSCREEN</text>':'');}
+/* the same in section: E(e) is the outline, e pixels outside the glass and roof */
+function carSection(sp,ox,oy,rt,top){var turn=carTurned(sp),side=turn==='left'||turn==='right',L=rt-ox,T=oy-top,X=function(u){return turn==='behind'?rt-u*L:ox+u*L;},Y=function(v){return oy-v*T;},
+ o=turn==='behind'?-1:1,sl=side?[0.14,0.14]:[0.3,0.12],
+ E=function(e){return 'M'+(X(0)-o*e).toFixed(1)+' '+(oy+e).toFixed(1)+'V'+Y(0.5).toFixed(1)+'L'+(X(sl[0])-o*e*0.4).toFixed(1)+' '+(top-e).toFixed(1)+'H'+(X(1-sl[1])+o*e*0.4).toFixed(1)+'L'+(X(1)+o*e).toFixed(1)+' '+Y(0.5).toFixed(1)+'V'+(oy+e).toFixed(1)+'Z';},
+ seat=function(u){return 'M'+X(u).toFixed(1)+' '+Y(0.3).toFixed(1)+'H'+X(u+0.2).toFixed(1)+'L'+X(u+0.27).toFixed(1)+' '+Y(0.8).toFixed(1);},
+ back=function(u){return 'M'+X(u).toFixed(1)+' '+Y(0.14).toFixed(1)+'V'+Y(0.74).toFixed(1)+'H'+X(u+0.32).toFixed(1)+'V'+Y(0.14).toFixed(1);};
+ return '<path class="pl-w" d="'+E(0)+'"/><path class="pl-w2" d="'+E(4)+'"/><path class="pl-f" d="M'+X(0).toFixed(1)+' '+Y(0.5).toFixed(1)+'H'+X(1).toFixed(1)+(side?back(0.12)+back(0.56):'M'+X(0.57).toFixed(1)+' '+top.toFixed(1)+'V'+Y(0.5).toFixed(1)+seat(0.32)+seat(0.66))+'"/>';}
 /* plan drawing (Section) */
 function planView(s,w,h){var sp=spOf(s),ss=s.size/100,W=sp.W*ss,D=sp.D*ss,H=sp.H*ss,cp=w<400,m=cp?16:64;
  var out='<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" style="display:block" data-plan="1" data-w="'+w+'" ';
@@ -543,11 +580,14 @@ function planView(s,w,h){var sp=spOf(s),ss=s.size/100,W=sp.W*ss,D=sp.D*ss,H=sp.H
   else if(sp.kind==='underground'){/* cut through the ground: rock hatched over the crown and behind the walls, the ends open where it goes on */
    out+='<path class="pl-w" d="M'+ox.toFixed(1)+' '+top.toFixed(1)+'H'+rt.toFixed(1)+'M'+ox.toFixed(1)+' '+oy.toFixed(1)+'H'+rt.toFixed(1)+'"/><path class="pl-op" d="M'+ox.toFixed(1)+' '+top.toFixed(1)+'V'+oy.toFixed(1)+'M'+rt.toFixed(1)+' '+top.toFixed(1)+'V'+oy.toFixed(1)+'"/>';
    out+='<path class="pl-f" d="'+hatchLine(ox,top-2,rt,top-2,-8)+hatchLine(ox,oy+2,rt,oy+2,8)+'"/>';}
-  else out+='<rect class="pl-w" x="'+ox.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+(D*sc).toFixed(1)+'" height="'+(H*sc).toFixed(1)+'"/><rect class="pl-w2" x="'+(ox-4)+'" y="'+(top-4).toFixed(1)+'" width="'+(D*sc+8).toFixed(1)+'" height="'+(H*sc+8).toFixed(1)+'"/>';
+  else if(sp.kind==='vehicle'&&sp.D<CAR_LENGTH)out+=carSection(sp,ox,oy,rt,top);
+  else{var hr=sp.kind==='vehicle'?Math.min(H*0.4,D*0.2)*sc:0,rx=function(e){return hr?'" rx="'+(hr+e).toFixed(1):'';};
+   out+='<rect class="pl-w" x="'+ox.toFixed(1)+'" y="'+top.toFixed(1)+'" width="'+(D*sc).toFixed(1)+'" height="'+(H*sc).toFixed(1)+rx(0)+'"/><rect class="pl-w2" x="'+(ox-4)+'" y="'+(top-4).toFixed(1)+'" width="'+(D*sc+8).toFixed(1)+'" height="'+(H*sc+8).toFixed(1)+rx(4)+'"/>';
+   if(hr){var fr='',fe=framesEvery(sc);for(var fz=fe;fz<D-0.1;fz+=fe)if(fz*sc>hr&&(D-fz)*sc>hr)fr+='M'+(ox+fz*sc).toFixed(1)+' '+top.toFixed(1)+'v'+(H*sc*0.16).toFixed(1)+'M'+(ox+fz*sc).toFixed(1)+' '+oy.toFixed(1)+'v'+(-H*sc*0.1).toFixed(1);out+='<path class="pl-f" d="'+(fr||'M0 0')+'"/>';}}
   if(sd)out+='<rect class="pl-f" x="'+ox.toFixed(1)+'" y="'+(oy-1.1*sc).toFixed(1)+'" width="'+(sd*sc).toFixed(1)+'" height="'+(1.1*sc).toFixed(1)+'"/>';
   if(sp.kind==='hall'||sp.kind==='chapel'){var pth='M'+(ox+(sd+1)*sc).toFixed(1)+' '+oy.toFixed(1);for(var zz=sd+1;zz<D-1;zz+=2){var rise=sp.kind==='hall'?(zz-sd)*0.12:0;pth+='V'+(oy-rise*sc).toFixed(1)+'H'+(ox+(zz+2)*sc).toFixed(1);}out+='<path class="pl-f" d="'+pth+'"/>';}
   /* in a room smaller than a person or a stage (the Plate) both still stand inside it */
-  var sx=ox+(sd?sd/2:Math.min(2,D*0.4))*sc,sy=oy-Math.min(sd?2.6:1.6,H*0.6)*sc,lh=Math.min(1.2,H*0.45),lxm=distM(s),lx=ox+lxm*sc,ly=oy-lh*sc;
+  var sx=ox+(sd?sd/2:fromOutside(sp)?0:Math.min(2,D*0.4))*sc,sy=oy-Math.min(sd?2.6:1.6,H*0.6)*sc,lh=Math.min(1.2,H*0.45),lxm=distM(s),lx=ox+lxm*sc,ly=oy-lh*sc;
   out+='<path class="pl-dir" d="M'+sx.toFixed(1)+' '+sy.toFixed(1)+'L'+lx.toFixed(1)+' '+ly.toFixed(1)+'"/>';
   var mx=(sx+lx)/2,bounce=sp.kind==='outdoor'?oy:top;/* nothing overhead outdoors: the echo this section shows comes off the ground */
   out+='<path class="pl-ray" d="M'+sx.toFixed(1)+' '+sy.toFixed(1)+'L'+mx.toFixed(1)+' '+bounce.toFixed(1)+'L'+lx.toFixed(1)+' '+ly.toFixed(1)+'"/>';
@@ -556,7 +596,7 @@ function planView(s,w,h){var sp=spOf(s),ss=s.size/100,W=sp.W*ss,D=sp.D*ss,H=sp.H
   out+=planMarks(s,cp,function(mm){return [ox+mm*sc,ly];},function(p,k){return 'x="'+p[0].toFixed(1)+'" y="'+(oy+14+(k%2?13:0)).toFixed(1)+'" text-anchor="middle"';});
   out+='<circle class="pl-mko" cx="'+sx.toFixed(1)+'" cy="'+sy.toFixed(1)+'" r="6"/>'+(cp?'':'<text class="pl-tt" x="'+(sx+10).toFixed(1)+'" y="'+(Math.abs(lx-sx)<70?Math.min(sy-8,ly-21):sy-8).toFixed(1)+'">S1</text>');
   out+='<g class="lis" data-drag="lis" data-fid="lis" tabindex="0" role="slider" '+lisAria(s,lxm)+'"><circle class="pl-hit" cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="16"/><circle class="pl-mk" cx="'+lx.toFixed(1)+'" cy="'+ly.toFixed(1)+'" r="6"/></g>'+(cp?'':'<text class="pl-tt" x="'+(lx+10).toFixed(1)+'" y="'+(ly-8).toFixed(1)+'">R1, '+f1(lxm)+' m</text>');
-  if(!cp)out+='<text class="pl-t" x="'+(w-8)+'" y="'+(h-8)+'" text-anchor="end">LONGITUDINAL SECTION, '+esc(titleOf(sp,42).toUpperCase())+'</text>';return out+'</svg>';}
+  if(!cp)out+='<text class="pl-t" x="'+(w-8)+'" y="'+(h-8)+'" text-anchor="end">'+(/left|right/.test(carTurned(sp))&&sp.kind==='vehicle'&&sp.D<CAR_LENGTH?'CROSS':'LONGITUDINAL')+' SECTION, '+esc(titleOf(sp,42).toUpperCase())+'</text>';return out+'</svg>';}
  var sc2=Math.min((w-2*m-(cp?0:120))/W,(h-2*m-(cp?0:30))/D),ox2=(w-W*sc2)/2-(cp?0:20),oy2=(h-D*sc2)/2+(cp?0:16),X=function(x){return ox2+x*sc2;},Y=function(y){return oy2+y*sc2;};
  out+='data-mode="plan" data-ox="'+ox2.toFixed(1)+'" data-oy="'+oy2.toFixed(1)+'" data-sc="'+sc2.toFixed(3)+'" data-rw="'+W.toFixed(2)+'">';
  for(var mx2=0;mx2<=W+0.01;mx2+=stp)out+='<line class="pl-g2" x1="'+X(mx2).toFixed(1)+'" x2="'+X(mx2).toFixed(1)+'" y1="'+(oy2-6)+'" y2="'+(Y(D)+6).toFixed(1)+'" opacity=".6"/>';
@@ -564,13 +604,16 @@ function planView(s,w,h){var sp=spOf(s),ss=s.size/100,W=sp.W*ss,D=sp.D*ss,H=sp.H
   out+='<path class="pl-w2" d="M'+(ox2-4).toFixed(1)+' '+(oy2-4)+'V'+(Y(D)+4).toFixed(1)+'M'+(X(W)+4).toFixed(1)+' '+(oy2-4)+'V'+(Y(D)+4).toFixed(1)+'"/><path class="pl-w" d="M'+ox2.toFixed(1)+' '+oy2.toFixed(1)+'V'+Y(D).toFixed(1)+'M'+X(W).toFixed(1)+' '+oy2.toFixed(1)+'V'+Y(D).toFixed(1)+'"/><path class="pl-op" d="M'+ox2.toFixed(1)+' '+oy2.toFixed(1)+'H'+X(W).toFixed(1)+'M'+ox2.toFixed(1)+' '+Y(D).toFixed(1)+'H'+X(W).toFixed(1)+'"/>';
   if(sp.kind==='underground'){out+='<path class="pl-f" d="'+hatchLine(ox2-2,oy2,ox2-2,Y(D),-8)+hatchLine(X(W)+2,oy2,X(W)+2,Y(D),8)+'"/><path class="pl-f" style="stroke-dasharray:6 5" d="M'+X(W/2).toFixed(1)+' '+oy2.toFixed(1)+'V'+Y(D).toFixed(1)+'"/>';if(!cp)out+='<text class="pl-t" x="'+(X(W/2)+6).toFixed(1)+'" y="'+(Y(D)-8).toFixed(1)+'">CROWN OF THE VAULT</text>';}
   else if(!cp)out+='<text class="pl-t" x="'+(X(W)-8).toFixed(1)+'" y="'+(Y(D)-8).toFixed(1)+'" text-anchor="end">OPEN TO THE SKY</text>';}
- else out+='<rect class="pl-w2" x="'+(ox2-4)+'" y="'+(oy2-4)+'" width="'+(W*sc2+8).toFixed(1)+'" height="'+(D*sc2+8).toFixed(1)+'"/><rect class="pl-w" x="'+ox2.toFixed(1)+'" y="'+oy2.toFixed(1)+'" width="'+(W*sc2).toFixed(1)+'" height="'+(D*sc2).toFixed(1)+'"/>';
+ else{var car=sp.kind==='vehicle'&&sp.D<CAR_LENGTH,pr=sp.kind==='vehicle'?Math.min(W,D)*(car?0.16:0.3)*sc2:0,px=function(e){return pr?'" rx="'+(pr+e).toFixed(1):'';};
+  out+='<rect class="pl-w2" x="'+(ox2-4)+'" y="'+(oy2-4)+'" width="'+(W*sc2+8).toFixed(1)+'" height="'+(D*sc2+8).toFixed(1)+px(4)+'"/><rect class="pl-w" x="'+ox2.toFixed(1)+'" y="'+oy2.toFixed(1)+'" width="'+(W*sc2).toFixed(1)+'" height="'+(D*sc2).toFixed(1)+px(0)+'"/>';
+  if(car)out+=carPlan(sp,X,Y,W,D,!cp&&W*sc2>110);
+  else if(pr){var pf='',pe=framesEvery(sc2),pw=Math.min(W*0.1,0.35);for(var pz=pe;pz<D-0.1;pz+=pe)if(pz*sc2>pr&&(D-pz)*sc2>pr)pf+='M'+X(0).toFixed(1)+' '+Y(pz).toFixed(1)+'H'+X(pw).toFixed(1)+'M'+X(W).toFixed(1)+' '+Y(pz).toFixed(1)+'H'+X(W-pw).toFixed(1);out+='<path class="pl-f" d="'+(pf||'M0 0')+'"/>';}}
  var sdp=stageDepth(sp)*ss;
  if(sdp){out+='<rect class="pl-f" x="'+X(W*0.075).toFixed(1)+'" y="'+oy2.toFixed(1)+'" width="'+(W*0.85*sc2).toFixed(1)+'" height="'+(sdp*sc2).toFixed(1)+'"/>';var sdl=sp.kind==='hall'?'STAGE':'CHANCEL';if(!cp&&W*0.41*sc2-10>sdl.length*7.5)out+='<text class="pl-t" x="'+X(W*0.09).toFixed(1)+'" y="'+(Y(sdp)-6).toFixed(1)+'">'+sdl+'</text>';
   var rs=sp.kind==='hall'?1.15:1.7;for(var ry=sdp+1.5;W>5&&ry<D-1;ry+=rs){out+='<path class="pl-f" d="M'+X(0.9).toFixed(1)+' '+Y(ry).toFixed(1)+'H'+X(W/2-0.9).toFixed(1)+'M'+X(W/2+0.9).toFixed(1)+' '+Y(ry).toFixed(1)+'H'+X(W-0.9).toFixed(1)+'"/>';}}
  if(sp.kind==='chapel'||sp.kind==='garage'){var cx3=sp.kind==='chapel'?[W*0.17,W*0.83]:[W*0.14,W*0.38,W*0.62,W*0.86];for(var cz=3;cz<D-1;cz+=(sp.kind==='chapel'?4.5:8)){cx3.forEach(function(x){out+='<rect class="pl-fl" x="'+(X(x)-2.5).toFixed(1)+'" y="'+(Y(cz)-2.5).toFixed(1)+'" width="5" height="5"/>';});}}
  if(sp.kind==='room'&&sp.D>2){out+='<path class="pl-f" d="M'+X(W*0.2).toFixed(1)+' '+Y(0.4).toFixed(1)+'H'+X(W*0.8).toFixed(1)+'"/>';if(!cp)out+='<text class="pl-t" x="'+X(W*0.2).toFixed(1)+'" y="'+(Y(0.4)+14).toFixed(1)+'">DIFFUSERS</text>';}
- var sd1=sdp?sdp*0.55:Math.min(1.5,D*0.3),sX=X(s.sx/100*W),sY=Y(sd1),lm=distM(s),lX=X(s.lx/100*W),lY=Y(lm),dB=Math.hypot(lX-sX,lY-sY);
+ var sd1=sdp?sdp*0.55:fromOutside(sp)?0:Math.min(1.5,D*0.3),sX=X(s.sx/100*W),sY=Y(sd1),lm=distM(s),lX=X(s.lx/100*W),lY=Y(lm),dB=Math.hypot(lX-sX,lY-sY);
  [1,1.8,2.7].forEach(function(f,i2){out+='<circle class="pl-ring" cx="'+sX.toFixed(1)+'" cy="'+sY.toFixed(1)+'" r="'+(Math.min(dB,200)*f*0.38+10).toFixed(1)+'" opacity="'+(0.7-i2*0.2)+'"/>';});
  [ox2,X(W)].forEach(function(wx,i3){var ix=i3===0?-sX+2*ox2:2*X(W)-sX,t=(wx-ix)/(lX-ix),py=sY+(lY-sY)*t;out+='<path class="pl-ray" d="M'+sX.toFixed(1)+' '+sY.toFixed(1)+'L'+wx.toFixed(1)+' '+py.toFixed(1)+'L'+lX.toFixed(1)+' '+lY.toFixed(1)+'" opacity=".8"/>';});
  out+='<path class="pl-dir" d="M'+sX.toFixed(1)+' '+sY.toFixed(1)+'L'+lX.toFixed(1)+' '+lY.toFixed(1)+'"/>';
@@ -590,11 +633,12 @@ function pixelRoom(s,w,h){var sp=spOf(s),ss=s.size/100,cell=12,cols=Math.floor((
  var k=Math.min((cols-4)/sp.W,(rows-4)/sp.D)*(0.55+0.45*(s.size-50)/100),rw=Math.max(6,Math.round(sp.W*k)),rh=Math.max(6,Math.round(sp.D*k));rw=Math.min(rw,cols-2);rh=Math.min(rh,rows-2);
  var c0=Math.floor((cols-rw)/2),r0=Math.floor((rows-rh)/2),sc=c0+1+Math.round(s.sx/100*(rw-3)),sr=r0+2,lc=c0+1+Math.round(s.lx/100*(rw-3)),D=sp.D*ss,lr=r0+1+Math.round(clamp(distM(s)/D,0,1)*(rh-3)),reach=rh*clamp(decayOf(s.bands)/3,0.3,1.2);
  var out='<svg width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" aria-hidden="true" style="display:block">';
- var open=sp.kind==='outdoor'||sp.kind==='underground';/* open ends: every other cell */
+ var open=sp.kind==='outdoor'||sp.kind==='underground',round=sp.kind==='vehicle';/* open ends: every other cell; a vehicle's corners are cut off */
  /* the stage: a band inside the far wall, where the source stands */
  if(rh>6)out+='<rect x="'+(ox+(c0+1)*cell)+'" y="'+(oy+(r0+1)*cell)+'" width="'+((rw-2)*cell)+'" height="'+(2*cell)+'" fill="var(--ln)" opacity=".45"/>';
  for(var r=0;r<rows;r++)for(var c=0;c<cols;c++){var x=ox+c*cell,y=oy+r*cell,inR=c>=c0&&c<c0+rw&&r>=r0&&r<r0+rh,wall=inR&&(c===c0||c===c0+rw-1||r===r0||r===r0+rh-1),fill=null;
   if(wall&&open&&(r===r0||r===r0+rh-1)&&(c-c0)%2)wall=false;
+  if(wall&&round&&(c===c0||c===c0+rw-1)&&(r===r0||r===r0+rh-1))wall=inR=false;
   if(wall)fill='var(--tx)';else if(inR){var d=Math.hypot(c-sc,r-sr);if(d<reach&&(Math.floor(d)%3===0))fill='var(--ln)';}
   if(fill)out+='<rect x="'+(x+1)+'" y="'+(y+1)+'" width="'+(cell-2)+'" height="'+(cell-2)+'" fill="'+fill+'"/>';
   else out+='<rect x="'+(x+cell/2-1)+'" y="'+(y+cell/2-1)+'" width="2" height="2" fill="var(--ln)"/>';}
@@ -658,6 +702,7 @@ var MAT={hall:{g:'#2A1F17',p:'#33271E',r:'#3F3128',ln:'#574538',tx:'#F3E9DB',tx2
  room:{g:'#1E2522',p:'#27302C',r:'#313B36',ln:'#44504A',tx:'#EDEFEA',tx2:'#A4ADA6',ac:'#F58C65',onac:'#1A0E08'},
  outdoor:{g:'#4C5C52',p:'#536358',r:'#617165',ln:'#829285',tx:'#F4F6EE',tx2:'#D9E0D3',ac:'#F7DC88',onac:'#241C05'},
  underground:{g:'#1C1715',p:'#26201D',r:'#312925',ln:'#4A3F39',tx:'#EFE6DC',tx2:'#B09F92',ac:'#E8913E',onac:'#1F0E03'},
+ vehicle:{g:'#1B1F23',p:'#242A2F',r:'#2F363C',ln:'#465058',tx:'#EDF1F2',tx2:'#A6B1B6',ac:'#6FD3C6',onac:'#05201C'},
  user:{g:'#24262A',p:'#2C2F34',r:'#363A40',ln:'#4A4F57',tx:'#ECEDEF',tx2:'#A7ABB2',ac:'#8FB8DE',onac:'#0B1622'}};
 /* a panel is the ground a shade darker, or lighter where the ground is light; --mk is the
    accent where it lies on a dark chip */
@@ -768,7 +813,7 @@ function noteLoad(s,c,now){if(!c||typeof c!=='object')return;
    listed as industrial, which is what the warehouses and stairwells are), the modelled ones
    and a loaded impulse response get a group each, so every space is in exactly one and the
    counts add up. */
-var BRW_KINDS=[['all','All'],['fav','Favourites'],['recent','Recent'],['hall','Halls'],['chapel','Churches'],['room','Rooms'],['garage','Industrial'],['outdoor','Outdoors'],['underground','Underground'],['modelled','Modelled'],['algorithm','Algorithms'],['user','Your IR']];
+var BRW_KINDS=[['all','All'],['fav','Favourites'],['recent','Recent'],['hall','Halls'],['chapel','Churches'],['room','Rooms'],['garage','Industrial'],['outdoor','Outdoors'],['underground','Underground'],['vehicle','Vehicles'],['modelled','Modelled'],['algorithm','Algorithms'],['user','Your IR']];
 /* the spaces the person starred, by id, kept per computer; their own file and a described room have no lasting id */
 function canStar(sp){return sp.kind!=='user'&&!sp.described;}
 function isFav(s,sp){return canStar(sp)&&(s.favs||[]).indexOf(sp.id)>=0;}
@@ -777,7 +822,7 @@ function recentAt(s,sp){return canStar(sp)?(s.recent||[]).indexOf(sp.id):-1;}
 var STAR_ICON='<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.8l1.9 4 4.4.6-3.2 3 .8 4.4L8 11.7l-3.9 2.1.8-4.4-3.2-3 4.4-.6z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></svg>';
 function brwKind(sp){return sp.kind==='user'?'user':sp.recorded?sp.kind:sp.algorithm?'algorithm':'modelled';}
 /* words a search finds a space by, beyond what its row says */
-var BRW_WORDS={hall:'hall',chapel:'church chapel cathedral',garage:'industrial garage car park concrete',room:'room',outdoor:'outdoor outdoors open air courtyard gorge',underground:'underground tunnel mine cave kiln',user:'your own impulse response file'};
+var BRW_WORDS={hall:'hall',chapel:'church chapel cathedral',garage:'industrial garage car park concrete',room:'room',outdoor:'outdoor outdoors open air courtyard gorge',underground:'underground tunnel mine cave kiln',vehicle:'vehicle vehicles transport',user:'your own impulse response file'};
 /* The words that describe a space, each a button above the list. How long, how dark and how big come
    from its own decay and size, so a space published later or an impulse response of your own has them
    too; what it is made of comes from its description, where that says or where the age and kind of the
@@ -852,8 +897,10 @@ function sparkSVG(b){var out='<svg class="brw-spk" width="47" height="22" viewBo
 function newerRec(o){var k=KINDS[o.kind]?o.kind:'hall';return {id:String(o.id),name:String(o.name),place:String(o.place||''),mat:String(o.mat||''),rec:String(o.rec||''),date:String(o.date||''),no:String(o.no||'Recorded'),kind:k,img:KINDS[o.img]?o.img:k,pic:picOf(o),
  W:+o.W||14,D:+o.D||20,H:+o.H||8,bands:(o.bands||[2,2,2,2,2,2,2,2]).map(function(b){return clamp(+b||1,0.1,20);}),licence:String(o.licence||''),recorded:true,spatial:!!o.spatial,words:'new download',
  bytes:+o.bytes||0,going:!!o.going,done:+o.done||0,error:o.error?String(o.error):''};}
-function newerList(s){var x=s.newer,q=(s.brwQ||'').trim();if(!x||!Array.isArray(x.spaces))return [];
- return x.spaces.filter(function(o){return o&&o.id&&o.name;}).map(newerRec).filter(function(r){return (!q||brwMatch(r,q))&&hasWords(r,s.brwWords||[]);});}
+function newerAll(s){var x=s.newer;return x&&Array.isArray(x.spaces)?x.spaces.filter(function(o){return o&&o.id&&o.name;}).map(newerRec):[];}
+function newerFound(s){var q=(s.brwQ||'').trim();return newerAll(s).filter(function(r){return (!q||brwMatch(r,q))&&hasWords(r,s.brwWords||[]);});}
+/* the ones of the kind being looked at; the lists that aren't a kind of place (Favourites, Modelled) are of what is here */
+function newerList(s){var kind=s.brwKind||'all';return newerFound(s).filter(function(r){return kind==='all'||r.kind===kind;});}
 function newerHTML(s){var list=newerList(s);if(!list.length)return '';
  return '<div class="brw-new" role="group" aria-label="Published since this version"><div class="brw-newh">'+list.length+(list.length===1?' space':' spaces')+' published since this version, free to download</div>'+list.map(function(r){
   var act=r.going?'<span class="brw-dlst" role="status">'+Math.floor(100*r.done/Math.max(1,r.bytes))+'%</span>'
@@ -861,8 +908,11 @@ function newerHTML(s){var list=newerList(s);if(!list.length)return '';
   return '<div class="brw-row brw-dl"><span class="brw-ph"><i class="'+phc(r)+'"></i></span><span class="brw-nm"><b>'+esc(r.name)+'</b><small>'+esc(r.error?r.error:r.place)+(r.spatial?' \u00b7 Spot mics':'')+'</small></span>'+
    '<span class="brw-rt">'+f1(decayOf(r.bands))+' s</span><span class="brw-vol">'+spaceMB(r.bytes)+'</span>'+act+'</div>';}).join('')+'</div>';}
 function spaceMB(b){return (Math.max(0.1,(+b||0)/1e6)).toFixed(1)+' MB';}
-function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur=clamp(s.brwCur||0,0,Math.max(0,n-1)),q=s.brwQ||'',user=SPACES.length>USER;
- var chips=BRW_KINDS.map(function(k){var c=R.counts[k[0]]||0;if(k[0]==='user'&&!user)return '';return '<button data-act="brwkind" data-v="'+k[0]+'" aria-pressed="'+((s.brwKind||'all')===k[0])+'">'+k[1]+'<em>'+c+'</em></button>';}).join('');
+function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur=clamp(s.brwCur||0,0,Math.max(0,n-1)),q=s.brwQ||'',user=SPACES.length>USER,
+  found=newerFound(s),fresh=newerList(s).length,cars=function(x){return x.recorded&&x.kind==='vehicle';},vehicles=SPACES.some(cars)||newerAll(s).some(cars);
+ // a kind with nothing here says how many there are to download. No vehicle is built in, so that kind waits for one of either
+ var chips=BRW_KINDS.map(function(k){var c=R.counts[k[0]]||0,get=c?0:found.filter(function(r){return r.kind===k[0];}).length;if(k[0]==='user'&&!user||k[0]==='vehicle'&&!vehicles)return '';
+  return '<button data-act="brwkind" data-v="'+k[0]+'" aria-pressed="'+((s.brwKind||'all')===k[0])+'"'+(get?' aria-label="'+k[1]+', '+get+' to download"':'')+'>'+k[1]+(k[0]==='user'?'':'<em>'+(get?'\u2193'+get:c)+'</em>')+'</button>';}).join('');
  // the words, those of the space that plays marked, so one click finds others like it
  var picked=s.brwWords||[],mine=wordsOf(spOf(s)),now=titleOf(spOf(s)),wordb=DESCRIBE_WORDS.map(function(w){var on=picked.indexOf(w.id)>=0,me=mine.indexOf(w.id)>=0,c=R.words[w.id];
   return '<button data-act="brwword" data-v="'+w.id+'" aria-pressed="'+on+'"'+(me?' class="me"':'')+(c||on?'':' disabled')+' title="'+esc(w.t+(me?'. So does '+now:''))+'">'+w.l+'<em>'+c+'</em></button>';}).join('');
@@ -874,7 +924,7 @@ function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur
    (canStar(x)?'<button class="brw-sim brw-fav" data-act="brwfav" data-v="'+r.i+'" tabindex="-1" aria-pressed="'+isFav(s,x)+'" aria-label="Favourite '+esc(x.name)+'" title="'+(isFav(s,x)?'Remove from Favourites':'Add to Favourites')+'">'+STAR_ICON+'</button>':'<span class="brw-mor-gap" aria-hidden="true"></span>')+
    '<button class="brw-sim" data-act="brwsim" data-v="'+r.i+'" tabindex="-1" aria-label="Spaces that sound like '+esc(x.name)+'" title="Spaces that sound like this one">\u2248</button>'+
    (canMorphTo(s,r.i)?'<button class="brw-sim brw-mor" data-act="brwmorph" data-v="'+r.i+'" tabindex="-1" aria-pressed="'+(r.i===mi)+'" aria-label="'+(r.i===mi?'Stop morphing to ':'Morph to ')+esc(x.name)+'" title="'+(r.i===mi?'The morph space. Click to morph to none':'Morph to this space')+'">'+MORPH_ICON+'</button>':'<span class="brw-mor-gap" aria-hidden="true"></span>')+'</div>';}).join('');
- if(!n)rows='<div class="brw-empty">'+(q?'Nothing matches \u201c'+esc(q)+'\u201d. Try a place, a kind such as church, a word such as dark or stone, or a microphone such as ORTF.':s.brwKind==='fav'&&!(s.favs||[]).length?'No favourites yet. Click the star at the end of a space, or press '+(/Mac/.test(navigator.platform||'')?'Cmd':'Ctrl')+'+D on it.':s.brwKind==='recent'&&!(s.recent||[]).length?'No recent spaces yet. The ones you use are listed here, the latest first, in every project.':picked.length?'Nothing here has '+(picked.length>1?'all those words':'that word')+'.':'Nothing of this kind'+(R.ref?' sounds like '+esc(R.ref.name)+'.':' is here.'))+'<br><button data-act="brwclear">Show every space</button></div>';
+ if(!n)rows='<div class="brw-empty">'+(fresh?'None of these is installed yet. '+(fresh===1?'The one below is':'The '+fresh+' below are')+' free to download.':q?'Nothing matches \u201c'+esc(q)+'\u201d. Try a place, a kind such as church, a word such as dark or stone, or a microphone such as ORTF.':s.brwKind==='fav'&&!(s.favs||[]).length?'No favourites yet. Click the star at the end of a space, or press '+(/Mac/.test(navigator.platform||'')?'Cmd':'Ctrl')+'+D on it.':s.brwKind==='recent'&&!(s.recent||[]).length?'No recent spaces yet. The ones you use are listed here, the latest first, in every project.':picked.length?'Nothing here has '+(picked.length>1?'all those words':'that word')+'.':'Nothing of this kind'+(R.ref?' sounds like '+esc(R.ref.name)+'.':' is here.'))+'<br><button data-act="brwclear">Show every space</button></div>';
  var simb=R.ref?'<button class="brw-simb" data-act="brwsim" data-v="off" aria-pressed="true" title="Back to the whole list">Sounding like '+esc(R.ref.name)+'</button>'
   :'<button class="brw-simb" data-act="brwsim" data-v="'+s.sp+'" aria-pressed="false" title="Order the list by how close each space sounds to '+esc(spOf(s).name)+'">Similar to this space</button>';
  var tool=function(act,cls,l,sm){return '<button data-act="'+act+'" class="'+cls+'"><b>'+l+'</b><small>'+sm+'</small></button>';};
@@ -882,13 +932,12 @@ function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur
  var tools=(lost?tool('findir','mload','Find '+esc(lost.name)+'\u2026','Keeps your settings'):'')+tool('presets','mprs','Presets\u2026','Save and load sounds')+tool('irs','mload','Your own IRs\u2026','Browse, or load a file')+tool('describe','mdesc','Describe a room\u2026',DESCRIBED>=0?esc(SPACES[DESCRIBED].name):'Words, or a photograph')+tool('capture','mcap','Capture a space\u2026','With a sweep or clap')+tool('speakers','mspk','Reverb speakers\u2026','Level and delay each')+
   tool('eq','meq','Wet EQ\u2026',eqFlat(s)?'Twelve bands, flat':eqUsed(s)+(eqUsed(s)===1?' band':' bands')+' in use')+tool('wf','mwf','Waterfall\u2026','Decay and spectrum')+tool('scenes','mscn','Scenes\u2026',s.scenes&&s.scenes.length?s.scenes.length+' stored':'For each shot')+
   (LIBRARY.length?tool('credits','mcred','Recording credits\u2026',LIBRARY.length+' recorded'):'')+tool('news','mnws'+(s.latest||newsAfter(s.newsSeen)?' mnew':''),'What\u2019s new\u2026',s.latest?'Drenched '+esc(s.latest.version)+' is out':newsAfter(s.newsSeen)?newsAfter(s.newsSeen)+' to see':s.about&&s.about.version?'In Drenched '+esc(s.about.version):'What changed')+tool('report','mrep','Report a bug\u2026','Send what went wrong')+tool('tips','mtips','Tips\u2026','A tour of the screen')+'<button data-act="helptags" class="mhelp" aria-pressed="'+(s.helpTags!==false)+'"><b>Help tags</b><small>'+(s.helpTags!==false?((s.tipsHidden||[]).length?'On, '+(s.tipsHidden||[]).length+' hidden by you':'On, for each control'):'Off, but for the strip')+'</small></button>'+((s.tipsHidden||[]).length?tool('tipsshow','mhelp mshow','Show hidden tips',(s.tipsHidden||[]).length===1?'Bring back the one you hid':'Bring back the '+(s.tipsHidden||[]).length+' you hid'):'')+(s.licence&&s.licence.state==='beta'?'':tool('licence','mlic','Licence\u2026',s.licence&&s.licence.state==='licensed'?'Activated':s.licence&&s.licence.state==='ended'?'Trial ended':'Trial'));
- return '<div class="cap brw'+(R.ref?' sim':'')+(newerList(s).length?' has-new':'')+'" role="dialog" aria-modal="true" aria-labelledby="brw-h" tabindex="-1" data-fid="dlg-brw"><div class="cbox"><div class="chd"><h2 id="brw-h">Spaces</h2><span class="brw-n'+(s.brwMsg?' bad':'')+'">'+(s.brwMsg?esc(s.brwMsg):SPACES.length+' to choose from. Type to search, the arrow keys move, Enter picks, '+(/Mac/.test(navigator.platform||'')?'Cmd':'Ctrl')+' with Enter plays the highlighted space, and Shift with Enter lists the ones that sound like it.')+'</span><button class="cx" data-act="browse" aria-label="Close">Close</button></div>'+
+ return '<div class="cap brw'+(R.ref?' sim':'')+(fresh&&!n?' only-new':'')+'" role="dialog" aria-modal="true" aria-labelledby="brw-h" tabindex="-1" data-fid="dlg-brw"><div class="cbox"><div class="chd"><h2 id="brw-h">Spaces</h2><span class="brw-n'+(s.brwMsg?' bad':'')+'">'+(s.brwMsg?esc(s.brwMsg):SPACES.length+' to choose from. Type to search, the arrow keys move, Enter picks, '+(/Mac/.test(navigator.platform||'')?'Cmd':'Ctrl')+' with Enter plays the highlighted space, and Shift with Enter lists the ones that sound like it.')+'</span><button class="cx" data-act="browse" aria-label="Close">Close</button></div>'+
   '<div class="brw-top"><input id="brw-q" data-fid="brw-q" type="text" value="'+esc(q)+'" placeholder="Search by name, place, sound or microphone" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search the spaces" aria-autocomplete="list" aria-expanded="true" aria-controls="brw-list"'+(n?' aria-activedescendant="brw-r'+cur+'"':'')+'>'+simb+'<button class="brw-simb" data-act="brwlvl" aria-pressed="'+(s.lvl>0)+'" title="Plays every space about equally loud, to compare them fairly">Level match</button><label class="brw-snd" title="A dry recording for the play buttons, heard while your DAW is stopped">Test sound<select data-fid="brw-snd" data-snd="1">'+SOUNDS.map(function(x){return '<option value="'+x[0]+'"'+(x[1]===soundName(s)?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label></div>'+
   '<div class="brw-kinds" role="group" aria-label="Kind">'+chips+'</div>'+
   '<div class="brw-kinds brw-words" role="group" aria-label="Words that describe the space">'+wordb+'</div>'+
   '<div class="brw-hd"'+(R.ref?' aria-hidden="true"':'')+'><span>'+(R.ref?'Closest first':R.latest?'Latest first':'Space')+'</span>'+(R.ref?'<span>Next to '+esc(R.ref.name)+'</span><span>RT60</span><span>Volume</span>':'<span>'+brwSortBtn(s,'rt','RT60','shortest','longest')+'</span><span>'+brwSortBtn(s,'vol','Volume','smallest','biggest')+'</span>')+'<span>By band</span></div>'+
-  '<div class="brw-list" id="brw-list" role="listbox" aria-label="Spaces" tabindex="-1">'+rows+'</div>'+
-  newerHTML(s)+
+  '<div class="brw-lists"><div class="brw-list" id="brw-list" role="listbox" aria-label="Spaces" tabindex="-1">'+rows+'</div>'+newerHTML(s)+'</div>'+
   '<div class="brw-tools">'+tools+'</div></div></div>';}
 /* the rows of All parameters by group, under the headings the user guide gives them. Every row is in
    one group; dens stands for the last row, which reads Early pattern while a recorded space plays. */
@@ -950,7 +999,7 @@ var COMPOSE={
   /* the captured positions, in the sheet's corner; the marks are on the drawing */
   var sched=CP?posCtl(s,CP,'se-cp'):'';
   var head='<div class="se-head">'+wordmark(s,'se-title','Drenched')+'<span class="se-sub se-nm" title="'+esc(sp.name)+'">'+nameHTML(titleOf(sp))+'</span><span class="se-sub se-sh">PLAN AND SECTION'+(/\d/.test(sp.no)?', SHEET '+esc(sp.no.replace(/\D/g,'')):'')+'</span>'+prevNext(s)+'<button class="ca-link" data-act="browse" aria-expanded="'+s.browse+'" style="font:11px var(--fnum);letter-spacing:.08em;color:var(--tx2)">CHANGE SPACE</button><span style="flex:1"></span><div class="se-box"><span class="cap">VIEW</span><button data-act="mode" data-v="studio" aria-pressed="'+(s.mode==='studio')+'">STUDIO</button><button data-act="mode" data-v="stage" aria-pressed="'+(s.mode==='stage')+'">STAGE</button></div><div class="se-box se-und">'+undoPair(s)+'</div><div class="se-box"><span class="cap">REV</span><button data-act="slot" data-v="A" aria-pressed="'+(s.slot==='A')+'">A</button><button data-act="slot" data-v="B" aria-pressed="'+(s.slot==='B')+'">B</button></div><div class="se-box se-byp"><button data-act="bypass" data-fid="bypass" aria-pressed="'+!!s.bypass+'">'+ICON.power+'BYPASS</button></div></div>';
-  var plan='<div class="se-plan"><div class="legend"><div class="se-box" style="height:24px;margin-right:6px"><button data-act="view" data-v="plan" aria-pressed="'+(s.view==='plan')+'">PLAN</button><button data-act="view" data-v="section" aria-pressed="'+(s.view==='section')+'">SECTION</button></div><span><i></i>S1 source</span><span><i class="r"></i>R1 listener. Drag either to move it</span>'+(CP?'<span><i class="st"></i>Captured position, click to go</span>':'')+'</div>'+planView(s,664,620)+sched+'<div class="se-photo">'+photoEl(s,212,132)+'<span>SITE PHOTOGRAPH, '+esc(sp.date.toUpperCase())+'</span></div></div>';
+  var plan='<div class="se-plan"><div class="legend"><div class="se-box" style="height:24px;margin-right:6px"><button data-act="view" data-v="plan" aria-pressed="'+(s.view==='plan')+'">PLAN</button><button data-act="view" data-v="section" aria-pressed="'+(s.view==='section')+'">SECTION</button></div><span><i></i>S1 source</span><span><i class="r"></i>R1 listener. Drag either to move it</span>'+(CP&&CP.groups.some(function(g){return g.atM!=null;})?'<span><i class="st"></i>Captured position, click to go</span>':'')+'</div>'+planView(s,664,620)+sched+'<div class="se-photo">'+photoEl(s,212,132)+'<span>'+picSays(sp).toUpperCase()+'</span></div></div>';
   var row=function(k){return '<div class="se-row'+(k==='pre'||k==='mix'?' pre':'')+'"><span class="nm">'+P[k].l+ovrEl(s,k)+'</span>'+slideEl(s,k)+roEl(s,k)+lockBtn(s,k,P[k].l)+'</div>';};
   var right=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="se-right"><div><div class="se-h"><span>'+gt(s,'SECTION A-A, DECAY TIME BY FREQUENCY','SECTION B-B, WET EQ')+'</span><span>'+gt(s,'SOLID AS SET, DASHED AS CAPTURED','DRAG A POINT, DOUBLE-CLICK TO ADD')+'</span></div><div class="se-lk">'+(s.link||s.graph==='eq'?'':'<span>FAINT, THE OTHER SIDE</span>')+linkCtl(s)+'</div>'+graphSVG('section',s,454,214,{dims:true,m:[40,18,16,24]})+'</div>'+
    '<div class="se-sched"><div class="se-row hd"><span>Parameter</span><span>Value</span><span style="text-align:right">Typed</span><span></span></div>'+row('mix')+MAIN.map(row).join('')+'</div>'+
