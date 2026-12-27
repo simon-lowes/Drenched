@@ -445,6 +445,23 @@ jobs:
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           auval -strict -v aufx Drn1 Drnc
 
+      # The installed app opened as a tester opens it. Its window must show the interface, which the
+      # system's own web view draws there: the interface tests use browsers of their own, and a validator
+      # doesn't notice an empty window. The picture is kept, so that somebody without a Mac can look at it.
+      - name: Open the installed app and look at its window (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: bash .github/scripts/see-app.sh /Applications/Drenched.app "$RUNNER_TEMP/window/drenched-on-macos.png"
+
+      - name: Keep the picture of the window (macOS)
+        if: runner.os == 'macOS' && !cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          retention-days: 7
+          name: Window-macOS
+          path: ${{ runner.temp }}/window
+          if-no-files-found: ignore
+
       # What testers download: a disk image holding the package and the user guide, since
       # the guide is otherwise only there once Drenched is installed.
       - name: Build disk image (macOS)
@@ -695,6 +712,8 @@ jobs:
           & $iscc "/DAppVersion=$version" "/DBuild=$env:GITHUB_RUN_NUMBER" "/DSource=$PWD\dist" "/O$PWD\installer" packaging\windows\Drenched.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-ChildItem installer
+          # 80 MB, or 390 if it holds the recordings once for every plug-in.
+          if ((Get-ChildItem installer\*.exe)[0].Length -gt 150MB) { Write-Error "the installer has grown: see LZMADictionarySize in Drenched.iss"; exit 1 }
 
       # What a tester gets: the installer run (silently) as they would run it, each build
       # where its hosts look, then the uninstaller taking it all away again.
@@ -739,6 +758,11 @@ jobs:
             if (-not (Test-Path "${env:ProgramFiles}\Drenched\$f")) { Write-Error "not installed: $f"; exit 1 }
           }
 
+          # The installed app opened as a tester opens it: its window must show the interface, drawn by the
+          # system's web view. The picture is kept, so that somebody without Windows can look at it.
+          powershell -NoProfile -ExecutionPolicy Bypass -File .github\scripts\see-app.ps1 -App "${env:ProgramFiles}\Drenched\Drenched.exe" -Picture "$env:RUNNER_TEMP\window\drenched-on-windows.png"
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
           # The 32-bit folder gets only the 32-bit build, or 64-bit hosts that scan both list Drenched twice.
           if (Test-Path "$cf32\VST3\Drenched.vst3\Contents\x86_64-win") { Write-Error "64-bit build in $cf32\VST3"; exit 1 }
 
@@ -765,6 +789,15 @@ jobs:
           }
           if ($left.Count -ne 0) { Write-Error "left behind: $($left -join ', ')"; exit 1 }
           Write-Host "Uninstalled cleanly"
+
+      - name: Keep the picture of the window
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          retention-days: 7
+          name: Window-Windows
+          path: ${{ runner.temp }}/window
+          if-no-files-found: ignore
 
       # Uploaded as the file itself rather than zipped, so it downloads as an .exe.
       - uses: actions/upload-artifact@v7

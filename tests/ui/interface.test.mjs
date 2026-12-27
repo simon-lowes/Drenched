@@ -1540,6 +1540,48 @@ test ('In a window with a list the host has its keys, and a letter typed searche
     assert.deepEqual (errors, []);
 });
 
+test ('The first key after a click shows where it takes the keyboard', async () =>
+{
+    // WebKit goes by how the control before was reached: left to itself it shows nothing after a click in a window.
+    const goesTo = async (key, sel, where) =>
+    {
+        await page.keyboard.press (key);
+        await drawn();
+        const at = await page.evaluate (s => { const a = document.activeElement; return { there: a.matches (s), ring: a.matches (':focus-visible'), it: a.outerHTML.slice (0, 80) }; }, sel);
+        assert.deepEqual ([at.there, at.ring], [true, true], where + ', then ' + key + ': ' + at.it);
+    };
+
+    await page.goto ('about:blank');
+    await open ('anodised');
+    await clickOn ('[data-fid="kn-decay"]');
+    await goesTo ('Tab', '#live [data-fid]', 'a knob clicked');
+
+    for (const key of ['Tab', 'Shift+Tab'])
+    {
+        await page.goto ('about:blank');
+        await open ('anodised');
+        await clickOn ('[data-act="browse"]');
+        await clickOn ('.brw h2, .brw .dt, .brw b');
+        await goesTo (key, '.brw button, .brw input, .brw [tabindex]:not([role="dialog"])', 'a click beside the list of spaces');
+        await goesTo ('Escape', '[data-act="browse"]', 'and on from there');
+    }
+
+    // the button that has the keyboard now opens a window, with nothing clicked since
+    await goesTo ('Enter', '#brw-q', 'Spaces opened with a key');
+    await page.keyboard.press ('Escape');
+    await drawn();
+    await clickOn ('[data-act="browse"]');
+    await clickOn ('[data-act="irs"]');
+    await fromPlugin ('irs', { list: ['Hall.wav', 'Room.wav'].map ((name, i) => ({ id: 'f' + i, name, group: 'Mine' })), folder: '/Mine', missing: false, reading: false, more: false, current: '' });
+    await drawn();
+    await clickOn ('.irs h2, .irs .dt, .irs b');
+    await page.keyboard.type ('.wav');
+    await drawn();
+    await goesTo ('ArrowDown', '.irr[data-v="f0"]', 'typed to search your own impulse responses');
+    await goesTo ('ArrowDown', '.irr[data-v="f1"]', 'the same list');
+    assert.deepEqual (errors, []);
+});
+
 test ('A drop-down that was clicked gives the host its keys back once something is chosen', async () =>
 {
     await page.goto ('about:blank');

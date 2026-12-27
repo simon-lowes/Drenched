@@ -353,12 +353,12 @@ function rigUp(e){if(!rigDrag)return false;var d=rigDrag;if(d.moved&&e&&e.client
 function rigKey(e){var t=e.target,mg=t.closest&&t.closest('.mg[data-mic]');if(!mg)return false;var id=mg.getAttribute('data-mic'),m=rigMic(st.rig,id);if(!m)return false;
  var g=roomGeom(st),w=micWhere(m,g),step=e.shiftKey?0.1:0.5,mv={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[1,0],ArrowDown:[-1,0]}[e.key],turn={'[':-1,']':1,'{':-1,'}':1}[e.key];
  st.micSel=id;
- if(mv){if(!micsPlay(spOf(st)))return false;if(g.spot){st.hint=null;st.note=SPOT_FIXED;e.preventDefault();rigEnv.render();var fs=rigEnv.live.querySelector('[data-fid="mic-'+id+'"]');if(fs)fs.focus({preventScroll:true});return true;}rigSend([{op:'move',id:id,anchor:{free:{x:+clamp(w[0]+mv[0]*step,0,g.W).toFixed(2),y:+clamp(w[1]+mv[1]*step,0,g.D).toFixed(2),z:+w[2].toFixed(2)}}}]);}
+ if(mv){if(!micsPlay(spOf(st)))return false;if(g.spot){st.hint=null;st.note=SPOT_FIXED;e.preventDefault();rigEnv.render();var fs=rigEnv.live.querySelector('[data-fid="mic-'+id+'"]');if(fs)fs.focus({preventScroll:true,focusVisible:true});return true;}rigSend([{op:'move',id:id,anchor:{free:{x:+clamp(w[0]+mv[0]*step,0,g.W).toFixed(2),y:+clamp(w[1]+mv[1]*step,0,g.D).toFixed(2),z:+w[2].toFixed(2)}}}]);}
  else if(turn)rigSend([{op:'move',id:id,aim:{az:(+m.aim.az||0)+turn*(e.shiftKey?5:15)}}]);
- else if(e.key==='Delete'||e.key==='Backspace'){rigAct('micremove',id);e.preventDefault();rigEnv.render();rigEnv.sync();var nm=st.micSel?rigEnv.live.querySelector('[data-fid="mic-'+st.micSel+'"]'):rigEnv.live.querySelector('.rmd [data-act="micadd"]');if(nm)nm.focus({preventScroll:true});return true;}
+ else if(e.key==='Delete'||e.key==='Backspace'){rigAct('micremove',id);e.preventDefault();rigEnv.render();rigEnv.sync();var nm=st.micSel?rigEnv.live.querySelector('[data-fid="mic-'+st.micSel+'"]'):rigEnv.live.querySelector('.rmd [data-act="micadd"]');if(nm)nm.focus({preventScroll:true,focusVisible:true});return true;}
  else if(e.key==='Enter'||e.key===' '){st.hint=null;}
  else return false;
- e.preventDefault();st.note=null;rigEnv.render();var f=rigEnv.live.querySelector('[data-fid="mic-'+id+'"]');if(f)f.focus({preventScroll:true});return true;}
+ e.preventDefault();st.note=null;rigEnv.render();var f=rigEnv.live.querySelector('[data-fid="mic-'+id+'"]');if(f)f.focus({preventScroll:true,focusVisible:true});return true;}
 
 /* After a redraw: the chosen mic's row is scrolled into the list once each time the choice
    changes, so a mic picked on the plan is never hidden under the inspector. */

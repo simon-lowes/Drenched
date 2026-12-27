@@ -453,7 +453,7 @@ function brwReveal(){var l=live.querySelector('.brw-list'),r=live.querySelector(
 function starSpace(i){var x=SPACES[i];if(!x||!canStar(x))return;var on=!isFav(st,x);st.favs=(st.favs||[]).filter(function(f){return f!==x.id;});if(on)st.favs.push(x.id);if(JUCE)JUCE.emitEvent('prefs',{favourite:{id:x.id,on:on}});}
 /* another list: from its first row */
 function brwTop(){st.brwCur=0;var l=live.querySelector('.brw-list');if(l)l.scrollTop=0;}
-function brwFocus(){var q=live.querySelector('#brw-q');if(q)q.focus({preventScroll:true});}
+function brwFocus(){var q=live.querySelector('#brw-q');if(q)q.focus(ringed());}
 /* opening starts a fresh search; the kind, the words and the Similar reference stay, so the next of the
    same kind, or the next closest, is one keypress away */
 function openBrowser(){if(JUCE){JUCE.emitEvent('newer',{open:true});JUCE.emitEvent('recent',{});}st.browse=true;st.brwQ=st.brwMsg='';if(st.brwSim!=null&&!SPACES[st.brwSim])st.brwSim=null;brwHere();}
@@ -621,7 +621,7 @@ st.licence={state:'trial',daysLeft:14,name:'',licence:'',machine:'',page:'',busy
 function onLicence(m){if(!m)return;var was=st.licence.state;st.licence=Object.assign({},st.licence,m);
  if(st.licence.state==='licensed'&&was!=='licensed'){st.licKey='';st.licCode='';st.licOff=false;}schedule();}
 function onPasted(m){if(!m||(m.target!=='licKey'&&m.target!=='licCode'))return;st[m.target]=String(m.text||'').trim();renderLive();
- var f=live.querySelector(m.target==='licKey'?'#lic-key':'#lic-code');if(f){f.value=st[m.target];f.focus({preventScroll:true});f.selectionStart=f.selectionEnd=f.value.length;}}
+ var f=live.querySelector(m.target==='licKey'?'#lic-key':'#lic-code');if(f){f.value=st[m.target];f.focus(ringed());f.selectionStart=f.selectionEnd=f.value.length;}}
 function licenceHTML(){var L=st.licence,busy=!!L.busy,dis=busy?' disabled':'',body;
  var msg='<p class="lmsg'+(L.error?' err':'')+'">'+esc(L.message||'')+'</p>';
  if(L.state==='licensed'){
@@ -791,11 +791,11 @@ function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,f
  fitText();fit();drawHeat();syncDisplays();cutNote();menuFit();tourFit();tagFit();noteTimer();
  if(blt){var bl2=live.querySelector('.brw-list,.scl,.crs');if(bl2&&bl2.scrollTop!==blt)bl2.scrollTop=blt;}
  var dl=topDialog();
- if(fid&&!kept){var n=live.querySelector('[data-fid="'+fid+'"]');if(n&&!n.closest('[inert]')){n.focus({preventScroll:true});if(n.matches('input,textarea'))n.selectionStart=n.selectionEnd=n.value.length;}}
+ if(fid&&!kept){var n=live.querySelector('[data-fid="'+fid+'"]');if(n&&!n.closest('[inert]')){n.focus(ringed());if(n.matches('input,textarea'))n.selectionStart=n.selectionEnd=n.value.length;}}
  // A dialog keeps the keyboard even when the control that had it is redrawn away.
- if(dl&&!dl.contains(document.activeElement)){var d=st.look?dl.querySelector('.lk-v'):st.browse?live.querySelector('#brw-q'):st.desc&&dl.classList.contains('dsc')?dl.querySelector('#desc-q:not([disabled])'):st.skins?dl.querySelector('.sk[aria-current="true"]'):dl.querySelector('.cgo:not([disabled])')||dl.querySelector('.cx');(d||dl).focus({preventScroll:true});}
+ if(dl&&!dl.contains(document.activeElement)){var d=st.look?dl.querySelector('.lk-v'):st.browse?live.querySelector('#brw-q'):st.desc&&dl.classList.contains('dsc')?dl.querySelector('#desc-q:not([disabled])'):st.skins?dl.querySelector('.sk[aria-current="true"]'):dl.querySelector('.cgo:not([disabled])')||dl.querySelector('.cx');(d||dl).focus(ringed());}
  // Closed, it gives the keyboard back to the control that opened it; one opened with the mouse to the page, for Tab to go on from there.
- else if(!dl&&opener){var o=live.querySelectorAll(opener.sel),oe=o[opener.i]||o[0],om=opener.mouse;opener=null;if(oe&&!live.contains(document.activeElement)){oe.focus({preventScroll:true});if(om)oe.blur();}}
+ else if(!dl&&opener){var o=live.querySelectorAll(opener.sel),oe=o[opener.i]||o[0],om=opener.mouse;opener=null;if(oe&&!live.contains(document.activeElement)){oe.focus(ringed());if(om)oe.blur();}}
  if(!dl)opener=null;
  // WebKit tells nobody when the control that had the keyboard is drawn away: the hint line stops explaining it
  if(peekFoc&&!live.contains(document.activeElement)){peekFoc=null;setPeek();}
@@ -875,7 +875,7 @@ function changeSpace(i){var old=snap(st),sp=SPACES[i],held=[];if(i!==st.sp)fadeF
 var drag=null,eqTap=null,knTap=null;
 /* the field that types control k's value, nearest the control first; it takes the keyboard with its text selected */
 function typeValue(k,near){var sel='input[data-type="'+k+'"]',fs=Array.prototype.slice.call(near.querySelectorAll(sel)).concat(Array.prototype.slice.call(live.querySelectorAll(sel)));
- for(var i=0;i<fs.length;i++)if(fs[i].getClientRects().length&&!fs[i].closest('[inert]')){fs[i].focus({preventScroll:true});fs[i].select();clickedIn=fs[i];return true;}return false;}
+ for(var i=0;i<fs.length;i++)if(fs[i].getClientRects().length&&!fs[i].closest('[inert]')){fs[i].focus(ringed());fs[i].select();clickedIn=fs[i];return true;}return false;}
 var MAC=/Mac/.test(navigator.platform||'');
 // Only the main button drags: a right press, or a Control click on a Mac, opens the host's menu for a control.
 live.addEventListener('pointerdown',function(e){var t=e.target;endDrag();rigUp();tw=null;if(t.closest('input,button,select'))return;if(e.button!==0||(MAC&&e.ctrlKey))return;
@@ -889,7 +889,7 @@ live.addEventListener('pointerdown',function(e){var t=e.target;endDrag();rigUp()
  else if(eg&&!t.closest('[data-act]')){// an empty spot: a double click adds a band there; a single click chooses none
   var gd=eqGeom(eg),gs=gd.w/gd.rect.width,at=eqAt(gd,(e.clientX-gd.rect.left)*gs,(e.clientY-gd.rect.top)*gs),gnow=Date.now();
   if(gd.polar&&(at.r<gd.r0-20||at.r>gd.r1+20))return;
-  if(eqTap&&eqTap.i===-1&&gnow-eqTap.t<400){eqTap=null;var ni=eqAdd(at.f,clamp(at.g,-EQ_DB,EQ_DB));if(ni>=0){st.hint=null;renderLive();sync();var nn=live.querySelector('[data-fid="eqn-'+ni+'"]');if(nn)nn.focus({preventScroll:true});}e.preventDefault();return;}
+  if(eqTap&&eqTap.i===-1&&gnow-eqTap.t<400){eqTap=null;var ni=eqAdd(at.f,clamp(at.g,-EQ_DB,EQ_DB));if(ni>=0){st.hint=null;renderLive();sync();var nn=live.querySelector('[data-fid="eqn-'+ni+'"]');if(nn)nn.focus(ringed());}e.preventDefault();return;}
   eqTap={i:-1,t:gnow};if(st.eqCur!=null){st.eqCur=null;schedule();}return;}
  else if(kn){var k0=kn.getAttribute('data-knob'),k=vk(st,k0),h=kn.getAttribute('data-h')==='1',know=Date.now();
   // a double click (the page is redrawn between the clicks, so it is counted here) opens the value to type
@@ -927,6 +927,12 @@ window.addEventListener('blur',endDrag);document.addEventListener('visibilitycha
    A value field or a drop-down that was clicked (clickedIn) gives it back too, once a value has been
    entered or chosen there, so that Space plays again; one reached with Tab keeps it. */
 var pointing=false,clickedIn=null;
+/* Where a key takes the keyboard, a ring shows it. For a control that this page moved it to, WebKit goes by the last
+   click or Tab it handled itself, and after a click would show nothing: it is told when the last thing used was a key. */
+var byKey=false;
+document.addEventListener('keydown',function(){byKey=true;},true);
+document.addEventListener('pointerdown',function(){byKey=false;},true);
+function ringed(){return byKey?{preventScroll:true,focusVisible:true}:{preventScroll:true};}
 /* On Linux a drop-down's open list takes the mouse, and the page never hears the button let go. The
    web view then thinks it is still down and leaves pointerdown out of the next press, so a knob
    dragged straight after would stay where it is. That press gets the one it lacks from here. */
@@ -937,7 +943,7 @@ document.addEventListener('mousedown',function(e){var told=pressTold;pressTold=f
  var p=new PointerEvent('pointerdown',{bubbles:true,cancelable:true,composed:true,view:window,pointerId:1,pointerType:'mouse',isPrimary:true,button:0,buttons:1,detail:e.detail,
   clientX:e.clientX,clientY:e.clientY,screenX:e.screenX,screenY:e.screenY,ctrlKey:e.ctrlKey,shiftKey:e.shiftKey,altKey:e.altKey,metaKey:e.metaKey});
  var used=!e.target.dispatchEvent(p);pressTold=false;if(used){e.preventDefault();e.stopPropagation();}},true);
-function letGo(){var a=document.activeElement,dl=topDialog();clickedIn=null;if(dl){if(a!==dl)dl.focus({preventScroll:true});}else if(a&&a!==document.body&&live.contains(a))a.blur();}
+function letGo(){var a=document.activeElement,dl=topDialog();clickedIn=null;if(dl){if(a!==dl)dl.focus(ringed());}else if(a&&a!==document.body&&live.contains(a))a.blur();}
 /* A drop-down's list is still open when a quick click ends, and would close if it lost the keyboard
    then. On a Mac the click ends for the page only once the list has closed. */
 function pointed(){if(!pointing)return;pointing=false;var a=document.activeElement;if(!a||a===document.body||!live.contains(a)||a.matches(MAC?'input,textarea':'input,textarea,select'))return;letGo();}
@@ -1007,17 +1013,17 @@ live.addEventListener('wheel',function(e){if(lookWheel(e))return;if(e.ctrlKey||e
 var VALUE_FIELD='input[data-type],input[data-spk],input[data-rig]';
 document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10};
  if(e.key==='Tab'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){var dw=topDialog();
-  if(!dw){var all=leftAt&&live.contains(leftAt)&&document.activeElement===document.body?tabStops(live):[],on=all[all.indexOf(leftAt)+(e.shiftKey?-1:1)];if(on&&all.indexOf(leftAt)>=0){e.preventDefault();on.focus();}return;}
+  if(!dw){var all=leftAt&&live.contains(leftAt)&&document.activeElement===document.body?tabStops(live):[],on=all[all.indexOf(leftAt)+(e.shiftKey?-1:1)];if(on&&all.indexOf(leftAt)>=0){e.preventDefault();on.focus({focusVisible:true});}return;}
   var ts=tabStops(dw),ae=document.activeElement,ti=ts.indexOf(ae);
-  if(!ts.length){e.preventDefault();dw.focus({preventScroll:true});return;}
+  if(!ts.length){e.preventDefault();dw.focus(ringed());return;}
   // on something of the window's that isn't a control, such as a list a web view lets the keyboard scroll, the next one is the one after it
   if(ti<0&&ae!==dw&&dw.contains(ae)&&ts.some(function(x){return ae.compareDocumentPosition(x)&(e.shiftKey?2:4);}))return;
   // from the window itself, or past either end, round to the other end
-  if(ti<0||(e.shiftKey?ti===0:ti===ts.length-1)){e.preventDefault();ts[e.shiftKey?ts.length-1:0].focus({preventScroll:true});}return;}
+  if(ti<0||(e.shiftKey?ti===0:ti===ts.length-1)){e.preventDefault();ts[e.shiftKey?ts.length-1:0].focus(ringed());}return;}
  // Escape in a field that has been edited puts back the value it had; a second Escape goes on to close
  if(e.key==='Escape'&&t.matches&&t.matches(VALUE_FIELD+',input[data-scn],input[data-prs]')&&(t.value!==t.defaultValue||(t===clickedIn&&!dialogOpen()))){t.value=t.defaultValue;if(t===clickedIn)letGo();else t.select();e.preventDefault();return;}
  if(e.key==='Escape'&&st.tag){tagEsc=tagKey();hideTag();e.preventDefault();return;}
- if(e.key==='Escape'&&st.posOpen&&!dialogOpen()){var inMenu=t.closest&&t.closest('.pc');st.posOpen=false;e.preventDefault();renderLive();var pb=live.querySelector('.pc-b');if(pb&&inMenu)pb.focus({preventScroll:true});return;}
+ if(e.key==='Escape'&&st.posOpen&&!dialogOpen()){var inMenu=t.closest&&t.closest('.pc');st.posOpen=false;e.preventDefault();renderLive();var pb=live.querySelector('.pc-b');if(pb&&inMenu)pb.focus(ringed());return;}
  if(e.key==='Escape'&&st.noteOpen&&!dialogOpen()){st.noteOpen=null;e.preventDefault();renderLive();return;}
  if(st.tour!=null&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!(t.matches&&t.matches('input,textarea'))){if(e.key==='ArrowRight')tourNext();else tourBack();e.preventDefault();renderLive();sync();syncUi();return;}
  if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!dialogOpen()&&!(t.matches&&t.matches('input,textarea'))){openTour(false);e.preventDefault();renderLive();return;}
@@ -1029,22 +1035,22 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key==='Enter'&&st.browse&&t.id==='brw-q'){e.preventDefault();var hr=browseResults(st).rows,hc=hr[clamp(st.brwCur||0,0,Math.max(0,hr.length-1))];if(hc&&!hc.sp.missing&&!e.repeat){brwPlay(hc.i);renderLive();sync();syncUi();}return;}
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='d'||e.key==='D')&&st.irs&&t.matches&&t.matches('.irr')){e.preventDefault();if(e.repeat)return;var fl=Array.prototype.slice.call(live.querySelectorAll('.irr')),fi=fl.indexOf(t);irsStar(t.getAttribute('data-v'));renderLive();
   /* unstarred out of the Favourites, the next one takes the keyboard */
-  var fn=live.querySelectorAll('.irr'),fx=fn[Math.min(fi,fn.length-1)]||live.querySelector('#irs-q');if(fx)fx.focus();return;}
+  var fn=live.querySelectorAll('.irr'),fx=fn[Math.min(fi,fn.length-1)]||live.querySelector('#irs-q');if(fx)fx.focus({focusVisible:true});return;}
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key==='Enter'&&st.irs&&t.matches&&t.matches('.irr')){e.preventDefault();if(!e.repeat){irsPlay(t.getAttribute('data-v'));renderLive();sync();syncUi();}return;}
  if(e.ctrlKey||e.metaKey||e.altKey||!t.matches)return;
  if(lookKey(e))return;
  // after a click the keyboard is on the window itself: typing in one with a list searches it
- if(e.key&&e.key.length===1&&e.key!==' '&&t===topDialog()){var sf=t.querySelector('#brw-q,#irs-q,#prs-q');if(sf){sf.focus({preventScroll:true});sf.selectionStart=sf.selectionEnd=sf.value.length;clickedIn=sf;}return;}
+ if(e.key&&e.key.length===1&&e.key!==' '&&t===topDialog()){var sf=t.querySelector('#brw-q,#irs-q,#prs-q');if(sf){sf.focus(ringed());sf.selectionStart=sf.selectionEnd=sf.value.length;clickedIn=sf;}return;}
  if(e.key==='Enter'&&t===clickedIn&&t.matches(VALUE_FIELD)){e.preventDefault();t.blur();letGo();return;}
  if(rigKey(e))return;
- var pm=t.closest('.pc-menu');if(pm&&(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Home'||e.key==='End')){var pit=Array.prototype.slice.call(pm.querySelectorAll('.pc-i')),pc=pit.indexOf(t),pn=e.key==='Home'?0:e.key==='End'?pit.length-1:clamp(pc+(e.key==='ArrowDown'?1:-1),0,pit.length-1);if(pit[pn])pit[pn].focus({preventScroll:true});e.preventDefault();return;}
- if(st.irs&&(e.key==='ArrowDown'||e.key==='ArrowUp')&&(t.id==='irs-q'||t.matches('.irr'))){var ir=Array.prototype.slice.call(live.querySelectorAll('.irr')),ii=ir.indexOf(t)+(e.key==='ArrowDown'?1:-1),to=ii<0?live.querySelector('#irs-q'):ir[Math.min(ii,ir.length-1)];if(to&&!(t.id==='irs-q'&&e.key==='ArrowUp'))to.focus();e.preventDefault();return;}
+ var pm=t.closest('.pc-menu');if(pm&&(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Home'||e.key==='End')){var pit=Array.prototype.slice.call(pm.querySelectorAll('.pc-i')),pc=pit.indexOf(t),pn=e.key==='Home'?0:e.key==='End'?pit.length-1:clamp(pc+(e.key==='ArrowDown'?1:-1),0,pit.length-1);if(pit[pn])pit[pn].focus(ringed());e.preventDefault();return;}
+ if(st.irs&&(e.key==='ArrowDown'||e.key==='ArrowUp')&&(t.id==='irs-q'||t.matches('.irr'))){var ir=Array.prototype.slice.call(live.querySelectorAll('.irr')),ii=ir.indexOf(t)+(e.key==='ArrowDown'?1:-1),to=ii<0?live.querySelector('#irs-q'):ir[Math.min(ii,ir.length-1)];if(to&&!(t.id==='irs-q'&&e.key==='ArrowUp'))to.focus({focusVisible:true});e.preventDefault();return;}
  var bw=st.browse&&t.closest&&t.closest('.brw');
  if(bw){var R=browseResults(st),n=R.rows.length,bc=clamp(st.brwCur||0,0,Math.max(0,n-1)),mv={ArrowDown:1,ArrowUp:-1,PageDown:8,PageUp:-8}[e.key];
   if(mv){if(n){st.brwCur=clamp(bc+mv,0,n-1);renderLive();brwReveal();}e.preventDefault();return;}
   if(e.key==='Enter'&&t.id==='brw-q'){e.preventDefault();if(!n)return;var br=R.rows[bc];
    if(e.shiftKey){st.brwSim=br.i;st.brwCur=0;renderLive();brwReveal();}
-   else{var bm=opener&&opener.mouse;st.browse=false;changeSpace(br.i);renderLive();sync();syncUi();var ob=live.querySelector('[data-act="browse"]');if(ob&&!bm)ob.focus({preventScroll:true});}return;}}
+   else{var bm=opener&&opener.mouse;st.browse=false;changeSpace(br.i);renderLive();sync();syncUi();var ob=live.querySelector('[data-act="browse"]');if(ob&&!bm)ob.focus(ringed());}return;}}
  if(e.key==='Enter'&&t.id==='lic-key'){e.preventDefault();licActivate();renderLive();return;}
  if(e.key==='Enter'&&t.id==='desc-q'){e.preventDefault();clearTimeout(descT);st.descWords=t.value;descApply();renderLive();return;}
  if(e.key==='Enter'&&t.matches('input[data-in="prsName"]')){e.preventDefault();st.prsName=t.value;presetSave();renderLive();return;}
@@ -1062,10 +1068,10 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
   else if(ek==='Backspace')eqSet(qi,'g',0);
   else if(ek==='s'||ek==='S'){eqSolo(qi);e.preventDefault();schedule();return;}
   // Delete removes the band; the keyboard moves to the next one on the graph
-  else if(ek==='Delete'){var was=eqShown(st),wi=was.indexOf(qi),nb=was[wi+1]!=null?was[wi+1]:was[wi-1];eqRemove(qi);st.hint=null;e.preventDefault();renderLive();sync();var nd=nb!=null?live.querySelector('[data-fid="eqn-'+nb+'"]'):null;if(nd)nd.focus({preventScroll:true});else{var ab=live.querySelector('[data-act="eqadd"]');if(ab)ab.focus({preventScroll:true});}return;}
-  else if(ek==='Home'||ek==='End'){var sh=eqShown(st),nx=ek==='End'?sh[sh.length-1]:sh[0];st.eqCur=nx;renderLive();var nn=live.querySelector('[data-fid="eqn-'+nx+'"]');if(nn)nn.focus({preventScroll:true});e.preventDefault();return;}
+  else if(ek==='Delete'){var was=eqShown(st),wi=was.indexOf(qi),nb=was[wi+1]!=null?was[wi+1]:was[wi-1];eqRemove(qi);st.hint=null;e.preventDefault();renderLive();sync();var nd=nb!=null?live.querySelector('[data-fid="eqn-'+nb+'"]'):null;if(nd)nd.focus(ringed());else{var ab=live.querySelector('[data-act="eqadd"]');if(ab)ab.focus(ringed());}return;}
+  else if(ek==='Home'||ek==='End'){var sh=eqShown(st),nx=ek==='End'?sh[sh.length-1]:sh[0];st.eqCur=nx;renderLive();var nn=live.querySelector('[data-fid="eqn-'+nx+'"]');if(nn)nn.focus(ringed());e.preventDefault();return;}
   else return;st.note=null;e.preventDefault();schedule();}
- else if(t.matches('[data-node]')){var i=+t.getAttribute('data-node');if(e.key==='ArrowLeft'||e.key==='ArrowRight'){var ni=clamp(i+(e.key==='ArrowRight'?1:-1),0,7);st.lastBand=ni;e.preventDefault();renderLive();var n2=live.querySelector('[data-fid="nd-'+ni+'"]');if(n2)n2.focus({preventScroll:true});return;}
+ else if(t.matches('[data-node]')){var i=+t.getAttribute('data-node');if(e.key==='ArrowLeft'||e.key==='ArrowRight'){var ni=clamp(i+(e.key==='ArrowRight'?1:-1),0,7);st.lastBand=ni;e.preventDefault();renderLive();var n2=live.querySelector('[data-fid="nd-'+ni+'"]');if(n2)n2.focus(ringed());return;}
   var dk={ArrowUp:0.1,ArrowDown:-0.1,PageUp:1,PageDown:-1}[e.key];if(dk||e.key==='Home'||e.key==='End'){var cb=curBands(st);cb[i]=e.key==='Home'?0.1:e.key==='End'?20:clamp(Math.round((cb[i]+(e.shiftKey&&Math.abs(dk)<1?dk/10:dk))*100)/100,0.1,20);st.lastBand=i;st.hint='decay';st.note=null;e.preventDefault();schedule();}}
  else if(t.matches('[data-drag="src"]')){if(e.key==='ArrowLeft'||e.key==='ArrowRight')st.sx=clamp(st.sx+(e.key==='ArrowRight'?3:-3),6,94);else if(e.key==='Home'||e.key==='End')st.sx=e.key==='Home'?6:94;else return;st.hint='sx';st.note=null;e.preventDefault();schedule();}
  else if(t.matches('[data-drag]')){if(e.key==='ArrowUp'||e.key==='ArrowDown')st.dist=clamp(st.dist+(e.key==='ArrowDown'?2:-2),0,100);else if(e.key==='ArrowLeft'||e.key==='ArrowRight')st.lx=clamp(st.lx+(e.key==='ArrowRight'?3:-3),6,94);else if(e.key==='Home'||e.key==='End')st.dist=e.key==='Home'?0:100;else return;st.hint='dist';st.note=null;e.preventDefault();schedule();}});
@@ -1136,9 +1142,9 @@ function onChange(e){var t=e.target;
 live.addEventListener('change',function(e){committed=e.target;try{onChange(e);}finally{committed=null;}if(e.target===clickedIn&&e.target.matches('select'))letGo();});
 live.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.getAttribute('data-in');if(st.tag&&e.target.matches('input.ro')){st.tagVal=true;renderLive();}if(k==='licKey'||k==='licCode'||k==='repText'||k==='repMail'||k==='prsName')st[k]=e.target.value;
  if(k==='descWords'){st.descWords=e.target.value;clearTimeout(descT);descT=setTimeout(descPreview,250);var go=live.querySelector('[data-act="describego"]');if(go)go.disabled=!e.target.value.trim()||!!st.descBusy;}
- if(e.target.id==='brw-q'){var ss=e.target.selectionStart;st.brwQ=e.target.value;st.brwCur=0;renderLive();var q=live.querySelector('#brw-q');if(q&&q!==e.target){q.focus({preventScroll:true});q.selectionStart=q.selectionEnd=ss;}brwReveal();}
+ if(e.target.id==='brw-q'){var ss=e.target.selectionStart;st.brwQ=e.target.value;st.brwCur=0;renderLive();var q=live.querySelector('#brw-q');if(q&&q!==e.target){q.focus(ringed());q.selectionStart=q.selectionEnd=ss;}brwReveal();}
  if(e.target.id==='prs-q'){st.prsQ=e.target.value;st.prsAsk='';var pl=live.querySelector('.prs .scl');if(pl)pl.scrollTop=0;renderLive();}
- if(e.target.id==='irs-q'){var is=e.target.selectionStart;st.irsQ=e.target.value;var il=live.querySelector('.irs .scl');if(il)il.scrollTop=0;renderLive();var iq=live.querySelector('#irs-q');if(iq&&iq!==e.target){iq.focus({preventScroll:true});iq.selectionStart=iq.selectionEnd=is;}irsAsk();}});
+ if(e.target.id==='irs-q'){var is=e.target.selectionStart;st.irsQ=e.target.value;var il=live.querySelector('.irs .scl');if(il)il.scrollTop=0;renderLive();var iq=live.querySelector('#irs-q');if(iq&&iq!==e.target){iq.focus(ringed());iq.selectionStart=iq.selectionEnd=is;}irsAsk();}});
 /* ---- the hint line: the control under the pointer, or the one with the keyboard. A note left
    by an action shows first; moving on to another control once it has been read puts it away. ---- */
 var peekHov=null,peekFoc=null;
@@ -1344,26 +1350,26 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
  else if(a==='brwsim'||a==='brwclear'||a==='brwmorph'){brwFocus();brwReveal();}
  else if(a==='brwfav'||a==='brwplay')brwFocus();
  else if(a==='irsfavs'||a==='irssort')irsAsk();
- else if(a==='irs'&&st.irs){var iq0=live.querySelector('#irs-q');if(iq0)iq0.focus({preventScroll:true});}
- else if(a==='skins'&&st.skins){var sk=live.querySelector('.skins .sk[aria-current="true"]');if(sk)sk.focus({preventScroll:true});}
- else if(a==='capture'&&st.capture){var cf=live.querySelector('.cap .cgo');if(cf)cf.focus({preventScroll:true});}
- else if(a==='describe'&&st.desc){var df=live.querySelector('#desc-q:not([disabled])');if(df)df.focus({preventScroll:true});}
- else if(a==='speakers'&&st.spk){var sf=live.querySelector('.spkd input');if(sf)sf.focus({preventScroll:true});}
- else if(a==='eq'&&st.eq){var ef=live.querySelector('.eqd [data-eqn="'+(st.eqCur!=null?st.eqCur:eqShown(st)[0])+'"]')||live.querySelector('.eqd [data-act="eqadd"]');if(ef)ef.focus({preventScroll:true});}
- else if(a==='eqadd'){var na=live.querySelector('[data-fid="eqn-'+st.eqCur+'"]');if(na)na.focus({preventScroll:true});}
- else if(a==='eqremove'){var ra=live.querySelector('[data-act="eqadd"]')||live.querySelector('[data-eqn]');if(ra)ra.focus({preventScroll:true});}
- else if(a==='eqshape'||a==='eqsolo'){var sa=live.querySelector('[data-act="'+a+'"][data-i="'+b.getAttribute('data-i')+'"]'+(v!=null?'[data-v="'+v+'"]':''));if(sa)sa.focus({preventScroll:true});}
- else if((a==='mics'||a==='pos')&&st.mics){var mf=(st.micSel&&live.querySelector('[data-fid="mic-'+st.micSel+'"]'))||live.querySelector('.rmd [data-act="micadd"]');if(mf)mf.focus({preventScroll:true});}
- else if(a==='micpick'){var mp=live.querySelector('[data-fid="mic-'+v+'"]');if(mp)mp.focus({preventScroll:true});}
- else if(a==='micadd'&&st.micSel){var ma=live.querySelector('[data-fid="mic-'+st.micSel+'"]');if(ma)ma.focus({preventScroll:true});}
- else if(a==='wf'&&st.wf){var wfc=live.querySelector('.wfd .cx');if(wfc)wfc.focus({preventScroll:true});}
- else if(a==='look'&&v==null){var lk=st.look?live.querySelector('.lk-v'):st.browse?live.querySelector('#brw-q'):null;if(lk)lk.focus({preventScroll:true});}
- else if(a==='report'&&st.rep){var rf=live.querySelector('#rep-text');if(rf)rf.focus({preventScroll:true});}
- else if(a==='licence'&&st.lic){var lf=live.querySelector('#lic-key')||live.querySelector('.lic .cgo');if(lf)lf.focus({preventScroll:true});}
- else if(a==='posmenu'){var pi=st.posOpen?live.querySelector('.pc-menu [aria-checked="true"]')||live.querySelector('.pc-menu .pc-i'):live.querySelector('.pc-b');if(pi)pi.focus({preventScroll:true});}
- else if(a==='pos'){var pb=live.querySelector('.pc-b');if(pb)pb.focus({preventScroll:true});}
- else if(a==='capstart'||a==='capstop'){var cg=live.querySelector('.cap .cgo:not([disabled])')||live.querySelector('.cap .cx');if(cg)cg.focus({preventScroll:true});}
- else{var same=live.querySelector('[data-act="'+a+'"]'+(v!=null?'[data-v="'+CSS.escape(v)+'"]':'')+(a==='lock'||a==='toggle'||a==='capopt'?'[data-k="'+b.getAttribute('data-k')+'"]':''));if(same)same.focus({preventScroll:true});}});
+ else if(a==='irs'&&st.irs){var iq0=live.querySelector('#irs-q');if(iq0)iq0.focus(ringed());}
+ else if(a==='skins'&&st.skins){var sk=live.querySelector('.skins .sk[aria-current="true"]');if(sk)sk.focus(ringed());}
+ else if(a==='capture'&&st.capture){var cf=live.querySelector('.cap .cgo');if(cf)cf.focus(ringed());}
+ else if(a==='describe'&&st.desc){var df=live.querySelector('#desc-q:not([disabled])');if(df)df.focus(ringed());}
+ else if(a==='speakers'&&st.spk){var sf=live.querySelector('.spkd input');if(sf)sf.focus(ringed());}
+ else if(a==='eq'&&st.eq){var ef=live.querySelector('.eqd [data-eqn="'+(st.eqCur!=null?st.eqCur:eqShown(st)[0])+'"]')||live.querySelector('.eqd [data-act="eqadd"]');if(ef)ef.focus(ringed());}
+ else if(a==='eqadd'){var na=live.querySelector('[data-fid="eqn-'+st.eqCur+'"]');if(na)na.focus(ringed());}
+ else if(a==='eqremove'){var ra=live.querySelector('[data-act="eqadd"]')||live.querySelector('[data-eqn]');if(ra)ra.focus(ringed());}
+ else if(a==='eqshape'||a==='eqsolo'){var sa=live.querySelector('[data-act="'+a+'"][data-i="'+b.getAttribute('data-i')+'"]'+(v!=null?'[data-v="'+v+'"]':''));if(sa)sa.focus(ringed());}
+ else if((a==='mics'||a==='pos')&&st.mics){var mf=(st.micSel&&live.querySelector('[data-fid="mic-'+st.micSel+'"]'))||live.querySelector('.rmd [data-act="micadd"]');if(mf)mf.focus(ringed());}
+ else if(a==='micpick'){var mp=live.querySelector('[data-fid="mic-'+v+'"]');if(mp)mp.focus(ringed());}
+ else if(a==='micadd'&&st.micSel){var ma=live.querySelector('[data-fid="mic-'+st.micSel+'"]');if(ma)ma.focus(ringed());}
+ else if(a==='wf'&&st.wf){var wfc=live.querySelector('.wfd .cx');if(wfc)wfc.focus(ringed());}
+ else if(a==='look'&&v==null){var lk=st.look?live.querySelector('.lk-v'):st.browse?live.querySelector('#brw-q'):null;if(lk)lk.focus(ringed());}
+ else if(a==='report'&&st.rep){var rf=live.querySelector('#rep-text');if(rf)rf.focus(ringed());}
+ else if(a==='licence'&&st.lic){var lf=live.querySelector('#lic-key')||live.querySelector('.lic .cgo');if(lf)lf.focus(ringed());}
+ else if(a==='posmenu'){var pi=st.posOpen?live.querySelector('.pc-menu [aria-checked="true"]')||live.querySelector('.pc-menu .pc-i'):live.querySelector('.pc-b');if(pi)pi.focus(ringed());}
+ else if(a==='pos'){var pb=live.querySelector('.pc-b');if(pb)pb.focus(ringed());}
+ else if(a==='capstart'||a==='capstop'){var cg=live.querySelector('.cap .cgo:not([disabled])')||live.querySelector('.cap .cx');if(cg)cg.focus(ringed());}
+ else{var same=live.querySelector('[data-act="'+a+'"]'+(v!=null?'[data-v="'+CSS.escape(v)+'"]':'')+(a==='lock'||a==='toggle'||a==='capopt'?'[data-k="'+b.getAttribute('data-k')+'"]':''));if(same)same.focus(ringed());}});
 /* the host may hand us a context menu on right click; the interface has none */
 live.addEventListener('contextmenu',function(e){e.preventDefault();});
 
