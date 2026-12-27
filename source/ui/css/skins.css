@@ -319,6 +319,30 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 /* The waterfall: the playing response analysed, with the live spectrum of the reverb. The
    waterfall and the spectrum are canvases, drawn in the skin's tokens by app.js. */
 .wfd .cbox{width:900px}
+/* Look around: the room from edge to edge of the window. The picture is dark in every look, so what lies on it has its own light colours. */
+.lkd .cbox{width:1120px;box-sizing:border-box;padding:16px 0 14px;overflow:hidden}
+.lkd .chd{padding:0 22px}
+.lkd .lk-rooms{display:flex;gap:4px;padding:8px 22px 12px}
+.lkd .lk-rooms button{height:26px;padding:0 11px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--tx2);font:12px var(--fui);white-space:nowrap}
+.lkd .lk-rooms button:hover{border-color:var(--ln);color:var(--tx)}
+.lkd .lk-rooms button[aria-pressed="true"]{background:var(--r);border-color:var(--ln);color:var(--tx)}
+.lkd .lk-v{position:relative;height:540px;overflow:hidden;background:#0D0D0E;cursor:grab;touch-action:none;outline:none}
+.lkd .lk-v:active,.lkd .lk-v.drag{cursor:grabbing}
+.lkd .lk-v:focus-visible::after{content:"";position:absolute;inset:0;border:2px solid var(--focus);box-shadow:inset 0 0 0 1px #0D0D0E;pointer-events:none}
+.lkd .lk-c,.lkd .lk-f{position:absolute;left:0;top:0;width:100%;height:100%;display:block}
+.lkd .lk-c{opacity:0;transition:opacity .35s ease-out}.lkd .lk-c.on{opacity:1}
+.lkd .lk-t{position:absolute;left:50%;bottom:22px;margin:0;padding:7px 14px;border-radius:999px;background:rgba(13,13,14,.72);color:#F1EEE8;font-size:12.5px;line-height:1.3;transform:translateX(-50%);white-space:nowrap;pointer-events:none;transition:opacity .4s}
+.lkd .lk-t.off{opacity:0}.lkd .lk-t.bad{bottom:auto;top:50%;margin-top:-16px}
+.lkd .lk-d{position:absolute;left:18px;bottom:18px;pointer-events:none}
+.lk-d .g{fill:rgba(13,13,14,.62)}.lk-d .r{fill:none;stroke:rgba(255,255,255,.38);stroke-width:1.5}.lk-d .w{fill:rgba(255,255,255,.88)}.lk-d .f{fill:var(--lk-dot,#FFB547);stroke:#0D0D0E;stroke-width:1.5}
+.lkd .cft{margin:0;padding:12px 22px 0;gap:8px;min-height:34px}
+.lkd .cft .ct{flex:1;min-width:0;max-width:none;margin:0 14px 0 0;line-height:1.45;text-wrap:balance}
+.lkd .cft .ct.bad{color:var(--tx)}
+.lkd .lk-b{flex:none;height:32px;padding:0 14px;border:1px solid var(--ln);border-radius:999px;background:transparent;color:var(--tx);font:12px var(--fui);white-space:nowrap}
+.lkd .lk-b:hover{border-color:var(--ac)}.lkd .lk-b[aria-disabled="true"]{opacity:.45;border-color:var(--ln);cursor:default}
+.lkd .lk-z{display:inline-flex;gap:4px;flex:none}.lkd .lk-z .lk-b{width:32px;padding:0;font-size:17px;line-height:1}
+.lkd .cft .cgo{flex:none;display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 16px;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){.lkd .lk-c,.lkd .lk-t{transition:none}}
 /* Mics: the room plan beside the rig, in the look's own tokens */
 .rmd .cbox{width:1120px;padding:18px 22px 16px}
 .rmd h2 small{margin-left:12px;font:13px var(--fui);color:var(--tx2);letter-spacing:0}
@@ -482,6 +506,10 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .brw .brw-mor{display:inline-flex;align-items:center;justify-content:center}.brw .brw-mor[aria-pressed="true"]{opacity:1;color:var(--ac)}
 .brw .brw-fav{display:inline-flex;align-items:center;justify-content:center}.brw .brw-fav path{fill:none}.brw .brw-fav[aria-pressed="true"]{opacity:1;color:var(--ac)}.brw .brw-fav[aria-pressed="true"] path{fill:currentColor}
 .brw .brw-mor-gap{width:26px;flex:none}
+/* a room that can be seen all the way round: at the end of its name, so that the numbers stay in their columns */
+.brw .brw-look{position:absolute;right:319px;top:10px;display:flex;align-items:center;gap:5px;height:22px;padding:0 8px;border:1px solid transparent;border-radius:999px;background:transparent;color:var(--tx2);font:11px var(--fnum,var(--fui))}.brw.sim .brw-look{right:531px}
+.brw .brw-row:hover .brw-look,.brw .brw-row.key .brw-look{border-color:var(--ln);color:var(--tx)}.brw .brw-look:hover{background:var(--p);color:var(--ac)}
+.brw .lkr .brw-nm{padding-right:66px}
 .brw .brw-new{flex:none;max-height:118px;overflow-y:auto;margin:0 -8px;padding:6px 0 4px;border-top:1px solid var(--ln)}
 .brw .brw-newh{padding:0 8px 4px;font-size:11px;color:var(--tx2)}
 .brw .brw-dl{height:42px;gap:12px}.brw .brw-dl .brw-nm{flex:1}.brw .brw-dl .brw-rt{width:64px;flex:none}.brw .brw-dl .brw-vol{width:84px;flex:none}
@@ -907,7 +935,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .vi-name h3{font:600 64px/1 var(--fui);font-variation-settings:'opsz' 32;letter-spacing:-.035em;margin:0 0 -.12em;padding-bottom:.12em;max-height:72px;color:#fff;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .vi-name span{font-size:14px;color:#EEF1F2}
 .vi-nav{position:absolute;left:36px;top:194px;display:flex;gap:8px}
-.vi-nav button[data-act="prev"],.vi-nav button[data-act="next"],.vi-nav button[data-act="listen"]{padding:0;width:34px}
+.vi-nav button[data-act="prev"],.vi-nav button[data-act="next"],.vi-nav button[data-act="listen"],.vi-nav button[data-act="look"]{padding:0;width:34px}
 .vi-nav button{height:32px;padding:0 14px;min-width:32px;justify-content:center;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(18,19,22,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#EEF1F2;font-size:12px;display:inline-flex;align-items:center;gap:6px}
 .vi-lens{position:absolute;left:28px;bottom:28px;width:748px;height:300px;border-radius:18px;background:rgba(18,19,22,.6);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 20px 50px rgba(0,0,0,.4);padding:14px 0 0;overflow:hidden}
 .vi-lens .lh{display:flex;justify-content:space-between;align-items:center;gap:24px;padding:0 18px;font-size:12px;color:#E3E8EA;white-space:nowrap}

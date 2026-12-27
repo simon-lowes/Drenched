@@ -25,6 +25,7 @@ namespace
         if (ext == "woff2") return "font/woff2";
         if (ext == "jpg")   return "image/jpeg";
         if (ext == "png")   return "image/png";
+        if (ext == "webp")  return "image/webp";
         if (ext == "svg")   return "image/svg+xml";
         if (ext == "json")  return "application/json";
 

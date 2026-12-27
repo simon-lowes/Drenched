@@ -211,7 +211,7 @@ function micsHTML(s){var r=s.rig||rigEmpty(),sp=spOf(s),plays=micsPlay(sp),_w=sp
   '<label class="rg-cf"><span>Close/Far</span>'+roEl(s,'cf')+'</label></div></div></div>';}
 
 /* ---- the window's actions (app.js calls these, and hands over what they need from inside it in rigEnv) ---- */
-var rigEnv={live:null,JUCE:null,render:function(){},sync:function(){},schedule:function(){},typed:function(){return [];}};
+var rigEnv={live:null,JUCE:null,render:function(){},sync:function(){},schedule:function(){},typed:function(){return [];},play:function(){},still:function(){return true;},turn:function(){return 0;}};
 var rigSeq=0,rigPending=0,rigAckSeen=0,rigDrag=null;
 
 /* Applies ops here at once, then sends them; the plugin's own rig, when it comes back, is the one

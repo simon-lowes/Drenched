@@ -2835,6 +2835,7 @@ test ('No look cuts off, covers or mixes up its words, whatever the space is cal
             // and files' names: with spaces, without any, and longer than is ever shown
             for (const space of new Set ([longest, most (s => s.place.length), most (size), most (s => -size (s)), most (s => -s.D), most (s => roomSpaces (s).length),
                                           most (s => roomSpaces (s).length > 1 ? s.name.length : 0),
+                                          most (s => aroundOf (s) ? s.name.length : 0),
                                           ownName, 'StBartholomewTheGreat_ChoirStallsToTheCrossing_48k_24bit_take12', 'ST_BARTHOLOMEW_THE_GREAT_CHOIR_STALLS_TO_THE_CROSSING_48K_24BIT_L+R', 'x'.repeat (200)]))
                 await check (space, {}, 'as it opens');
 
@@ -5001,7 +5002,8 @@ test ('Ctrl with Enter plays the highlighted space and leaves the search as it i
 test ('Tab reaches every control of every window, there and back', async () =>
 {
     const windows = [{ browse: true }, { mics: true }, { eq: true }, { wf: true }, { prs: true, prsTab: 'own' }, { prs: true, prsTab: 'ready' }, { irs: true }, { scn: true }, { spk: true },
-                     { capture: true }, { desc: true }, { rep: true }, { credits: true }, { news: true }, { skins: true }, { lic: true }];
+                     { capture: true }, { desc: true }, { rep: true }, { credits: true }, { news: true }, { skins: true }, { lic: true }, { look: true }];
+    const library = JSON.parse (fs.readFileSync (path.resolve (here, '../../library/library.json'), 'utf8'));
 
     for (const shown of windows)
     {
@@ -5011,11 +5013,18 @@ test ('Tab reaches every control of every window, there and back', async () =>
         await fromPlugin ('newer', { list: [{ id: 'later-hall', name: 'Later Hall', place: 'Somewhere', bytes: 2e6 }] });
         await fromPlugin ('state', { ui: { scenes: Array.from ({ length: 12 }, (_, i) => ({ number: i + 1, name: 'Scene ' + i, space: 'Hall' })) } });
         await fromPlugin ('presets', { list: Array.from ({ length: 20 }, (_, i) => ({ name: 'Mine ' + i, space: 'Hall', problem: '' })), ready: Array.from ({ length: 20 }, (_, i) => ({ name: 'Ready ' + i, group: 'Vocals', space: 'Plate' })), back: true, start: '' });
-        await page.evaluate (s => { Object.assign (st, { sp: SPACES.findIndex (x => x.id === 'modelled-hall') }, s); window.schedule(); }, shown);
+        await page.evaluate (s => { Object.assign (st, { sp: SPACES.findIndex (x => x.id === 'modelled-hall') }, s.look ? {} : s); window.schedule(); }, shown);
         await drawn();
 
         if (shown.mics)
             await page.$eval ('.rmd [data-act="micadd"]', e => e.click());
+
+        if (shown.look)
+        {
+            await page.evaluate (l => { setLibrary (l); lookOpen (st.sp); window.schedule(); }, library);
+            // its picture brings an element of its own, before which the controls can't be counted
+            await page.waitForFunction (() => lookPic && lookPic.state !== 'loading', null, { timeout: 10000 });
+        }
 
         await drawn();
 
@@ -5823,6 +5832,457 @@ test ('Vehicles are downloaded from a button of their own, which says how many t
     assert.deepEqual (errors, []);
 });
 
+/** The rooms Look around shows, in the order of their buttons: the view's key, the room's name, and where its space is in the list. */
+const roomsAround = () => page.evaluate (() => aroundRooms (st).map (r => ({ key: r.k, room: r.a.room, at: r.i })));
+
+/** What the open Look around window shows, or null. */
+const lookShown = () => page.evaluate (() =>
+{
+    const card = document.querySelector ('.lkd .cbox'), view = document.querySelector ('.lk-v');
+
+    if (! card)
+        return null;
+
+    const r = card.getBoundingClientRect(), wide = e => e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().right > r.right - 10;
+    return { rooms: [...card.querySelectorAll ('.lk-rooms button')].map (e => e.textContent), room: card.querySelector ('.lk-rooms [aria-pressed="true"]').textContent,
+             named: view.getAttribute ('aria-label'), says: view.getAttribute ('aria-valuetext'), credit: card.querySelector ('.ct').textContent, play: card.querySelector ('.cgo').textContent,
+             fits: r.left >= 20 && r.top >= 20 && r.right <= 1180 && r.bottom <= 740 && ! [...card.querySelectorAll ('button, .ct')].some (wide) };
+});
+
+test ('A recorded room with a view has a button beside its arrows, which opens Look around there, in every look', async () =>
+{
+    const button = '#live [data-act="look"]';
+
+    for (const look of everyLook)
+    {
+        await lookOver (look);
+        const rooms = await roomsAround(), names = rooms.map (r => r.room);
+        assert.equal (new Set (names).size, 6, look);
+
+        for (const space of [...await page.evaluate (() => ['modelled-hall', 'stpauls-ortf', 'algorithm-plate'].map (spaceIndex)), 'mine.wav'])
+        {
+            await page.evaluate (s => window.__show (s, {}), space);
+            assert.equal (await page.$ (button), null, look + ': ' + space + ' has no view');
+        }
+
+        for (const [i, { room, at }] of rooms.entries())
+        {
+            // The mouse is where it last clicked: a control that comes under it would show its tag, over the button
+            await page.mouse.move (0, 0);
+            await page.evaluate (([space, mode]) => window.__show (space, { mode }), [at, i % 2 ? 'stage' : 'studio']);
+            await page.click (button);
+            await drawn();
+            const { says, credit, ...shown } = await lookShown();
+            assert.deepEqual (shown, { rooms: names, room, named: 'View of ' + room, play: 'Hear it', fits: true }, look);
+            assert.match (credit, /Photographs? by .+, CC BY 4\.0, .+ toned\.$/, look);
+
+            await page.keyboard.press ('Escape');
+            await drawn();
+            assert.equal (await lookShown(), null, look);
+        }
+
+        // Opened from the keyboard, which is then on the view, and goes back to the button after
+        await page.focus (button);
+        await page.keyboard.press ('Enter');
+        await drawn();
+        assert.deepEqual (await whereFocus(), { inDialog: true, body: false, behindInert: true, fid: 'lk-view', act: null }, look);
+        await page.keyboard.press ('Escape');
+        await drawn();
+        assert.equal ((await whereFocus()).act, 'look', look);
+        assert.deepEqual (errors, [], look);
+    }
+});
+
+test ('Look around opens over Spaces, which is as it was after, and shows the other rooms without playing them', async () =>
+{
+    // Spaces is the same window in every look but for its colours and letters
+    for (const look of ['aperture', 'signal', 'vitrine'])
+    {
+        await lookOver (look);
+        const rooms = await roomsAround();
+        await page.evaluate (() => window.__show (spaceIndex ('modelled-hall'), { browse: true }));
+
+        // Only the rows of rooms with a view have its button
+        const marked = await page.$$eval ('.brw [data-act="look"][data-v]', l => l.map (e => +e.dataset.v));
+        assert.deepEqual (marked, await page.evaluate (() => SPACES.flatMap ((s, i) => aroundOf (s) ? [i] : [])), look);
+
+        const last = rooms.at (-1), row = '.brw [data-act="look"][data-v="' + last.at + '"]', list = () => page.$eval ('.brw-list', e => e.scrollTop);
+        await page.$eval (row, e => e.scrollIntoView ({ block: 'center' }));
+        const at = await list();
+        await page.click (row);
+        await drawn();
+        assert.equal ((await lookShown()).room, last.room, look);
+        assert.equal ((await whereFocus()).behindInert, true, look);
+
+        // The buttons of the rooms: another view, and still the space that played
+        await page.evaluate (() => { window.__sent = []; });
+
+        for (const { key, room } of rooms)
+        {
+            await page.click ('.lk-rooms [data-fid="lk-' + key + '"]');
+            await drawn();
+            const shown = await lookShown();
+            assert.deepEqual ([shown.room, shown.play], [room, 'Choose and hear it'], look);
+            assert.match (shown.says, /^(Facing the|\d+ degrees (left|right) of the) (stage|loudspeaker)/, look);
+        }
+
+        assert.deepEqual (await page.evaluate (() => [SPACES[st.sp].id, window.__sent.filter (([n]) => n !== 'prefs')]), ['modelled-hall', []], look);
+
+        await page.click ('.lkd .cx');
+        await drawn();
+        assert.equal (await lookShown(), null, look);
+        assert.deepEqual ([await list(), await page.evaluate (() => document.activeElement.closest ('.brw') !== null)], [at, true], look);
+
+        // The tool at the bottom of Spaces opens it on the room that plays, or else on the first
+        for (const [space, room] of [['modelled-hall', rooms[0].room], ['motus-furnished', 'Motus Room, Furnished']])
+        {
+            await page.evaluate (id => window.__show (spaceIndex (id), { browse: true }), space);
+            await page.click ('.brw [data-act="look"]:not([data-v])');
+            await drawn();
+            assert.equal ((await lookShown()).room, room, look);
+        }
+
+        assert.deepEqual (errors, [], look);
+    }
+});
+
+test ('Look around reads in every look, over its photographs too', async () =>
+{
+    const low = [];
+    await page.mouse.move (0, 0);
+
+    for (const look of everyLook)
+    {
+        await lookOver (look);
+        await page.evaluate (() => window.__show (spaceIndex ('motus-bare'), {}));
+
+        // The brightest of the views, with the hint over it; a view that didn't come; and why the test sound isn't heard
+        for (const [how, act] of [['', () => { lookUsed = false; lookOpen (st.sp); }],
+                                  [', not loaded', () => { lookPic.state = 'bad'; }],
+                                  [', a message', () => { st.look.msg = 'Your DAW is resting. It runs no audio through Drenched while it\u2019s stopped. Press play in it, then try again.'; }]])
+        {
+            await page.evaluate (act);
+            await page.evaluate (() => window.schedule());
+            await page.waitForFunction (() => lookPic && lookPic.state !== 'loading' && ! lookGoal && ! lookRaf, null, { timeout: 10000 });
+            await page.waitForTimeout (500);
+            assert.ok (await page.evaluate (h => document.querySelector ('.lkd').textContent.includes (h), how ? how[2] === 'n' ? 'This view didn\u2019t load' : 'Your DAW is resting' : 'Drag to look around'), look + how);
+            assert.equal ((await lookShown()).fits, true, look + how);
+            (await faintWords ('.lkd')).forEach (f => low.push (look + how + ': ' + f));
+        }
+    }
+
+    assert.deepEqual (low, []);
+    assert.deepEqual (errors, []);
+});
+
+test ('Look around plays the test sound through the room it shows', async () =>
+{
+    await lookOver ('aperture');
+    await page.evaluate (() => window.__show (spaceIndex ('modelled-hall'), {}));
+    await page.evaluate (() => { lookOpen (spaceIndex ('wdr-small-ortf')); window.schedule(); window.__sent = []; });
+    await drawn();
+    const play = '.lkd [data-act="lookplay"]', says = async state => { await fromPlugin ('listening', state); await drawn(); };
+
+    // Another space: chosen first, and then heard
+    await page.click (play);
+    assert.deepEqual (await listenedFor(), ['wdr-small-ortf', 'drums']);
+    await says ({ state: 'playing', again: false });
+    assert.equal ((await lookShown()).play, 'Stop');
+    await page.click (play);
+    assert.deepEqual ((await listenedFor()).slice (2), ['stop']);
+    await says ({ state: 'off', again: false });
+
+    // Now it is the space that plays, as it has been set
+    assert.equal ((await lookShown()).play, 'Hear it');
+    await page.evaluate (() => { st.size = 130; window.schedule(); window.__sent = []; });
+    await drawn();
+    await page.click (play);
+    assert.deepEqual (await listenedFor(), ['drums']);
+    assert.equal (await page.evaluate (() => st.size), 130);
+
+    // Why nothing is heard is said here, where it was asked for
+    await says ({ state: 'stopped', again: false });
+    assert.match ((await lookShown()).credit, /^Your DAW is resting\./);
+    await page.click ('.lk-rooms [data-fid="lk-motus-bare"]');
+    await drawn();
+    assert.match ((await lookShown()).credit, /^Seen from where the microphone stood\./);
+    assert.deepEqual (errors, []);
+});
+
+test ('A view turns and zooms by the mouse, the wheel, a pinch and the keys', async t =>
+{
+    // With motion reduced the view is where it was sent at once
+    t.after (() => page.emulateMedia ({ reducedMotion: null }));
+    await page.emulateMedia ({ reducedMotion: 'reduce' });
+    await lookOver ('aperture');
+    await page.evaluate (() => window.__show (spaceIndex ('wdr-small-ortf'), {}));
+    await page.click ('#live [data-act="look"]');
+    await drawn();
+
+    await page.evaluate (() => { window.__sent = []; });
+
+    const at = () => page.evaluate (() => [st.look.y, st.look.p, st.look.z].map (v => Math.round (v * 10) / 10));
+    const near = (got, wanted, what) => assert.ok (got.every ((v, i) => Math.abs (v - wanted[i]) <= 0.2), what + ': ' + got + ', not ' + wanted);
+    const middle = await page.$eval ('.lk-v', e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; });
+    const front = async () => { await page.click ('.lkd [data-act="lookfront"]'); await page.evaluate (() => { st.look.z = 85; window.schedule(); }); await drawn(); };
+    near (await at(), [0, 0, 85], 'as it opens');
+    assert.equal (await page.$eval ('.lk-t', e => e.classList.contains ('off')), false, 'the hint is there');
+
+    // The mouse takes hold of the room: what is under it goes with it
+    const degrees = px => px * 2 * Math.tan (85 / 2 * Math.PI / 180) / middle.w * 180 / Math.PI;
+    await page.mouse.move (middle.x, middle.y);
+    await page.mouse.down();
+    await page.mouse.move (middle.x - 60, middle.y + 40);
+    near (await at(), [degrees (60), degrees (40), 85], 'dragged to the left and down');
+    assert.match ((await lookShown()).says, /^\d degrees right of the stage, \d degrees up$/);
+    await page.mouse.up();
+    await page.mouse.move (middle.x + 200, middle.y);
+    near (await at(), [degrees (60), degrees (40), 85], 'let go, it stays');
+    assert.equal (await page.$eval ('.lk-t', e => e.classList.contains ('off')), true, 'the hint has gone');
+    await front();
+
+    // The wheel zooms, up for closer, and sideways turns
+    await page.mouse.move (middle.x, middle.y);
+    await page.mouse.wheel (0, -100);
+    near (await at(), [0, 0, 85 * Math.exp (-0.12)], 'the wheel up');
+    await page.mouse.wheel (0, 100);
+    near (await at(), [0, 0, 85], 'and down again');
+    await page.mouse.wheel (118, 0);
+    near (await at(), [118 * 85 / 1118, 0, 85], 'the wheel to the right');
+    await front();
+
+    // A pinch: a wheel with Ctrl from most trackpads, gestures of its own from a Mac's
+    const send = (type, more) => page.evaluate (([n, m]) => { const v = document.querySelector ('.lk-v'), wheel = n === 'wheel', e = wheel ? new WheelEvent (n, { bubbles: true, cancelable: true, ...m }) : Object.assign (new Event (n, { bubbles: true, cancelable: true }), m); v.dispatchEvent (e); return e.defaultPrevented; }, [type, more]);
+    assert.ok (await send ('wheel', { ctrlKey: true, deltaY: -10 }), 'the page itself does not zoom');
+    near (await at(), [0, 0, 85 * Math.exp (-0.1)], 'pinched open');
+    await front();
+    assert.ok (await send ('gesturestart', { scale: 1 }));
+    assert.ok (await send ('gesturechange', { scale: 1.25 }));
+    near (await at(), [0, 0, 68], 'pinched open on a Mac');
+    assert.ok (await send ('gesturechange', { scale: 1.7 }));
+    assert.ok (await send ('gestureend', { scale: 1.7 }));
+    near (await at(), [0, 0, 50], 'and further');
+    await front();
+
+    // The keys, wherever in the window the keyboard is; a click leaves it on the window itself
+    for (const [key, wanted] of [['ArrowRight', [6, 0, 85]], ['ArrowUp', [6, 6, 85]], ['Shift+ArrowLeft', [5, 6, 85]], ['ArrowDown', [5, 0, 85]], ['+', [5, 0, 74.8]], ['-', [5, 0, 85]], ['Home', [0, 0, 85]]])
+    {
+        await page.keyboard.press (key);
+        near (await at(), wanted, key);
+    }
+
+    // The buttons, which say when there is no further to go
+    const ends = () => page.$$eval ('.lk-z button', l => l.map (e => e.getAttribute ('aria-disabled')));
+    assert.deepEqual (await ends(), ['false', 'false']);
+
+    for (let i = 0; i < 5; ++i)
+        await page.click ('.lkd [data-act="lookin"]', { force: true });
+
+    near (await at(), [0, 0, 40], 'as close as it goes');
+    assert.deepEqual (await ends(), ['false', 'true']);
+
+    for (let i = 0; i < 6; ++i)
+        await page.click ('.lkd [data-act="lookout"]', { force: true });
+
+    near (await at(), [0, 0, 100], 'as wide as it goes');
+    assert.deepEqual (await ends(), ['true', 'false']);
+
+    // All the way round, a turn at a time, and back at the front: what is said and drawn keeps to half a turn either way
+    await front();
+    const said = [];
+
+    for (let i = 0; i < 60; ++i)
+    {
+        await page.keyboard.press ('ArrowRight');
+        said.push (await page.evaluate (() => [+document.querySelector ('.lk-v').getAttribute ('aria-valuenow'), document.querySelector ('.lk-v').getAttribute ('aria-valuetext')]));
+    }
+    assert.deepEqual ([said[14], said[29], said[44], said[59]], [[90, '90 degrees right of the stage'], [-180, 'Facing away from the stage'], [-90, '90 degrees left of the stage'], [0, 'Facing the stage']]);
+    assert.ok (said.every (([v]) => v >= -180 && v <= 180));
+
+    // It only looks: nothing of this is told to the plugin
+    assert.deepEqual (await page.evaluate (() => window.__sent), []);
+    assert.deepEqual (errors, []);
+});
+
+test ('A view comes in with a short turn, glides on when let go, and rests', async () =>
+{
+    await page.emulateMedia ({ reducedMotion: 'no-preference' });
+    await lookOver ('aperture');
+    await page.evaluate (() => window.__show (spaceIndex ('motus-bare'), {}));
+    await page.click ('#live [data-act="look"]');
+    const rests = () => page.waitForFunction (() => ! lookGoal && ! lookRaf && ! lookDrag, null, { timeout: 5000 });
+    await page.waitForFunction (() => st.look.y < -1, null, { timeout: 5000 });
+    await rests();
+    assert.deepEqual (await page.evaluate (() => [st.look.y, st.look.p, st.look.z]), [0, 0, 85]);
+
+    // Thrown to the left it goes on to the right a little after the mouse has let go
+    const box = await page.$eval ('.lk-v', e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await page.mouse.move (box.x, box.y);
+    await page.mouse.down();
+    await page.mouse.move (box.x - 150, box.y, { steps: 6 });
+    const held = await page.evaluate (() => st.look.y);
+    await page.mouse.up();
+    await rests();
+    const [ended, wide] = await page.evaluate (() => [st.look.y, st.look.z]);
+    assert.ok (held > 5 && ended > held + 1 && ended < held + 151, 'let go at ' + held + ', it rests at ' + ended);
+    assert.equal (wide, 85);
+
+    // Closed while it turns, nothing is left running
+    await page.keyboard.press ('ArrowRight');
+    await page.keyboard.press ('Escape');
+    await drawn();
+    assert.deepEqual (await page.evaluate (() => [st.look, lookGoal, lookRaf, lookPic, lookGl]), [null, null, 0, null, null]);
+    assert.deepEqual (errors, []);
+});
+
+test ('No view runs past the edges of its photographs, however far it is turned or zoomed', async () =>
+{
+    await open ('aperture');
+    const worst = await page.evaluate (() =>
+    {
+        // Along the edge of many views: where the ray through each point goes, worked out here by turning the ray itself
+        const rad = Math.PI / 180, out = {};
+        let seed = 7;
+        const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+
+        for (const [key, a] of Object.entries (AROUND))
+        {
+            let over = -Infinity;
+
+            for (let i = 0; i < 4000; ++i)
+            {
+                const v = lookKeep ({ y: rnd() * 800 - 400, p: rnd() * 240 - 120, z: rnd() * 170 }, a), w = Math.tan (v.z * rad / 2), h = w * LOOK_H / LOOK_W;
+
+                for (let k = 0; k < 48; ++k)
+                {
+                    const side = k >> 2 & 3, t = (k % 12) / 5.5 - 1, x = side > 1 ? t * w : side ? w : -w, y = side < 2 ? t * h : side > 2 ? h : -h;
+                    const up = y * Math.cos (v.p * rad) + Math.sin (v.p * rad), ahead = Math.cos (v.p * rad) - y * Math.sin (v.p * rad);
+                    const high = Math.atan2 (up, Math.hypot (x, ahead)) / rad, round = v.y + Math.atan2 (x, ahead) / rad;
+                    over = Math.max (over, high - a.up, - a.low - high, a.wide < 360 ? Math.abs (round) - a.wide / 2 : -Infinity);
+                }
+            }
+
+            out[key] = over;
+        }
+
+        return out;
+    });
+
+    assert.equal (Object.keys (worst).length, 6);
+    assert.deepEqual (Object.entries (worst).filter (([, over]) => over > 0.01), []);
+});
+
+/** A page of its own that has the interface from an address, as the plugin gives it, and not from a file: only then may a picture be drawn with WebGL. */
+async function servedPage()
+{
+    const files = new Map(), types = { html: 'text/html', css: 'text/css', js: 'text/javascript', woff2: 'font/woff2', jpg: 'image/jpeg', png: 'image/png', svg: 'image/svg+xml', json: 'application/json', webp: 'image/webp' };
+
+    for (const f of fs.readdirSync (path.resolve (here, '../../source/ui'), { recursive: true, withFileTypes: true }))
+        if (f.isFile())
+            files.set (f.name, path.join (f.parentPath, f.name));
+
+    const served = await browser.newPage ({ viewport: { width: 1200, height: 760 }, reducedMotion: 'reduce' });
+    await served.addInitScript (fakePlugin);
+    await served.route ('https://juce.backend/**', route =>
+    {
+        const file = files.get (path.basename (new URL (route.request().url()).pathname));
+        return file ? route.fulfill ({ path: file, contentType: types[path.extname (file).slice (1)] }) : route.fulfill ({ status: 404 });
+    });
+    return served;
+}
+
+test ('A view is drawn from its photographs, each point where it belongs, and without a seam', async t =>
+{
+    const served = await servedPage(), wrong = [];
+    t.after (() => served.close());
+    served.on ('pageerror', e => wrong.push (String (e)));
+    served.on ('console', m => { if (m.type() === 'error') wrong.push (m.text()); });
+    await served.goto ('https://juce.backend/index.html#aperture');
+    await served.evaluate (l => setLibrary (l), JSON.parse (fs.readFileSync (path.resolve (here, '../../library/library.json'), 'utf8')));
+
+    // Looks from the room that is open, and gives the view as it was drawn and the photographs, as pictures to measure
+    await served.evaluate (() =>
+    {
+        const copy = (from, w, h) => { const c = document.createElement ('canvas'); c.width = w; c.height = h; const x = c.getContext ('2d', { willReadFrequently: true }); x.drawImage (from, 0, 0, w, h); return x.getImageData (0, 0, w, h); };
+
+        window.__view = (y, p, z, w = lookGl.cv.width, h = lookGl.cv.height) =>
+        {
+            Object.assign (st.look, lookKeep ({ y, p, z }, AROUND[st.look.k]));
+            lookGl.drawn = '';
+            lookPaint();
+            return copy (lookGl.cv, w, h);
+        };
+
+        window.__strip = () => copy (lookPic.img, lookPic.img.naturalWidth, lookPic.img.naturalHeight);
+        window.__held = () => copy (lookGl.cv, 40, 20).data.reduce ((sum, v, i) => sum + (i % 4 < 3 ? v : 0), 0) / 2400;
+
+        // The colour round a point; past the last column of a strip that goes all the way round comes its first
+        window.__colour = (im, x, y) =>
+        {
+            const sum = [0, 0, 0], r = 3;
+
+            for (let i = -r; i <= r; ++i)
+                for (let j = -r; j <= r; ++j)
+                    for (let k = 0; k < 3; ++k)
+                        sum[k] += im.data[((Math.round (y) + j) * im.width + ((Math.round (x) + i) % im.width + im.width) % im.width) * 4 + k] / (2 * r + 1) ** 2;
+
+            return sum;
+        };
+    });
+
+    const rooms = await served.evaluate (() => aroundRooms (st).map (r => [r.k, r.i, AROUND[r.k].wide]));
+    assert.equal (rooms.length, 6);
+
+    for (const [key, at, wide] of rooms)
+    {
+        await served.evaluate (i => { lookOpen (i); window.schedule(); }, at);
+        await served.waitForFunction (k => lookPic && lookPic.k === k && lookPic.state === 'ready' && lookGl && lookGl.k === k, key, { timeout: 20000 });
+        assert.equal (await served.evaluate (() => document.querySelector ('.lk-f') === null && document.querySelector ('.lk-c').classList.contains ('on')), true, key + ' slides');
+
+        // The canvas still holds the view long after it was drawn (see lookBegin)
+        await served.waitForTimeout (200);
+        assert.ok (await served.evaluate (() => window.__held()) > 10, key + ': the canvas lost its drawing');
+
+        // Against the photographs where each point's ray goes, which is worked out here: the middle one of the differences, and the
+        // ninth of ten. As it should be, they are below 2 and 12; a degree off, every room has a view that is over the limits.
+        for (const [y, p, z] of [[0, 0, 85], [180, 0, 60], [75, 12, 50], [-110, -10, 70]])
+        {
+            const off = await served.evaluate (([y, p, z]) =>
+            {
+                const view = window.__view (y, p, z, LOOK_W, LOOK_H), strip = window.__strip(), a = AROUND[st.look.k], v = st.look, rad = Math.PI / 180, w = Math.tan (v.z * rad / 2), h = w * LOOK_H / LOOK_W, out = [];
+
+                for (let i = -4; i <= 4; ++i)
+                    for (let j = -2; j <= 2; ++j)
+                    {
+                        const x = i / 4.4 * w, up = j / 2.4 * h * Math.cos (v.p * rad) + Math.sin (v.p * rad), ahead = Math.cos (v.p * rad) - j / 2.4 * h * Math.sin (v.p * rad);
+                        const round = v.y + a.wide / 2 + Math.atan2 (x, ahead) / rad, high = Math.atan2 (up, Math.hypot (x, ahead)) / rad;
+                        const seen = window.__colour (view, (1 + i / 4.4) / 2 * view.width, (1 - j / 2.4) / 2 * view.height);
+                        const there = window.__colour (strip, round / a.wide * strip.width, (a.up - high) / (a.up + a.low) * strip.height);
+                        out.push (Math.max (...seen.map ((c, k) => Math.abs (c - there[k]))));
+                    }
+
+                out.sort ((m, n) => m - n);
+                return [out[22], out[40]];
+            }, [y, p, z]);
+            assert.ok (off[0] < 3 && off[1] < 18, key + ' at ' + [y, p, z] + ': off by ' + off.map (v => v.toFixed (1)));
+        }
+
+        if (wide < 360)
+            continue;
+
+        // Behind the front the strip's two ends meet: from column to column no more changes there than elsewhere
+        const [seam, elsewhere] = await served.evaluate (() =>
+        {
+            const view = window.__view (180, 0, 50), w = view.width, step = i => { let s = 0; for (let j = 0; j < view.height; ++j) for (let k = 0; k < 3; ++k) s += Math.abs (view.data[(j * w + i) * 4 + k] - view.data[(j * w + i + 1) * 4 + k]); return s / view.height / 3; };
+            const steps = Array.from ({ length: 601 }, (_, i) => step ((w >> 1) - 300 + i)), others = [...steps.slice (0, 292), ...steps.slice (309)].sort ((m, n) => m - n);
+            return [Math.max (...steps.slice (295, 306)), others[Math.floor (others.length * 0.95)]];
+        });
+        assert.ok (seam < elsewhere, key + ': a step of ' + seam.toFixed (1) + ' at the seam, ' + elsewhere.toFixed (1) + ' elsewhere');
+    }
+
+    assert.deepEqual (wrong, []);
+});
+
 test ('Recording credits stays on the screen, and its list is read to the end from the keyboard, in every look', async () =>
 {
     const library = ['library.json', 'newer.json'].flatMap (name => JSON.parse (fs.readFileSync (path.resolve (here, '../../library', name), 'utf8')));
@@ -5864,8 +6324,10 @@ test ('Recording credits stays on the screen, and its list is read to the end fr
 
 test ("What's new lists what changed, marks what came since the last look, and opens each window, in every look", async t =>
 {
-    const start = (news, tipsSeen) => page.addInitScript (([n, s]) => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: {}, version: '0.1.0', build: 560,
-        prefs: { helpTags: true, news: n }, tipsSeen: s, library: [] }] }; }, [news, tipsSeen]);
+    // with the recorded spaces: Look around, which an entry opens, has only rooms of theirs
+    const library = JSON.parse (fs.readFileSync (path.resolve (here, '../../library/library.json'), 'utf8'));
+    const start = (news, tipsSeen) => page.addInitScript (([n, s, l]) => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: {}, version: '0.1.0', build: 560,
+        prefs: { helpTags: true, news: n }, tipsSeen: s, library: l }] }; }, [news, tipsSeen, library]);
     // later tests open as the ones before this one did, even if this one fails: tags off, no welcome
     t.after (() => page.addInitScript (() => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: {}, prefs: { helpTags: false }, tipsSeen: true, library: [] }] }; }));
     const tool = () => page.$eval ('.brw [data-act="news"]', e => ({ says: e.querySelector ('small').textContent, marked: e.classList.contains ('mnew') }));
@@ -6023,6 +6485,37 @@ test ('Recording credits names the place in every photograph that NOTICE.md list
     await drawn();
     const credited = await page.$$eval ('.crs h3', all => all.find (e => e.textContent === 'Photographs of the spaces').nextElementSibling.textContent);
     assert.deepEqual ([...new Set (shown.map (space => space.name.split (',')[0]))].filter (place => ! credited.includes (place)), []);
+    assert.deepEqual (errors, []);
+});
+
+test ('Recording credits names every photograph of Look around that NOTICE.md lists, and who took it', async () =>
+{
+    const notice = fs.readFileSync (path.resolve (here, '../../NOTICE.md'), 'utf8'), images = notice.slice (notice.indexOf ('## Images'));
+    const rows = [...images.matchAll (/^\| (`around-.+?) \| .*?\[(.+?)\]\((.+?)\) by (.+?) \((\d{4})\).*? \| \[(.+?)\]\(.+?\) \| (.+?) \|$/gm)]
+        .map (([, files, title, source, makers, year, licence, changes]) => ({ keys: [...files.matchAll (/`around-(.+?)\.webp`/g)].map (f => f[1]), title, source, makers, year, licence, changes }));
+    const folder = path.resolve (here, '../../source/ui/spaces/around');
+
+    await lookOver ('anodised');
+    const views = await page.evaluate (() => Object.entries (AROUND).map (([key, a]) => ({ key, ...a })));
+    assert.deepEqual (rows.flatMap (r => r.keys).sort(), views.map (v => v.key).sort(), 'NOTICE.md lists other views');
+    assert.deepEqual (fs.readdirSync (folder).sort(), views.map (v => 'around-' + v.key + '.webp').sort(), 'the pictures are others');
+
+    await page.evaluate (() => window.__show (st.sp, { credits: true }));
+    const credited = await page.$$eval ('.crs h3', all => [...all.find (e => e.textContent === 'Photographs in Look around').nextElementSibling.children]
+        .map (e => ({ credit: e.querySelector ('b').textContent, terms: e.querySelector ('span').textContent, rooms: e.querySelector ('small').textContent.split ('; '), changes: e.querySelectorAll ('small')[1].textContent.replace (/\u2019/g, "'") })));
+    assert.equal (credited.length, rows.length);
+
+    for (const row of rows)
+    {
+        const its = views.filter (v => row.keys.includes (v.key)), shown = credited.find (c => c.terms.endsWith (row.source));
+        assert.ok (shown, row.title + ' is not credited');
+        assert.ok (shown.credit.startsWith (row.makers) && shown.credit.includes (row.year), shown.credit);
+        assert.equal (shown.terms, row.licence + ', ' + row.source);
+        assert.deepEqual (shown.rooms, its.map (v => v.room), row.title);
+        assert.equal (shown.changes, 'Changes: ' + row.changes + '.', row.title);
+        assert.deepEqual ([...new Set (its.map (v => v.licence + ', ' + v.by))], [row.licence + ', ' + row.makers], row.title);
+    }
+
     assert.deepEqual (errors, []);
 });
 

@@ -366,6 +366,7 @@ var ICON={undo:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stro
  stop:'<svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4.2 4.2h7.6v7.6H4.2z"/></svg>',
  down:'<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>',
  freeze:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 1.5v13M2.4 4.75l11.2 6.5M2.4 11.25l11.2-6.5"/></svg>',
+ look:'<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.4 8C2.9 5.2 5.2 3.7 8 3.7S13.1 5.2 14.6 8C13.1 10.8 10.8 12.3 8 12.3S2.9 10.8 1.4 8Z"/><circle cx="8" cy="8" r="2.1"/></svg>',
  match:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 8h1.5M5 5v6M8 3v10M11 5.5v5M14 8h-.5"/></svg>',
  more:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h7"/></svg>',
  eq:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M1.5 10.5c3 0 3.5-6 6.5-6s3.5 6 6.5 6"/></svg>',
@@ -537,6 +538,26 @@ var PHOTOS=[
    illustration. A photograph's space is named in PHOTOS up to the comma. */
 function picSays(sp){return sp.pic==='own'?'Your picture':sp.algorithm?'Drawn, not a place':
  sp.pic&&PHOTOS.some(function(p){return p.spaces.some(function(n){return (sp.name+',').indexOf(n+',')===0;});})?'Site photograph':'AI illustration';}
+/* ---- Look around: the recorded rooms that can be seen all the way round (the window is in look.js). Each is a
+   strip of real photographs in which every degree is as wide as the next, spaces/around/around-<pic>.webp,
+   under the name of the room's own picture: `wide` degrees across, from `up` above the horizon to
+   `low` below it. `front` is what the sound came from, `at` degrees right of the strip's middle. `stood`
+   says that the camera took the microphones' place, where that is known. `by` opens the room's own credit
+   in library.json, which has the dataset's name and address; `changes` is what the window says was done to
+   the picture, and `did` all of it, for Recording credits. ---- */
+var AROUND_WDR='Stitched together from 98 photographs each, cropped, toned.',AROUND_MOTUS='Turned, cropped, colour blotches taken off the walls, toned.',AROUND_ANU='Straightened so that every degree is as wide as the next, a maker\u2019s name painted out, toned.';
+var AROUND={
+ 'wdr-large':{room:'WDR Gro\u00dfer Sendesaal',wide:360,up:90,low:46,front:'stage',at:0,stood:'microphones',by:'P. Stade, B. Bernsch\u00fctz and M. R\u00fchl, TH K\u00f6ln',licence:'CC BY 4.0',changes:'stitched together and toned',did:AROUND_WDR},
+ 'wdr-small':{room:'WDR Kleiner Sendesaal',wide:360,up:90,low:46,front:'stage',at:0,stood:'microphones',by:'P. Stade, B. Bernsch\u00fctz and M. R\u00fchl, TH K\u00f6ln',licence:'CC BY 4.0',changes:'stitched together and toned',did:AROUND_WDR},
+ 'motus-bare':{room:'Motus Room, Bare',wide:360,up:90,low:49,front:'loudspeaker',at:0,stood:'microphone',by:'Georg G\u00f6tz, Sebastian J. Schlecht and Ville Pulkki, Aalto University',licence:'CC BY 4.0',changes:'cropped and toned',did:AROUND_MOTUS},
+ 'motus-furnished':{room:'Motus Room, Furnished',wide:360,up:90,low:49,front:'loudspeaker',at:0,stood:'microphone',by:'Georg G\u00f6tz, Sebastian J. Schlecht and Ville Pulkki, Aalto University',licence:'CC BY 4.0',changes:'cropped and toned',did:AROUND_MOTUS},
+ 'anu-studio-felt':{room:'ANU Studio, Felt Walls',wide:248.45,up:25.8,low:32,front:'loudspeaker',at:-34,by:'Grace Chesworth, Amy Bastine and Thushara Abhayapala, Australian National University',licence:'CC BY 4.0',changes:'straightened and toned',did:AROUND_ANU},
+ 'anu-studio-wood':{room:'ANU Studio, Wood Walls',wide:287,up:27.9,low:33.1,front:'loudspeaker',at:-23,by:'Grace Chesworth, Amy Bastine and Thushara Abhayapala, Australian National University',licence:'CC BY 4.0',changes:'straightened and toned',did:AROUND_ANU}};
+function aroundOf(sp){var k=sp&&!sp.missing&&sp.pic;return k&&Object.prototype.hasOwnProperty.call(AROUND,k)?AROUND[k]:null;}
+/* The rooms with a view, in the list's order: each with its key and one space of it, the one that plays if it is there. */
+function aroundRooms(s){var out=[],at={};SPACES.forEach(function(sp,i){var a=aroundOf(sp);if(!a)return;var r=at[sp.pic];if(!r)out.push(at[sp.pic]={k:sp.pic,a:a,i:i});else if(i===s.sp)r.i=i;});return out;}
+/* its button beside the arrows, for a room that has one */
+function lookBtn(s,cls){return aroundOf(spOf(s))?'<button class="'+cls+'" data-act="look" aria-haspopup="dialog" aria-expanded="'+!!s.look+'" aria-label="Look around">'+ICON.look+'</button>':'';}
 
 /* the captured positions on the drawing: a station mark where each recording was made, the
    current one ringed, labelled unless the drawing is small. at(metres) gives the point. */
@@ -848,7 +869,7 @@ function hasWords(sp,ids){var has=wordsOf(sp);return ids.every(function(id){retu
 /* the chosen words after a click on one: off if it was on, and on in place of what it rules out */
 function brwWordNext(now,id){if(now.indexOf(id)>=0)return now.filter(function(x){return x!==id;});
  var o={};DESCRIBE_WORDS.forEach(function(w){o[w.id]=w.o;});return now.filter(function(x){return !o[id]||o[x]!==o[id];}).concat(id);}
-function brwText(sp){return (sp.name+' '+sp.place+' '+sp.mat+' '+sp.rec+' '+sp.date+' '+sp.no+' '+(BRW_WORDS[sp.kind]||'')+' '+(sp.recorded?'recorded':sp.kind==='user'?'':sp.algorithm?'algorithm algorithmic plate synthetic':'modelled')+(sp.described?' described words photograph':'')+(sp.spatial?' spot mics b-format ambisonic':'')+' '+(sp.words||'')+' '+wordsOf(sp).join(' ')).toLowerCase();}
+function brwText(sp){return (sp.name+' '+sp.place+' '+sp.mat+' '+sp.rec+' '+sp.date+' '+sp.no+' '+(BRW_WORDS[sp.kind]||'')+' '+(sp.recorded?'recorded':sp.kind==='user'?'':sp.algorithm?'algorithm algorithmic plate synthetic':'modelled')+(sp.described?' described words photograph':'')+(sp.spatial?' spot mics b-format ambisonic':'')+(aroundOf(sp)?' look around 360 view panorama':'')+' '+(sp.words||'')+' '+wordsOf(sp).join(' ')).toLowerCase();}
 function brwMatch(sp,q){var t=brwText(sp),w=q.toLowerCase().split(/\s+/);for(var i=0;i<w.length;i++)if(w[i]&&t.indexOf(w[i])<0)return false;return true;}
 /* How far apart two spaces sound, for the Similar ordering. Each octave band's decay is
    compared on a log scale, so 1 s against 2 s counts as much as 4 s against 8 s, and the mid
@@ -917,10 +938,11 @@ function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur
  var picked=s.brwWords||[],mine=wordsOf(spOf(s)),now=titleOf(spOf(s)),wordb=DESCRIBE_WORDS.map(function(w){var on=picked.indexOf(w.id)>=0,me=mine.indexOf(w.id)>=0,c=R.words[w.id];
   return '<button data-act="brwword" data-v="'+w.id+'" aria-pressed="'+on+'"'+(me?' class="me"':'')+(c||on?'':' disabled')+' title="'+esc(w.t+(me?'. So does '+now:''))+'">'+w.l+'<em>'+c+'</em></button>';}).join('');
  var rows=R.rows.map(function(r,j){var x=r.sp,on=r.i===s.sp,key=j===cur,hears=on&&listening(s);
-  return '<div class="brw-row'+(on?' on':'')+(key?' key':'')+'"><button class="brw-pick" role="option" tabindex="-1" id="brw-r'+j+'" aria-selected="'+key+'" aria-current="'+on+'" data-act="pick" data-v="'+r.i+'"><span class="brw-ph"><i class="'+phc(x)+'"></i></span>'+
+  return '<div class="brw-row'+(on?' on':'')+(key?' key':'')+(aroundOf(x)?' lkr':'')+'"><button class="brw-pick" role="option" tabindex="-1" id="brw-r'+j+'" aria-selected="'+key+'" aria-current="'+on+'" data-act="pick" data-v="'+r.i+'"><span class="brw-ph"><i class="'+phc(x)+'"></i></span>'+
    '<span class="brw-nm"><b>'+esc(x.name)+'</b><small>'+esc(x.place)+(x.room&&roomSpaces(x).length>1?' \u00b7 one of '+roomSpaces(x).length+' recordings of this room':'')+(x.spatial?' \u00b7 Spot mics':'')+(r.i===mi?' \u00b7 Morph space':'')+'</small></span>'+(R.ref?'<span class="brw-why">'+similarWhy(R.ref,x)+'</span>':'')+
    '<span class="brw-rt">'+f1(decayOf(x.bands))+' s</span><span class="brw-vol">'+vol(x)+'</span>'+sparkSVG(x.bands)+'</button>'+
    (x.missing?'':'<button class="brw-play" data-act="brwplay" data-v="'+r.i+'" tabindex="-1" aria-pressed="'+hears+'" aria-label="Listen to '+esc(x.name)+'" title="'+(hears?'Stop the test sound':on?'Play the test sound through it':'Choose this space and play the test sound through it')+'">'+(hears?ICON.stop:ICON.play)+'</button>')+
+   (aroundOf(x)?'<button class="brw-look" data-act="look" data-v="'+r.i+'" tabindex="-1" aria-haspopup="dialog" aria-label="360\u00b0, look around '+esc(x.name)+'" title="Look around this room">'+ICON.look+'360\u00b0</button>':'')+
    (canStar(x)?'<button class="brw-sim brw-fav" data-act="brwfav" data-v="'+r.i+'" tabindex="-1" aria-pressed="'+isFav(s,x)+'" aria-label="Favourite '+esc(x.name)+'" title="'+(isFav(s,x)?'Remove from Favourites':'Add to Favourites')+'">'+STAR_ICON+'</button>':'<span class="brw-mor-gap" aria-hidden="true"></span>')+
    '<button class="brw-sim" data-act="brwsim" data-v="'+r.i+'" tabindex="-1" aria-label="Spaces that sound like '+esc(x.name)+'" title="Spaces that sound like this one">\u2248</button>'+
    (canMorphTo(s,r.i)?'<button class="brw-sim brw-mor" data-act="brwmorph" data-v="'+r.i+'" tabindex="-1" aria-pressed="'+(r.i===mi)+'" aria-label="'+(r.i===mi?'Stop morphing to ':'Morph to ')+esc(x.name)+'" title="'+(r.i===mi?'The morph space. Click to morph to none':'Morph to this space')+'">'+MORPH_ICON+'</button>':'<span class="brw-mor-gap" aria-hidden="true"></span>')+'</div>';}).join('');
@@ -928,9 +950,10 @@ function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur
  var simb=R.ref?'<button class="brw-simb" data-act="brwsim" data-v="off" aria-pressed="true" title="Back to the whole list">Sounding like '+esc(R.ref.name)+'</button>'
   :'<button class="brw-simb" data-act="brwsim" data-v="'+s.sp+'" aria-pressed="false" title="Order the list by how close each space sounds to '+esc(spOf(s).name)+'">Similar to this space</button>';
  var tool=function(act,cls,l,sm){return '<button data-act="'+act+'" class="'+cls+'"><b>'+l+'</b><small>'+sm+'</small></button>';};
- var lost=spOf(s)&&spOf(s).missing?spOf(s):null;
+ var lost=spOf(s)&&spOf(s).missing?spOf(s):null,views=aroundRooms(s).length;
  var tools=(lost?tool('findir','mload','Find '+esc(lost.name)+'\u2026','Keeps your settings'):'')+tool('presets','mprs','Presets\u2026','Save and load sounds')+tool('irs','mload','Your own IRs\u2026','Browse, or load a file')+tool('describe','mdesc','Describe a room\u2026',DESCRIBED>=0?esc(SPACES[DESCRIBED].name):'Words, or a photograph')+tool('capture','mcap','Capture a space\u2026','With a sweep or clap')+tool('speakers','mspk','Reverb speakers\u2026','Level and delay each')+
   tool('eq','meq','Wet EQ\u2026',eqFlat(s)?'Twelve bands, flat':eqUsed(s)+(eqUsed(s)===1?' band':' bands')+' in use')+tool('wf','mwf','Waterfall\u2026','Decay and spectrum')+tool('scenes','mscn','Scenes\u2026',s.scenes&&s.scenes.length?s.scenes.length+' stored':'For each shot')+
+  (views?tool('look','mlook','Look around\u2026',views+(views===1?' room':' rooms')+' in 360\u00b0'):'')+
   (LIBRARY.length?tool('credits','mcred','Recording credits\u2026',LIBRARY.length+' recorded'):'')+tool('news','mnws'+(s.latest||newsAfter(s.newsSeen)?' mnew':''),'What\u2019s new\u2026',s.latest?'Drenched '+esc(s.latest.version)+' is out':newsAfter(s.newsSeen)?newsAfter(s.newsSeen)+' to see':s.about&&s.about.version?'In Drenched '+esc(s.about.version):'What changed')+tool('report','mrep','Report a bug\u2026','Send what went wrong')+tool('tips','mtips','Tips\u2026','A tour of the screen')+'<button data-act="helptags" class="mhelp" aria-pressed="'+(s.helpTags!==false)+'"><b>Help tags</b><small>'+(s.helpTags!==false?((s.tipsHidden||[]).length?'On, '+(s.tipsHidden||[]).length+' hidden by you':'On, for each control'):'Off, but for the strip')+'</small></button>'+((s.tipsHidden||[]).length?tool('tipsshow','mhelp mshow','Show hidden tips',(s.tipsHidden||[]).length===1?'Bring back the one you hid':'Bring back the '+(s.tipsHidden||[]).length+' you hid'):'')+(s.licence&&s.licence.state==='beta'?'':tool('licence','mlic','Licence\u2026',s.licence&&s.licence.state==='licensed'?'Activated':s.licence&&s.licence.state==='ended'?'Trial ended':'Trial'));
  return '<div class="cap brw'+(R.ref?' sim':'')+(fresh&&!n?' only-new':'')+'" role="dialog" aria-modal="true" aria-labelledby="brw-h" tabindex="-1" data-fid="dlg-brw"><div class="cbox"><div class="chd"><h2 id="brw-h">Spaces</h2><span class="brw-n'+(s.brwMsg?' bad':'')+'">'+(s.brwMsg?esc(s.brwMsg):SPACES.length+' to choose from. Type to search, the arrow keys move, Enter picks, '+(/Mac/.test(navigator.platform||'')?'Cmd':'Ctrl')+' with Enter plays the highlighted space, and Shift with Enter lists the ones that sound like it.')+'</span><button class="cx" data-act="browse" aria-label="Close">Close</button></div>'+
   '<div class="brw-top"><input id="brw-q" data-fid="brw-q" type="text" value="'+esc(q)+'" placeholder="Search by name, place, sound or microphone" autocomplete="off" spellcheck="false" role="combobox" aria-label="Search the spaces" aria-autocomplete="list" aria-expanded="true" aria-controls="brw-list"'+(n?' aria-activedescendant="brw-r'+cur+'"':'')+'>'+simb+'<button class="brw-simb" data-act="brwlvl" aria-pressed="'+(s.lvl>0)+'" title="Plays every space about equally loud, to compare them fairly">Level match</button><label class="brw-snd" title="A dry recording for the play buttons, heard while your DAW is stopped">Test sound<select data-fid="brw-snd" data-snd="1">'+SOUNDS.map(function(x){return '<option value="'+x[0]+'"'+(x[1]===soundName(s)?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label></div>'+
@@ -955,7 +978,7 @@ function advRows(s){
    row and the early pattern's: the panel keeps its length. */
 function isAlgorithm(s){var sp=spOf(s);return !!(sp&&sp.algorithm);}
 function deepOf(s){return isAlgorithm(s)?DEEP.map(function(k){return k==='living'?'diff':k;}):DEEP;}
-function prevNext(s){return '<button class="ib" data-act="prev" aria-label="Previous space">'+ICON.prev+'</button><button class="ib" data-act="next" aria-label="Next space">'+ICON.next+'</button>'+listenBtn(s,'ib');}
+function prevNext(s){return '<button class="ib" data-act="prev" aria-label="Previous space">'+ICON.prev+'</button><button class="ib" data-act="next" aria-label="Next space">'+ICON.next+'</button>'+listenBtn(s,'ib')+lookBtn(s,'ib');}
 /* hear the space through a dry sound while the DAW is stopped: beside the arrows in every look,
    and on each row of the space browser */
 var SOUNDS=[['drums','Drums'],['snare','Snare'],['guitar','Guitar'],['voice','Voice'],['speech','Speech'],['orchestra','Orchestra']];
@@ -1035,7 +1058,7 @@ var COMPOSE={
   return '<div class="vi-photo">'+photoEl(s,0,0,'position:absolute;inset:0')+'</div><div class="vi-grade"></div>'+
    '<div class="vi-top">'+wordmark(s,'vi-wm','Drenched')+segMode(s)+segAB(s)+'</div>'+
    '<div class="vi-name"><h3 title="'+esc(sp.name)+'">'+nameHTML(titleOf(sp))+'</h3><span>'+esc(sp.place)+', '+vol(sp)+', '+esc(sp.mat.toLowerCase())+'</span></div>'+
-   '<div class="vi-nav"><button data-act="prev" aria-label="Previous space, '+esc(pv.name)+'" title="Previous: '+esc(pv.name)+'">'+ICON.prev+'</button><button data-act="browse" aria-expanded="'+s.browse+'">All spaces'+ICON.down+'</button><button data-act="next" aria-label="Next space, '+esc(nx.name)+'" title="Next: '+esc(nx.name)+'">'+ICON.next+'</button>'+listenBtn(s,'vi-play')+'</div>'+(CP?posCtl(s,CP,'vi-cp'):'')+
+   '<div class="vi-nav"><button data-act="prev" aria-label="Previous space, '+esc(pv.name)+'" title="Previous: '+esc(pv.name)+'">'+ICON.prev+'</button><button data-act="browse" aria-expanded="'+s.browse+'">All spaces'+ICON.down+'</button><button data-act="next" aria-label="Next space, '+esc(nx.name)+'" title="Next: '+esc(nx.name)+'">'+ICON.next+'</button>'+listenBtn(s,'vi-play')+lookBtn(s,'vi-look')+'</div>'+(CP?posCtl(s,CP,'vi-cp'):'')+
    '<div class="vi-lens"><div class="lh"><span class="lt">'+gt(s,'Decay by frequency','Wet EQ')+linkCtl(s)+'</span><span class="vv"><span><b>RT60</b>'+roEl(s,'decay')+'</span><span><b>Pre-delay</b>'+roEl(s,'pre')+'</span><span><b>Distance</b>'+roEl(s,'dist')+'</span></span></div>'+graphSVG('vitrine',s,748,250,{mist:true,m:[40,20,14,26],big:true})+'</div>'+rail+
    '<div class="vi-strip">'+hintText(s)+meters()+'</div>';},
 

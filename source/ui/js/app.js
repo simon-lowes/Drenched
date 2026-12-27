@@ -224,12 +224,14 @@ var DRY=[
  {credit:'Dario D\u2019Orazio, University of Bologna: Anechoic recordings of Italian opera (2020)',licence:'CC BY 4.0',source:'https://zenodo.org/records/3628247',spaces:['Voice','Orchestra'],changes:'Two passages of Verdi, faded, made mono, set to a common level.'},
  {credit:'Peter Kabal, McGill University: TSP Speech Database \u00a9 2018',licence:'BSD-2-Clause (its text is in Third-party licences.txt, installed with Drenched)',source:'https://www.mmsp.ece.mcgill.ca/Documents/Data/',spaces:['Speech'],changes:'One sentence, faded, set to a common level.'}];
 function creditList(rows){return '<ul class="crl">'+rows.map(function(r){return '<li><b>'+esc(r.credit)+'</b><span>'+esc(r.licence)+(r.source?', '+esc(r.source):'')+'</span><small>'+esc(r.spaces.join('; '))+'</small>'+(r.changes?'<small>Changes: '+esc(r.changes)+'</small>':'')+'</li>';}).join('')+'</ul>';}
-function creditsHTML(){var seen={},rows=[];LIBRARY.forEach(function(x){var k=x.credit+'|'+x.licence+'|'+x.source+'|'+x.changes;if(!x.credit||seen[k])return;seen[k]=[];rows.push({credit:x.credit,licence:x.licence,source:x.source,changes:x.changes,spaces:seen[k]});});
+/* the rooms of Look around whose recordings are here, one row for each dataset their pictures came with */
+function aroundCredits(){var by={},rows=[];LIBRARY.forEach(function(x){var a=aroundOf(x),k=x.credit;if(!a)return;if(!by[k])rows.push(by[k]={credit:k,licence:a.licence,source:x.source,changes:a.did,spaces:[]});if(by[k].spaces.indexOf(a.room)<0)by[k].spaces.push(a.room);});return rows;}
+function creditsHTML(){var seen={},rows=[],around=aroundCredits();LIBRARY.forEach(function(x){var k=x.credit+'|'+x.licence+'|'+x.source+'|'+x.changes;if(!x.credit||seen[k])return;seen[k]=[];rows.push({credit:x.credit,licence:x.licence,source:x.source,changes:x.changes,spaces:seen[k]});});
  LIBRARY.forEach(function(x){var k=x.credit+'|'+x.licence+'|'+x.source+'|'+x.changes;if(seen[k])seen[k].push(x.name);});
  var model='<ul class="crl"><li><b>Places365 scene recognition model (ResNet-18 with scene attributes): Bolei Zhou, Agata Lapedriza, Aditya Khosla, Aude Oliva and Antonio Torralba, MIT CSAIL (2017)</b><span>CC BY, places2.csail.mit.edu</span><small>Looks at a photograph in Describe a room. Zhou et al., Places: A 10 million Image Database for Scene Recognition, IEEE TPAMI 2017.</small><small>Changes: weights quantised to 8 bits and batch normalisation folded in, for the plugin\u2019s own reader.</small></li></ul>';
  return '<div class="cap crd" role="dialog" aria-modal="true" aria-labelledby="crd-h" tabindex="-1" data-fid="dlg-crd"><div class="cbox"><div class="chd"><h2 id="crd-h">Recording credits</h2><button class="cx" data-act="credits" aria-label="Close">Close</button></div>'+
   '<p>The recorded spaces, the photographs of them and the test sounds are used under the licences below. Thank you to everyone who made and shared them.</p>'+
-  '<div class="crs" role="region" data-fid="crd-list" tabindex="0" aria-label="Credits and licences"><h3>Recordings</h3>'+(rows.length?creditList(rows):'<p>This build has no recorded spaces.</p>')+'<h3>Photographs of the spaces</h3>'+creditList(PHOTOS)+'<h3>Test sounds</h3>'+creditList(DRY)+'<h3>The scene model that reads photographs</h3>'+model+'</div>'+
+  '<div class="crs" role="region" data-fid="crd-list" tabindex="0" aria-label="Credits and licences"><h3>Recordings</h3>'+(rows.length?creditList(rows):'<p>This build has no recorded spaces.</p>')+'<h3>Photographs of the spaces</h3>'+creditList(PHOTOS)+(around.length?'<h3>Photographs in Look around</h3>'+creditList(around):'')+'<h3>Test sounds</h3>'+creditList(DRY)+'<h3>The scene model that reads photographs</h3>'+model+'</div>'+
   '<p>The other pictures are photorealistic illustrations made with AI (Google Gemini; OpenAI GPT Image for the chapel, car park, live room, Tyndaris, Gdynia and Sant Climent de Ta\u00fcll; Z-Image for the car) for Drenched, not photographs. Each recorded space\u2019s was made from a description of that room: an impression of it, not how it looks exactly. The modelled spaces, your own IR and the welcome show a kind of space.</p></div></div>';}
 
 /* ---- what's new (news.js): what changed, marked where it came after the last look on this computer
@@ -460,13 +462,13 @@ function brwAt(i){browseResults(st).rows.forEach(function(r,j){if(r.i===i)st.brw
    no audio) ---- */
 st.sound='drums';st.listen='off';st.listenOn=false;st.brwMsg='';
 /* starts the sound, to be heard once or, with on, until it is stopped */
-function listen(on){st.brwMsg='';st.hint=null;
+function listen(on){st.brwMsg='';if(st.look)st.look.msg='';st.hint=null;
  if(!JUCE){listenBad('The test sound plays inside the plugin.');return;}
  sync();syncUi();/* the space and its settings first: the sound waits for them */st.listen='waiting';st.listenOn=on;JUCE.emitEvent('listen',{sound:st.sound,again:on});
  if(st.bypass)listenBad('<b>Bypass is on</b>, so only the dry sound is heard.');}
-function listenStop(){st.brwMsg='';st.listen='off';if(JUCE)JUCE.emitEvent('listen',{});}
+function listenStop(){st.brwMsg='';if(st.look)st.look.msg='';st.listen='off';if(JUCE)JUCE.emitEvent('listen',{});}
 /* why it can't be heard, on the main display and in the window that is open over it */
-function listenBad(why){st.hint=null;errNote=st.note=why;var w=plain(why);if(st.browse)st.brwMsg=w;if(st.irs){st.irsMsg=w;st.irsBad=true;}if(st.prs){st.prsMsg=w;st.prsBad=true;}}
+function listenBad(why){st.hint=null;errNote=st.note=why;var w=plain(why);if(st.browse)st.brwMsg=w;if(st.look)st.look.msg=w;if(st.irs){st.irsMsg=w;st.irsBad=true;}if(st.prs){st.prsMsg=w;st.prsBad=true;}}
 function onListening(m){if(!m||typeof m!=='object')return;var was=st.listen;st.listen=/^(waiting|playing|stopped)$/.test(m.state)?m.state:'off';st.listenOn=!!m.again;
  if(st.listen==='stopped'&&was!=='stopped')listenBad('<b>Your DAW is resting.</b> It runs no audio through Drenched while it\u2019s stopped. Press play in it, then try again.');
  schedule();}
@@ -700,7 +702,8 @@ function repSend(){var R=st.report;if(!R.crash&&!st.repText.trim()){st.report=Ob
 function fit(){var w=live.clientWidth,h=live.clientHeight,sc=Math.min(w/W,h/H),el=live.firstElementChild;if(!el)return;
  el.style.transform='translate('+((w-W*sc)/2).toFixed(2)+'px,'+((h-H*sc)/2).toFixed(2)+'px) scale('+sc.toFixed(5)+')';
  var frs=live.querySelectorAll('.skins .fr');for(var i=0;i<frs.length;i++){var s2=frs[i].firstElementChild;if(s2)s2.style.transform='scale('+(frs[i].clientWidth/W).toFixed(5)+')';}
- if(st.wf||st.eq)drawDisplays();}
+ if(st.wf||st.eq)drawDisplays();
+ lookFit();}
 /* Replacing the page blurs an edited field, whose change handler redraws too: that redraw
    waits for this one to finish, as two at once fail. */
 var rendering=false,renderAgain=false;
@@ -760,7 +763,7 @@ function fitText(){var sc=live.querySelector('.screen');if(!sc)return;
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',function(){fitText();});
 function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,fid=af?af.getAttribute('data-fid'):null,bl=live.querySelector('.brw-list,.scl,.crs'),blt=bl?bl.scrollTop:0;
  var text=!!af&&af.matches('input,textarea'),v=text?af.value:'',s0=text?af.selectionStart:0,s1=text?af.selectionEnd:0,all=text&&s0===0&&s1===v.length,typed=text&&af!==committed&&v!==af.defaultValue?af:null;
- resetIds();var html=ALONE?'<div class="sys s-'+st.skin+' screen"'+(STYLE[st.skin]?' style="'+STYLE[st.skin](st)+'"':'')+'></div>':screenHTML(st.skin,viewState());if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.news)html=html.slice(0,-6)+newsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.prs)html=html.slice(0,-6)+presetsHTML()+'</div>';if(st.irs)html=html.slice(0,-6)+irsHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';html=uniqueFids(html);
+ resetIds();var html=ALONE?'<div class="sys s-'+st.skin+' screen"'+(STYLE[st.skin]?' style="'+STYLE[st.skin](st)+'"':'')+'></div>':screenHTML(st.skin,viewState());if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.news)html=html.slice(0,-6)+newsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.prs)html=html.slice(0,-6)+presetsHTML()+'</div>';if(st.irs)html=html.slice(0,-6)+irsHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.look)html=html.slice(0,-6)+lookHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';html=uniqueFids(html);
  var t=document.createElement('template');t.innerHTML=html;morphKids(live,t.content,typed);
  var kept=!!af&&live.contains(af);
  if(kept&&typed){if(af.value!==v){af.value=v;af.setSelectionRange(s0,s1);}}
@@ -771,7 +774,7 @@ function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,f
  var dl=topDialog();modal(dl);
  if(fid&&!kept){var n=live.querySelector('[data-fid="'+fid+'"]');if(n&&!n.closest('[inert]')){n.focus({preventScroll:true});if(n.matches('input,textarea'))n.selectionStart=n.selectionEnd=n.value.length;}}
  // A dialog keeps the keyboard even when the control that had it is redrawn away.
- if(dl&&!dl.contains(document.activeElement)){var d=st.browse?live.querySelector('#brw-q'):st.desc&&dl.classList.contains('dsc')?dl.querySelector('#desc-q:not([disabled])'):st.skins?dl.querySelector('.sk[aria-current="true"]'):dl.querySelector('.cgo:not([disabled])')||dl.querySelector('.cx');(d||dl).focus({preventScroll:true});}
+ if(dl&&!dl.contains(document.activeElement)){var d=st.look?dl.querySelector('.lk-v'):st.browse?live.querySelector('#brw-q'):st.desc&&dl.classList.contains('dsc')?dl.querySelector('#desc-q:not([disabled])'):st.skins?dl.querySelector('.sk[aria-current="true"]'):dl.querySelector('.cgo:not([disabled])')||dl.querySelector('.cx');(d||dl).focus({preventScroll:true});}
  // Closed, it gives the keyboard back to the control that opened it; one opened with the mouse to the page, for Tab to go on from there.
  else if(!dl&&opener){var o=live.querySelectorAll(opener.sel),oe=o[opener.i]||o[0],om=opener.mouse;opener=null;if(oe&&!live.contains(document.activeElement)){oe.focus({preventScroll:true});if(om)oe.blur();}}
  if(!dl)opener=null;
@@ -792,7 +795,7 @@ function menuFit(){var pm=live.querySelector('.pc-menu');if(!pm)return;var sc=li
 var noteShown=null,noteAt=0,noteT=0;
 function noteTimer(){if(st.note===noteShown)return;noteShown=st.note;noteAt=Date.now();clearTimeout(noteT);
  if(st.note)noteT=setTimeout(function(){if(st.note===noteShown&&!st.noteOpen){st.note=null;renderLive();}},st.note===errNote?15000:9000);}
-function dialogOpen(){return !ALONE&&!!(st.mics||st.skins||st.browse||st.capture||st.desc||st.lic||st.rep||st.credits||st.news||st.spk||st.scn||st.prs||st.irs||st.eq||st.wf||st.tour!=null);}
+function dialogOpen(){return !ALONE&&!!(st.mics||st.look||st.skins||st.browse||st.capture||st.desc||st.lic||st.rep||st.credits||st.news||st.spk||st.scn||st.prs||st.irs||st.eq||st.wf||st.tour!=null);}
 function topDialog(){var sc=live.firstElementChild,d=null;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling)if(c.getAttribute('role')==='dialog')d=c;return d;}
 function modal(d){var sc=live.firstElementChild;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling){var bg=!!d&&c!==d;if(bg!==c.hasAttribute('inert')){if(bg)c.setAttribute('inert','');else c.removeAttribute('inert');}}}
 function tabStops(d){return Array.prototype.filter.call(d.querySelectorAll('button,input,select,textarea,[tabindex]'),function(x){return !x.disabled&&x.getAttribute('tabindex')!=='-1'&&!x.closest('[inert]')&&x.getClientRects().length>0;});}
@@ -855,7 +858,7 @@ function typeValue(k,near){var sel='input[data-type="'+k+'"]',fs=Array.prototype
 var MAC=/Mac/.test(navigator.platform||'');
 // Only the main button drags: a right press, or a Control click on a Mac, opens the host's menu for a control.
 live.addEventListener('pointerdown',function(e){var t=e.target;endDrag();rigUp();tw=null;if(t.closest('input,button,select'))return;if(e.button!==0||(MAC&&e.ctrlKey))return;
- if(rigDown(e))return;
+ if(rigDown(e)||lookDown(e))return;
  var kn=t.closest('[data-knob]'),lis=t.closest('[data-drag]'),dg=t.closest('svg[data-decay]'),en=t.closest('[data-eqn]'),eg=t.closest('svg[data-eqg]');
  if(en){var es=en.closest('svg'),ei=+en.getAttribute('data-eqn'),alt=(e.altKey||e.ctrlKey)&&eqBell(st,ei),now=Date.now();
   // the page is redrawn between the two clicks, so a double click is counted here: it returns the band to 0 dB
@@ -882,7 +885,7 @@ live.addEventListener('pointerdown',function(e){var t=e.target;endDrag();rigUp()
  gesture(drag.ids,true);
  try{live.setPointerCapture(e.pointerId);}catch(_){}e.preventDefault();});
 function applyDecay(e){var d=drag,sc=d.w/d.rect.width,sx=(e.clientX-d.rect.left)*sc,sy=(e.clientY-d.rect.top)*sc,v;if(d.polar)v=(Math.hypot(sx-d.cx,sy-d.cy)-d.r0)/(d.r1-d.r0)*d.ymax;else if(d.horiz)v=(sx-d.l)/d.pw*d.ymax;else v=(1-(sy-d.t)/d.ph)*d.ymax;v=clamp(v,0.1,d.ymax);curBands(st)[d.i]=Math.round(v*100)/100;st.hint='decay';st.note=null;schedule();}
-live.addEventListener('pointermove',function(e){if(rigMove(e))return;if(!drag)return;
+live.addEventListener('pointermove',function(e){if(rigMove(e)||lookMove(e))return;if(!drag)return;
  if(drag.type==='knob'){if(knTap&&Math.abs(e.clientX-knTap.x)+Math.abs(e.clientY-knTap.y)>3)knTap=null;/* a drag is not the first click of a double click */var k=live.firstElementChild.getBoundingClientRect().width/W,dn=drag.h?(e.clientX-drag.x0)/k/Math.max(drag.w,60):(drag.y0-e.clientY)/k/220;if(e.shiftKey)dn/=10;setParam(st,drag.k,from01(drag.k,drag.n0+dn));schedule();}
  else if(drag.type==='decay')applyDecay(e);
  else if(drag.type==='eq')applyEq(e);
@@ -890,7 +893,7 @@ live.addEventListener('pointermove',function(e){if(rigMove(e))return;if(!drag)re
   if(drag.src){if(drag.mode==='plan')st.sx=clamp(Math.round((px-drag.ox)/(drag.rw*drag.sc)*1000)/10,6,94);st.hint='sx';st.note=null;schedule();return;}
   if(drag.mode==='plan'){st.lx=clamp(Math.round((px-drag.ox)/(drag.rw*drag.sc)*1000)/10,6,94);st.dist=Math.round(distFromM(st,(py-drag.oy)/drag.sc));}else st.dist=Math.round(distFromM(st,(px-drag.ox)/drag.sc));
   st.hint='dist';st.note=null;schedule();}});
-function endDrag(){endWheel();if(drag){var ids=drag.ids;drag=null;schedule();gesture(ids,false);}}
+function endDrag(){endWheel();lookUp();if(drag){var ids=drag.ids;drag=null;schedule();gesture(ids,false);}}
 /* A drag tells the host its controls are held until it ends, however it ends: let go,
    cancelled, the pointer taken (a host dialog, a second touch) or the window left. */
 live.addEventListener('pointerup',function(e){rigUp(e);endDrag();});live.addEventListener('pointercancel',function(){rigUp();endDrag();});live.addEventListener('lostpointercapture',function(){rigUp();endDrag();});
@@ -958,7 +961,8 @@ function wheelTurn(e){var sc=e.deltaMode===1?40:e.deltaMode===2?800:1,dx=e.delta
  // natural scrolling (macOS) reverses the deltas; WebKit says so, and a wheel or fingers moving up or right still raise it
  if(e.webkitDirectionInvertedFromDevice)d=-d;
  return d;}
-live.addEventListener('wheel',function(e){if(e.ctrlKey||e.metaKey)return;var tg=wheelTarget(e.target);if(!tg)return;e.preventDefault();if(drag||tg.none)return;
+['gesturestart','gesturechange','gestureend'].forEach(function(n){live.addEventListener(n,lookPinch);});
+live.addEventListener('wheel',function(e){if(lookWheel(e))return;if(e.ctrlKey||e.metaKey)return;var tg=wheelTarget(e.target);if(!tg)return;e.preventDefault();if(drag||tg.none)return;
  var d=wheelTurn(e);if(!d)return;var fine=e.shiftKey,notch=e.deltaMode!==0||Math.abs(d)>=40;
  if(wheel&&wheel.id!==tg.id)endWheel();
  if(!wheel){wheel={id:tg.id,ids:tg.ids,n:null};gesture(tg.ids,true);}
@@ -990,7 +994,7 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
  if(e.key==='Escape'&&st.noteOpen&&!dialogOpen()){st.noteOpen=null;e.preventDefault();renderLive();return;}
  if(st.tour!=null&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!(t.matches&&t.matches('input,textarea'))){if(e.key==='ArrowRight')tourNext();else tourBack();e.preventDefault();renderLive();sync();syncUi();return;}
  if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!dialogOpen()&&!(t.matches&&t.matches('input,textarea'))){openTour(false);e.preventDefault();renderLive();return;}
- if(e.key==='Escape'&&dialogOpen()){if(st.tour!=null)closeTour();else if(st.skins||st.browse){st.skins=false;st.browse=false;}else if(st.wf)st.wf=false;else if(st.mics)st.mics=false;else if(st.eq)st.eq=false;else if(st.prs)st.prs=false;else if(st.irs)st.irs=false;else if(st.scn)st.scn=false;else if(st.spk)st.spk=false;else if(st.credits)st.credits=false;else if(st.news)st.news=false;else if(st.rep)st.rep=false;else if(st.lic)st.lic=false;else if(st.desc)st.desc=false;else st.capture=false;e.preventDefault();renderLive();sync();return;}
+ if(e.key==='Escape'&&dialogOpen()){if(st.tour!=null)closeTour();else if(st.look)lookClose();else if(st.skins||st.browse){st.skins=false;st.browse=false;}else if(st.wf)st.wf=false;else if(st.mics)st.mics=false;else if(st.eq)st.eq=false;else if(st.prs)st.prs=false;else if(st.irs)st.irs=false;else if(st.scn)st.scn=false;else if(st.spk)st.spk=false;else if(st.credits)st.credits=false;else if(st.news)st.news=false;else if(st.rep)st.rep=false;else if(st.lic)st.lic=false;else if(st.desc)st.desc=false;else st.capture=false;e.preventDefault();renderLive();sync();return;}
  // Undo and Redo, but in a text field, which has its own; with nothing to undo the key is left for the host
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!(t.matches&&t.matches('input,textarea'))){var zk=e.key.toLowerCase(),hs=zk==='z'?(e.shiftKey?'redo':'undo'):zk==='y'&&!e.shiftKey&&!MAC?'redo':'';
   if(hs&&st[hs]&&JUCE){JUCE.emitEvent(hs,{});e.preventDefault();return;}}
@@ -1001,6 +1005,7 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
   var fn=live.querySelectorAll('.irr'),fx=fn[Math.min(fi,fn.length-1)]||live.querySelector('#irs-q');if(fx)fx.focus();return;}
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key==='Enter'&&st.irs&&t.matches&&t.matches('.irr')){e.preventDefault();if(!e.repeat){irsPlay(t.getAttribute('data-v'));renderLive();sync();syncUi();}return;}
  if(e.ctrlKey||e.metaKey||e.altKey||!t.matches)return;
+ if(lookKey(e))return;
  // after a click the keyboard is on the window itself: typing in one with a list searches it
  if(e.key&&e.key.length===1&&e.key!==' '&&t===topDialog()){var sf=t.querySelector('#brw-q,#irs-q,#prs-q');if(sf){sf.focus({preventScroll:true});sf.selectionStart=sf.selectionEnd=sf.value.length;clickedIn=sf;}return;}
  if(e.key==='Enter'&&t===clickedIn&&t.matches(VALUE_FIELD)){e.preventDefault();t.blur();letGo();return;}
@@ -1170,11 +1175,11 @@ function describeControls(){var sc=live.firstElementChild;if(!sc)return;var els=
   if(id){if(el.getAttribute('aria-describedby')!==id)el.setAttribute('aria-describedby',id);}else if(el.hasAttribute('aria-describedby'))el.removeAttribute('aria-describedby');}}
 (function(){var box=document.getElementById('help-desc');if(!box)return;box.innerHTML=Object.keys(HELP).map(function(k){var h=HELP[k];return '<span id="hd-'+k.replace(':','-')+'">'+esc(h.tip||(h.v?Object.keys(h.v).map(function(v){return h.v[v];}).join(' '):''))+'</span>';}).join('');})();
 live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
- if(!b){var was=st.posOpen;st.posOpen=false;if(st.browse&&!e.target.closest('.brw .cbox')){st.browse=false;renderLive();}else if(was)renderLive();return;}
- var a=b.getAttribute('data-act'),v=b.getAttribute('data-v'),wasOpen=dialogOpen(),from=refOf(b),before=twSnap();if(a!=='browse'&&a!=='pick'&&a!=='helptags'&&a!=='tipsshow'&&a.indexOf('brw')!==0)st.browse=false;if(a!=='posmenu')st.posOpen=false;clearTimeout(tagT);var was=st.tag;st.tag=null;
+ if(!b){var was=st.posOpen;st.posOpen=false;if(st.browse&&!st.look&&!e.target.closest('.brw .cbox')){st.browse=false;renderLive();}else if(was)renderLive();return;}
+ var a=b.getAttribute('data-act'),v=b.getAttribute('data-v'),wasOpen=dialogOpen(),from=refOf(b),before=twSnap();if(a!=='browse'&&a!=='pick'&&a!=='helptags'&&a!=='tipsshow'&&a.indexOf('brw')!==0&&a.indexOf('look')!==0)st.browse=false;if(a!=='posmenu')st.posOpen=false;clearTimeout(tagT);var was=st.tag;st.tag=null;
  // What's new opens the window an entry is about, in its own place
  if(a==='newsgo'){st.news=false;a=v;v=null;}
- if(rigAct(a,v)){}else switch(a){
+ if(rigAct(a,v)||lookAct(a,v)){}else switch(a){
   case 'mode':st.mode=v;st.note=v==='stage'?'<b>Stage view</b> for post: large numerals, channel meters and locks, on the same tokens.':'<b>Studio view</b>: the space and its decay lead.';st.hint=null;break;
   case 'slot':if(v!==st.slot){st.slots[st.slot]=snap(st);var nx=st.slots[v]||snap(st);Object.keys(nx).forEach(function(k){st[k]=Array.isArray(nx[k])?nx[k].slice():nx[k];});st.slot=v;st.abWas=null;st.hint=null;st.note='<b>Snapshot '+v+'.</b> Changes now go to '+v+'. Switch back to compare; Presets can copy '+v+' over '+(v==='A'?'B':'A')+'.';
    // switching back undoes it, so it is no step of its own for Undo
@@ -1325,6 +1330,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
  else if(a==='micpick'){var mp=live.querySelector('[data-fid="mic-'+v+'"]');if(mp)mp.focus({preventScroll:true});}
  else if(a==='micadd'&&st.micSel){var ma=live.querySelector('[data-fid="mic-'+st.micSel+'"]');if(ma)ma.focus({preventScroll:true});}
  else if(a==='wf'&&st.wf){var wfc=live.querySelector('.wfd .cx');if(wfc)wfc.focus({preventScroll:true});}
+ else if(a==='look'&&v==null){var lk=st.look?live.querySelector('.lk-v'):st.browse?live.querySelector('#brw-q'):null;if(lk)lk.focus({preventScroll:true});}
  else if(a==='report'&&st.rep){var rf=live.querySelector('#rep-text');if(rf)rf.focus({preventScroll:true});}
  else if(a==='licence'&&st.lic){var lf=live.querySelector('#lic-key')||live.querySelector('.lic .cgo');if(lf)lf.focus({preventScroll:true});}
  else if(a==='posmenu'){var pi=st.posOpen?live.querySelector('.pc-menu [aria-checked="true"]')||live.querySelector('.pc-menu .pc-i'):live.querySelector('.pc-b');if(pi)pi.focus({preventScroll:true});}
@@ -1334,7 +1340,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
 /* the host may hand us a context menu on right click; the interface has none */
 live.addEventListener('contextmenu',function(e){e.preventDefault();});
 
-rigEnv.live=live;rigEnv.JUCE=JUCE;rigEnv.render=renderLive;rigEnv.sync=sync;rigEnv.schedule=schedule;rigEnv.typed=typedNumbers;
+rigEnv.live=live;rigEnv.JUCE=JUCE;rigEnv.render=renderLive;rigEnv.sync=sync;rigEnv.schedule=schedule;rigEnv.typed=typedNumbers;rigEnv.play=brwPlay;rigEnv.still=reduced;rigEnv.turn=wheelTurn;
 /* ---- start ---- */
 /* Without the plugin (a browser preview) a few recorded spaces stand in for the library, as
    the plugin would pass them from library/library.json: the rooms captured from more than
@@ -1375,7 +1381,7 @@ function dropPresets(ps,irs){var n=ps.length===1?ps[0].name:'These presets';drop
  if(!JUCE){st.note='Dropping a preset adds it in the plugin.';schedule();return;}
  if(dropBytes(ps)>DROP_PIECE||ps.length>200){dropBad(n,ps.length===1?'is too large to be a preset.':'are too many at once. Drop fewer.');schedule();return;}
  Promise.all(ps.map(function(p){return p.text();})).then(function(ts){
-   dropWith={irs:irs,many:ps.length>1};st.wf=st.mics=st.eq=st.irs=st.scn=st.spk=st.credits=st.news=st.rep=st.desc=st.skins=false;if(st.tour!=null)closeTour();st.prs=true;st.prsTab='own';st.prsQ='';st.prsMsg='';st.prsBad=false;st.prsAsk='';
+   dropWith={irs:irs,many:ps.length>1};st.wf=st.mics=st.eq=st.irs=st.scn=st.spk=st.credits=st.news=st.rep=st.desc=st.skins=false;st.look=null;if(st.tour!=null)closeTour();st.prs=true;st.prsTab='own';st.prsQ='';st.prsMsg='';st.prsBad=false;st.prsAsk='';
    JUCE.emitEvent('presetAdd',{files:ps.map(function(p,i){return {name:p.name.replace(/\.[^.]+$/,''),text:ts[i]};})});schedule();},
   function(){dropBad(n,'couldn\u2019t be read.');schedule();});}
 /* What is wrong with a dropped file, on the main display and in the Presets window, which may

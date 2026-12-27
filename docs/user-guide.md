@@ -71,7 +71,7 @@ The first time Drenched opens on a computer it offers the **Tips**: twelve short
 
 The screen has four parts:
 
-- **The space**: its name and a picture or drawing. Click its description to open the Spaces browser; the arrows beside it step through spaces, and the play button next to them lets you hear one [without your DAW playing](#hearing-a-space-without-your-daw-playing).
+- **The space**: its name and a picture or drawing. Click its description to open the Spaces browser; the arrows beside it step through spaces, and the play button next to them lets you hear one [without your DAW playing](#hearing-a-space-without-your-daw-playing). A few recorded rooms have an eye there as well, which lets you [look around](#look-around) in them.
 - **The decay graph**: decay time in eight octave bands, 63 Hz to 8 kHz. **EQ** beside it puts the wet EQ on the display instead (see [Wet EQ](#wet-eq)); **Decay** brings the graph back.
 - **The main controls**: Mix, Decay, Pre-delay, Size, Brightness, Early/Late and Distance, plus **Freeze**, **Match a room**, **All parameters**, **Wet EQ** and **Waterfall** (some looks say More, Match or EQ).
 - **The top bar**: **Studio** and **Stage**, **A** and **B**, and **Bypass** (see [Bypass](#bypass)).
@@ -123,6 +123,7 @@ Modelled spaces are synthesised from a room's size and decay rather than recorde
 - Each row shows the RT60, the volume and eight small bars of decay by band.
 - **Play**: the button on a row's picture chooses that space and plays a short dry recording through it, so you can compare spaces with your DAW stopped (see [Hearing a space without your DAW playing](#hearing-a-space-without-your-daw-playing)).
 - Click **RT60** or **Volume** above the list to put the shortest or smallest first; click again for the longest or biggest first, and once more for the usual order.
+- **360°** at the end of a name: that room was photographed all the way round, or nearly. Click it to [look around](#look-around) in it.
 - **Similar**: the button at the end of a row lists the spaces that sound most like it, closest first, saying how each differs (longer, darker, bigger). **Similar to this space** does it for the current space; **Sounding like ...** returns to the whole list.
 - **Favourites**: the star at the end of a row keeps that space under **Favourites**, beside **All**; click it again to take it off. Ctrl+D (Cmd+D on a Mac) stars the highlighted space. Favourites are kept on this computer, for every session. Your own IR and a described room have no star.
 - **Recent**: the last 20 spaces you used on this computer, in any session, the latest first. A space counts once it has been chosen for five seconds with the window open, or when you close the window on it, so those you only step past are left out. Your own IRs and described rooms aren't listed.
@@ -130,7 +131,19 @@ Modelled spaces are synthesised from a room's size and decay rather than recorde
 - Keys: arrows move, Enter picks, Ctrl+Enter (Cmd+Enter on a Mac) picks and plays, Shift+Enter lists the spaces like the highlighted one.
 - **New spaces**: recorded spaces published after your copy of Drenched are listed under the list, free, with their size and a **Download** button; no update to install. The kind buttons, the search and the words choose among them as well. Once one arrives it joins the list like any other, is credited under Recording credits and plays offline from then on. Opening Spaces looks for them once a day (it fetches only the list, and sends nothing about you). A session that uses one you haven't got fetches it by itself, and plays it when it arrives.
 
-Along the bottom of the browser are the tools: **Presets...**, **Your own IRs...**, **Describe a room...**, **Capture a space...**, **Reverb speakers...**, **Wet EQ...**, **Waterfall...**, **Scenes...**, **Recording credits...** and **What's new...**.
+Along the bottom of the browser are the tools: **Presets...**, **Your own IRs...**, **Describe a room...**, **Capture a space...**, **Reverb speakers...**, **Wet EQ...**, **Waterfall...**, **Scenes...**, **Look around...**, **Recording credits...** and **What's new...**.
+
+### Look around
+
+Six of the recorded rooms can be seen from inside, in photographs published with their recordings: the two broadcast halls in Cologne, the Motus room bare and furnished, and the ANU studio with felt walls and with wood walls. Open it with the eye beside the arrows when one of them plays, with **360°** in its row in Spaces, or with **Look around...** at the bottom of Spaces.
+
+- **Drag** the picture to turn it, up and down as well. Let go while it moves and it glides to a stop.
+- **Scroll**, or pinch on a trackpad, to zoom. The **+** and **−** buttons do the same.
+- **Keys**: the arrows turn, with Shift in small steps; **+** and **-** zoom; Home faces the front again, as does the button that names it, such as **Face the stage**.
+- The dial in the corner shows the room from above: the dot is the stage or the loudspeaker, the wedge is what you see.
+- The names along the top go to the other rooms. **Hear it** plays the [test sound](#hearing-a-space-without-your-daw-playing) through the room you are looking at; when another space plays, the button says **Choose and hear it** and changes to that room first.
+
+It only looks. Turning the view doesn't turn the sound: the microphones stay where they stood. In Cologne and in the Motus room the pictures were taken where the microphones were, facing the stage or the loudspeaker. The two ANU pictures stop short of all the way round, and it isn't recorded where they were taken from.
 
 ### Hearing a space without your DAW playing
 
@@ -510,7 +523,7 @@ The described room is a modelled space: its decay is worked out from its size an
 
 ### Recording credits
 
-Lists who made each recorded space, its licence, and any changes made to it (such as resampling or trimming), and the same for the recordings behind the [test sounds](#hearing-a-space-without-your-daw-playing). It also says where the pictures come from: most are photorealistic illustrations made with AI, not photographs. A recorded space's picture is an impression of that room, made from a description of it, unless the credits name it as a photograph of the place itself; the modelled spaces show a kind of space.
+Lists who made each recorded space, its licence, and any changes made to it (such as resampling or trimming), and the same for the recordings behind the [test sounds](#hearing-a-space-without-your-daw-playing). It also says where the pictures come from: most are photorealistic illustrations made with AI, not photographs. A recorded space's picture is an impression of that room, made from a description of it, unless the credits name it as a photograph of the place itself; the modelled spaces show a kind of space. The pictures in [Look around](#look-around) are photographs of the rooms themselves, and have a list of their own there.
 
 ### What's new
 
@@ -622,7 +635,7 @@ IR file you loaded, and a screenshot or recording if you can.
 
 ## Parameter reference
 
-Names as your host shows them. 145 parameters.
+Names as your host shows them. 146 parameters.
 
 | Parameter | Range | Default |
 | --- | --- | --- |

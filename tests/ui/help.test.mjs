@@ -25,7 +25,7 @@ const P = sandbox.P;
 // Buttons that only ever sit in a window (a dialog): the strip and the tag never describe those,
 // so they need no sentence. A new data-act goes in the catalogue as act:<name>, or here.
 const WINDOW_ONLY = new Set (['abback', 'abcopy', 'brwclear', 'brwfav', 'brwkind', 'brwword', 'brwsort', 'brwsim', 'brwplay', 'capload', 'capopt', 'capsave', 'capstart', 'capstop', 'capture', 'credits', 'news', 'newsgo', 'eqreset',
-    'findir', 'liccode', 'liccopy', 'licgo', 'licoff', 'licoffline', 'licpage', 'licpaste', 'loadir', 'irs', 'irsload', 'irsplay', 'irsfolder', 'irssave', 'irsfav', 'irsfavs', 'irspic', 'irspicoff', 'irssort', 'brwlvl', 'note', 'repcopy', 'repdismiss',
+    'findir', 'liccode', 'liccopy', 'licgo', 'licoff', 'licoffline', 'licpage', 'licpaste', 'loadir', 'irs', 'lookfront', 'lookin', 'lookout', 'lookplay', 'irsload', 'irsplay', 'irsfolder', 'irssave', 'irsfav', 'irsfavs', 'irspic', 'irspicoff', 'irssort', 'brwlvl', 'note', 'repcopy', 'repdismiss',
     'presets', 'prsdelete', 'prsfolder', 'prsback', 'prsload', 'prsready', 'prssave', 'prsstart', 'prsstartready', 'prstab', 'prsupdate', 'repsend', 'repshow', 'scdelete', 'scenes', 'screcall', 'scstore', 'scupdate', 'skin', 'speakers', 'spkmute', 'spkreset', 'spksolo', 'tips', 'tourback',
     'tournext', 'tourskip', 'micadd', 'grpadd', 'micpick', 'micsolo', 'micinvert', 'micremove', 'grpremove', 'grpout', 'spotget', 'rigundo',
     'taghide', 'tagshow', 'tipsshow', 'wfview']);
@@ -44,7 +44,7 @@ test ('every parameter and every button on the screen has a sentence', () =>
         assert.ok (HELP[k] && HELP[k].tip, 'no help for parameter ' + k);
 
     const acts = new Set();
-    for (const f of ['engine.js', 'app.js', 'rig.js'])
+    for (const f of ['engine.js', 'app.js', 'rig.js', 'look.js'])
         for (const m of read (f).matchAll (/data-act="([a-z]+)"|\btool\('([a-z]+)'/g))
             acts.add (m[1] || m[2]);
     acts.add ('toggle'); // toggle reads its parameter's entry
