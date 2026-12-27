@@ -47,6 +47,9 @@ jobs:
           sudo apt-get install -y --no-install-recommends pandoc > /dev/null
           bash tools/user_guide_html.sh
           git diff --exit-code packaging/user-guide.html || { echo "Run tools/user_guide_html.sh and commit the result"; exit 1; }
+      # Every copy of Drenched fetches library/spaces.json once published (list.yml, spaces.yml).
+      - name: Check the list of spaces
+        run: python3 -m unittest discover -s tools/library
       - uses: actions/setup-node@v7
         with:
           node-version: 22

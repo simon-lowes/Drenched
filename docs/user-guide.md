@@ -128,7 +128,7 @@ Modelled spaces are synthesised from a room's size and decay rather than recorde
 - Keys: arrows move, Enter picks, Ctrl+Enter (Cmd+Enter on a Mac) picks and plays, Shift+Enter lists the spaces like the highlighted one.
 - **New spaces**: recorded spaces published after your copy of Drenched are listed under the list, free, with their size and a **Download** button; no update to install. Once one arrives it joins the list like any other, is credited under Recording credits and plays offline from then on. Opening Spaces looks for them once a day (it fetches only the list, and sends nothing about you). A session that uses one you haven't got fetches it by itself, and plays it when it arrives.
 
-Along the bottom of the browser are the tools: **Presets...**, **Your own IRs...**, **Describe a room...**, **Capture a space...**, **Reverb speakers...**, **Wet EQ...**, **Waterfall...**, **Scenes...** and **Recording credits...**.
+Along the bottom of the browser are the tools: **Presets...**, **Your own IRs...**, **Describe a room...**, **Capture a space...**, **Reverb speakers...**, **Wet EQ...**, **Waterfall...**, **Scenes...**, **Recording credits...** and **What's new...**.
 
 ### Hearing a space without your DAW playing
 
@@ -509,6 +509,12 @@ The described room is a modelled space: its decay is worked out from its size an
 ### Recording credits
 
 Lists who made each recorded space, its licence, and any changes made to it (such as resampling or trimming), and the same for the recordings behind the [test sounds](#hearing-a-space-without-your-daw-playing). It also says where the pictures come from: most are photorealistic illustrations made with AI, not photographs. A recorded space's picture is an impression of that room, made from a description of it, unless the credits name it as a photograph of the place itself; the modelled spaces show a kind of space.
+
+### What's new
+
+Lists what recent versions of Drenched brought, each with a button that opens the window it is about. After you install a newer version, the button in Spaces says how many things there are to see, and those are marked **New** in the list until you close Drenched's window. Nothing pops up by itself.
+
+When a newer Drenched than yours is out, the button and the window say so. Get it where you got this one. Drenched reads that with the list of new spaces, which it fetches once a day when you open Spaces, and sends nothing about you.
 
 ## Looks
 

@@ -166,6 +166,43 @@ TEST_CASE ("A listing of newer spaces lists only spaces this build can take", "[
     CHECK (library::find ("newer-listed-a") == nullptr);
 }
 
+TEST_CASE ("A listing can name a newer Drenched, and nothing but its version and build", "[newer]")
+{
+    const auto naming = [] (const juce::String& latest)
+    {
+        return "{\"format\":1,\"spaces\":[]" + (latest.isEmpty() ? juce::String() : ",\"latest\":" + latest) + "}";
+    };
+    int added = 0;
+    const auto before = newerSpaces::version();
+
+    REQUIRE (newerSpaces::readListing (naming (R"({"version":"0.2.0","build":600})"), added) == "");
+    CHECK (newerSpaces::version() > before); // so the interface hears of it
+    REQUIRE (newerSpaces::releaseAfter (599).has_value());
+    CHECK (newerSpaces::releaseAfter (599)->version == "0.2.0");
+    CHECK (newerSpaces::releaseAfter (599)->build == 600);
+    CHECK_FALSE (newerSpaces::releaseAfter (600).has_value());
+    CHECK_FALSE (newerSpaces::releaseAfter (601).has_value());
+    CHECK_FALSE (newerSpaces::releaseAfter (0).has_value()); // a local build has no number to go by
+
+    const auto same = newerSpaces::version();
+    REQUIRE (newerSpaces::readListing (naming (R"({"version":"0.2.0","build":600})"), added) == "");
+    CHECK (newerSpaces::version() == same);
+
+    // Anything else in its place names none, and the list still counts.
+    for (const auto* wrong : { "", "3", "\"0.2.0\"", "[]", "{}", R"({"version":"0.2.0"})", R"({"build":600})", R"({"version":2,"build":600})",
+                               R"({"version":"0.2.0","build":"600"})", R"({"version":"0.2.0","build":-1})", R"({"version":"0.2.0","build":0})",
+                               R"({"version":"0.2.0","build":600.5})", R"({"version":"","build":600})", R"({"version":"2","build":600})",
+                               R"({"version":"0..2","build":600})", R"({"version":"0.2.","build":600})", R"({"version":"0.2 now","build":600})",
+                               R"({"version":"<b>0.2</b>","build":600})", R"({"version":"0.2.0000000000000000","build":600})" })
+    {
+        INFO (wrong);
+        REQUIRE (newerSpaces::readListing (naming (R"({"version":"0.2.0","build":600})"), added) == "");
+        REQUIRE (newerSpaces::releaseAfter (1).has_value());
+        CHECK (newerSpaces::readListing (naming (wrong), added) == "");
+        CHECK_FALSE (newerSpaces::releaseAfter (1).has_value());
+    }
+}
+
 TEST_CASE ("A newer space downloads, is checked, joins the library and plays its files", "[newer][library]")
 {
     Folders folders;

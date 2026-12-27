@@ -30,6 +30,15 @@ struct NewerSpace
     juce::int64 totalBytes() const noexcept { return bytes + spatialBytes; }
 };
 
+/** The newest Drenched for its users to install, as a listing names it. */
+struct NewestRelease
+{
+    juce::String version; // digits and dots, such as 0.2.0
+    int build = 0;        // counts up with every build
+
+    bool operator== (const NewestRelease&) const = default;
+};
+
 namespace newerSpaces
 {
     /** Where the newer spaces are listed and downloaded from (ends in a slash), or empty. */
@@ -68,6 +77,11 @@ namespace newerSpaces
 
     /** Lists the spaces a spaces.json's text has, as check() does with the one it fetches. */
     juce::String readListing (const juce::String& text, int& added);
+
+    /** The newest Drenched the listing names ("latest", which it need not have), if it is
+        newer than this build; nothing for a build with no number (0). It is only told about,
+        never fetched, and the listing can't say where to get it. */
+    std::optional<NewestRelease> releaseAfter (int thisBuild);
 
     /** Downloads a listed space's files, blocking, checks them, keeps them and adds the
         space to the library. `progress` is told the bytes so far and the total, and returns

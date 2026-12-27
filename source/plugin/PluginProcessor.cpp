@@ -1564,6 +1564,16 @@ juce::var DrenchedProcessor::newerSpacesInfo()
     }
 
     info->setProperty ("spaces", list);
+
+    // A newer Drenched than this one, for What's new to name.
+    if (const auto newest = newerSpaces::releaseAfter (buildNumber()))
+    {
+        auto latest = std::make_unique<juce::DynamicObject>();
+        latest->setProperty ("version", newest->version);
+        latest->setProperty ("build", newest->build);
+        info->setProperty ("latest", juce::var (latest.release()));
+    }
+
     return juce::var (info.release());
 }
 
@@ -2983,20 +2993,34 @@ void DrenchedProcessor::restoreImpulseResponse (juce::ValueTree ui)
         ui.setProperty (UiIDs::irPath, found, nullptr);
 }
 
-juce::String DrenchedProcessor::aboutThisBuild() const
+juce::String DrenchedProcessor::versionNumber()
 {
    #ifdef JucePlugin_VersionString
-    const juce::String version (JucePlugin_VersionString);
+    return JucePlugin_VersionString;
    #else
-    const juce::String version ("unknown");
+    return "unknown";
    #endif
+}
+
+int DrenchedProcessor::buildNumber()
+{
+   #ifdef DRENCHED_BUILD_NUMBER
+    return juce::String (DRENCHED_BUILD_NUMBER).getIntValue();
+   #else
+    return 0;
+   #endif
+}
+
+juce::String DrenchedProcessor::aboutThisBuild() const
+{
+    const auto version = versionNumber();
 
    #ifdef DRENCHED_BUILD_NUMBER
-    const juce::String buildNumber (DRENCHED_BUILD_NUMBER), commit (DRENCHED_COMMIT);
+    const juce::String number (DRENCHED_BUILD_NUMBER), commit (DRENCHED_COMMIT);
    #else
-    const juce::String buildNumber, commit ("unknown");
+    const juce::String number, commit ("unknown");
    #endif
-    const auto build = (buildNumber.isEmpty() ? juce::String ("local build") : "build " + buildNumber)
+    const auto build = (number.isEmpty() ? juce::String ("local build") : "build " + number)
                        + " (" + commit + ")";
 
     juce::StringArray lines;

@@ -59,6 +59,7 @@ namespace
     }
 
     std::vector<NewerSpace>& spaces = listedSpaces();
+    std::optional<NewestRelease> newest;
     juce::String testingBase;
     juce::File testingFolder;
     std::atomic<int> changes { 0 };
@@ -165,6 +166,24 @@ namespace
         return found;
     }
 
+    // "latest": { "version": "0.2.0", "build": 520 }, or nothing if it isn't just that: its
+    // words are shown in the interface.
+    std::optional<NewestRelease> parseNewest (const juce::var& json)
+    {
+        const auto version = json["latest"]["version"], build = json["latest"]["build"];
+
+        if (! version.isString() || ! build.isInt() || static_cast<int> (build) <= 0)
+            return std::nullopt;
+
+        const auto text = version.toString();
+        const auto parts = juce::StringArray::fromTokens (text, ".", {});
+
+        if (text.length() > 16 || ! text.containsOnly ("0123456789.") || parts.size() < 2 || parts.contains (""))
+            return std::nullopt;
+
+        return NewestRelease { text, static_cast<int> (build) };
+    }
+
     juce::String builtBase()
     {
         int size = 0;
@@ -179,6 +198,16 @@ namespace
             url << '/';
 
         return url.startsWith ("https://") ? url : juce::String();
+    }
+
+    // The caller holds the lock.
+    void setNewest (const juce::var& json)
+    {
+        if (auto found = parseNewest (json); found != newest)
+        {
+            newest = std::move (found);
+            changes.fetch_add (1);
+        }
     }
 
     // Adds what isn't listed yet; returns how many. The caller holds the lock.
@@ -250,8 +279,10 @@ namespace
                 return;
 
             {
+                const auto text = kept.loadFileAsString();
                 const std::lock_guard guard (lock);
-                addListed (parse (kept.loadFileAsString()));
+                addListed (parse (text));
+                setNewest (juce::JSON::parse (text));
             }
 
             restore();
@@ -402,7 +433,15 @@ juce::String readListing (const juce::String& text, int& added)
     const auto found = parse (text);
     const std::lock_guard guard (lock);
     added = addListed (found);
+    setNewest (json);
     return {};
+}
+
+std::optional<NewestRelease> releaseAfter (int thisBuild)
+{
+    readKept();
+    const std::lock_guard guard (lock);
+    return thisBuild > 0 && newest.has_value() && newest->build > thisBuild ? newest : std::nullopt;
 }
 
 juce::String check (int& added)

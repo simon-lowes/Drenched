@@ -1266,6 +1266,16 @@ TEST_CASE ("The window's own messages go to the window", "[bridge]")
     REQUIRE (b.window.prefs[1]["hiddenTips"].getArray() != nullptr);
     CHECK (b.window.prefs[1]["hiddenTips"].getArray()->isEmpty());
 
+    // How far What's new was read: a whole number above none.
+    b.window.prefs.clear();
+    b.send ("prefs", R"({"news": 248})");
+    b.send ("prefs", R"({"news": 0})");
+    b.send ("prefs", R"({"news": -3})");
+    b.send ("prefs", R"({"news": "248"})");
+    b.send ("prefs", R"({"news": 2.5})");
+    REQUIRE (b.window.prefs.size() == 1);
+    CHECK (b.window.prefs[0]["news"] == juce::var (248));
+
     // The dry sound spaces are heard with: only one there is.
     b.window.prefs.clear();
     b.send ("prefs", R"({"sound": "speech"})");

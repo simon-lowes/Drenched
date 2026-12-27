@@ -143,8 +143,9 @@ namespace settings
     /** The interface's own preferences, kept per computer and never in a session: whether the
         help tags show beside a control (helpTags, on by default), and the tags the person hid one
         at a time (hiddenTips, the catalogue keys, none by default), the ids of the spaces they
-        starred (favourites), and the dry sound they hear spaces with (sound, one of
-        drySounds::ids). The page gets them in its initialisation data as an object and sends
+        starred (favourites), the dry sound they hear spaces with (sound, one of
+        drySounds::ids), and how far they have read What's new (news, the number of its
+        latest entry then, 0 if never). The page gets them in its initialisation data as an object and sends
         the ones it changes (the prefs event). */
     inline juce::var loadPrefs()
     {
@@ -169,11 +170,13 @@ namespace settings
 
         const auto sound = file.getValue ("sound");
         o->setProperty ("sound", drySounds::exists (sound) ? sound : juce::String (drySounds::first));
+        o->setProperty ("news", juce::jmax (0, file.getIntValue ("news")));
         return juce::var (o.release());
     }
 
     /** Keeps the preferences the page sent: only the keys loadPrefs() knows, helpTags as a
-        boolean, hiddenTips as a list of catalogue keys, the dry sound (sound), and one space
+        boolean, hiddenTips as a list of catalogue keys, the dry sound (sound), how far What's
+        new was read (news, which only goes up), and one space
         starred or not (favourite, { id, on }), so two open windows never undo each other's
         stars. */
     inline void savePrefs (const juce::var& prefs)
@@ -198,6 +201,9 @@ namespace settings
 
             if (const auto sound = o->getProperty ("sound").toString(); drySounds::exists (sound))
                 file.setValue ("sound", sound);
+
+            if (const auto news = static_cast<int> (o->getProperty ("news")); news > file.getIntValue ("news"))
+                file.setValue ("news", news);
 
             const auto favourite = o->getProperty ("favourite");
 

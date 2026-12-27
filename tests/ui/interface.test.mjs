@@ -4931,7 +4931,7 @@ test ('Ctrl with Enter plays the highlighted space and leaves the search as it i
 test ('Tab reaches every control of every window, there and back', async () =>
 {
     const windows = [{ browse: true }, { mics: true }, { eq: true }, { wf: true }, { prs: true, prsTab: 'own' }, { prs: true, prsTab: 'ready' }, { irs: true }, { scn: true }, { spk: true },
-                     { capture: true }, { desc: true }, { rep: true }, { credits: true }, { skins: true }, { lic: true }];
+                     { capture: true }, { desc: true }, { rep: true }, { credits: true }, { news: true }, { skins: true }, { lic: true }];
 
     for (const shown of windows)
     {
@@ -5664,6 +5664,17 @@ test ('Spaces: spaces published since this build are offered for download, and j
     await drawn();
     assert.match (await page.$eval ('.brw .brw-new', e => e.textContent), /Check your internet connection.*Try again/);
 
+    // The plugin saying how things stand, as it does after any change of its own, leaves the offer
+    // there, and a session saved by a newer Drenched is still said to be one.
+    for (const newer of [false, true])
+    {
+        await page.evaluate (() => { st.note = null; });
+        await fromPlugin ('state', { ui: { newer } });
+        await drawn();
+        assert.match (await page.$eval ('.brw .brw-new', e => e.textContent), /Newer Hall/);
+        assert.equal (/Saved by a newer Drenched/.test (await page.evaluate (() => st.note)), newer);
+    }
+
     // Arrived: the library comes again with it, the chosen space stays chosen, and the offer goes.
     const chosen = await page.evaluate (() => SPACES[st.sp].id);
     await page.evaluate ((l) => { window.__fromPlugin ('library', l); window.__fromPlugin ('newer', { canDownload: true, spaces: [] }); }, [first, newer]);
@@ -5717,6 +5728,119 @@ test ('Recording credits stays on the screen, and its list is read to the end fr
     }
 
     assert.deepEqual (errors, []);
+});
+
+test ("What's new lists what changed, marks what came since the last look, and opens each window, in every look", async () =>
+{
+    const start = (news, tipsSeen) => page.addInitScript (([n, t]) => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: {}, version: '0.1.0', build: 560,
+        prefs: { helpTags: true, news: n }, tipsSeen: t, library: [] }] }; }, [news, tipsSeen]);
+    const tool = () => page.$eval ('.brw [data-act="news"]', e => ({ says: e.querySelector ('small').textContent, marked: e.classList.contains ('mnew') }));
+    const prefs = () => page.evaluate (() => window.__sent.filter (([m]) => m === 'prefs').map (([, p]) => p));
+    const openTool = async () => { await page.evaluate (() => { st.browse = true; window.schedule(); }); await drawn(); };
+    await page.goto ('about:blank');
+    await start (230, true);
+
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        const { latest, after, all, windows } = await page.evaluate (() => ({ latest: NEWS_LATEST, after: newsAfter (230), all: newsAfter (0),
+            windows: [...new Map (NEWS.flatMap (g => g[1]).filter (x => x[3]).map (x => [x[3] + x[4], [x[3], x[4]]])).values()] }));
+        await openTool();
+        assert.deepEqual (await tool(), { says: after + ' to see', marked: true }, look);
+        await page.$eval ('.brw [data-act="news"]', e => e.click());
+        await drawn();
+
+        const shown = await page.evaluate (() =>
+        {
+            const r = document.querySelector ('.nws .cbox').getBoundingClientRect(), list = document.querySelector ('.nws .crs');
+            const inside = list.getBoundingClientRect();
+            return { top: r.top, bottom: r.bottom, items: list.querySelectorAll ('li').length, marked: list.querySelectorAll ('li em').length, browser: !!document.querySelector ('.brw'),
+                     about: document.querySelector ('.nws').textContent, apart: [...list.querySelectorAll ('li b')].every (e => ! /\SNew$/.test (e.textContent)), over: [...list.querySelectorAll ('li *')].filter (e => { const b = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth + 1 && e.clientWidth || b.right > inside.right + 0.5; }).map (e => e.textContent) };
+        });
+        assert.ok (shown.top >= 20 && shown.bottom <= 740, look + ': the window runs from ' + shown.top + ' to ' + shown.bottom);
+        assert.deepEqual ([shown.items, shown.marked, shown.browser, shown.apart, shown.over], [all, after, false, true, []], look);
+        assert.ok (shown.about.includes ('You have Drenched 0.1.0, build 560. ' + after + ' new things are marked below.'), look + ': ' + shown.about.slice (0, 200));
+        assert.doesNotMatch (shown.about, /is out/);
+        assert.deepEqual (await prefs(), [{ news: latest }], look + ': the plugin keeps that it was read');
+
+        // Its list is the next stop after Close, and Escape closes the window
+        await page.keyboard.press ('Tab');
+        assert.equal (await page.evaluate (() => document.activeElement.getAttribute ('data-fid')), 'nws-list', look);
+        await page.keyboard.press ('Escape');
+        await drawn();
+        assert.equal (await page.$ ('.nws'), null, look);
+
+        // Read: nothing to see until a newer build brings more, but still marked on coming back to it
+        await openTool();
+        assert.deepEqual (await tool(), { says: 'In Drenched 0.1.0', marked: false }, look);
+        await page.$eval ('.brw [data-act="news"]', e => e.click());
+        await drawn();
+        assert.equal (await page.$$eval ('.nws li em', e => e.length), after, look + ': marked on coming back');
+        assert.equal ((await prefs()).length, 1, look + ': kept once');
+
+        // Each entry's button opens the window it names, in place of this one
+        for (const [opens, name] of windows)
+        {
+            await page.evaluate (() => { st.browse = false; st.news = true; window.schedule(); });
+            await drawn();
+            assert.equal (await page.$eval ('.nws [data-act="newsgo"][data-v="' + opens + '"]', e => { e.click(); return e.textContent; }), 'Open ' + name, look);
+            await drawn();
+            const left = await page.evaluate (() => [...document.querySelectorAll ('[role="dialog"]')].map (e => document.getElementById (e.getAttribute ('aria-labelledby')).textContent));
+            assert.equal (left.length, 1, look + ': ' + name + ' opened ' + left);
+            assert.ok (left[0].startsWith (name), look + ': ' + name + ' opened ' + left[0]);
+            await page.keyboard.press ('Escape');
+            await drawn();
+            assert.equal (await page.$ ('[role="dialog"]'), null, look + ': ' + name + ' closes');
+        }
+    }
+
+    // A newer Drenched, told of with the list of spaces: named here and at the button, as plain text
+    await openTool();
+    await fromPlugin ('newer', { canDownload: true, spaces: [], latest: { version: '0.2.0<i>', build: 600 } });
+    await drawn();
+    assert.deepEqual (await tool(), { says: 'Drenched 0.2.0<i> is out', marked: true });
+    await page.$eval ('.brw [data-act="news"]', e => e.click());
+    await drawn();
+    assert.match (await page.$eval ('.nws .nws-out', e => e.textContent), /^Drenched 0\.2\.0<i> is out\./);
+    assert.equal (await page.$ ('.nws .nws-out i'), null);
+
+    // Drenched opened again, with all of it read: nothing is marked, and nothing is kept again
+    const latest = await page.evaluate (() => NEWS_LATEST);
+    await page.goto ('about:blank');
+    await start (latest, true);
+    await open ('aperture');
+    await openTool();
+    assert.deepEqual (await tool(), { says: 'In Drenched 0.1.0', marked: false });
+    await page.$eval ('.brw [data-act="news"]', e => e.click());
+    await drawn();
+    assert.equal (await page.$ ('.nws li em'), null);
+    assert.match (await page.$eval ('.nws', e => e.textContent), /The latest additions/);
+    assert.deepEqual (await prefs(), []);
+
+    // Someone who starts here has nothing to catch up on: it is marked read by itself
+    await page.goto ('about:blank');
+    await start (0, false);
+    await open ('aperture');
+    assert.deepEqual (await prefs(), [{ news: await page.evaluate (() => NEWS_LATEST) }]);
+    assert.equal (await page.evaluate (() => newsAfter (st.newsSeen)), 0);
+    assert.deepEqual (errors, []);
+});
+
+test ("What's new is plain data in order: numbers that go up, plain words, windows that are there", async () =>
+{
+    const source = fs.readFileSync (path.resolve (here, '../../source/ui/js/news.js'), 'utf8');
+    assert.match (source, /^[\x00-\x7f]*$/, 'non-ASCII in news.js: write it as a \\u escape');
+    const entries = await page.evaluate (() => NEWS.flatMap (g => g[1]));
+
+    for (const [number, title, words, opens, name] of entries)
+    {
+        assert.ok (Number.isInteger (number) && number > 0, title);
+        assert.ok (title.length <= 45 && words.length <= 220 && /[.]$/.test (words), title + ': ' + words.length + ' characters');
+        assert.equal (!! opens, !! name, title);
+    }
+
+    assert.equal (new Set (entries.map (e => e[1])).size, entries.length);
 });
 
 test ('Recording credits names every test sound and who recorded it, as NOTICE.md does', async () =>

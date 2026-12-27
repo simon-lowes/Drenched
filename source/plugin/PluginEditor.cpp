@@ -175,6 +175,8 @@ juce::WebBrowserComponent::Options DrenchedEditor::makeOptions()
     initial->setProperty ("ui", uiValues());
     initial->setProperty ("licence", processor.getLicence().status());
     initial->setProperty ("report", messages.reportInfo (false));
+    initial->setProperty ("version", DrenchedProcessor::versionNumber());
+    initial->setProperty ("build", DrenchedProcessor::buildNumber());
     initial->setProperty ("bits", static_cast<int> (sizeof (void*) * 8));
     initial->setProperty ("tipsSeen", settings::loadTipsSeen());
     initial->setProperty ("prefs", settings::loadPrefs());
