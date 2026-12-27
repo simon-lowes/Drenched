@@ -11,10 +11,11 @@ out, and so is anything made for or taken from another reverb product.
   and `W`, `D`, `H` (metres) are measured from the recording. `kind` and
   `img` pick the plan drawing and picture: `hall`, `chapel`, `room`, `garage`
   (any bare concrete or industrial space, listed as industrial), `outdoor`
-  (open to the sky) or `underground` (a tunnel, mine, cave, kiln or buried
-  hall). `pic` names the room's own picture, `source/ui/spaces/rooms/sp-<pic>.jpg`
-  (an AI impression of that room, or a photograph of it where NOTICE.md lists
-  one), shown over the kind's picture. Pictures are dark, because words lie on
+  (open to the sky), `underground` (a tunnel, mine, cave, kiln or buried
+  hall) or `vehicle` (the inside of anything that travels; a car's drawing turns
+  to the side its `position` says the sound is on). `pic` names the room's own
+  picture, `source/ui/spaces/rooms/sp-<pic>.jpg` (an AI impression of that room, or
+  a photograph of it where NOTICE.md lists one), shown over the kind's picture. Pictures are dark, because words lie on
   them: a mean of about 40 to 80 of 255, and next to nothing over 166 (0.65), the
   lightest the interface's tests read its words over. `fixedSize` keeps the size
   given instead of the measured one (the real dimensions, or a shoebox of the
@@ -237,6 +238,18 @@ What the script does to each kind of source:
   spatial original. The decays agree with those in the authors' paper, and the sizes are its own.
   The York Guildhall chamber in the same record is the one already bundled. The paper's
   photographs are share-alike, so none may be used.
+- A closed car (published after a release, in `newer.json`): a 64-capsule spherical
+  microphone in the middle of the cabin, at ear height, the doors and windows shut, and a
+  loudspeaker in the open 1.5 m from the car, in eight directions one after another. So
+  these are what is heard inside a car of something outside it, not of a voice in it, and
+  the spaces' words say so. Two of the directions make true stereo: 45 degrees either side
+  of straight ahead, and of straight behind (the listener facing the front in both). The
+  loudspeakers at the left and the right make a space each. The layout of the capsules
+  wasn't published. It is worked out from the recordings (`CAR_CAPSULES`), then the sphere
+  is made into first order as for ChurchIR's, with more lift, as the recordings are quiet.
+  Their readme doesn't say which way the angles go round: 90 degrees is taken for the left.
+  The size of the cabin is an estimate, and the makes of the car and the microphone are
+  never named.
 - TH Köln (Audimax and classroom): each loudspeaker measured at 2702 points on a
   rigid sphere 8.75 cm in radius, one point at a time. A constant and a dipole
   fitted over the points give the first order, equalised for the rigid sphere as
@@ -317,6 +330,7 @@ What the script does to each kind of source:
 | Gdynia Musical Theatre: amphitheatre, stalls and balcony (published after a release: `newer.json`) | Bartłomiej Mróz, Marek Swarcewicz and Bartosz Repiński, Gdańsk University of Technology: [Spatial Acoustic Impulse Response Dataset of the Main Auditorium, Musical Theatre in Gdynia](https://doi.org/10.34808/xchx-nq11) (2026). Changes: response worked out from the published recording of a sweep, with its clipped low notes put right, the loudspeaker's colour taken out, a rumble under 200 Hz turned down and the highs brought in line with the middle notes; each third octave's decay carried on below the background noise at its own rate, first order decoded to a pair of virtual supercardioids, cut after the tail, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Mixing Room, Studio Control Room, Studio Live Room, Tall Live Room, Lecture and Concert Hall, Eastman Theatre, University Chapel, Glass Atrium and Tower Rotunda, Rochester (published after a release: `newer.json`) | Jenna Rutowski, Tre DiPassio, Benjamin R. Thompson, Michael C. Heilemann and Mark F. Bocko, University of Rochester: [University of Rochester room impulse response dataset](https://doi.org/10.60593/ur.d.26801089.v2) (2024). Changes: mono responses put together as true stereo, two for each of two loudspeakers (the atrium: two side by side as stereo), the colour of the loudspeaker and of the corners it stood in taken out, the responses brought to one level of reverberation, cut before the direct sound and (but for the rotunda) after the tail, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | House of Commons Chamber, London, and Holywell Music Room, Convocation House and Divinity School, Oxford (published after a release: `newer.json`) | Aglaia Foteinou, Damian Murphy and John P. D. Cooper, University of York: [House of Commons - Acoustic Reconstruction 1820-34](https://doi.org/10.5281/zenodo.7560885) (2023), described in "An Acoustic Reconstruction of the House of Commons, c. 1820-1834" (Acoustics 5, 2023). Changes: B-format turned to face between two loudspeakers, brought to one level of reverberation and decoded to true stereo (Commons, Convocation House), or decoded to a stereo pair (Divinity School), the decay carried on below the background noise; four pressure responses put together as true stereo (Holywell); silence removed, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Closed Car: from ahead, from behind, from the left, from the right (published after a release: `newer.json`) | Jesus Lopez-Ballester, Gioele Greco, Sandra Roger, Jose J. Lopez, Francesc J. Ferri and Maximo Cobos: [IR64-CAR](https://doi.org/10.5281/zenodo.15168578) (2025), "IR64-CAR: A Dataset of Impulse Responses Captured with a Spherical Microphone Array for Automotive Acoustic Research", 11th Convention of the European Acoustics Association, Málaga. Changes: the microphone's 64 capsules encoded to first-order B-format, each third octave's decay carried on below the background noise at its own rate, decoded to a pair of virtual supercardioids, two loudspeakers combined into a true-stereo file for ahead and for behind, silence before the direct sound and after the tail removed, level normalised. | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | Maida Vale Studio 4 and Studio 5, London | Gavin Kearney, Helena Daffern, Patrick Cairns, Anthony Hunt, Ben Lee, Jacob Cooper, Panos Tsagkarakis, Tomasz Rudzki and Daniel Johnston, University of York, with BBC R&D: [BBC Maida Vale impulse response dataset](https://zenodo.org/records/10020866) (Kearney et al., "Measuring the Acoustical Properties of the BBC Maida Vale Recording Studios for Virtual Reality", Acoustics 4(3), 2022). Changes: first order taken from third-order Ambisonic responses, turned to face the source and decoded to a pair of virtual supercardioids, silence after the tail removed, level normalised. | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 
 ## Test sounds (sounds/)

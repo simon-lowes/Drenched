@@ -5,6 +5,8 @@
 var NEWS=[
  ['Spaces',[
   [247,'More recorded spaces','Churches, halls, studios, stairwells, a historic dockyard and the House of Commons, listed under the others as free downloads. Later ones turn up there by themselves.','browse','Spaces'],
+  [249,'Vehicles','A button of their own in Spaces: the inside of a closed car, with the sound outside on any of four sides, to download beside the mess rooms of a submarine and a destroyer.','browse','Spaces'],
+  [249,'Describe a bus, a plane or a van','Describe a room now builds the insides of 13 kinds of vehicle, each at its own size.','describe','Describe a room'],
   [244,'Hear a space without your DAW playing','The play buttons in Spaces, Presets and Your own IRs send a dry recording through the reverb while the DAW is stopped. Choose drums, voice, speech and more.','browse','Spaces'],
   [239,'Words that find a space','Click words such as Dark or Stone in Spaces to narrow the list, order it by decay time or volume, and look again at Favourites and Recent.','browse','Spaces'],
   [207,'Level match','Spaces differ in how loud they play. This button in Spaces brings them close together, so louder no longer sounds better.','browse','Spaces'],

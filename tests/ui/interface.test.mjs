@@ -2951,8 +2951,9 @@ test ('Recordings of one room each have a place or microphones of their own, and
         assert.equal (set (s => s.position + ', ' + s.mics).size, spaces.length, room);
         assert.ok (spaces.every (s => s.position && s.mics), room);
 
+        // The sound comes from the top of the plan, so a car heard from its side is turned: its width is its length.
         if (spaces.every (s => s.fixedSize))
-            assert.equal (set (s => [s.W, s.D, s.H].join (' x ')).size, 1, room);
+            assert.equal (set (s => [Math.min (s.W, s.D), Math.max (s.W, s.D), s.H].join (' x ')).size, 1, room);
     }
 });
 
@@ -3007,6 +3008,75 @@ test ('Section\'s source and listener stand apart as every space opens, the smal
     });
 
     assert.deepEqual (covered, []);
+    assert.deepEqual (errors, []);
+});
+
+test ('Section turns a car to where its sound comes from, and rounds the ends of a longer vehicle', async () =>
+{
+    const cars = JSON.parse (fs.readFileSync (path.resolve (here, '../../library/newer.json'), 'utf8')).filter (s => s.room === 'closed-car');
+    const bus = { ...cars[0], id: 'bus', name: 'Bus', room: '', position: '', W: 2.3, D: 10.5, H: 1.95 };
+    await lookOver ('section');
+    await page.evaluate (l => setLibrary (l), [...cars, bus]);
+
+    const drawing = (id, view) => page.evaluate (async ([id, view]) =>
+    {
+        const broken = await window.__show (spaceIndex (id), { view }), plan = document.querySelector ('.screen [data-plan]');
+        const inside = [...plan.querySelectorAll ('path')].flatMap (e => (e.getAttribute ('d').match (/-?\d+(\.\d+)?/g) || []).map (Number));
+        const source = plan.querySelector ('.pl-mko').getBBox(), shell = plan.querySelector ('.pl-w').getBBox();
+        return { broken, bad: /NaN|undefined|Infinity/.test (plan.outerHTML), numbers: inside.length, drawing: plan.innerHTML, words: plan.textContent,
+                 round: +(plan.querySelector ('rect.pl-w')?.getAttribute ('rx') || 0),
+                 out: view === 'section' ? shell.x - (source.x + source.width / 2) : shell.y - (source.y + source.height / 2) };
+    }, [id, view]);
+
+    for (const view of ['plan', 'section'])
+    {
+        const drawn = new Map;
+
+        for (const { id } of cars)
+        {
+            const seen = await drawing (id, view);
+            assert.deepEqual ([seen.broken, seen.bad], [[], false], id + ', ' + view);
+            assert.ok (Math.abs (seen.out) <= 1, id + ', ' + view + ': the source is ' + seen.out + ' px in front of the car');
+            drawn.set (id, seen);
+        }
+
+        // Each way round is a drawing of its own; from the left and from the right the car's cross section is one
+        const kinds = new Set ([...drawn.values()].map (d => d.drawing.replace (/<text.*?<\/text>/g, '')));
+        assert.equal (kinds.size, view === 'plan' ? 4 : 3, view);
+
+        if (view === 'section')
+            assert.deepEqual ([...drawn].map (([id, d]) => /CROSS SECTION, /.test (d.words)), [false, false, true, true]);
+        else
+            assert.deepEqual ([...drawn].map (([id, d]) => /WINDSCREEN/.test (d.words)), [true, false, false, false]);
+
+        const long = await drawing ('bus', view);
+        assert.deepEqual ([long.broken, long.bad], [[], false], view);
+        assert.ok (long.round > 10 && long.out < -5, view + ': corners of ' + long.round + ' px, the source ' + -long.out + ' px inside');
+    }
+
+    assert.deepEqual (errors, []);
+});
+
+test ('Section says what each picture is, and explains the captured places only where it marks some', async () =>
+{
+    await lookOver ('section');
+    const says = (space, changes = {}) => page.evaluate (async ([space, changes]) =>
+    {
+        await window.__show (typeof space === 'number' ? space : space.endsWith ('.wav') ? space : spaceIndex (space), changes);
+        return { picture: document.querySelector ('.se-photo span').textContent, marks: document.querySelectorAll ('.pl-pos').length, legend: /Captured position, click to go/.test (document.querySelector ('.legend').textContent) };
+    }, [space, changes]);
+
+    for (const [space, picture] of [['modelled-hall', 'AI ILLUSTRATION'], ['closed-car', 'AI ILLUSTRATION'], ['chatham-ropery', 'SITE PHOTOGRAPH'], ['algorithm-plate', 'DRAWN, NOT A PLACE'], ['My hall.wav', 'AI ILLUSTRATION']])
+        assert.equal ((await says (space)).picture, picture, space);
+
+    // The marks are explained where there are some, and only there
+    for (const space of ['stpauls-ortf', 'closed-car', 'modelled-hall'])
+    {
+        const seen = await says (space);
+        assert.equal (seen.legend, seen.marks > 0, space + ': ' + seen.marks + ' marks');
+    }
+
+    assert.ok ((await says ('stpauls-ortf')).marks > 0);
     assert.deepEqual (errors, []);
 });
 
@@ -5688,6 +5758,68 @@ test ('Spaces: spaces published since this build are offered for download, and j
     await page.evaluate ((l) => window.__fromPlugin ('library', l), [first, newer]);
     await drawn();
     assert.equal (await page.evaluate (() => SPACES[st.sp].id), 'newer-hall');
+    assert.deepEqual (errors, []);
+});
+
+test ('Vehicles are downloaded from a button of their own, which says how many there are, in every look', async () =>
+{
+    const read = name => JSON.parse (fs.readFileSync (path.resolve (here, '../../library', name), 'utf8'));
+    const library = read ('library.json'), later = read ('newer.json');
+    const cars = later.filter (s => s.room === 'closed-car').map (s => ({ ...s, bytes: 500000 })), hall = { ...later.find (s => s.kind === 'hall'), bytes: 900000 };
+    const button = () => page.evaluate (() => { const e = document.querySelector ('.brw [data-act="brwkind"][data-v="vehicle"]'); return e && { says: e.textContent, name: e.getAttribute ('aria-label') }; });
+    const names = within => page.$$eval ('.brw ' + within + ' .brw-nm b', l => l.map (e => e.textContent));
+    const size = () => page.$eval ('.brw .cbox', e => { const r = e.getBoundingClientRect(); return Math.round (r.top) + ' to ' + Math.round (r.bottom); });
+    const kind = async v => { await page.$eval ('.brw [data-act="brwkind"][data-v="' + v + '"]', e => e.click()); await drawn(); };
+
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.evaluate (l => setLibrary (l), library);
+        await page.$eval ('[data-act="browse"]', e => e.click());
+        await drawn();
+        assert.equal (await button(), null, look + ': none are here, and none can be had');
+
+        await fromPlugin ('newer', { canDownload: true, spaces: [...cars, hall] });
+        await drawn();
+        assert.deepEqual (await button(), { says: 'Vehicles\u21934', name: 'Vehicles, 4 to download' }, look);
+        assert.equal (await page.$$eval ('.brw-kinds:not(.brw-words) button', l => new Set (l.map (e => e.getBoundingClientRect().top)).size), 1, look + ': the kinds on one line');
+        assert.equal ((await names ('.brw-new')).length, 5, look);
+        const window = await size();
+
+        // Only what is of the kind looked at is offered with it, and the window stays as it was
+        await kind ('vehicle');
+        assert.deepEqual ([await names ('.brw-list'), await names ('.brw-new')], [[], cars.map (s => s.name)], look);
+        assert.match (await page.textContent ('.brw .brw-empty'), /^None of these is installed yet\. The 4 below are free to download\./, look);
+        assert.equal (await size(), window, look);
+
+        for (const list of ['fav', 'modelled'])
+        {
+            await kind (list);
+            assert.deepEqual (await names ('.brw-new'), [], look + ', ' + list);
+            assert.equal (await size(), window, look + ', ' + list);
+        }
+
+        // One arrives: the button counts it, and the rest can still be had
+        await kind ('vehicle');
+        await fromPlugin ('library', [...library, cars[0]]);
+        await fromPlugin ('newer', { canDownload: true, spaces: [...cars.slice (1), hall] });
+        await drawn();
+        assert.deepEqual (await button(), { says: 'Vehicles1', name: null }, look);
+        assert.deepEqual ([await names ('.brw-list'), await names ('.brw-new')], [[cars[0].name], cars.slice (1).map (s => s.name)], look);
+        assert.equal (await size(), window, look);
+    }
+
+    // A long list of them stays where it was read to while one is on its way
+    const many = going => Array.from ({ length: 30 }, (_, i) => ({ ...cars[0], id: 'car-' + i, name: 'Car ' + i, going: i === 20 && going > 0, done: i === 20 ? going : 0 }));
+    await fromPlugin ('newer', { canDownload: true, spaces: many (0) });
+    await drawn();
+    const at = await page.$eval ('.brw .brw-new', e => { e.scrollTop = 400; return e.scrollTop; });
+    assert.ok (at > 0);
+    await fromPlugin ('newer', { canDownload: true, spaces: many (250000) });
+    await drawn();
+    assert.equal (await page.textContent ('.brw .brw-dlst'), '50%');
+    assert.equal (await page.$eval ('.brw .brw-new', e => e.scrollTop), at);
     assert.deepEqual (errors, []);
 });
 

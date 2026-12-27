@@ -15,7 +15,7 @@ namespace drenched
 struct DescribedRoom
 {
     std::string name;                     // the description, tidied, for the space's name
-    std::string kind;                     // the interface's kind: hall, chapel, garage, room, outdoor or underground
+    std::string kind;                     // the interface's kind: hall, chapel, garage, room, outdoor, underground or vehicle
     std::string place;                    // a line about the room: what it was taken for
     std::string materials;                // the surfaces, in words
     float width = 0.0f, depth = 0.0f, height = 0.0f; // metres

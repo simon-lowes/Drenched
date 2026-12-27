@@ -243,6 +243,92 @@ TEST_CASE ("The first kind named wins, and the longest name at a place", "[descr
     REQUIRE (describeRoom ("two bathrooms").kind == "room");
 }
 
+TEST_CASE ("Vehicles come out at their own sizes", "[describe]")
+{
+    struct Vehicle
+    {
+        const char* words;
+        const char* place;
+        float shortest, longest; // metres, front to back
+    };
+
+    for (const auto& v : { Vehicle { "inside a car", "a car", 1.5f, 3.0f }, Vehicle { "taxi", "a car", 1.5f, 3.0f },
+                           Vehicle { "lorry cab", "a driver's cab", 1.0f, 2.5f }, Vehicle { "delivery van", "a van", 2.5f, 4.0f },
+                           Vehicle { "caravan", "a caravan", 4.0f, 6.0f }, Vehicle { "an empty bus at night", "a bus", 9.0f, 12.0f },
+                           Vehicle { "train", "a train carriage", 15.0f, 22.0f }, Vehicle { "tram", "a train carriage", 15.0f, 22.0f },
+                           Vehicle { "plane cabin", "a plane's cabin", 20.0f, 40.0f }, Vehicle { "cockpit of a jet", "a cockpit", 1.0f, 2.5f },
+                           Vehicle { "submarine", "a submarine", 10.0f, 15.0f }, Vehicle { "a cabin on a ship", "a boat's cabin", 4.0f, 6.0f } })
+    {
+        const auto room = describeRoom (v.words);
+        INFO (v.words);
+        REQUIRE (room.knownRoom);
+        REQUIRE (room.kind == "vehicle");
+        REQUIRE (room.place == v.place);
+        REQUIRE (room.depth >= v.shortest);
+        REQUIRE (room.depth <= v.longest);
+        REQUIRE (room.width < 5.0f);
+        REQUIRE (room.height < 2.6f);
+        REQUIRE (mid (room) < 2.5f);
+    }
+
+    // Close to what was measured in real ones: a parked car from 250 Hz to 1 kHz, and a
+    // submarine from 125 Hz to 1 kHz.
+    const auto car = describeRoom ("car");
+    REQUIRE (car.decaySeconds[2] == Catch::Approx (0.24f).margin (0.08));
+    REQUIRE (car.decaySeconds[3] == Catch::Approx (0.17f).margin (0.05));
+    REQUIRE (car.decaySeconds[4] == Catch::Approx (0.14f).margin (0.05));
+
+    const auto submarine = describeRoom ("submarine");
+    REQUIRE (submarine.decaySeconds[1] == Catch::Approx (1.1f).margin (0.3));
+    REQUIRE (submarine.decaySeconds[2] == Catch::Approx (0.86f).margin (0.2));
+    REQUIRE (submarine.decaySeconds[3] == Catch::Approx (0.7f).margin (0.15));
+    REQUIRE (submarine.decaySeconds[4] == Catch::Approx (0.57f).margin (0.15));
+
+    // A seat in a bus takes a cubic metre or so; one in a hall about eight.
+    REQUIRE (volume (describeRoom ("a 50 seat bus")) == Catch::Approx (50.0f).epsilon (0.02));
+    REQUIRE (volume (describeRoom ("a 50 seat theatre")) == Catch::Approx (400.0f).epsilon (0.02));
+    REQUIRE (describeRoom ("a 300 seat plane").depth > describeRoom ("a 100 seat plane").depth);
+}
+
+TEST_CASE ("A place that only begins like a vehicle is not one", "[describe]")
+{
+    struct Place
+    {
+        const char* words;
+        const char* place;
+    };
+
+    for (const auto& p : { Place { "car park", "a car park" }, Place { "in a car park", "a car park" }, Place { "car garage", "a garage" },
+                           Place { "coach house", "a garage" }, Place { "boathouse", "a garage" }, Place { "boat shed", "a garage" },
+                           Place { "bus station", "a station" }, Place { "coach station", "a station" }, Place { "train station", "a station" },
+                           Place { "train tunnel", "a tunnel" }, Place { "aircraft hangar", "a hangar" }, Place { "plane hangar", "a hangar" },
+                           Place { "submarine pen", "a factory" }, Place { "car ferry", "a ship's hold" }, Place { "log cabin", "a cabin" },
+                           Place { "cabin", "a cabin" }, Place { "lift", "a lift" }, Place { "lift shaft", "a shaft" },
+                           Place { "shipping container", "a shipping container" }, Place { "back of a lorry", "a shipping container" } })
+    {
+        const auto room = describeRoom (p.words);
+        INFO (p.words);
+        REQUIRE (room.knownRoom);
+        REQUIRE (room.kind != "vehicle");
+        REQUIRE (room.place == p.place);
+    }
+}
+
+TEST_CASE ("A word for being inside gives way to what it is inside", "[describe]")
+{
+    REQUIRE (describeRoom ("inside a church").place == "a church");
+    REQUIRE (describeRoom ("indoor swimming pool").place == "a swimming pool");
+    REQUIRE (describeRoom ("interior of a bus").place == "a bus");
+    REQUIRE (describeRoom ("the space under a railway arch").place == "under a bridge");
+
+    // with nothing else named it is the plain room, and known
+    const auto inside = describeRoom ("a big empty space");
+    REQUIRE (inside.knownRoom);
+    REQUIRE (inside.place == "a room");
+    REQUIRE (understood (inside, "empty space"));
+    REQUIRE (inside.width > describeRoom ("room").width);
+}
+
 TEST_CASE ("Every kind of room describes itself", "[describe]")
 {
     const auto rooms = describableRooms();
@@ -256,7 +342,7 @@ TEST_CASE ("Every kind of room describes itself", "[describe]")
         REQUIRE (room.decaySeconds[4] >= 0.1f);
         REQUIRE (room.decaySeconds[4] <= 20.0f);
         REQUIRE ((room.kind == "hall" || room.kind == "chapel" || room.kind == "garage" || room.kind == "room"
-                  || room.kind == "outdoor" || room.kind == "underground"));
+                  || room.kind == "outdoor" || room.kind == "underground" || room.kind == "vehicle"));
     }
 
     const auto materials = describableMaterials();

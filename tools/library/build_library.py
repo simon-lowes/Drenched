@@ -51,7 +51,8 @@ spherical microphone at the same spot (ChurchIR), with the source on either side
 each encoded to first order and toned to match the omni there, for its spot mics
 only. A space measured on a rigid sphere at many points (TH Köln's SOFA files), with
 a source on either side, is encoded the same way and gives both its stereo file and
-its B-format.
+its B-format. So is the inside of a closed car, from a 64-capsule sphere (IR64-CAR) whose
+layout wasn't published and is worked out from the recordings themselves.
 
 The level between channels is kept, and each file is peak-normalised to -1 dBFS
 before it is stored as 24-bit FLAC. Files recorded above 48 kHz are resampled to
@@ -331,6 +332,15 @@ ROCHESTER_SPEAKER = ((50, 7.0), (63, 12.0), (100, 12.0), (125, 10.0), (160, 7.5)
 ROCHESTER_DULL = ((63, -1.0), (80, 3.5), (100, 5.0), (125, 6.5), (160, 2.0), (200, -1.0), (250, -2.0), (315, 0.5), (400, 3.0),
                   (500, 2.5), (630, 1.0), (1000, -0.5), (1600, 0.5), (2000, 1.5), (2500, -3.5), (3150, -3.0), (4000, 1.5), (5000, 2.0),
                   (6300, -1.0), (8000, -6.0), (10000, -10.0), (12700, -15.0))
+
+
+# IR64-CAR (Lopez-Ballester, Greco, Roger, Lopez, Ferri and Cobos, CC BY 4.0, in the zip too):
+# the 64 capsules of a spherical microphone in the middle of a parked car's cabin, at ear height,
+# its doors and windows shut, and a loudspeaker in the open 1.5 m from the car in eight
+# directions, by azimuth. Its readme doesn't say which way that goes round: 0 is taken for
+# straight ahead and 90 for the left (in a car, the other side would hardly differ).
+def car (azimuth, md5):
+    return zenodo (15168578, "dataset.zip", f"IR64CAR_{azimuth}.wav", md5)
 
 
 # Stage positions (MAIR guide, Fig. 2): S3 and S6 are front-row speakers either
@@ -729,6 +739,14 @@ SOURCES = {
                                    commons ("Holywell Music Room", "IRs w-channel/Holywell_BForm_S2_R6_1.wav", "d9fad49bf906d5a3d50cb8288ac1a617"),
                                    commons ("Holywell Music Room", "IRs w-channel/Holywell_BForm_S3_R4_1.wav", "01031de20aed339c9752faf064394873"),
                                    commons ("Holywell Music Room", "IRs w-channel/Holywell_BForm_S3_R6_1.wav", "6b3c92b351f90b8134a7b706f7db9eea")]},
+
+    # Inside a closed car, whoever is in it facing the front throughout: heard from outside ahead
+    # and behind in true stereo, a loudspeaker 45 degrees to either side, and from its left and right.
+    "closed-car": {"car": [car (45, "7fe294bb0d5868e79f75f5b1f7f12e16"), car (315, "aa9e20cb932085bc225df8fa39b7cb3a")]},
+    "closed-car-behind": {"car": [car (135, "121b9b690175a7240df7b2b43ed61dc2"), car (225, "de14f61b478508dc94b135cc890cb302")],
+                          "behind": True},
+    "closed-car-left": {"car": [car (90, "e90d48fadd52f32be71f1eaf717f53c9")]},
+    "closed-car-right": {"car": [car (270, "baf2f8b7cb4e99f32b1ee51cbfb40ab7")]},
 }
 
 
@@ -1220,22 +1238,44 @@ SPHERE_CAPSULES = [(69, 0), (90, 32), (111, 0), (90, 328), (32, 0), (55, 45), (9
                    (69, 180), (90, 212), (111, 180), (90, 148), (32, 180), (55, 225), (90, 249), (125, 225),
                    (148, 180), (125, 135), (90, 111), (55, 135), (21, 269), (58, 270), (122, 270), (159, 271)]
 
+# The 64 omni capsules of the car's (IR64-CAR), a rigid sphere of the same size, by channel, the
+# front of the car at 0. Its layout wasn't published with the recordings, so it was worked out
+# from them. Low down a sphere's capsules hear nothing above the first order, so 64
+# signals are mixtures of four, whose shares give each capsule's direction; what the higher
+# orders leave over up to 5.4 kHz sharpens them, and the sound's first millisecond from the
+# eight known directions turns the whole the right way round. The two halves of the recordings
+# agree to 1.1 degrees on average, and the same steps find the 32 above in another recording
+# to 1.3. The layout comes back to itself after half a turn about any of three axes at right
+# angles; averaged over those, it fits the recordings as well as before.
+CAR_CAPSULES = [(33, 166), (30, 220), (41, 264), (14, 108), (14, 288), (44, 308), (30, 40), (33, 346),
+                (59, 160), (83, 157), (44, 128), (71, 132), (63, 105), (69, 256), (94, 257), (56, 230),
+                (84, 233), (73, 208), (53, 192), (78, 182), (59, 340), (83, 337), (71, 312), (96, 307),
+                (63, 285), (86, 283), (41, 84), (69, 76), (56, 50), (73, 28), (53, 12), (78, 2),
+                (147, 194), (150, 140), (139, 96), (166, 252), (166, 72), (136, 52), (147, 14), (150, 320),
+                (124, 130), (96, 127), (127, 168), (107, 152), (102, 178), (121, 200), (97, 203), (136, 232),
+                (109, 228), (139, 276), (117, 255), (111, 284), (109, 48), (84, 53), (117, 75), (94, 77),
+                (111, 104), (86, 103), (124, 310), (127, 348), (107, 332), (121, 20), (102, 358), (97, 23)]
 
-def sphere_bformat (capsules, rate, facing=None, radius=SPHERE_RADIUS):
+
+def capsule_directions (layout):
+    """Unit vectors (x ahead, y left, z up) for rows of colatitude and azimuth in degrees."""
+    colatitude, azimuth = np.radians (np.array (layout, dtype=float)).T
+    return np.stack ([np.sin (colatitude) * np.cos (azimuth), np.sin (colatitude) * np.sin (azimuth), np.cos (colatitude)], axis=1)
+
+
+def sphere_bformat (capsules, rate, layout=SPHERE_CAPSULES, radius=SPHERE_RADIUS, lift=20):
     """W, X, Y, Z from the capsules of a rigid spherical array (by default ChurchIR's
     32). A least-squares fit of a constant and a dipole over the capsules gives the
     zeroth and first orders (the 32-capsule layout keeps orders two to four out of
     them to within 1 %), then sphere_orders equalises them."""
-    if facing is None:
-        colatitude, azimuth = np.radians (np.array (SPHERE_CAPSULES, dtype=float)).T
-        facing = np.stack ([np.sin (colatitude) * np.cos (azimuth), np.sin (colatitude) * np.sin (azimuth), np.cos (colatitude)], axis=1)
+    facing = capsule_directions (layout)
     fit = np.linalg.pinv (np.hstack ([np.ones ((len (facing), 1)), facing])) @ capsules
-    return sphere_orders (fit, rate, radius)
+    return sphere_orders (fit, rate, radius, lift)
 
 
-def sphere_orders (fit, rate, radius):
+def sphere_orders (fit, rate, radius, lift=20):
     """The zeroth and first orders a rigid sphere of that radius picked up, each divided
-    by how strongly it picks up a plane wave in that order, limited to 20 dB of lift,
+    by how strongly it picks up a plane wave in that order, limited to "lift" dB,
     so W is the pressure and X, Y and Z the velocity, as from a coincident B-format
     microphone, up to where the capsules alias (about 8 kHz for 32 capsules)."""
     size = 1 << int (np.ceil (np.log2 (fit.shape[1] + rate // 4)))
@@ -1245,7 +1285,7 @@ def sphere_orders (fit, rate, radius):
     h0 = -1j * np.exp (1j * kr) / kr
     h1 = -np.exp (1j * kr) * (kr + 1j) / kr ** 2
     derivatives = (-h1, h0 - 2 * h1 / kr)
-    lift = 10 ** (20 / 20)
+    lift = 10 ** (lift / 20)
     for order, derivative in enumerate (derivatives):
         # The sphere's pickup in this order of a plane wave arriving from a source,
         # with numpy's sign of time (hence the conjugate).
@@ -1280,6 +1320,17 @@ def sofa_bformat (path):
         for start in range (0, data.shape[1], block):
             fit[:, lead:] += solve[:, start:start + block] @ data[0, start:start + block, :]
     return steady_tail (sphere_orders (fit, rate, radius), rate), rate
+
+
+def car_bformat (path):
+    """W, X, Y, Z and the sample rate of one recording in the closed car, X towards its
+    front, from 5 ms before the direct sound. The recording is quiet enough (its noise 40 to 60
+    dB down from 63 Hz to 4 kHz) for more lift, which W needs in the highs and X, Y and Z in the
+    lows. A car dies away in a tenth of a second or so, so the noise under its tail is
+    told from it in short frames."""
+    capsules, rate = read (path, len (CAR_CAPSULES))
+    wxyz = from_direct (sphere_bformat (capsules, rate, CAR_CAPSULES, lift=30), rate)
+    return outlast_noise (list (wxyz), rate, frame=1024, quiet=(0.7, 0.9), after=0.01), rate
 
 
 def steady_tail (wxyz, rate):
@@ -1426,10 +1477,10 @@ def follow_pressure (wxyz, rate, frame=1024, below=None):
     return [w, *result]
 
 
-def outlast_noise (wxyz, rate, frame=4096, quiet=(2.8, 3.4), lowest=0.0):
+def outlast_noise (wxyz, rate, frame=4096, quiet=(2.8, 3.4), lowest=0.0, after=0.05):
     """The channels with each third octave's decay carried on below the background noise.
-    W gives the noise ("quiet": from and to, in seconds after the direct sound) and, while it stays 8 dB
-    above it, the decay, fitted as a straight line in dB. From where that ends, all four
+    W gives the noise ("quiet": from and to, in seconds after the direct sound) and, from "after"
+    seconds while it stays 8 dB above it, the decay, fitted as a straight line in dB. From where that ends, all four
     channels are turned down alike, to the share of the energy the line accounts for, so
     the room is untouched above the noise and the noise dies away at the room's own rate.
     A band too close to the noise to be fitted takes the decay of the nearest one that was,
@@ -1439,7 +1490,7 @@ def outlast_noise (wxyz, rate, frame=4096, quiet=(2.8, 3.4), lowest=0.0):
     starts = np.arange (0, n + frame, hop)
     seconds = hop / rate
     onset = (int (np.argmax (np.abs (w) > 0.3 * np.max (np.abs (w)))) + frame // 2) // hop + 1
-    first, last = onset + int (0.05 / seconds), onset + int (quiet[1] / seconds)
+    first, last = onset + int (after / seconds), onset + int (quiet[1] / seconds)
 
     def frames (signal):
         padded = np.pad (signal, (frame, 2 * frame))
@@ -1563,6 +1614,12 @@ def build (space_id, recipe, source_dir):
     elif "left_bformat" in recipe:
         (left, right), rate = first_orders (recipe, source_dir)
         channels, trimmed = decode_bformat (left, rate) + decode_bformat (right, rate), True
+    elif "car" in recipe:
+        channels, trimmed = [], True
+        for url in recipe["car"]:
+            (w, x, y, z), rate = car_bformat (local (source_dir, url))
+            # To the listener's left and right either way, the pair turned to the side the sound is on.
+            channels += supercardioids (w, -x if recipe.get ("behind") else x, y)
     else:
         (ll, lr), rate = read (local (source_dir, recipe["left_file"]), 2)
         (rl, rr), other = read (local (source_dir, recipe["right_file"]), 2)
@@ -1587,7 +1644,7 @@ def build (space_id, recipe, source_dir):
     audio *= 10 ** (-1 / 20) / max (np.max (np.abs (audio)), 1e-9)
     write_flac (OUT / f"{space_id}.flac", audio, rate)
 
-    if any (key in recipe for key in ("bformat", "left_bformat", "left_array", "left_sphere", "left_sofa", "probe")):
+    if any (key in recipe for key in ("bformat", "left_bformat", "left_array", "left_sphere", "left_sofa", "probe", "car")):
         build_spatial (space_id, recipe, source_dir, n, fade)
 
 
@@ -1632,6 +1689,9 @@ def build_spatial (space_id, recipe, source_dir, n, fade):
         sources, rate = first_orders (recipe, source_dir)
         for audio in sources:
             channels += ambix (audio, rate)
+    for url in recipe.get ("car", []):
+        (w, x, y, z), rate = car_bformat (local (source_dir, url)) # its W is the pressure already
+        channels += [w, y, z, x]
     m = max (len (c) for c in channels)
     audio = np.stack ([np.pad (c, (0, m - len (c))) for c in channels])[:, :n].copy()
     audio = np.pad (audio, ((0, 0), (0, n - audio.shape[1])))
