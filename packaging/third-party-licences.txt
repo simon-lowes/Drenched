@@ -267,6 +267,15 @@ used under these licences:
 | `sp-motus-bare.jpg`, `sp-motus-furnished.jpg` | With the recordings of that room, in the [Motus dataset](https://zenodo.org/records/4923187) by Georg Götz, Sebastian J. Schlecht and Ville Pulkki, Aalto University (2021): the 360-degree photographs `0171_sph_img.jpeg` and `0020_sph_img.jpeg`. The first is of another of the room's layouts, with a carpet on the floor and absorbers that are out of the picture | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | An ordinary view made from a part of each, toned |
 | `sp-rochester-atrium.jpg` | With the recordings of that place, in the [University of Rochester room impulse response dataset](https://doi.org/10.60593/ur.d.26801089.v2) by Jenna Rutowski, Tre DiPassio, Benjamin R. Thompson, Michael C. Heilemann and Mark F. Bocko, University of Rochester (2024): `Room13View1.jpg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Cropped to a square, scaled, toned |
 
+Six pictures in `source/ui/spaces/around/`, which the Look around window shows, are photographs too: of the
+inside of recorded rooms, all the way round or most of it. They are used under these licences:
+
+| Pictures | Source | Licence | Changes |
+|---|---|---|---|
+| `around-wdr-large.webp`, `around-wdr-small.webp` | With the recordings of those halls, in the [WDR broadcast studios impulse response compilation](https://zenodo.org/records/3930833) by P. Stade, B. Bernschütz and M. Rühl, TH Köln (2012): the photographs in `LBS_Pano.zip` and `SBS_Pano.zip` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Stitched together from 98 photographs each, cropped, toned |
+| `around-motus-bare.webp`, `around-motus-furnished.webp` | With the recordings of that room, in the [Motus dataset](https://zenodo.org/records/4923187) by Georg Götz, Sebastian J. Schlecht and Ville Pulkki, Aalto University (2021): the 360-degree photographs `0001_sph_img.jpeg` and `0020_sph_img.jpeg` | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Turned, cropped, colour blotches taken off the walls, toned |
+| `around-anu-studio-felt.webp`, `around-anu-studio-wood.webp` | With the recordings of that studio, in the [RSoANU dataset](https://zenodo.org/records/10720345) by Grace Chesworth, Amy Bastine and Thushara Abhayapala, Australian National University (2024): the two panoramas of its documentation | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Straightened so that every degree is as wide as the next, a maker's name painted out, toned |
+
 The pixel drawings in `source/ui/spaces/px/` were made for this project.
 
 VST is a registered trademark of Steinberg Media Technologies GmbH.

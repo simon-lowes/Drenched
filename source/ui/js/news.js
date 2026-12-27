@@ -4,6 +4,7 @@
    up: entries above the number a person last saw are marked new. An entry stays for a few versions, then goes. */
 var NEWS=[
  ['Spaces',[
+  [250,'Look around a recorded room','Turn and zoom real photographs of six rooms, four of them all the way round, with the test sound beside them. The eye beside the arrows opens it, and Spaces marks those rooms with 360\u00b0.','look','Look around'],
   [247,'More recorded spaces','Churches, halls, studios, stairwells, a historic dockyard and the House of Commons, listed under the others as free downloads. Later ones turn up there by themselves.','browse','Spaces'],
   [249,'Vehicles','A button of their own in Spaces: the inside of a closed car, with the sound outside on any of four sides, to download beside the mess rooms of a submarine and a destroyer.','browse','Spaces'],
   [249,'Describe a bus, a plane or a van','Describe a room now builds the insides of 13 kinds of vehicle, each at its own size.','describe','Describe a room'],

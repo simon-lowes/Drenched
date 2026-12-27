@@ -171,7 +171,7 @@ const STATES = [
     { capture: true }, { capture: true, cap: AWAY }, { capture: true, cap: { ...AWAY, method: 'clap' } }, { mics: true }, { lic: true }, { lic: true, licOff: true }, { credits: true }, { news: true, latest: { version: '9.9.0', build: 9999 } }, { irs: true }, { skins: true }, { browse: true },
     { rep: true, repShow: true }, { rep: true, report: { state: 'idle', message: '', crash: '4 Nov 2026, 18:00', details: 'Drenched', steps: '', crashText: 'crashed' } },
 ];
-const CLOSED = { adv: false, mode: 'studio', eq: false, wf: false, mics: false, scn: false, prs: false, prsAsk: '', prsTab: 'own', spk: false, capture: false, cap: HERE, lic: false, licOff: false, credits: false, news: false, latest: null, irs: false, skins: false, browse: false,
+const CLOSED = { adv: false, mode: 'studio', eq: false, wf: false, mics: false, look: null, scn: false, prs: false, prsAsk: '', prsTab: 'own', spk: false, capture: false, cap: HERE, lic: false, licOff: false, credits: false, news: false, latest: null, irs: false, skins: false, browse: false,
                  rep: false, repShow: false, report: { state: 'idle', message: '', crash: false, details: '', steps: '', crashText: '' } };
 
 /** Puts the page in one of STATES, in its look. */
@@ -192,6 +192,9 @@ test ('bridge.json lists the same parameters as the record of every one that has
 
     for (const [id, def, lo, hi] of shipped)
         assert.deepEqual ([params.get (id).default, params.get (id).min, params.get (id).max].map (v => +v.toPrecision (6)), [+def, +lo, +hi], id);
+
+    // The user guide says how many there are
+    assert.equal (fs.readFileSync (path.resolve (here, '../../docs/user-guide.md'), 'utf8').match (/Names as your host shows them\. (\d+) parameters\./)?.[1], String (shipped.length));
 });
 
 test ('The test sounds offered are the ones the plugin has, its first one first', async () =>
@@ -222,6 +225,11 @@ const handled = new Set ([...app.slice (app.indexOf ('switch(a){', clickAt), app
 const rig = fs.readFileSync (path.resolve (here, '../../source/ui/js/rig.js'), 'utf8');
 const rigAt = rig.indexOf ('function rigAct(');
 for (const m of rig.slice (rigAt, rig.indexOf ('\n}', rigAt)).matchAll (/case '([^']+)':/g))
+    handled.add (m[1]);
+// and Look around's to lookAct in look.js.
+const looking = fs.readFileSync (path.resolve (here, '../../source/ui/js/look.js'), 'utf8');
+const lookAt = looking.indexOf ('function lookAct(');
+for (const m of looking.slice (lookAt, looking.indexOf ('\n return false;}', lookAt)).matchAll (/case '([^']+)':/g))
     handled.add (m[1]);
 // What's new's buttons become the act they name before it, and interface.test.mjs presses each.
 if (app.includes ("if(a==='newsgo'){"))
