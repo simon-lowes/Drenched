@@ -185,6 +185,8 @@ DrenchedProcessor::DrenchedProcessor()
     params.echo = raw (ParamIDs::echo);
     params.echoTime = raw (ParamIDs::echoTime);
     params.echoNote = raw (ParamIDs::echoNote);
+    params.through = raw (ParamIDs::through);
+    params.throughAmount = raw (ParamIDs::throughAmount);
     params.morph = raw (ParamIDs::morph);
     params.morphTail = raw (ParamIDs::morphTail);
 
@@ -3733,6 +3735,7 @@ void DrenchedProcessor::prepareToPlay (double hostRate, int)
 
     // Into both sides, or an Ambisonic input's W, which has no direction.
     soundCheck.prepare (sampleRate);
+    through.prepare (sampleRate, ! inputs.empty() && inputs[0].isAmbisonic());
     soundCheckChannels = ! inputs.empty() && inputs[0].isAmbisonic() ? 1 : 2;
 
     reverbSpeakers = 0;
@@ -3965,6 +3968,7 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
                          static_cast<size_t> (numSamples)))
     {
         soundCheck.process (nullptr, 0, numSamples, transport.runs);
+        through.reset();
         clearGroupOutputs (0, numSamples);
         notePeak (2, numOutputs);
         return;
@@ -3982,6 +3986,12 @@ void DrenchedProcessor::render (juce::AudioBuffer<float>& buffer, bool bypassed)
         const ScopedRealtimeCheckOff offline;
         applySessionOffline();
     }
+
+    // What the sound is played through stands in the room where the sound does, so the dry
+    // sound and every reverb below hear it from there.
+    through.process (buffer.getArrayOfWritePointers(), static_cast<size_t> (std::max (0, numInputs)),
+                     bypassed || ! licence->isAudioAllowed() ? PlayedThrough::Thing::nothing : playedThrough::thingAt (params.through.load()),
+                     params.throughAmount.load() / 100.0f, static_cast<size_t> (numSamples));
 
     ReverbControls controls;
     controls.mix = params.mix.load() / 100.0f;

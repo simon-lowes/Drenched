@@ -11,6 +11,7 @@ add_executable(drenched_plugin_tests
     NewerSpaceTests.cpp
     SidechainTests.cpp
     MorphTests.cpp
+    PlayedThroughPluginTests.cpp
     AmbisonicOutputTests.cpp
     SceneTests.cpp
     ExportedIrTests.cpp

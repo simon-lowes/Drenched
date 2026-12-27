@@ -127,6 +127,8 @@ var P={
  duckRet:{l:'Ducking return',min:50,max:2000,st:1,log:1},
  gateNote:{l:'Gate',min:1,max:15,st:1},
  drive:{l:'Drive',min:0,max:100,st:1},
+ thing:{l:'Through',min:0,max:24,st:1},
+ thingAmt:{l:'Through amount',min:0,max:100,st:1},
  deEss:{l:'De-ess',min:0,max:100,st:1},
  echo:{l:'Echo',min:0,max:100,st:1},
  echoT:{l:'Echo time',min:30,max:2000,st:1,log:1},
@@ -169,7 +171,7 @@ function eqUsed(s){var n=0;for(var i=0;i<EQ_N;i++)if(eqActive(s,i))n++;return n;
 /* the bands on the graph, in order of frequency; and the first band waiting to be added */
 function eqShown(s){var out=[];for(var i=0;i<EQ_N;i++)if(eqOn(s,i))out.push(i);return out.sort(function(a,b){return s['eq'+(a+1)+'f']-s['eq'+(b+1)+'f'];});}
 function eqFree(s){for(var i=0;i<EQ_N;i++)if(!eqOn(s,i))return i;return -1;}
-var DEEP=['lx','sx','output','preSync','rev','gate','attack','dLvl','dDel','dCol','xover','living','move','moveRate','shim','morph','locut','hicut','width','cloud','xfeed','duck','duckRet','duckFoc','deEss','drive','echo','echoT','mono','cpu'];
+var DEEP=['lx','sx','output','preSync','rev','gate','attack','dLvl','dDel','dCol','xover','living','move','moveRate','shim','morph','locut','hicut','width','cloud','xfeed','duck','duckRet','duckFoc','thingAmt','deEss','drive','echo','echoT','mono','cpu'];
 var TOGGLES=['preSync','rev','cpu'];
 var MAIN=['decay','pre','size','bright','el','dist'];
 /* Pre-delay synced to the host tempo plays a note value: the same table as tempoSync::notes in
@@ -229,7 +231,7 @@ function ghostBands(s){return s.link?null:s.side==='R'?s.bands:s.rbands;}
 function sideName(s){return s.side==='R'?'Right':'Left';}
 /* the aria label of a point or a typed band value, with its side while unlinked */
 function bandLabel(s,i){return (s.link?'':sideName(s)+' ')+(s.link?'Decay':'decay')+' at '+FREQ[i]+'Hz';}
-function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,g1x:0,g2x:0,g3x:0,g4x:0,g1y:0,g2y:0,g3y:0,g4y:0,g1t:0,g2t:0,g3t:0,g4t:0,xover:320,locut:80,hicut:14000,width:100,duck:0,duckSc:0,duckRet:250,duckFoc:0,deEss:0,drive:0,echo:0,echoT:375,echoNote:11,gateNote:0,lvl:0,sidechain:'none',mono:0,living:0,move:20,moveRate:0.7,morphTail:0,shim:0,shimInt:3,morph:0,morphId:'',rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,wetOnly:false,adv:false,advGroup:'all',browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
+function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,g1x:0,g2x:0,g3x:0,g4x:0,g1y:0,g2y:0,g3y:0,g4y:0,g1t:0,g2t:0,g3t:0,g4t:0,xover:320,locut:80,hicut:14000,width:100,duck:0,duckSc:0,duckRet:250,duckFoc:0,deEss:0,drive:0,thing:0,thingAmt:100,echo:0,echoT:375,echoNote:11,gateNote:0,lvl:0,sidechain:'none',mono:0,living:0,move:20,moveRate:0.7,morphTail:0,shim:0,shimInt:3,morph:0,morphId:'',rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,wetOnly:false,adv:false,advGroup:'all',browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
 var st=newState();
 function spOf(s){return SPACES[s.sp];}
 function getV(s,k){return k==='decay'?decayOf(curBands(s)):s[k];}
@@ -290,7 +292,7 @@ function fmt(s,k,v){if(v==null){k=vk(s,k);v=getV(s,k);}
  case 'output':return dbSigned(v);case 'preSync':case 'rev':case 'cpu':return v>=0.5?'On':'Off';
  case 'xover':case 'locut':return Math.round(v)+TS+'Hz';case 'hicut':return (v/1000).toFixed(1)+TS+'kHz';
  case 'lx':case 'sx':var off=Math.round((v-50)*2);return off===0?'Centre':Math.abs(off)+'% '+(off<0?'left':'right');case 'width':case 'cloud':case 'xfeed':return Math.round(v)+'%';case 'duck':return v>0?Math.round(v)+'%':'Off';case 'mono':return v>0?Math.round(v)+TS+'Hz':'Off';
- case 'living':case 'deEss':case 'drive':case 'echo':return v>0?Math.round(v)+'%':'Off';case 'diff':case 'dens':case 'duckFoc':return Math.round(v)+'%';case 'move':return v>0?Math.round(v)+'%':'Still';case 'shim':return v>0?Math.round(v)+'%':'Off';case 'morph':return v>0?Math.round(v)+'%':'Off';case 'shimInt':return shimName(v);case 'duckRet':case 'echoT':return Math.round(v)+TS+'ms';case 'duckSc':return v?'Sidechain':'This track';case 'lvl':case 'morphTail':return v>=0.5?'On':'Off';
+ case 'living':case 'deEss':case 'drive':case 'thingAmt':case 'echo':return v>0?Math.round(v)+'%':'Off';case 'thing':return THINGS[clamp(Math.round(v),0,THINGS.length-1)][0];case 'diff':case 'dens':case 'duckFoc':return Math.round(v)+'%';case 'move':return v>0?Math.round(v)+'%':'Still';case 'shim':return v>0?Math.round(v)+'%':'Off';case 'morph':return v>0?Math.round(v)+'%':'Off';case 'shimInt':return shimName(v);case 'duckRet':case 'echoT':return Math.round(v)+TS+'ms';case 'duckSc':return v?'Sidechain':'This track';case 'lvl':case 'morphTail':return v>=0.5?'On':'Off';
  case 'moveRate':return (v<1?v.toFixed(2):v.toFixed(1))+TS+'Hz';case 'gate':case 'attack':return v>0?Math.round(v)+TS+'ms':'Off';
  case 'dLvl':return v<=-60?'Off':dbSigned(v);case 'dDel':return f1(v)+TS+'ms';
  case 'dCol':return dbSigned(v);
@@ -320,7 +322,7 @@ function ariaFor(s,k){k=vk(s,k);var p=P[k];return 'role="slider" tabindex="0" ar
 function knobHit(s,k){return '<div class="kn-hit" data-knob="'+k+'" data-fid="kn-'+k+'" '+ariaFor(s,k)+'></div>';}
 function knobEl(s,k,size,sysId){return '<div class="kn" data-knob="'+k+'" data-fid="kn-'+k+'" '+ariaFor(s,k)+'>'+knobSVG(to01(vk(s,k),getV(s,vk(s,k))),size,sysId)+'</div>';}
 function slideEl(s,k){var n=(clamp(to01(vk(s,k),getV(s,vk(s,k))),0,1)*100).toFixed(1);return '<div class="sl" data-knob="'+k+'" data-h="1" data-fid="kn-'+k+'" '+ariaFor(s,k)+'><div class="sl-t"></div><div class="sl-f" style="width:'+n+'%"></div><div class="sl-d" style="left:'+n+'%"></div></div>';}
-function roEl(s,k,cls,bare){return '<input class="ro '+(cls||'')+'" data-type="'+k+'" data-fid="ro-'+k+'" value="'+esc(fmt(s,k))+'" aria-label="'+P[k].l+' value" spellcheck="false">'+(bare?'':k==='pre'?syncBtn(s):k==='shim'?shimBtn(s):k==='duck'?duckBtn(s):k==='gate'?gateBtn(s):k==='echoT'?echoBtn(s):k==='morph'?morphTailBtn(s)+morphBtn(s):'');}
+function roEl(s,k,cls,bare){return '<input class="ro '+(cls||'')+'" data-type="'+k+'" data-fid="ro-'+k+'" value="'+esc(fmt(s,k))+'" aria-label="'+P[k].l+' value" spellcheck="false">'+(bare?'':k==='pre'?syncBtn(s):k==='shim'?shimBtn(s):k==='duck'?duckBtn(s):k==='gate'?gateBtn(s):k==='echoT'?echoBtn(s):k==='morph'?morphTailBtn(s)+morphBtn(s):k==='thingAmt'?thingBtn(s):'');}
 /* shimmer's interval, beside its amount: each press steps to the next, as the plugin's choice lists them */
 var SHIM_INTS=[['\u221212','Octave down'],['+5','Fourth up'],['+7','Fifth up'],['+12','Octave up'],['+19','Octave and fifth up'],['+24','Two octaves up']];
 function shimIdx(s){return clamp(Math.round(+s.shimInt),0,SHIM_INTS.length-1);}
@@ -370,6 +372,7 @@ var ICON={undo:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stro
  match:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 8h1.5M5 5v6M8 3v10M11 5.5v5M14 8h-.5"/></svg>',
  more:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2 4h12M2 8h12M2 12h7"/></svg>',
  eq:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M1.5 10.5c3 0 3.5-6 6.5-6s3.5 6 6.5 6"/></svg>',
+ box:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="3.4" y="1.6" width="9.2" height="12.8" rx="1.6"/><circle cx="8" cy="9.8" r="2.5"/><path d="M8 4.5h.01"/></svg>',
  mic:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="5.5" y="1.5" width="5" height="8" rx="2.5"/><path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2"/></svg>',
  wf:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 13.5c2.5 0 3-6 5-6s2.5 6 8 6"/><path d="M4 10c2 0 2.5-4.5 4-4.5S10.5 10 14 10" opacity=".6"/><path d="M6.5 6.5c1.5 0 1.8-3 3-3s1.5 3 4.5 3" opacity=".35"/></svg>'};
 /* the way into the wet EQ window; the diamond shows when the EQ is doing something */
@@ -377,6 +380,8 @@ function eqMark(s){return eqFlat(s)?'':'<span class="ovr" title="The wet EQ is i
 function eqBtn(s,cls,label,icon){return '<button class="'+cls+'" data-act="eq" aria-haspopup="dialog" aria-expanded="'+!!s.eq+'">'+(icon?ICON.eq:'')+(label||'Wet EQ')+eqMark(s)+'</button>';}
 /* the way into the waterfall window: the playing response analysed, and the live spectrum */
 function micsBtn(s,cls,label,icon){return '<button class="'+cls+'" data-act="mics" aria-haspopup="dialog" aria-expanded="'+!!s.mics+'">'+(icon?ICON.mic:'')+(label||'Mics')+'</button>';}
+/* the way into the Through window; the diamond shows while the sound comes through something */
+function thruBtn(s,cls,label,icon){return '<button class="'+cls+'" data-act="thru" aria-haspopup="dialog" aria-expanded="'+!!s.thru+'">'+(icon?ICON.box:'')+(label||'Through')+(thingUsed(s)?'<span class="ovr" title="'+esc(THINGS[thingOf(s)][0])+'" aria-label="in use"></span>':'')+'</button>';}
 function wfBtn(s,cls,label,icon){return '<button class="'+cls+'" data-act="wf" aria-haspopup="dialog" aria-expanded="'+!!s.wf+'">'+(icon?ICON.wf:'')+(label||'Waterfall')+'</button>';}
 /* hear the reverb without the dry sound: beside Mix in every look, and in All parameters */
 function wetBtn(s){return '<button class="lk wet" data-act="wetonly" aria-pressed="'+!!s.wetOnly+'" aria-label="Reverb only">'+ICON.phones+'</button>';}
@@ -974,19 +979,52 @@ function browserHTML(s){var mi=morphOf(s),R=browseResults(s),n=R.rows.length,cur
    one group; dens stands for the last row, which reads Early pattern while a recorded space plays. */
 var ADV_GROUPS={room:['decay','pre','size','bright','el','dist','lx','sx'],tail:['xover','living','move','moveRate','shim','morph','dens'],
  envelope:['preSync','rev','gate','attack'],direct:['dLvl','dDel','dCol'],stereo:['width','cloud','xfeed','mono'],
- output:['output','locut','hicut','duck','duckRet','duckFoc','deEss','drive','echo','echoT','cpu']};
+ output:['output','locut','hicut','duck','duckRet','duckFoc','thingAmt','deEss','drive','echo','echoT','cpu']};
 function advShown(s,k){var g=ADV_GROUPS[s.advGroup];return !g||g.indexOf(k==='diff'?'living':k)>=0;}
 function advGroups(s){var on=ADV_GROUPS[s.advGroup]?s.advGroup:'all';return '<span class="ph-g" role="group" aria-label="Show">'+['all'].concat(Object.keys(ADV_GROUPS)).map(function(g){
  return '<button data-act="advgroup" data-v="'+g+'" aria-pressed="'+(g===on)+'">'+g.charAt(0).toUpperCase()+g.slice(1)+'</button>';}).join('')+wetBtn(s)+'</span>';}
 function advRows(s){
  var shown=function(k){return advShown(s,k);};
- var deepRow=function(k){if(TOGGLES.indexOf(k)>=0)return '<div class="row"><span>'+P[k].l+'</span><button class="tg" data-act="toggle" data-k="'+k+'" aria-pressed="'+(s[k]>=0.5)+'">'+fmt(s,k)+'</button></div>';return '<div class="row"><span>'+P[k].l+'</span>'+roEl(s,k)+'</div>';};
+ var deepRow=function(k){if(TOGGLES.indexOf(k)>=0)return '<div class="row"><span>'+P[k].l+'</span><button class="tg" data-act="toggle" data-k="'+k+'" aria-pressed="'+(s[k]>=0.5)+'">'+fmt(s,k)+'</button></div>';return '<div class="row"><span>'+(k==='thingAmt'?P.thing.l:P[k].l)+'</span>'+roEl(s,k)+'</div>';};
  return '<div class="ph"><span class="lbl">All parameters</span>'+advGroups(s)+'<span class="ph-r"><button data-act="skins" aria-expanded="'+s.skins+'">Look: '+esc(skinOf(s.skin).name)+'</button><button data-act="adv" aria-label="Close all parameters">Close</button></span></div>'+MAIN.filter(shown).map(function(k){return '<div class="row"><span>'+P[k].l+'</span>'+roEl(s,k)+(k==='decay'?beatsBtn():'')+'</div>';}).join('')+deepOf(s).filter(shown).map(deepRow).join('')+(!shown('dens')?'':isAlgorithm(s)?deepRow('dens'):'<div class="row"><span>Early pattern</span><em>As captured</em></div>');}
 /* An algorithm has no recorded tail to blend with, so its character rows take the living tail's
    row and the early pattern's: the panel keeps its length. */
 function isAlgorithm(s){var sp=spOf(s);return !!(sp&&sp.algorithm);}
 function deepOf(s){return isAlgorithm(s)?DEEP.map(function(k){return k==='living'?'diff':k;}):DEEP;}
 function prevNext(s){return '<button class="ib" data-act="prev" aria-label="Previous space">'+ICON.prev+'</button><button class="ib" data-act="next" aria-label="Next space">'+ICON.next+'</button>'+listenBtn(s,'ib')+lookBtn(s,'ib');}
+/* ---- Through: what the sound comes out of, or what stands in its way, before the space hears it. In the
+   order of the plugin's parameter (playedThrough::names in Parameters.h), which knows a thing by its
+   place: its name, its picture, what it is, and the words at the two ends of its amount. ---- */
+var THINGS=[['Off'],
+ ['Telephone','telephone','The earpiece of an old telephone: the middle of a voice, and nothing above it.'],
+ ['Mobile phone','mobile','A mobile phone on its loudspeaker, thin and bright, with no bottom at all.'],
+ ['Intercom','intercom','The intercom beside a front door, boxy, with a ring in the middle.'],
+ ['Walkie-talkie','walkie','A hand-held radio, squeezed flat and pushed until it rasps.'],
+ ['Pocket radio','pocketradio','A small plastic radio on medium wave, on the kitchen windowsill.'],
+ ['Valve radio','valveradio','A wooden wireless, which hums along with the bass and rounds off the top.'],
+ ['Old television','television','The one small loudspeaker of a television with a tube.'],
+ ['Laptop','laptop','The two tiny loudspeakers of a laptop: clear, but with no weight.'],
+ ['Headphones','headphones','Somebody else\u2019s headphones, as you hear them from the next seat.'],
+ ['Answering machine','answering','A message played back from a small tape, through a smaller loudspeaker.'],
+ ['Gramophone','gramophone','A needle and a horn: no bass, and the honk of the horn.'],
+ ['Car radio','carradio','The loudspeakers in the doors of a car, from the driver\u2019s seat.'],
+ ['Jukebox','jukebox','A big cabinet in a bar, all bass and bite.'],
+ ['Guitar amplifier','guitaramp','One twelve-inch loudspeaker with no tweeter, turned up a little too far.'],
+ ['Megaphone','megaphone','A horn at arm\u2019s length, pushed as hard as it goes.'],
+ ['Station loudspeaker','station','A horn on a pole above the platform.'],
+ ['Cabin loudspeaker','cabin','The loudspeakers over the seats of a plane, a train or a bus.'],
+ ['Old cinema','oldcinema','A film as a cinema played it before the 1970s, soft at the top.'],
+ ['Closed door','door','From the other side of a door: the bass comes through, the words get lost.',['Open','Shut']],
+ ['Window','window','From the other side of the glass, which rings a little of its own.',['Open','Shut']],
+ ['Wall','wall','The neighbours\u2019 party: the bass, and a murmur over it.',['Thin','Thick']],
+ ['Floor above','floor','The flat upstairs, through your ceiling.',['Thin','Thick']],
+ ['Parked car','parkedcar','The music in a parked car, heard from the pavement.',['Windows down','Windows up']],
+ ['Under water','water','With your head under: low, soft and all round you.',['Surface','Deep']]];
+var THINGS_IN_THE_WAY=19;/* from here on it is no loudspeaker */
+function thingOf(s){return clamp(Math.round(+s.thing)||0,0,THINGS.length-1);}
+function thingUsed(s){return thingOf(s)>0&&s.thingAmt>0;}
+/* beside its amount in All parameters: what it is, and the way into the window */
+function thingBtn(s){var n=THINGS[thingOf(s)][0];return '<button class="shi mph thb'+(thingUsed(s)?'':' off')+'" data-act="thru" aria-haspopup="dialog" aria-expanded="'+!!s.thru+'" aria-label="Through: '+esc(n)+'. Opens a window to choose" title="Through: '+esc(n)+'. Click to choose another">'+esc(n)+'</button>';}
 /* hear the space through a dry sound while the DAW is stopped: beside the arrows in every look,
    and on each row of the space browser */
 var SOUNDS=[['drums','Drums'],['snare','Snare'],['guitar','Guitar'],['voice','Voice'],['speech','Speech'],['orchestra','Orchestra']];
@@ -1023,7 +1061,7 @@ var COMPOSE={
    '<div class="an-graph">'+graphSVG('anodised',s,568,292,{m:[40,20,14,26]})+'</div><div class="an-link">'+linkCtl(s)+'</div>'+
    '<div class="an-bands">'+bandInputs(s,sp,false)+'</div><div class="glass"></div></div>';
   var deck=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="an-deck"><div class="an-mix">'+roEl(s,'mix')+knobEl(s,'mix',128,'anodised')+'<span class="an-lab">Mix '+lockBtn(s,'mix','Mix')+'</span></div>'+MAIN.map(ctl).join('')+
-   '<div class="an-acts" role="group" aria-label="Actions"><button class="an-btn" data-act="freeze" aria-pressed="'+s.freeze+'"><i></i>Freeze</button><button class="an-btn" data-act="match"><i></i>Match a room</button><button class="an-btn" data-act="adv" aria-expanded="'+s.adv+'"><i></i>All parameters</button>'+eqBtn(s,'an-btn','<i></i>Wet EQ')+wfBtn(s,'an-btn','<i></i>Waterfall')+micsBtn(s,'an-btn','<i></i>Mics')+'</div></div>';
+   '<div class="an-acts" role="group" aria-label="Actions"><button class="an-btn" data-act="freeze" aria-pressed="'+s.freeze+'"><i></i>Freeze</button><button class="an-btn" data-act="match"><i></i>Match a room</button><button class="an-btn" data-act="adv" aria-expanded="'+s.adv+'"><i></i>All parameters</button>'+eqBtn(s,'an-btn','<i></i>Wet EQ')+wfBtn(s,'an-btn','<i></i>Waterfall')+micsBtn(s,'an-btn','<i></i>Mics')+thruBtn(s,'an-btn','<i></i>Through')+'</div></div>';
   return top+win+deck+'<div class="an-strip">'+hintText(s)+meters()+'</div>';},
 
  section:function(s){var sp=spOf(s),e=eqp(s.el),CP=positionsOf(s);
@@ -1034,7 +1072,7 @@ var COMPOSE={
   var row=function(k){return '<div class="se-row'+(k==='pre'||k==='mix'?' pre':'')+'"><span class="nm">'+P[k].l+ovrEl(s,k)+'</span>'+slideEl(s,k)+roEl(s,k)+lockBtn(s,k,P[k].l)+'</div>';};
   var right=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="se-right"><div><div class="se-h"><span>'+gt(s,'SECTION A-A, DECAY TIME BY FREQUENCY','SECTION B-B, WET EQ')+'</span><span>'+gt(s,'SOLID AS SET, DASHED AS CAPTURED','DRAG A POINT, DOUBLE-CLICK TO ADD')+'</span></div><div class="se-lk">'+(s.link||s.graph==='eq'?'':'<span>FAINT, THE OTHER SIDE</span>')+linkCtl(s)+'</div>'+graphSVG('section',s,454,214,{dims:true,m:[40,18,16,24]})+'</div>'+
    '<div class="se-sched"><div class="se-row hd"><span>Parameter</span><span>Value</span><span style="text-align:right">Typed</span><span></span></div>'+row('mix')+MAIN.map(row).join('')+'</div>'+
-   '<div class="se-acts"><button data-act="freeze" aria-pressed="'+s.freeze+'">Freeze</button><button data-act="match">Match a room</button><button data-act="adv" aria-expanded="'+s.adv+'">All parameters</button>'+eqBtn(s,'')+wfBtn(s,'')+micsBtn(s,'')+'</div>'+
+   '<div class="se-acts"><button data-act="freeze" aria-pressed="'+s.freeze+'">Freeze</button><button data-act="match">Match</button><button data-act="adv" aria-expanded="'+s.adv+'">More</button>'+eqBtn(s,'','EQ')+wfBtn(s,'')+micsBtn(s,'')+thruBtn(s,'')+'</div>'+
    '<div class="se-tb"><div><small>Sheet</small><b>'+esc(sp.no)+'</b></div><div><small>RT60 mid</small><b>'+esc(fmt(s,'decay'))+'</b></div><div><small>Early / tail</small><b>'+e.e+' / '+e.t+' dB</b></div><div><small>Captured</small><b title="'+esc(sp.date)+'">'+esc(sp.date)+'</b></div></div></div>';
   return '<div class="se-grid"></div><div class="se-frame"></div><div class="se-ticks"></div>'+head+plan+right+'<div class="se-strip">'+hintText(s)+meters()+'</div>';},
 
@@ -1046,13 +1084,13 @@ var COMPOSE={
    '<dl class="ca-dl'+(CP&&s.posOpen?' out':'')+'"><dt>Listener</dt><dd>'+esc(fmt(s,'dist'))+' from the source, early '+e.e+' dB, tail '+e.t+' dB</dd>'+(CP?'<dt>Heard from</dt><dd>'+posCtl(s,CP,'ca-cp')+'</dd>':'')+'</dl>'+
    '<div class="ca-fig"><div class="fh"><b>Fig. 1</b><span>'+gt(s,'Decay time by frequency','Wet EQ')+'</span>'+linkCtl(s,'end')+'</div>'+graphSVG('catalogue',s,488,226,{m:[36,14,12,24]})+'<p class="fc">'+gt(s,'Solid line as set, dashed as captured'+(s.link?'. Drag a point to change one band.':', faint the other side. Drag a point to change one band.'),'The reverb alone, shaped band by band. Double-click to add a band.')+'</p></div>'+
    '<div class="ca-list">'+MAIN.map(row).join('')+'</div>'+
-   '<div class="ca-mix">'+knobEl(s,'mix',56,'catalogue')+'<div class="ml">'+roEl(s,'mix')+'<span>Mix, dry to wet '+lockBtn(s,'mix','Mix')+'</span></div><div class="ca-acts"><button class="ca-link" data-act="freeze" aria-pressed="'+s.freeze+'">Freeze</button><button class="ca-link" data-act="match">Match a room</button><button class="ca-link" data-act="adv" aria-expanded="'+s.adv+'">All parameters</button>'+eqBtn(s,'ca-link')+wfBtn(s,'ca-link')+micsBtn(s,'ca-link')+'</div></div></div>';
+   '<div class="ca-mix">'+knobEl(s,'mix',56,'catalogue')+'<div class="ml">'+roEl(s,'mix')+'<span>Mix, dry to wet '+lockBtn(s,'mix','Mix')+'</span></div><div class="ca-acts"><button class="ca-link" data-act="freeze" aria-pressed="'+s.freeze+'">Freeze</button><button class="ca-link" data-act="match">Match a room</button><button class="ca-link" data-act="adv" aria-expanded="'+s.adv+'">All parameters</button>'+eqBtn(s,'ca-link')+wfBtn(s,'ca-link')+micsBtn(s,'ca-link')+thruBtn(s,'ca-link')+'</div></div></div>';
   var label='<div class="ca-label"><b>'+esc(sp.no)+'</b><span>'+esc(sp.place)+'</span><span>'+vol(sp)+', '+esc(sp.mat.toLowerCase())+'</span><span>'+esc(sp.rec)+', '+esc(sp.date)+'</span></div>';
   return '<div class="ca-photo">'+photoEl(s,620,760)+label+'<div class="ca-foot">'+hintText(s)+meters()+'</div></div>'+wall;},
 
  field:function(s){var sp=spOf(s),e=eqp(s.el),CP=positionsOf(s);
   var fr=function(k,cls){return '<div class="fr '+(cls||'')+'">'+knobEl(s,k,cls?44:34,'field')+'<div class="t"><span>'+P[k].l+ovrEl(s,k)+labBtns(s,k)+'</span>'+roEl(s,k,'',true)+'</div></div>';};
-  var rail=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="fi-rail">'+fr('mix','mix')+MAIN.map(function(k){return fr(k);}).join('')+'<div class="segs">'+segMode(s)+segAB(s)+'</div><div class="acts"><button class="fi-btn" data-act="freeze" aria-pressed="'+s.freeze+'">'+ICON.freeze+'Freeze</button><button class="fi-btn" data-act="match">'+ICON.match+'Match a room</button><button class="fi-btn" data-act="adv" aria-expanded="'+s.adv+'">'+ICON.more+'All parameters</button>'+eqBtn(s,'fi-btn',null,true)+wfBtn(s,'fi-btn',null,true)+micsBtn(s,'fi-btn',null,true)+'</div></div>';
+  var rail=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="fi-rail">'+fr('mix','mix')+MAIN.map(function(k){return fr(k);}).join('')+'<div class="segs">'+segMode(s)+segAB(s)+'</div><div class="acts"><button class="fi-btn" data-act="freeze" aria-pressed="'+s.freeze+'">'+ICON.freeze+'Freeze</button><button class="fi-btn" data-act="match">'+ICON.match+'Match a room</button><button class="fi-btn" data-act="adv" aria-expanded="'+s.adv+'">'+ICON.more+'All parameters</button>'+eqBtn(s,'fi-btn',null,true)+wfBtn(s,'fi-btn',null,true)+micsBtn(s,'fi-btn',null,true)+thruBtn(s,'fi-btn',null,true)+'</div></div>';
   return '<div class="fi-heat">'+graphSVG('field',s,1200,760,{heat:true,m:[72,280,150,96],big:true,cb:true,xy:712})+'</div>'+
    '<div class="fi-big">'+roEl(s,'decay').replace('class="ro "','class="ro "')+'<div class="what"><b>RT60, mid band'+(s.link?'':', '+sideName(s).toLowerCase())+(isOver(s,'decay')?', changed':'')+'</b><span>'+gt(s,'Energy decay, frequency by time, \u221260 dB floor','Wet EQ, the reverb alone, \u00b118 dB')+'</span></div></div>'+
    '<div class="fi-sp">'+prevNext(s).replace('</button><button','</button><button class="ca-link" data-act="browse" aria-expanded="'+s.browse+'" style="font:13px var(--fui);color:var(--tx);text-decoration:none"><span class="nm" title="'+esc(sp.name)+'">'+esc(titleOf(sp))+', '+vol(sp)+', pre-delay '+esc(fmt(s,'pre'))+'</span></button><button')+linkCtl(s)+(CP?posCtl(s,CP,'fi-cp'):'')+'</div>'+
@@ -1062,7 +1100,7 @@ var COMPOSE={
 
  vitrine:function(s){var sp=spOf(s),nsp=SPACES.length,pv=SPACES[(s.sp+nsp-1)%nsp],nx=SPACES[(s.sp+1)%nsp],CP=positionsOf(s);
   var ctl=function(k){return '<div class="vi-ctl">'+knobEl(s,k,64,'vitrine')+roEl(s,k,'',true)+'<span class="nm">'+P[k].l+ovrEl(s,k)+labBtns(s,k)+'</span></div>';};
-  var rail=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="vi-rail"><div class="vi-mix">'+knobEl(s,'mix',96,'vitrine')+'<div class="ml">'+roEl(s,'mix')+'<span>Mix, dry to wet '+lockBtn(s,'mix','Mix')+'</span></div></div><div class="vi-grid">'+MAIN.map(ctl).join('')+'</div><div class="vi-acts"><button class="vi-btn" data-act="freeze" aria-pressed="'+s.freeze+'">'+ICON.freeze+'Freeze</button><button class="vi-btn" data-act="match">'+ICON.match+'Match</button><button class="vi-btn" data-act="adv" aria-expanded="'+s.adv+'">'+ICON.more+'More</button>'+eqBtn(s,'vi-btn','EQ',true)+wfBtn(s,'vi-btn','Waterfall',true)+micsBtn(s,'vi-btn','Mics',true)+'</div></div>';
+  var rail=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="vi-rail"><div class="vi-mix">'+knobEl(s,'mix',96,'vitrine')+'<div class="ml">'+roEl(s,'mix')+'<span>Mix, dry to wet '+lockBtn(s,'mix','Mix')+'</span></div></div><div class="vi-grid">'+MAIN.map(ctl).join('')+'</div><div class="vi-acts"><button class="vi-btn" data-act="freeze" aria-pressed="'+s.freeze+'">'+ICON.freeze+'Freeze</button><button class="vi-btn" data-act="match">'+ICON.match+'Match</button><button class="vi-btn" data-act="adv" aria-expanded="'+s.adv+'">'+ICON.more+'More</button>'+eqBtn(s,'vi-btn','EQ',true)+wfBtn(s,'vi-btn','Waterfall',true)+micsBtn(s,'vi-btn','Mics',true)+thruBtn(s,'vi-btn','Through',true)+'</div></div>';
   return '<div class="vi-photo">'+photoEl(s,0,0,'position:absolute;inset:0')+'</div><div class="vi-grade"></div>'+
    '<div class="vi-top">'+wordmark(s,'vi-wm','Drenched')+segMode(s)+segAB(s)+'</div>'+
    '<div class="vi-name"><h3 title="'+esc(sp.name)+'">'+nameHTML(titleOf(sp))+'</h3><span>'+esc(sp.place)+', '+vol(sp)+', '+esc(sp.mat.toLowerCase())+'</span></div>'+
@@ -1075,7 +1113,7 @@ var COMPOSE={
   var pos=CP?posCtl(s,CP,'si-cp'):'';
   var blk=function(k,cls){var ed=isOver(s,k);return '<div class="blk'+(ed?' ed':'')+(k==='mix'?' wet mix':'')+' '+(cls||'')+'" data-knob="'+k+'">'+knobHit(s,k)+'<div class="blk-l"><span>'+P[k].l+(ed?' *':'')+'</span>'+labBtns(s,k)+'</div>'+roEl(s,k,'',true)+'<div class="blk-bar"><i style="width:'+(to01(k,getV(s,k))*100).toFixed(1)+'%"></i></div></div>';};
   var vb=function(l,v,u){return '<div class="blk ro-only"><div class="blk-l"><span>'+l+'</span></div><div class="vbig">'+v+'<small>'+u+'</small></div><div class="blk-bar" style="background:transparent"></div></div>';};
-  var rail=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="si-rail">'+blk('mix','mix')+blk('decay')+blk('pre')+'<div class="si-acts"><button class="si-btn" data-act="freeze" aria-pressed="'+s.freeze+'">'+ICON.freeze+'Freeze</button><button class="si-btn" data-act="match">'+ICON.match+'Match a room</button><button class="si-btn" data-act="adv" aria-expanded="'+s.adv+'">'+ICON.more+'All parameters</button>'+eqBtn(s,'si-btn',null,true)+wfBtn(s,'si-btn',null,true)+micsBtn(s,'si-btn',null,true)+'</div></div>';
+  var rail=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="si-rail">'+blk('mix','mix')+blk('decay')+blk('pre')+'<div class="si-acts"><button class="si-btn" data-act="freeze" aria-pressed="'+s.freeze+'">'+ICON.freeze+'Freeze</button><button class="si-btn" data-act="match">'+ICON.match+'Match a room</button><button class="si-btn" data-act="adv" aria-expanded="'+s.adv+'">'+ICON.more+'All parameters</button>'+eqBtn(s,'si-btn',null,true)+wfBtn(s,'si-btn',null,true)+micsBtn(s,'si-btn',null,true)+thruBtn(s,'si-btn',null,true)+'</div></div>';
   return '<div class="si-grid"></div><div class="si-top">'+wordmark(s,'si-wm','<i></i>DRENCHED')+segMode(s)+segAB(s)+'</div>'+
    '<div class="si-space"><div class="nm"><button data-act="browse" aria-expanded="'+s.browse+'" aria-label="Choose a space, current '+esc(sp.name)+'" title="'+esc(sp.name)+'"><span>'+nameHTML(titleOf(sp))+'</span></button></div><div class="meta">'+prevNext(s)+'<span>'+esc(sp.place)+'</span><span>'+vol(sp)+'</span></div></div>'+
    '<div class="si-room"><div class="si-mh"><span>Room</span><span>'+f1(sp.W*ss)+' \u00d7 '+f1(sp.D*ss)+' \u00d7 '+f1(sp.H*ss)+' m</span></div>'+photoEl(s,398,140)+pixelRoom(s,398,CP?222:260)+pos+'</div>'+
@@ -1084,7 +1122,7 @@ var COMPOSE={
    '<div class="si-strip">'+hintText(s)+meters()+'</div>';},
  aperture:function(s){var sp=spOf(s),CP=positionsOf(s),GL=36,GW=1120-2*GL;
   /* the windows and the room match live top right, as pills; Freeze sits with the values it holds */
-  var acts='<div class="ap-acts" role="group" aria-label="Actions"><button class="ap-btn" data-act="match">Match a room</button><button class="ap-btn" data-act="adv" aria-expanded="'+s.adv+'">All parameters</button>'+eqBtn(s,'ap-btn')+wfBtn(s,'ap-btn')+micsBtn(s,'ap-btn')+'</div>';
+  var acts='<div class="ap-acts" role="group" aria-label="Actions"><button class="ap-btn" data-act="match">Match a room</button><button class="ap-btn" data-act="adv" aria-expanded="'+s.adv+'">All parameters</button>'+eqBtn(s,'ap-btn')+wfBtn(s,'ap-btn')+micsBtn(s,'ap-btn')+thruBtn(s,'ap-btn')+'</div>';
   /* each band's value sits under its point on the curve, as an axis the curve is read against */
   var nums='<div class="ap-nums">'+FREQ.map(function(f,i){return '<div style="left:'+(GL+GW*i/7).toFixed(1)+'px">'+bandInput(s,sp,i)+'<span>'+f+(i===7?' Hz':'')+'</span></div>';}).join('')+'</div>';
   var bar=s.adv?'<div class="adv">'+advRows(s)+'</div>':nums+'<div class="ap-bar">'+numCtl(s,'mix','mix')+MAIN.map(function(k){return numCtl(s,k);}).join('')+'<button class="ap-frz" data-act="freeze" aria-pressed="'+s.freeze+'"><i></i>Freeze</button></div>';
@@ -1099,7 +1137,7 @@ var COMPOSE={
   var row=function(k){return '<div class="co-row'+(k==='pre'?' pre':'')+'"><span class="nm">'+P[k].l+ovrEl(s,k)+'</span>'+slideEl(s,k)+roEl(s,k)+lockBtn(s,k,P[k].l)+'</div>';};
   var right=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="co-right"><div class="co-h"><span>'+gt(s,'Decay by frequency, seconds','Wet EQ, dB')+'</span><span class="mr">'+linkCtl(s)+'<span>'+gt(s,s.link?'Ticks mark the capture':'Outlines, other side','The reverb alone')+'</span></span></div><div class="co-fad">'+graphSVG('contact',s,506,324,{bars:true,bw:18,track:true,m:[14,14,30,26]})+'</div>'+
    '<div class="co-list">'+MAIN.map(row).join('')+'</div>'+
-   '<div class="co-mix">'+knobEl(s,'mix',48,'contact')+'<div class="ml">'+roEl(s,'mix')+'<span>Mix '+lockBtn(s,'mix','Mix')+'</span></div><div class="co-acts"><button class="co-btn" data-act="freeze" aria-pressed="'+s.freeze+'">Freeze</button><button class="co-btn" data-act="match">Match a room</button><button class="co-btn" data-act="adv" aria-expanded="'+s.adv+'">All parameters</button>'+eqBtn(s,'co-btn')+wfBtn(s,'co-btn')+micsBtn(s,'co-btn')+'</div></div></div>';
+   '<div class="co-mix">'+knobEl(s,'mix',48,'contact')+'<div class="ml">'+roEl(s,'mix')+'<span>Mix '+lockBtn(s,'mix','Mix')+'</span></div><div class="co-acts"><button class="co-btn" data-act="freeze" aria-pressed="'+s.freeze+'">Freeze</button><button class="co-btn" data-act="match">Match</button><button class="co-btn" data-act="adv" aria-expanded="'+s.adv+'">More</button>'+eqBtn(s,'co-btn')+wfBtn(s,'co-btn')+micsBtn(s,'co-btn')+thruBtn(s,'co-btn')+'</div></div></div>';
   return '<div class="co-top">'+wordmark(s,'co-wm','DRENCHED')+segMode(s)+segAB(s)+'</div>'+
    '<div class="co-print">'+photoEl(s,506,CP?392:430)+'<div class="co-cap"><h3 title="'+esc(sp.name)+'">'+nameHTML(titleOf(sp))+'</h3><div class="co-meta"><span>Location</span><b>'+esc(sp.place)+'</b><span>Volume</span><b>'+vol(sp)+', '+esc(sp.mat.toLowerCase())+'</b><span>Capture</span><b>'+esc(sp.rec)+', '+esc(sp.date)+'</b><span>Listener</span><b>'+esc(fmt(s,'dist'))+', early '+e.e+' dB, tail '+e.t+' dB</b></div></div>'+strip+'<div class="co-nav">'+prevNext(s)+'<span style="font:11px var(--fnum);color:var(--tx2);letter-spacing:.08em">'+esc(sp.no.toUpperCase())+'</span><button class="co-link" data-act="browse" aria-expanded="'+s.browse+'">Browse the prints</button></div></div>'+right+
    '<div class="co-strip">'+hintText(s)+meters()+'</div>';},
@@ -1107,7 +1145,7 @@ var COMPOSE={
  strata:function(s){var sp=spOf(s),parts=titleOf(sp).split(' '),last=parts.pop(),CP=positionsOf(s);
   var layers=CP?posCtl(s,CP,'st-cp'):'';
   var c=function(k){return '<div class="st-c'+(k==='mix'?' mix':k==='pre'?' pre':'')+'">'+roEl(s,k)+slideEl(s,k)+'<span class="nm">'+P[k].l+ovrEl(s,k)+(k==='mix'?lockBtn(s,'mix','Mix'):'')+'</span></div>';};
-  var ctl=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="st-ctl">'+c('mix')+MAIN.map(c).join('')+'</div><div class="st-acts"><button class="st-btn" data-act="freeze" aria-pressed="'+s.freeze+'">'+ICON.freeze+'Freeze</button><button class="st-btn" data-act="match">'+ICON.match+'Match a room</button><button class="st-btn" data-act="adv" aria-expanded="'+s.adv+'">'+ICON.more+'All parameters</button>'+eqBtn(s,'st-btn',null,true)+wfBtn(s,'st-btn',null,true)+micsBtn(s,'st-btn',null,true)+'</div>';
+  var ctl=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="st-ctl">'+c('mix')+MAIN.map(c).join('')+'</div><div class="st-acts"><button class="st-btn" data-act="freeze" aria-pressed="'+s.freeze+'">'+ICON.freeze+'Freeze</button><button class="st-btn" data-act="match">'+ICON.match+'Match</button><button class="st-btn" data-act="adv" aria-expanded="'+s.adv+'">'+ICON.more+'More</button>'+eqBtn(s,'st-btn',null,true)+wfBtn(s,'st-btn',null,true)+micsBtn(s,'st-btn',null,true)+thruBtn(s,'st-btn',null,true)+'</div>';
   return '<div class="st-photo">'+photoEl(s,440,760)+'<div class="st-name">'+layers+'<h3 title="'+esc(sp.name)+'">'+nameHTML(parts.join(' '))+(parts.length?' ':'')+'<em>'+nameHTML(last)+'</em></h3><span>'+esc(sp.place)+', '+vol(sp)+', '+esc(sp.mat.toLowerCase())+'</span><div class="nav">'+prevNext(s)+'<button class="st-link" data-act="browse" aria-expanded="'+s.browse+'">All spaces</button></div></div></div>'+
    '<div class="st-top">'+wordmark(s,'st-wm','Drenched')+linkCtl(s)+segMode(s)+segAB(s)+'</div>'+
    '<div class="st-ridges">'+(s.graph==='eq'?eqSVG(s,690,420,s.eqCur,{main:true,m:[64,40,56,28]}):ridgesSVG(s,690,420))+'</div>'+ctl+
@@ -1117,14 +1155,14 @@ var COMPOSE={
   var c=function(k){return '<div class="rt-c">'+knobEl(s,k,40,'rotunda')+'<div class="t"><span>'+P[k].l+ovrEl(s,k)+labBtns(s,k)+'</span>'+roEl(s,k,'',true)+'</div></div>';};
   var side=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="rt-side"><h3 title="'+esc(sp.name)+'">'+nameHTML(titleOf(sp))+'</h3><div class="sub"><span>'+esc(sp.place)+', '+vol(sp)+', '+esc(sp.mat.toLowerCase())+'</span><span>Listener '+esc(fmt(s,'dist'))+' from the source, early '+e.e+' dB, tail '+e.t+' dB</span></div>'+(CP?posCtl(s,CP,'rt-cp'):'')+'<div class="rt-nav">'+prevNext(s)+'<button class="rt-link" data-act="browse" aria-expanded="'+s.browse+'">All spaces</button></div>'+
    '<div class="rt-mix">'+knobEl(s,'mix',64,'rotunda')+'<div class="ml">'+roEl(s,'mix')+'<span>Mix, dry to wet '+lockBtn(s,'mix','Mix')+'</span></div></div><div class="rt-grid">'+MAIN.map(c).join('')+'</div>'+
-   '<div class="rt-acts"><button class="rt-btn" data-act="freeze" aria-pressed="'+s.freeze+'">'+ICON.freeze+'Freeze</button><button class="rt-btn" data-act="match">'+ICON.match+'Match</button><button class="rt-btn" data-act="adv" aria-expanded="'+s.adv+'">'+ICON.more+'More</button>'+eqBtn(s,'rt-btn','EQ',true)+wfBtn(s,'rt-btn','Waterfall',true)+micsBtn(s,'rt-btn','Mics',true)+'</div></div>';
+   '<div class="rt-acts"><button class="rt-btn" data-act="freeze" aria-pressed="'+s.freeze+'">'+ICON.freeze+'Freeze</button><button class="rt-btn" data-act="match">'+ICON.match+'Match</button><button class="rt-btn" data-act="adv" aria-expanded="'+s.adv+'">'+ICON.more+'More</button>'+eqBtn(s,'rt-btn','EQ',true)+wfBtn(s,'rt-btn','Waterfall',true)+micsBtn(s,'rt-btn','Mics',true)+thruBtn(s,'rt-btn','Through',true)+'</div></div>';
   return '<div class="rt-top">'+wordmark(s,'rt-wm','Drenched')+segMode(s)+segAB(s)+'</div>'+
    '<div class="rt-round"><div class="rt-ph">'+photoEl(s,340,340)+'</div>'+(s.graph==='eq'?eqSVG(s,620,620,s.eqCur,{main:true,polar:{cx:310,cy:310,r0:188,r1:276}}):polarSVG('rotunda',s,620,{r0:188,r1:276}))+'<div class="rt-lk">'+linkCtl(s)+'</div></div>'+side+
    '<div class="rt-strip">'+hintText(s)+meters()+'</div>';},
 
  material:function(s){var sp=spOf(s),ss=s.size/100,CP=positionsOf(s);
   var c=function(k){return '<div class="ma-c'+(k==='mix'?' mix':'')+'">'+knobEl(s,k,56,'material')+roEl(s,k,'',true)+'<span class="nm">'+P[k].l+ovrEl(s,k)+labBtns(s,k)+'</span></div>';};
-  var ctl=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="ma-ctl">'+c('mix')+MAIN.map(c).join('')+'<div class="ma-acts"><button class="ma-btn" data-act="freeze" aria-pressed="'+s.freeze+'">'+ICON.freeze+'Freeze</button><button class="ma-btn" data-act="match">'+ICON.match+'Match a room</button><button class="ma-btn" data-act="adv" aria-expanded="'+s.adv+'">'+ICON.more+'All parameters</button>'+eqBtn(s,'ma-btn',null,true)+wfBtn(s,'ma-btn',null,true)+micsBtn(s,'ma-btn',null,true)+'</div></div>';
+  var ctl=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="ma-ctl">'+c('mix')+MAIN.map(c).join('')+'<div class="ma-acts"><button class="ma-btn" data-act="freeze" aria-pressed="'+s.freeze+'">'+ICON.freeze+'Freeze</button><button class="ma-btn" data-act="match">'+ICON.match+'Match a room</button><button class="ma-btn" data-act="adv" aria-expanded="'+s.adv+'">'+ICON.more+'All parameters</button>'+eqBtn(s,'ma-btn',null,true)+wfBtn(s,'ma-btn',null,true)+micsBtn(s,'ma-btn',null,true)+thruBtn(s,'ma-btn',null,true)+'</div></div>';
   return '<div class="ma-top">'+wordmark(s,'ma-wm','DRENCHED')+segMode(s)+segAB(s)+'</div>'+
    '<div class="ma-head"><h3'+(sp.name.length>18?' class="lg"':'')+' title="'+esc(sp.name)+'">'+esc(titleOf(sp))+'</h3><span class="sub"><i></i>'+esc(sp.mat)+', '+vol(sp)+', '+f1(sp.W*ss)+' \u00d7 '+f1(sp.D*ss)+' \u00d7 '+f1(sp.H*ss)+' m</span><div class="nav">'+prevNext(s)+'<button class="ma-link" data-act="browse" aria-expanded="'+s.browse+'">All spaces</button></div></div>'+
    '<div class="ma-graph"><span class="lbl">'+gt(s,'Decay by frequency','Wet EQ')+linkCtl(s)+'<span style="margin-left:auto">RT60 '+esc(fmt(s,'decay'))+', pre-delay '+esc(fmt(s,'pre'))+'</span></span>'+graphSVG('material',s,538,296,{m:[44,18,10,26]})+'</div>'+
@@ -1136,7 +1174,7 @@ var COMPOSE={
   var row=function(k){return '<div class="fo-row'+(k==='pre'?' pre':'')+'"><span class="nm">'+P[k].l+ovrEl(s,k)+'</span>'+slideEl(s,k)+roEl(s,k)+lockBtn(s,k,P[k].l)+'</div>';};
   var page=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="fo-page"><div class="fo-col"><span class="hd">'+esc(sp.no)+'</span><p><b>'+esc(sp.place)+'.</b> '+esc(sp.mat)+', '+vol(sp)+'. '+(sp.algorithm?esc(sp.rec):'Captured '+esc(sp.date)+' with '+esc(sp.rec.toLowerCase()))+'.</p><div class="dl"><span>Listener</span><span>'+esc(fmt(s,'dist'))+' from the source</span><span>Early</span><span>'+e.e+' dB</span><span>Tail</span><span>'+e.t+' dB</span><span>Pre-delay</span><span>'+esc(fmt(s,'pre'))+'</span></div></div>'+
    '<div class="fo-col fo-fig"><span class="hd">'+gt(s,'Fig. 1, decay time by frequency','Fig. 1, wet EQ')+linkCtl(s,'end')+'</span>'+graphSVG('folio',s,468,236,{m:[48,18,12,24]})+'<p class="fc">'+gt(s,'Solid as set, dashed as captured'+(s.link?'':', faint the other side')+'. Drag a point to change one band.','The reverb alone, shaped band by band. Double-click to add a band.')+'</p></div>'+
-   '<div class="fo-col"><span class="hd">Settings</span>'+MAIN.map(row).join('')+'<div class="fo-mix">'+knobEl(s,'mix',44,'folio')+'<div class="ml">'+roEl(s,'mix')+'<span>Mix, dry to wet '+lockBtn(s,'mix','Mix')+'</span></div><div class="fo-acts"><button class="fo-btn" data-act="freeze" aria-pressed="'+s.freeze+'">Freeze</button><button class="fo-btn" data-act="match">Match</button><button class="fo-btn" data-act="adv" aria-expanded="'+s.adv+'">More</button>'+eqBtn(s,'fo-btn','EQ')+wfBtn(s,'fo-btn')+micsBtn(s,'fo-btn')+'</div></div></div></div>';
+   '<div class="fo-col"><span class="hd">Settings</span>'+MAIN.map(row).join('')+'<div class="fo-mix">'+knobEl(s,'mix',44,'folio')+'<div class="ml">'+roEl(s,'mix')+'<span>Mix, dry to wet '+lockBtn(s,'mix','Mix')+'</span></div><div class="fo-acts"><button class="fo-btn" data-act="freeze" aria-pressed="'+s.freeze+'">Freeze</button><button class="fo-btn" data-act="match">Match</button><button class="fo-btn" data-act="adv" aria-expanded="'+s.adv+'">More</button>'+eqBtn(s,'fo-btn','EQ')+wfBtn(s,'fo-btn')+micsBtn(s,'fo-btn')+thruBtn(s,'fo-btn')+'</div></div></div></div>';
   return '<div class="fo-hero">'+photoEl(s,0,0,'position:absolute;inset:0')+'<div class="fo-top">'+wordmark(s,'fo-wm','Drenched')+segMode(s)+segAB(s)+'</div><div class="fo-title"><div><span class="kick">'+esc(sp.place)+'</span><h3 title="'+esc(sp.name)+'">'+nameHTML(parts.join(' '))+(parts.length?' ':'')+'<em>'+nameHTML(last)+'</em></h3></div><div class="fo-side">'+(CP?posCtl(s,CP,'fo-cp'):'')+'<div class="nav">'+prevNext(s)+'<button class="fo-link" data-act="browse" aria-expanded="'+s.browse+'">All spaces</button></div></div></div></div>'+page+
    '<div class="fo-foot"><span class="no">DRENCHED, '+esc(sp.no.toUpperCase())+'</span>'+hintText(s)+meters()+'</div>';}
 

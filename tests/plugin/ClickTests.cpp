@@ -113,6 +113,14 @@ TEMPLATE_LIST_TEST_CASE ("No control clicks when it jumps from one end of its ra
         REQUIRE (control != nullptr);
         auto* mix = find (*p, ParamIDs::mix);
         mix->setValueNotifyingHost (mix->convertTo0to1 (50.0f));
+
+        // Off, the amount of it does nothing. The valve radio bends the tone and lets it through.
+        if (juce::String (id) == ParamIDs::throughAmount)
+        {
+            auto* through = find (*p, ParamIDs::through);
+            through->setValueNotifyingHost (through->convertTo0to1 (static_cast<float> (PlayedThrough::Thing::valveRadio)));
+        }
+
         control->setValueNotifyingHost (from);
 
         Tone tone { *p };

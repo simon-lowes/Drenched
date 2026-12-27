@@ -14,6 +14,7 @@ var NEWS=[
   [207,'Level match','Spaces differ in how loud they play. This button in Spaces brings them close together, so louder no longer sounds better.','browse','Spaces'],
   [242,'More places for your mics','Many recorded spaces have extra measured spots. Choose one in Mics and it downloads.','mics','Mics']]],
  ['Sound',[
+  [256,'Through a radio or a closed door','Through plays the sound through one of 24 things before the space hears it: a telephone, a kitchen radio, a megaphone, the wall next door. Each has its picture, and a slider for how much.','thru','Through'],
   [243,'Morph the tail alone','In All parameters, Tail beside Morph keeps this space\u2019s early reflections and moves only the long part after them to the other space.'],
   [236,'Recordings die away naturally','A recorded reverb now fades to nothing instead of stopping at its own hiss. Projects you have saved keep the end they had.'],
   [220,'Echo, Drive and De-ess','In All parameters, for the sound on its way into the reverb: repeats in time with the song, warmth to grit, and softer esses. The dry sound stays as it is.'],

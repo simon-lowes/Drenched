@@ -24,6 +24,7 @@ add_executable(drenched_tests
     DeEsserTests.cpp
     InputDriveTests.cpp
     InputEchoTests.cpp
+    PlayedThroughTests.cpp
     FocusedDuckerTests.cpp
     SmoothChangeTests.cpp
     AnalysisTests.cpp

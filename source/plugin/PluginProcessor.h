@@ -19,6 +19,7 @@
 #include <drenched/ConvolutionReverb.h>
 #include <drenched/KernelBuilder.h>
 #include <drenched/LoadMeter.h>
+#include <drenched/PlayedThrough.h>
 #include <drenched/RecordedResponse.h>
 #include <drenched/ResponseAnalysis.h>
 #include <drenched/Ringing.h>
@@ -695,6 +696,7 @@ private:
         Setting deEss;
         Setting drive;
         Setting echo, echoTime, echoNote;
+        Setting through, throughAmount;
         Setting morph;
         Setting morphTail;
         std::array<Setting, micGroupSlots> micGroupLevel {}, micGroupMute {};
@@ -820,6 +822,7 @@ private:
 
     SoundCheck soundCheck;
     int soundCheckChannels = 2; // of the main input, that it plays into. Written in prepareToPlay.
+    PlayedThrough through;      // what the sound comes through on its way in; audio thread
     SoundCheck::Reverb reverbNow() const; // message thread
     juce::String irRemark;  // what there is to say of the impulse response loaded last; message thread
     int filesBeingRead = 0; // impulse responses chosen that don't play yet; message thread
