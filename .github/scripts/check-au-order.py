@@ -1,15 +1,14 @@
 """Checks that the Audio Unit lists its parameters in the order people's songs were made with.
 
-Logic and GarageBand keep automation by a parameter's place in that list, and auval prints the
-list as they get it. First come the 135 parameters of build 467, a beta people have made songs
-with, which JUCE sorts by its number for each id; then every newer one, in the order it was added
-(see "New parameters leave the ones before them where an Audio Unit listed them" in
-tests/plugin/SessionTests.cpp).
+Logic and GarageBand keep automation by a parameter's place in that list, which
+list-au-parameters.cpp prints as they get it. First come the 135 parameters of build 467, a beta
+people have made songs with, which JUCE sorts by its number for each id; then every newer one, in
+the order it was added (see "New parameters leave the ones before them where an Audio Unit listed
+them" in tests/plugin/SessionTests.cpp).
 
-Usage: python3 check-au-order.py <auval's output> tests/sessions/parameters.txt
+Usage: python3 check-au-order.py <list-au-parameters' output> tests/sessions/parameters.txt
 """
 
-import re
 import sys
 
 IN_BUILD_467 = 135
@@ -25,8 +24,8 @@ def number_of(parameter):
     return number & 0x7fffffff
 
 
-with open(sys.argv[1], encoding="utf-8", errors="replace") as output:
-    listed = [int(number) for number in re.findall(r"^Parameter ID:(\d+)", output.read(), re.MULTILINE)]
+with open(sys.argv[1], encoding="utf-8") as output:
+    listed = [int(line) for line in output]
 
 with open(sys.argv[2], encoding="utf-8") as shipped:
     parameters = [line.split()[0] for line in shipped if line.strip() and not line.startswith("#")]

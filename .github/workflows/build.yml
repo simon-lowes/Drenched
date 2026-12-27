@@ -252,8 +252,7 @@ jobs:
           APP=$(find build -type d -name "Drenched.app" -path "*Release*" | head -n 1)
           plutil -extract NSMicrophoneUsageDescription raw "$APP/Contents/Info.plist"
 
-      # Logic and GarageBand only load Audio Units that pass Apple's auval. They keep automation
-      # by a parameter's place in the Audio Unit's list, which auval prints: that must stay.
+      # Logic and GarageBand only load Audio Units that pass Apple's auval.
       - name: Validate Audio Unit (auval)
         if: runner.os == 'macOS'
         shell: bash
@@ -263,8 +262,16 @@ jobs:
           cp -R "$AU" ~/Library/Audio/Plug-Ins/Components/
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           auval -a | grep -i drenched || true
-          auval -strict -v aufx Drn1 Drnc | tee auval.log
-          python3 .github/scripts/check-au-order.py auval.log tests/sessions/parameters.txt
+          auval -strict -v aufx Drn1 Drnc
+
+      # They keep automation by a parameter's place in the Audio Unit's list, so that must stay.
+      - name: Check the order of the Audio Unit's parameters
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          clang++ -std=c++20 -Wall -Wextra -Werror .github/scripts/list-au-parameters.cpp -framework AudioToolbox -o list-au-parameters
+          ./list-au-parameters aufx Drn1 Drnc > au-parameters.txt
+          python3 .github/scripts/check-au-order.py au-parameters.txt tests/sessions/parameters.txt
 
       # clap-validator (MIT) ships 64-bit only, so the 32-bit CLAP is left to pluginval's
       # VST3 checks of the same code.

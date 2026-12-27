@@ -88,7 +88,7 @@ Rules:
   beside its id in `source/plugin/Parameters.h`). Logic and GarageBand keep automation by a
   parameter's place in the Audio Unit's list, which goes by that number first: one that
   shared an older one's would move it, and a song's automation would play another control.
-  A session test works that list out, and the macOS build checks the one Apple's auval sees.
+  A session test works that list out, and the macOS build checks the one the Audio Unit gives.
 - `spaces.txt` lists every space that has shipped, which sessions and scenes name by
   id. Never remove, reorder or rename one. A new space is added to it, and a recording
   replaced on purpose gets a new fingerprint, both with `DRENCHED_UPDATE_SESSIONS=1`.
