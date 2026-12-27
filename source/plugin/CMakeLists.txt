@@ -110,6 +110,7 @@ set_source_files_properties(PluginProcessor.cpp PROPERTIES COMPILE_DEFINITIONS
     "DRENCHED_BUILD_NUMBER=\"${DRENCHED_BUILD_NUMBER}\";DRENCHED_COMMIT=\"${DRENCHED_COMMIT}\"")
 
 target_sources(Drenched PRIVATE
+    AppInput.cpp
     CrashReports.cpp
     DisplayWindow.cpp
     DrySounds.cpp
@@ -222,6 +223,16 @@ target_link_libraries(Drenched
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+# The standalone app's own class, in place of the one JUCE makes (see StandaloneApp.cpp).
+if(TARGET Drenched_Standalone)
+    target_sources(Drenched_Standalone PRIVATE StandaloneApp.cpp)
+    target_compile_definitions(Drenched_Standalone PRIVATE JUCE_USE_CUSTOM_PLUGIN_STANDALONE_APP=1)
+    if(APPLE)
+        target_sources(Drenched_Standalone PRIVATE MicrophonePermission.mm)
+        target_link_libraries(Drenched_Standalone PRIVATE "-framework AVFoundation")
+    endif()
+endif()
 
 if(MSVC AND CMAKE_SIZEOF_VOID_P EQUAL 4)
     # The 32-bit standalone app gets 4 GB of address space on 64-bit Windows, not 2.

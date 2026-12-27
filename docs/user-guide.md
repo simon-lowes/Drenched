@@ -19,8 +19,6 @@ You need macOS 11 or later (Apple Silicon or Intel), or Windows 10 or 11 (32 or 
 
 The plug-ins go in `/Library/Audio/Plug-Ins` (Components, VST3 and CLAP), the app in `/Applications`, and this guide in `/Library/Application Support/Drenched`.
 
-The first time the app uses your audio input, macOS asks whether Drenched may use the microphone. Choose **Allow**, or the app hears silence. You can change it later in System Settings > Privacy & Security > Microphone.
-
 If you were sent a plug-in on its own rather than the installer, clear the quarantine flag before loading it, for example:
 
 ```sh
@@ -62,6 +60,12 @@ Either way, your own files stay: captures and dropped impulse responses in Docum
 ### Finding it in your host
 
 If Drenched doesn't appear, rescan plug-ins in your host. Logic Pro lists it under Audio Units > Drenched.
+
+### Using the app without a DAW
+
+The app plays your computer's audio input through Drenched. It starts with the input muted, so that your loudspeakers can't feed back into a microphone. To play through it, click **Options** at the top left of its window, choose **Audio/MIDI Settings** and untick **Mute audio input**. That window is also where you pick the input, the output and the buffer size.
+
+While the input is muted, the app doesn't open it at all. So macOS asks whether Drenched may use the microphone only when you first switch the input on (to macOS, every audio input is a microphone). Choose **Allow**, or the app hears nothing. You can change it later in System Settings > Privacy & Security > Microphone, and macOS may ask again after you install a newer build. Bluetooth headphones also keep their full sound this way, which most lose while their own microphone is in use.
 
 ## First look
 
@@ -482,7 +486,7 @@ Records a real room as an impulse response. It is saved as a dated WAV in **Docu
 
 #### On this track
 
-Put Drenched on a track whose input is the room microphone (in the standalone app, choose your interface's input). One or two microphones are used. For a sweep, turn input monitoring on and set the speakers to a comfortable level; while it runs, the outputs play only the sweep. For a clap, clap once sharply where the sound should come from, then keep still while the room rings out.
+Put Drenched on a track whose input is the room microphone (in the standalone app, choose your interface's input and [switch it on](#using-the-app-without-a-daw)). One or two microphones are used. For a sweep, turn input monitoring on and set the speakers to a comfortable level; while it runs, the outputs play only the sweep. For a clap, clap once sharply where the sound should come from, then keep still while the room rings out.
 
 Click **Start capture**; **Stop capture** cancels. Drenched tells you if the mic heard almost nothing or a sweep clipped. Changing audio settings mid-capture drops the take.
 

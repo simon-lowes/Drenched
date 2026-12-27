@@ -1,10 +1,17 @@
 // Prints the number, width and height of each of a program's windows on the screen, the largest first, and
 // "whole", or "cut" if a part of it is beyond the screen: find-window PROCESS_ID. screencapture takes a
-// picture of one window by its number.
+// picture of one window by its number. Without a process id it prints which program each window on the
+// screen belongs to.
 import AppKit
 
-let process = Int (CommandLine.arguments[1]) ?? 0
 let windows = CGWindowListCopyWindowInfo ([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+
+guard CommandLine.arguments.count > 1, let process = Int (CommandLine.arguments[1]) else
+{
+    windows.forEach { print ($0[kCGWindowOwnerName as String] as? String ?? "unknown") }
+    exit (0)
+}
+
 var found: [(number: Int, place: CGRect)] = []
 
 for window in windows where window[kCGWindowOwnerPID as String] as? Int == process

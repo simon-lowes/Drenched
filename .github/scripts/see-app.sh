@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Opens an app on a Mac as a person would, waits until its window shows the interface, checks that the
-# whole of it is on the screen, and keeps two pictures: the window alone (PICTURE.png), and the screen,
-# with whatever the system asks about the app (PICTURE-screen.png).
+# whole of it is on the screen and that macOS asks nothing about the app yet, and keeps two pictures: the
+# window alone (PICTURE.png), and the screen (PICTURE-screen.png).
 #
 #     see-app.sh APP PICTURE.png [SECONDS]
 set -euo pipefail
@@ -28,14 +28,28 @@ while (( SECONDS - began < patience )); do
     if seen=$(python3 "$here/check-window.py" "$picture"); then
         echo "$name after $(( SECONDS - began )) s: $seen"
         screencapture -x "${picture%.png}-screen.png" || true
+        around=$("$tools/find-window" | sort -u)
         kill "$process"
-        [ "${window##* }" = whole ] && exit 0
-        echo "Its window reaches beyond the screen, or lies under the menu bar or the Dock."
-        exit 1
+        echo "On the screen: ${around//$'\n'/, }"
+
+        if [ "${window##* }" != whole ]; then
+            echo "Its window reaches beyond the screen, or lies under the menu bar or the Dock."
+            exit 1
+        fi
+
+        # Such as the microphone question, which is for when the input is switched on.
+        if grep -qx UserNotificationCenter <<< "$around"; then
+            echo "macOS asks something as the app starts: see the picture of the screen."
+            exit 1
+        fi
+
+        exit 0
     fi
 done
 
 echo "$name didn't show its interface in $patience s. $seen"
 screencapture -x "${picture%.png}-screen.png" || true
+around=$("$tools/find-window" | sort -u)
+echo "On the screen: ${around//$'\n'/, }"
 find ~/Library/Logs/DiagnosticReports -name "$name*" -exec head -c 6000 {} \; 2>/dev/null || true
 exit 1
