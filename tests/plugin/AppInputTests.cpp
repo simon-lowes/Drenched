@@ -131,6 +131,17 @@ namespace
         DeviceType* type = nullptr;
     };
 
+    /** The first device manager has JUCE look for MIDI devices, and in a Debug build JUCE then
+        complains, once, where Linux has no sequencer. This looks before it, and expects that. */
+    struct MidiDevices
+    {
+        MidiDevices()
+        {
+            const testing::ExpectJuceAssertions noSequencer;
+            juce::MidiInput::getAvailableDevices();
+        }
+    };
+
     /** The app from its start to its end, as StandaloneApp.cpp and JUCE's StandalonePluginHolder
         have it. */
     struct App
@@ -138,14 +149,6 @@ namespace
         App (Computer& computer, juce::PropertySet& settingsToUse, AppInput::Permission permissionNow = AppInput::Permission::given)
             : devices (computer), settings (settingsToUse), permission (permissionNow)
         {
-            {
-                // JUCE looks for MIDI devices when it reads a saved setup, and in a Debug build
-                // complains, once, where Linux has no sequencer.
-                const testing::ExpectJuceAssertions noSequencer;
-                juce::MidiInput::getAvailableDevices();
-                juce::MidiOutput::getAvailableDevices();
-            }
-
             AppInput::setAside (settings);
             mute = settings.getBoolValue ("shouldMuteInput", true);
             devices.initialise (0, 2, settings.getXmlValue ("audioSetup").get(), true);
@@ -210,6 +213,7 @@ namespace
 
         bool muted() const { return static_cast<bool> (mute.getValue()); }
 
+        MidiDevices midi; // before the device manager
         Devices devices;
         juce::PropertySet& settings;
         AppInput::Permission permission;
