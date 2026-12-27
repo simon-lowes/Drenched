@@ -45,6 +45,7 @@ namespace drenched
 
 class DrenchedProcessor final : public juce::AudioProcessor,
                                 public clap_juce_extensions::clap_properties,
+                                public clap_juce_extensions::clap_juce_audio_processor_capabilities,
                                 private juce::Timer,
                                 private juce::ValueTree::Listener
 {
@@ -70,6 +71,12 @@ public:
     /** The Bypass parameter: the interface's Bypass button and the host's bypass switch.
         While it is on, processBlock plays as processBlockBypassed does. */
     juce::AudioProcessorParameter* getBypassParameter() const override;
+
+    /** Pages of eight knobs for a controller (KnobPages.h), in CLAP hosts that take them. */
+    bool supportsRemoteControls() const noexcept override { return true; }
+    std::uint32_t remoteControlsPageCount() noexcept override;
+    bool remoteControlsPageFill (std::uint32_t pageIndex, juce::String& sectionName, std::uint32_t& pageID, juce::String& pageName,
+                                 std::array<juce::AudioProcessorParameter*, CLAP_REMOTE_CONTROLS_COUNT>& knobs) noexcept override;
 
     juce::AudioProcessorEditor* createEditor() override;
     bool hasEditor() const override { return true; }

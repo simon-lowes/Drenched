@@ -264,6 +264,15 @@ jobs:
           auval -a | grep -i drenched || true
           auval -strict -v aufx Drn1 Drnc
 
+      # They keep automation by a parameter's place in the Audio Unit's list, so that must stay.
+      - name: Check the order of the Audio Unit's parameters
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          clang++ -std=c++20 -Wall -Wextra -Werror .github/scripts/list-au-parameters.cpp -framework AudioToolbox -o list-au-parameters
+          ./list-au-parameters aufx Drn1 Drnc > au-parameters.txt
+          python3 .github/scripts/check-au-order.py au-parameters.txt tests/sessions/parameters.txt
+
       # clap-validator (MIT) ships 64-bit only, so the 32-bit CLAP is left to pluginval's
       # VST3 checks of the same code.
       - name: Validate CLAP (clap-validator)
