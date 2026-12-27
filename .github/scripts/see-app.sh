@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Opens an app on a Mac as a person would, waits until its window shows the interface, and keeps two
+# pictures: the window alone (PICTURE.png), and the whole screen, with whatever the system asks about
+# the app (PICTURE-screen.png).
+#
+#     see-app.sh APP PICTURE.png [SECONDS]
+set -euo pipefail
+
+app=$1 picture=$2 patience=${3:-90}
+here=$(cd "$(dirname "$0")" && pwd)
+name=$(basename "$app" .app)
+tools=$(mktemp -d)
+mkdir -p "$(dirname "$picture")"
+swiftc -O -o "$tools/find-window" "$here/find-window.swift"
+
+open -n "$app"
+began=$SECONDS
+seen="It hasn't started."
+
+while (( SECONDS - began < patience )); do
+    sleep 2
+    process=$(pgrep -nx "$name" || true)
+    [ -n "$process" ] || { seen="It isn't running."; continue; }
+    window=$("$tools/find-window" "$process" | head -1)
+    [ -n "$window" ] || { seen="It has no window."; continue; }
+    screencapture -x -o -l"${window%% *}" "$picture" || { seen="Its window can't be photographed."; continue; }
+
+    if seen=$(python3 "$here/check-window.py" "$picture"); then
+        echo "$name after $(( SECONDS - began )) s: $seen"
+        screencapture -x "${picture%.png}-screen.png" || true
+        kill "$process"
+        exit 0
+    fi
+done
+
+echo "$name didn't show its interface in $patience s. $seen"
+screencapture -x "${picture%.png}-screen.png" || true
+find ~/Library/Logs/DiagnosticReports -name "$name*" -exec head -c 6000 {} \; 2>/dev/null || true
+exit 1
