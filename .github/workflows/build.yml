@@ -86,6 +86,49 @@ jobs:
           path: ${{ runner.temp }}/seen
           retention-days: 3
 
+  small-trial-windows:
+    name: Trial, a smaller installer for Windows
+    if: github.event_name == 'pull_request'
+    runs-on: windows-2022
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          run-id: 52109502585
+          github-token: ${{ github.token }}
+          name: Drenched-Windows
+          path: dist
+      - name: Build, install and compare
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          "Inno Setup $((Get-Item $iscc).VersionInfo.ProductVersion)"
+          foreach ($script in 'DrenchedTrial', 'Drenched') {
+            $clock = [Diagnostics.Stopwatch]::StartNew()
+            & $iscc /Q "/DAppVersion=0.1.0" "/DBuild=649" "/DSource=$PWD\dist" "/O$PWD\$script" "packaging\windows\$script.iss"
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            $setup = (Get-ChildItem "$script\*.exe")[0]
+            "{0}: {1:n0} bytes, built in {2:n0} s" -f $script, $setup.Length, $clock.Elapsed.TotalSeconds
+            $clock.Restart()
+            $run = Start-Process $setup.FullName -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -PassThru
+            $most = 0
+            while (-not $run.WaitForExit(200)) { Get-Process -Name "$($setup.BaseName)*" -ErrorAction SilentlyContinue | ForEach-Object { $most = [Math]::Max($most, $_.PeakWorkingSet64) } }
+            "installed in {0:n0} s with {1:n0} MB of memory, exit code {2}" -f $clock.Elapsed.TotalSeconds, ($most / 1MB), $run.ExitCode
+            foreach ($pair in @("dist\Drenched.exe", "$env:ProgramFiles\Drenched\Drenched.exe"),
+                              @("dist\CLAP\64-bit\Drenched.clap", "$env:CommonProgramFiles\CLAP\Drenched.clap"),
+                              @("dist\CLAP\32-bit\Drenched.clap", "${env:CommonProgramFiles(x86)}\CLAP\Drenched.clap"),
+                              @("dist\Drenched.vst3\Contents\x86_64-win\Drenched.vst3", "$env:CommonProgramFiles\VST3\Drenched.vst3\Contents\x86_64-win\Drenched.vst3"),
+                              @("dist\Drenched.vst3\Contents\x86-win\Drenched.vst3", "$env:CommonProgramFiles\VST3\Drenched.vst3\Contents\x86-win\Drenched.vst3")) {
+              if ((Get-FileHash $pair[0]).Hash -ne (Get-FileHash $pair[1]).Hash) { "different: $($pair[1])"; exit 1 }
+            }
+            "every file as it was built"
+            $uninstall = (Get-ChildItem "$env:ProgramFiles\Drenched\unins*.exe")[0].FullName
+            Start-Process $uninstall -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES' -Wait
+          }
+
   server:
     name: Activation server
     if: github.event_name != 'schedule'
@@ -518,6 +561,15 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: bash .github/scripts/see-app.sh /Applications/Drenched.app "$RUNNER_TEMP/window/drenched-on-macos.png"
+
+      - name: "Trial: the same with its input switched on"
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p ~/Library/"Application Support"
+          echo '<?xml version="1.0" encoding="UTF-8"?><PROPERTIES><VALUE name="shouldMuteInput" val="0"/></PROPERTIES>' > ~/Library/"Application Support"/Drenched.settings
+          bash .github/scripts/see-app.sh /Applications/Drenched.app "$RUNNER_TEMP/window/input-on.png" || true
+          rm ~/Library/"Application Support"/Drenched.settings
 
       - name: Keep the picture of the window (macOS)
         if: runner.os == 'macOS' && !cancelled()
