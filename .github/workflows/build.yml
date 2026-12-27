@@ -67,6 +67,47 @@ jobs:
           echo "Random test: DRENCHED_UI_SEED=$DRENCHED_UI_SEED DRENCHED_UI_ACTIONS=$DRENCHED_UI_ACTIONS"
           npm test
 
+  # The same tests in WebKit, the engine that draws the interface on a Mac and on Linux; the job
+  # above uses Chromium's, which is Windows's. On a Mac, for its fonts and its graphics.
+  interface-webkit:
+    name: Interface (WebKit, macOS)
+    if: github.event_name != 'schedule'
+    runs-on: macos-15
+    env:
+      DRENCHED_UI_BROWSER: webkit
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install Playwright and WebKit
+        working-directory: tests/ui
+        run: npm ci && npx playwright install webkit
+      # A Mac's Tab key passes over plain buttons and checkboxes until Keyboard navigation is
+      # switched on in its settings, as it is for somebody who works from the keyboard.
+      - name: Let Tab reach every control
+        run: defaults write NSGlobalDomain AppleKeyboardUIMode -int 3
+      - name: How long each look takes to show a change
+        working-directory: tests/ui
+        run: node redraw-times.mjs
+      # What the interface looks like on a Mac, for anyone without one.
+      - name: Pictures of every look
+        working-directory: tests/ui
+        run: node pictures.mjs "$RUNNER_TEMP/interface-mac"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: interface-mac
+          path: ${{ runner.temp }}/interface-mac
+          retention-days: 3
+      - name: Tests
+        working-directory: tests/ui
+        env:
+          DRENCHED_UI_ACTIONS: '50'
+        run: |
+          export DRENCHED_UI_SEED=$(( GITHUB_RUN_NUMBER * 100 ))
+          echo "Random test: DRENCHED_UI_SEED=$DRENCHED_UI_SEED DRENCHED_UI_ACTIONS=$DRENCHED_UI_ACTIONS"
+          node --test interface.test.mjs
+
   build:
     name: ${{ matrix.name }}
     if: github.event_name != 'schedule'

@@ -531,13 +531,13 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
    spot, so the window itself is the veil. Their places are set by app.js tourFit. */
 .tour[role="dialog"]{position:absolute;inset:0;z-index:31}
 .tour.welcome{background:rgba(0,0,0,.55)}
-.tour-spot{display:none;position:absolute;border-radius:calc(var(--rad,6px) + 4px);box-shadow:0 0 0 2000px rgba(0,0,0,.55),0 0 0 1.5px var(--ac);transition:left .4s cubic-bezier(.2,.7,.2,1),top .4s cubic-bezier(.2,.7,.2,1),width .4s cubic-bezier(.2,.7,.2,1),height .4s cubic-bezier(.2,.7,.2,1)}
+.tour-spot{display:none;position:absolute;border-radius:calc(var(--rad,6px) + 4px);box-shadow:0 0 0 2000px rgba(0,0,0,.55),0 0 0 1.5px var(--ac)}
 /* the soft halo round the ring needs color-mix(). Behind @supports, not as a second box-shadow:
    with var() in it, a web view without color-mix() (WKWebView before Safari 16.2) would accept
    that declaration and then drop the whole shadow, veil and ring with it. */
 @supports (color:color-mix(in srgb,red,blue)){.tour-spot{box-shadow:0 0 0 2000px rgba(0,0,0,.55),0 0 0 1.5px var(--ac),0 0 0 7px color-mix(in srgb,var(--ac) 22%,transparent)}}
 .tour.lit .tour-spot{display:block}
-.tour-card{position:absolute;width:320px;padding:16px 18px 14px;background:var(--p);color:var(--tx);border:1px solid var(--ln);border-radius:var(--rad2,10px);box-shadow:0 18px 48px rgba(0,0,0,.45);font:13px/1.5 var(--fui);transition:left .4s cubic-bezier(.2,.7,.2,1),top .4s cubic-bezier(.2,.7,.2,1)}
+.tour-card{position:absolute;width:320px;padding:16px 18px 14px;background:var(--p);color:var(--tx);border:1px solid var(--ln);border-radius:var(--rad2,10px);box-shadow:0 18px 48px rgba(0,0,0,.45);font:13px/1.5 var(--fui)}
 .tour.welcome .tour-card{width:400px;padding:22px 26px 20px}
 .tour-hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .tour-card h2{margin:0;font:500 18px/1.2 var(--fdisp,var(--fui));letter-spacing:-.01em}
@@ -549,7 +549,6 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .tour-sp{flex:1}
 .tour-b{border:1px solid var(--ln);background:transparent;border-radius:var(--rad,6px);padding:6px 12px;font-size:12px;color:var(--tx)}
 .tour-card .cgo{border:0;border-radius:var(--rad,6px);padding:7px 16px;background:var(--ac);color:var(--onac,#111);font-size:12.5px;font-weight:600}
-@media (prefers-reduced-motion:reduce){.tour-spot,.tour-card{transition:none}}
 /* The licence: the trial notice and the activation dialog, which reuses the capture dialog's frame. */
 .licchip{flex:none;margin:0 6px 0 12px;border:1px solid var(--ln);border-radius:999px;background:var(--p);color:var(--tx2);padding:3px 11px;font:11.5px/1.4 var(--fui);white-space:nowrap}
 .licchip u{text-decoration:none;color:var(--ac);font-weight:600;margin-left:2px}
@@ -580,7 +579,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 @media (prefers-reduced-motion:reduce){.lic .ldisc::before{transition:none}}
 .rep textarea{height:112px;resize:vertical;font:13.5px/1.45 var(--fui);letter-spacing:0;word-break:normal}
 .rep input{font:13.5px/1.4 var(--fui);letter-spacing:0}
-.rep .rpre{max-height:170px;overflow:auto;margin:6px 0 0;padding:8px 10px;border:1px solid var(--ln);border-radius:var(--rad,6px);background:var(--g);color:var(--tx2);font:11px/1.45 var(--fnum,ui-monospace,monospace);white-space:pre-wrap;word-break:break-word}
+.rep .rpre{max-height:170px;overflow:auto;margin:6px 0 0;padding:8px 10px;border:1px solid var(--ln);border-radius:var(--rad,6px);background:var(--g);color:var(--tx2);font:11px/1.45 var(--fnum,system-ui,ui-monospace,monospace);white-space:pre-wrap;word-break:break-word}
 .rep .cft .lsm{padding:6px 12px}
 .ib{width:30px;height:30px;display:inline-grid;place-items:center;border:0;background:transparent;color:var(--tx2);border-radius:var(--rad);padding:0}
 .ib:hover{color:var(--tx)}
@@ -602,7 +601,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
    pointer can travel onto the tag. While the control is adjusted (.val) only the name and
    value stay. */
 .screen{--tip-bg:var(--tx);--tip-tx:var(--g)}
-.tip{position:absolute;left:0;top:0;z-index:12;max-width:380px;padding:7px 11px 8px;border-radius:var(--rad,6px);background:var(--tip-bg);color:var(--tip-tx);font:12px/1.4 var(--fui);font-weight:400;letter-spacing:0;text-transform:none;text-align:left;text-shadow:none;box-shadow:0 8px 28px rgba(0,0,0,.28);animation:tipin .1s linear}
+.tip{position:absolute;left:0;top:0;z-index:12;width:max-content;max-width:380px;padding:7px 11px 8px;border-radius:var(--rad,6px);background:var(--tip-bg);color:var(--tip-tx);font:12px/1.4 var(--fui);font-weight:400;letter-spacing:0;text-transform:none;text-align:left;text-shadow:none;box-shadow:0 8px 28px rgba(0,0,0,.28);animation:tipin .1s linear}
 .tip::before{content:"";position:absolute;left:0;right:0;height:10px}
 .tip.up::before{bottom:-10px}.tip.dn::before{top:-10px}
 .tip::after{content:"";position:absolute;left:var(--ax,50%);width:8px;height:8px;margin-left:-4px;background:var(--tip-bg);transform:rotate(45deg)}
@@ -744,7 +743,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 
 /* ========== 2 Section: the drawing sheet ========== */
 .s-section{--g:#0B1E33;--p:#102841;--r:#17395A;--ln:#27507A;--grid:#163450;--line:#B9CFE4;--tx:#F2EEE4;--tx2:#A9BDD1;--ac:#FF6A3D;--ac2:#F2EEE4;--onac:#1A0A04;--warn:#FF6A3D;--focus:#FFFFFF;--num:#F2EEE4;--mtr:#B9CFE4;
-  --fui:'Instrument Sans',system-ui,sans-serif;--fnum:'Geist Mono',ui-monospace,monospace;--rad:0px;--rad2:0px;--rosz:12px;font-stretch:88%}
+  --fui:'Instrument Sans',system-ui,sans-serif;--fnum:'Geist Mono',system-ui,ui-monospace,monospace;--rad:0px;--rad2:0px;--rosz:12px;font-stretch:88%}
 .s-section.stage{--g:#07172A;--p:#0B2039;--r:#132F4D;--ln:#2E5A86;--grid:#143252;--line:#D9E5F1;--tx:#FFFFFF;--tx2:#C6D5E3}
 .s-section .k-tr{stroke:var(--grid);stroke-width:1}.s-section .k-val{stroke:var(--tx);stroke-width:1.5}.s-section .k-body{fill:none;stroke:var(--line);stroke-width:1}.s-section .k-ptr{stroke:var(--tx);stroke-width:1.5}
 .s-section .dg .gr{stroke:var(--grid)}.s-section .dg .dg-cur{stroke:var(--tx);stroke-width:1.5}.s-section .dg .dg-cap{stroke:var(--line);stroke-dasharray:5 4}.s-section .dg .nd{fill:var(--g);stroke:var(--tx);stroke-width:1.25}.s-section .dg .nd.ed{fill:var(--tx)}.s-section .dg .nd.cur{fill:var(--ac);stroke:var(--ac)}
@@ -806,7 +805,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .pl-ring{fill:none;stroke:var(--line);stroke-width:.75}.pl-ray{fill:none;stroke:var(--line);stroke-width:1;stroke-dasharray:3 3}.pl-dir{fill:none;stroke:var(--tx);stroke-width:1.25}
 .pl-d{fill:none;stroke:var(--tx2);stroke-width:1}.pl-t{fill:var(--tx2);font:11px var(--fnum)}.pl-tt{fill:var(--tx);font:12px var(--fnum)}
 /* the captured positions: station marks on the drawing, the current one filled and ringed, and their key */
-.pl-pos{cursor:pointer}.pl-pos:focus{outline:none}.pl-pos:focus-visible .pl-hit{stroke:var(--focus);stroke-width:2}
+.pl-pos{cursor:pointer}.pl-pos:focus{outline:none}.pl-pos:focus-visible .pl-hit{stroke:var(--focus);stroke-width:3}
 .pl-st{fill:var(--g);stroke:var(--ac);stroke-width:1.5;transition:fill .15s}.pl-pos.cur .pl-st,.pl-pos:hover .pl-st{fill:var(--ac)}.pl-st2{fill:none;stroke:var(--ac);stroke-width:1}
 .pl-t,.pl-tt,.dg .dimt{paint-order:stroke;stroke:var(--g);stroke-width:3px;stroke-linejoin:round}
 .se-plan .legend i.st{border-radius:0;transform:rotate(45deg);width:6px;height:6px}
@@ -876,7 +875,8 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .s-field .k-tr{stroke:rgba(255,255,255,.12);stroke-width:2}.s-field .k-body{fill:none;stroke:none}.s-field .k-ptr{stroke:var(--tx);stroke-width:1.5}
 .s-field .dg .gr{stroke:rgba(255,255,255,.08)}.s-field .dg .frm{stroke:rgba(255,255,255,.18);fill:none}.s-field .dg .dg-cur{stroke:#E8F1FF;stroke-width:1.5}.s-field .dg .dg-cap{stroke:rgba(214,219,226,.5);stroke-dasharray:3 3}.s-field .dg .nd{fill:#07080B;stroke:#E8F1FF;stroke-width:1.5}.s-field .dg .nd.ed{fill:#E8F1FF}
 .s-field .dg text{fill:rgba(214,219,226,.6)}
-.fi-heat{position:absolute;inset:0}
+.fi-heat{position:absolute;inset:0}.fi-heat .dg{position:relative}
+.heat{position:absolute;image-rendering:pixelated;pointer-events:none}
 .fi-big{position:absolute;left:72px;top:28px;display:flex;align-items:baseline;gap:14px}
 .fi-big .ro{font:300 84px/1 var(--fnum);letter-spacing:-.04em;width:300px;min-width:0;height:84px;text-align:left;padding:0}
 .fi-big .u{font:300 22px var(--fnum);color:var(--tx2)}
@@ -966,7 +966,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 
 /* ========== 6 Signal: the poster grid ========== */
 .s-signal{--g:#ECECE8;--p:#E1E1DC;--r:#D3D3CE;--ln:#C4C4BF;--tx:#111111;--tx2:#545450;--ac:#2448E0;--ac2:#2448E0;--wet:#C6F432;--onac:#FFFFFF;--warn:#D9302B;--focus:#111111;--num:#111111;--mtr:#111111;
-  --fui:'JetBrains Mono',ui-monospace,monospace;--fnum:'JetBrains Mono',ui-monospace,monospace;--fdisp:'Space Grotesk',system-ui,sans-serif;--rad:0px;--rad2:0px;--rosz:12px}
+  --fui:'JetBrains Mono',system-ui,ui-monospace,monospace;--fnum:'JetBrains Mono',system-ui,ui-monospace,monospace;--fdisp:'Space Grotesk',system-ui,sans-serif;--rad:0px;--rad2:0px;--rosz:12px}
 .s-signal.stage{--g:#1A1A1A;--p:#232323;--r:#2E2E2E;--ln:#3A3A3A;--tx:#F2F2EE;--tx2:#A8A8A2;--ac:#6F8CFF;--ac2:#6F8CFF;--onac:#0B0B0B;--focus:#F2F2EE;--num:#F2F2EE;--mtr:#F2F2EE}
 .si-grid{position:absolute;inset:0;background-image:linear-gradient(var(--ln) 1px,transparent 1px),linear-gradient(90deg,var(--ln) 1px,transparent 1px);background-size:40px 40px;opacity:.5}
 .si-top{position:absolute;left:40px;right:40px;top:0;height:40px;display:flex;align-items:center;gap:0;border-bottom:1px solid var(--tx)}
@@ -1071,7 +1071,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 
 /* ========== 8 Contact: the print ========== */
 .s-contact{--g:#F4F2ED;--p:#FFFFFF;--r:#E9E6DF;--ln:#D3CFC6;--tx:#1B1A18;--tx2:#625E57;--ac:#7A2E2A;--ac2:#1B1A18;--onac:#fff;--warn:#B3261E;--focus:#1B1A18;--num:#1B1A18;--mtr:#1B1A18;
-  --fui:'Instrument Sans',system-ui,sans-serif;--fnum:'Geist Mono',ui-monospace,monospace;--rad:2px;--rad2:4px;--rosz:12px}
+  --fui:'Instrument Sans',system-ui,sans-serif;--fnum:'Geist Mono',system-ui,ui-monospace,monospace;--rad:2px;--rad2:4px;--rosz:12px}
 .s-contact.stage{--g:#1B1A18;--p:#242321;--r:#2E2D2A;--ln:#45433E;--tx:#F0EDE6;--tx2:#A39E94;--ac:#D9776F;--ac2:#F0EDE6;--focus:#F0EDE6;--num:#F0EDE6;--mtr:#F0EDE6}
 .s-contact .k-tr{stroke:var(--ln);stroke-width:1.5}.s-contact .k-val{stroke:var(--tx);stroke-width:1.5}.s-contact .k-body{fill:var(--p);stroke:var(--ln)}.s-contact .k-ptr{stroke:var(--ac);stroke-width:2.5}
 .s-contact .dg .gr{stroke:var(--ln);stroke-dasharray:1 3}.s-contact .dg .trk{fill:var(--r)}.s-contact .dg .bar{fill:var(--tx)}.s-contact .dg .bar.ed{fill:var(--ac)}.s-contact .dg .cap-t{stroke:var(--tx2)}.s-contact .dg .bv{font:500 12px var(--fnum)}
@@ -1118,7 +1118,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 
 /* ========== 9 Strata: the landscape ========== */
 .s-strata{--g:#111613;--p:#181F1A;--r:#222B25;--ln:#2F3A33;--tx:#EFEBE1;--tx2:#9FA99F;--ac:#DDB868;--ac2:#DDB868;--onac:#1A1406;--warn:#FF6B5E;--focus:#FFFFFF;--num:#EFEBE1;--mtr:#DDB868;
-  --fui:'Instrument Sans',system-ui,sans-serif;--fnum:'Geist Mono',ui-monospace,monospace;--fdisp:'Fraunces',Georgia,serif;--rad:4px;--rad2:10px;--rosz:13px}
+  --fui:'Instrument Sans',system-ui,sans-serif;--fnum:'Geist Mono',system-ui,ui-monospace,monospace;--fdisp:'Fraunces',Georgia,serif;--rad:4px;--rad2:10px;--rosz:13px}
 .s-strata .k-tr{stroke:var(--ln);stroke-width:2}.s-strata .k-body{fill:var(--p);stroke:var(--ln)}
 .s-strata .dg .gr{stroke:rgba(255,255,255,.08)}.s-strata .dg text{fill:var(--tx2);font:11px var(--fnum)}
 .s-strata .dg .rg-f{fill:rgba(239,235,225,.06)}.s-strata .dg .rg{fill:none;stroke:var(--tx);stroke-width:1.25}.s-strata .dg .rg.ed{stroke:var(--ac)}
@@ -1161,7 +1161,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 
 /* ========== 10 Rotunda: the round ========== */
 .s-rotunda{--g:#0D1016;--p:#141924;--r:#1C2230;--ln:#2A3242;--tx:#E9ECF4;--tx2:#8F98AB;--ac:#C3B1FF;--ac2:#C3B1FF;--onac:#160F33;--warn:#FF6B6B;--focus:#FFFFFF;--num:#FFFFFF;--mtr:#C3B1FF;
-  --fui:'Inter',system-ui,sans-serif;--fnum:'IBM Plex Mono',ui-monospace,monospace;--rad:8px;--rad2:16px;--rosz:13px}
+  --fui:'Inter',system-ui,sans-serif;--fnum:'IBM Plex Mono',system-ui,ui-monospace,monospace;--rad:8px;--rad2:16px;--rosz:13px}
 .s-rotunda .k-tr{stroke:rgba(255,255,255,.12);stroke-width:3}.s-rotunda .k-val{stroke-width:3}.s-rotunda .k-body{fill:#141924;stroke:rgba(255,255,255,.12)}
 .s-rotunda .dg .gr{stroke:rgba(255,255,255,.1);fill:none}.s-rotunda .dg .spk{stroke:rgba(255,255,255,.14)}
 .s-rotunda .dg .dg-cap{stroke:rgba(233,236,244,.55);stroke-dasharray:4 4;fill:none}
@@ -1208,7 +1208,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 
 /* ========== 11 Material: the surface ========== */
 .s-material{--sh:rgba(0,0,0,.18);--sh2:rgba(0,0,0,.25);--on:rgba(255,255,255,.1);--ed:rgba(255,255,255,.1);--g:#2A1F17;--p:#33271E;--r:#3F3128;--ln:#574538;--tx:#F3E9DB;--tx2:#B9A48F;--ac:#E0A458;--ac2:#E0A458;--onac:#1C120A;--warn:#FF6B5E;--focus:#FFFFFF;--num:#F3E9DB;--mtr:#E0A458;
-  --fui:'Hanken Grotesk',system-ui,sans-serif;--fnum:'Geist Mono',ui-monospace,monospace;--rad:3px;--rad2:6px;--rosz:13px}
+  --fui:'Hanken Grotesk',system-ui,sans-serif;--fnum:'Geist Mono',system-ui,ui-monospace,monospace;--rad:3px;--rad2:6px;--rosz:13px}
 .s-material.screen{background:var(--g);background-image:radial-gradient(120% 80% at 20% 0%,rgba(255,255,255,.07),transparent 60%),repeating-linear-gradient(90deg,rgba(0,0,0,.06) 0 2px,transparent 2px 7px)}
 .s-material .k-tr{stroke:rgba(0,0,0,.35);stroke-width:3}.s-material .k-val{stroke:var(--ac);stroke-width:3}.s-material .k-body{fill:var(--r);stroke:rgba(255,255,255,.1)}
 .s-material .dg .gr{stroke:var(--ed)}.s-material .dg .dg-cur{stroke:var(--ac);stroke-width:2}.s-material .dg .dg-cap{stroke:var(--tx2)}.s-material .dg .nd{fill:var(--g);stroke:var(--ac)}.s-material .dg .nd.ed{fill:var(--ac)}
@@ -1258,7 +1258,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 
 /* ========== 12 Folio: the spread ========== */
 .s-folio{--g:#FAF8F3;--p:#FFFFFF;--r:#EFECE4;--ln:#D9D4C8;--tx:#1A1917;--tx2:#6C675E;--ac:#2F6A4B;--ac2:#1A1917;--onac:#fff;--warn:#B3261E;--focus:#1A1917;--num:#1A1917;--mtr:#2F6A4B;
-  --fui:'Instrument Sans',system-ui,sans-serif;--fnum:'Geist Mono',ui-monospace,monospace;--fdisp:'Fraunces',Georgia,serif;--rad:2px;--rad2:0px;--rosz:12px}
+  --fui:'Instrument Sans',system-ui,sans-serif;--fnum:'Geist Mono',system-ui,ui-monospace,monospace;--fdisp:'Fraunces',Georgia,serif;--rad:2px;--rad2:0px;--rosz:12px}
 .s-folio.stage{--g:#161513;--p:#1F1E1B;--r:#2A2825;--ln:#413E38;--tx:#F1EDE4;--tx2:#A39D92;--ac:#8FCBA6;--ac2:#F1EDE4;--onac:#161513;--focus:#F1EDE4;--num:#F1EDE4;--mtr:#8FCBA6}
 .s-folio .k-tr{stroke:var(--ln);stroke-width:1.5}.s-folio .k-val{stroke:var(--ac);stroke-width:2}.s-folio .k-body{fill:var(--p);stroke:var(--ln)}.s-folio .k-ptr{stroke:var(--tx);stroke-width:2}
 .s-folio .dg .gr{stroke:var(--ln)}.s-folio .dg .dg-cur{stroke:var(--ac);stroke-width:2}.s-folio .dg .dg-cap{stroke:var(--tx2);stroke-dasharray:3 3}.s-folio .dg .nd{fill:var(--p);stroke:var(--ac);stroke-width:1.5}.s-folio .dg .nd.ed{fill:var(--ac)}
@@ -1291,7 +1291,7 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .s-folio .dlk button{height:auto;padding:0;border:0;border-radius:0;font:12px var(--fui);color:var(--tx2);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--ln)}
 .s-folio .dlk .dlb[aria-pressed="true"],.s-folio .dlk .dsd button[aria-pressed="true"]{background:none;color:var(--tx);text-decoration-color:var(--ac)}
 .s-folio .dlk .dsd{border:0;border-radius:0;gap:12px;overflow:visible}.s-folio .dlk .dsd button+button{border:0}
-.fo-row{display:grid;grid-template-columns:78px 1fr 66px 24px;align-items:center;gap:8px;height:26px;border-bottom:1px solid var(--ln);font-size:12px}
+.fo-row{display:grid;grid-template-columns:78px 1fr 66px 24px;align-items:center;gap:8px;height:25px;border-bottom:1px solid var(--ln);font-size:12px}
 .fo-row .nm{display:flex;align-items:center;gap:6px}.fo-row .ro{text-align:right;width:66px;height:22px;padding:0}
 .fo-row.pre{grid-template-columns:78px 1fr 66px 20px 24px}.fo-row .psy{margin:0}
 .fo-mix{display:flex;align-items:center;gap:10px;margin-top:auto;flex-wrap:wrap}

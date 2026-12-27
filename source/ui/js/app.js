@@ -43,7 +43,7 @@ var lastSpkSolo='';
 function syncSpkSolo(){if(!st.spk||isAmbisonicOut(st))st.spkSolo=[];var v=st.spkSolo.join();if(v===lastSpkSolo)return;lastSpkSolo=v;if(JUCE)JUCE.emitEvent('speakerSolo',{speakers:st.spkSolo.slice()});}
 function syncUi(){var cur=uiState(st),out={},n=0;for(var k in cur){if(lastUi[k]!==cur[k]){out[k]=cur[k];lastUi[k]=cur[k];n++;}}if(n&&JUCE)JUCE.emitEvent('ui',out);if(out.spaceId!=null&&JUCE)staleAnalysis();}
 /* a change that rebuilds the response: the displays keep the last analysis, dimmed, until the new one arrives */
-function staleAnalysis(){if(!anaStale&&ana){anaStale=true;wfNote();}}
+function staleAnalysis(){if(!anaStale&&ana){anaStale=true;wfNote(live);}}
 function gesture(ids,begin){if(JUCE)JUCE.emitEvent('gesture',{ids:ids,begin:!!begin});}
 
 /* state pushed by the plugin: parameter values (host automation, preset recall) and the
@@ -93,7 +93,7 @@ function onMeters(m){if(!m)return;if(m.cpu)updateLoad(m.cpu);if(m.inL==null)retu
  var now=Date.now(),map={inL:st.inL,inR:st.inR,outL:st.outL,outR:st.outR},held={};
  for(var k in map){held[k]=heldPeak(k,map[k],now);if(map[k]>=-0.05)st.clip[k.slice(0,-1)]=now;}
  map['in']=Math.max(st.inL,st.inR);map.out=Math.max(st.outL,st.outR);held['in']=Math.max(held.inL,held.inR);held.out=Math.max(held.outL,held.outR);
- var bars=live.querySelectorAll('[data-m]');for(var a=0;a<bars.length;a++){var el=bars[a],v=map[el.getAttribute('data-m')];if(v==null)continue;var pct=meterPct(v).toFixed(0)+'%';if(el.hasAttribute('style')&&el.style.height)el.style.height=pct;else el.style.width=pct;if(el.nextElementSibling&&el.nextElementSibling.tagName==='B')el.nextElementSibling.style.bottom=Math.min(98,meterPct(v)+4).toFixed(0)+'%';}
+ var bars=live.querySelectorAll('[data-m]');for(var a=0;a<bars.length;a++){var el=bars[a],v=map[el.getAttribute('data-m')];if(v!=null)el.style.width=meterPct(v).toFixed(0)+'%';}
  var mp=live.querySelectorAll('[data-mp]');for(var g=0;g<mp.length;g++){var hv=held[mp[g].getAttribute('data-mp')];if(hv!=null)mp[g].style.left=meterPct(hv).toFixed(0)+'%';}
  var txt=live.querySelectorAll('[data-mt]');for(var b=0;b<txt.length;b++){var v2=held[txt[b].getAttribute('data-mt')];if(v2!=null)txt[b].textContent=dbText(v2);}
  var ch=live.querySelectorAll('[data-mch]');for(var f=0;f<ch.length;f++)ch[f].classList.toggle('clip',clipLit(ch[f].getAttribute('data-mch'),now));
@@ -262,7 +262,7 @@ function isAmbisonicOut(s){return /^Ambisonics/.test(String(s.layout||''));}
 function speakersHTML(){if(isAmbisonicOut(st))return '<div class="cap spkd" role="dialog" aria-modal="true" aria-labelledby="spk-h" tabindex="-1" data-fid="dlg-spk"><div class="cbox"><div class="chd"><h2 id="spk-h">Reverb speakers</h2><button class="cx" data-act="speakers" aria-label="Close">Close</button></div>'+
   '<p>Your output is '+esc(st.layout)+', a sound field rather than speakers, so the reverb has no level or delay per speaker here. Your Ambisonic decoder or renderer places the speakers.</p></div></div>';
  var solo=st.spkSolo,rows=st.outputs.map(function(o,i){var v=speakerOf(st,i),m=st.spkM[i]==null?-60:st.spkM[i],nm=esc(o.name||String(i+1)),alone=solo.indexOf(i)>=0;
-  return '<div class="spr'+(o.wet&&(solo.length?!alone:v[2])?' off':'')+'"><b>'+nm+'</b><span class="bar" aria-hidden="true"><i data-spm="'+i+'" style="width:'+meterPct(m).toFixed(0)+'%"></i></span>'+
+  return '<div class="spr'+(o.wet&&(solo.length?!alone:v[2])?' off':'')+'"><b>'+nm+'</b><span class="bar" aria-hidden="true"><i data-spm="'+i+'"'+barAt('width',meterPct(m))+'></i></span>'+
    (o.wet?'<input data-fid="spl-'+i+'" data-spk="'+i+'" data-f="l" aria-label="'+nm+' reverb level" value="'+spkLevelText(v[0])+'"><input data-fid="spd-'+i+'" data-spk="'+i+'" data-f="d" aria-label="'+nm+' reverb delay" value="'+(+v[1]).toFixed(1)+' ms"><button data-act="spkmute" data-fid="spm-'+i+'" data-i="'+i+'" aria-pressed="'+!!v[2]+'" aria-label="Mute the reverb in '+nm+'">Mute</button><button data-act="spksolo" data-fid="sps-'+i+'" data-i="'+i+'" aria-pressed="'+alone+'" aria-label="Solo the reverb in '+nm+'">Solo</button>'
     :'<span class="spn">No reverb on the LFE</span>')+'</div>';}).join('');
  return '<div class="cap spkd" role="dialog" aria-modal="true" aria-labelledby="spk-h" tabindex="-1" data-fid="dlg-spk"><div class="cbox"><div class="chd"><h2 id="spk-h">Reverb speakers</h2><button class="cx" data-act="speakers" aria-label="Close">Close</button></div>'+
@@ -370,16 +370,20 @@ function syncDisplays(){var want=!!(st.wf||st.eq||st.graph==='eq');if(want===dis
 function cvCtx(cv){var w=+cv.getAttribute('data-w'),h=+cv.getAttribute('data-h'),el=live.firstElementChild,sc=Math.min(3,(window.devicePixelRatio||1)*(el?el.getBoundingClientRect().width/W:1)),bw=Math.max(1,Math.round(w*sc)),bh=Math.max(1,Math.round(h*sc));
  if(cv.width!==bw||cv.height!==bh){cv.width=bw;cv.height=bh;}var c=cv.getContext('2d');c.setTransform(bw/w,0,0,bh/h,0,0);c.clearRect(0,0,w,h);return c;}
 function tok(el,name){return getComputedStyle(el).getPropertyValue(name).trim()||'#888';}
-function drawDisplays(){var wc=live.querySelector('canvas[data-cv="wf"]');if(wc)(wfView()[0]==='energy'?drawWaterfall:drawWave)(wc);drawSpectra();wfNote();}
-function drawSpectra(){var cs=live.querySelectorAll('canvas[data-cv="spec"]');for(var i=0;i<cs.length;i++)drawSpectrum(cs[i]);
+/* Field's heat map, on the page and on its card in Skins, painted where the decay it shows has changed */
+function drawHeat(){live.querySelectorAll('canvas[data-heat]').forEach(function(cv){var a=cv.getAttribute('data-heat');if(cv.heat===a)return;cv.heat=a;
+ var v=a.split(' ').map(Number),c=cv.getContext('2d'),d=c.createImageData(HEAT_W,HEAT_H);d.data.set(heatPixels(v.slice(0,8),v[8]));c.putImageData(d,0,0);});}
+function drawDisplays(){var wc=live.querySelector('canvas[data-cv="wf"]');if(wc)(wfView()[0]==='energy'?drawWaterfall:drawWave)(wc);drawSpectra();wfNote(live);}
+function drawSpectra(){var cs=live.querySelectorAll('canvas[data-cv="spec"]');for(var i=0;i<cs.length;i++)drawSpectrum(cs[i]);specBars(live);}
+function specBars(page){
  /* behind an EQ curve the spectrum is bars in the graph itself, moved in place: on a polar graph each bar grows outward from the inner ring */
- var gs=live.querySelectorAll('[data-spec]');for(var k=0;k<gs.length;k++){var g=gs[k],svg=g.closest('svg'),pol=g.getAttribute('data-spec')==='pol',T=+svg.getAttribute('data-t'),ph=+svg.getAttribute('data-ph'),r0=+svg.getAttribute('data-r0'),r1=+svg.getAttribute('data-r1'),bars=g.children;
+ var gs=page.querySelectorAll('[data-spec]');for(var k=0;k<gs.length;k++){var g=gs[k],svg=g.closest('svg'),pol=g.getAttribute('data-spec')==='pol',T=+svg.getAttribute('data-t'),ph=+svg.getAttribute('data-ph'),r0=+svg.getAttribute('data-r0'),r1=+svg.getAttribute('data-r1'),bars=g.children;
   for(var j=0;j<bars.length&&j<31;j++){var lv=clamp(1+specCur[j]/90,0,1),b=bars[j];
-   if(pol){var hh=(r1-r0)*lv;b.setAttribute('y',(-r0-hh).toFixed(1));b.setAttribute('height',hh.toFixed(1));}
-   else{var hl=ph*lv;b.setAttribute('y',(T+ph-hl).toFixed(1));b.setAttribute('height',hl.toFixed(1));}}}}
-function wfNote(){var el=live.querySelector('[data-wf="note"]');if(!el)return;var cv=live.querySelector('canvas[data-cv="wf"]');if(cv)cv.style.opacity=anaStale?'.5':'';
- el.textContent=!ana?'Waiting for the response to play.':anaStale?'Measuring the new response.':'Measured from the response now playing: '+f1(ana.seconds)+' s to \u221260 dB. The spectrum shows the reverb alone, whatever the mix.';
- if(el.textContent!==saidWf){saidWf=el.textContent;say(saidWf);}}
+   var hh=(pol?r1-r0:ph)*lv,at={y:((pol?-r0:T+ph)-hh).toFixed(1),height:hh.toFixed(1)};for(var n in at)if(b.getAttribute(n)!==at[n])b.setAttribute(n,at[n]);}}}
+function wfNote(page){var el=page.querySelector('[data-wf="note"]');if(!el)return;var cv=page.querySelector('canvas[data-cv="wf"]');if(cv)cv.style.opacity=anaStale?'.5':'';
+ var words=!ana?'Waiting for the response to play.':anaStale?'Measuring the new response.':'Measured from the response now playing: '+f1(ana.seconds)+' s to \u221260 dB. The spectrum shows the reverb alone, whatever the mix.';
+ if(el.textContent!==words)el.textContent=words;
+ if(words!==saidWf){saidWf=words;say(saidWf);}}
 /* the waterfall: one ridge per slice of time, the start at the back and the tail coming
    forward, so every quieter ridge is in front of the louder one behind it; a nearer ridge
    hides what is behind it, and the accent is strongest where the energy is */
@@ -699,9 +703,10 @@ function repSend(){var R=st.report;if(!R.crash&&!st.repText.trim()){st.report=Ob
  if(JUCE)JUCE.emitEvent('reportSend',{description:st.repText,replyTo:st.repMail,crash:!!R.crash});else st.report=Object.assign({},R,{state:'failed',message:'Reports are sent from inside the plugin.'});}
 
 /* ---- rendering ---- */
-function fit(){var w=live.clientWidth,h=live.clientHeight,sc=Math.min(w/W,h/H),el=live.firstElementChild;if(!el)return;
- el.style.transform='translate('+((w-W*sc)/2).toFixed(2)+'px,'+((h-H*sc)/2).toFixed(2)+'px) scale('+sc.toFixed(5)+')';
- var frs=live.querySelectorAll('.skins .fr');for(var i=0;i<frs.length;i++){var s2=frs[i].firstElementChild;if(s2)s2.style.transform='scale('+(frs[i].clientWidth/W).toFixed(5)+')';}
+function scaled(){var w=live.clientWidth,h=live.clientHeight,sc=Math.min(w/W,h/H);return 'translate('+((w-W*sc)/2).toFixed(2)+'px,'+((h-H*sc)/2).toFixed(2)+'px) scale('+sc.toFixed(5)+')';}
+function fit(){var el=live.firstElementChild;if(!el)return;
+ el.style.transform=scaled();
+ var frs=live.querySelectorAll('.sk>.fr');for(var i=0;i<frs.length;i++){var s2=frs[i].firstElementChild;if(s2)s2.style.transform='scale('+(frs[i].clientWidth/W).toFixed(5)+')';}
  if(st.wf||st.eq)drawDisplays();
  lookFit();}
 /* Replacing the page blurs an edited field, whose change handler redraws too: that redraw
@@ -721,10 +726,9 @@ function morph(o,m,typed){
  if(o.nodeType!==1)return;
  var i,at;for(i=o.attributes.length-1;i>=0;i--){at=o.attributes[i].name;if(!m.hasAttribute(at)&&!(o===typed&&at==='value'))o.removeAttribute(at);}
  for(i=0;i<m.attributes.length;i++){at=m.attributes[i];if(!(o===typed&&at.name==='value')&&o.getAttribute(at.name)!==at.value)o.setAttribute(at.name,at.value);}
- if(!(o===typed&&o.tagName==='TEXTAREA'))morphKids(o,m,typed);
- if((o.tagName==='INPUT'||o.tagName==='TEXTAREA')&&o!==typed&&o!==document.activeElement&&o.value!==o.defaultValue)o.value=o.defaultValue;}
+ if(!(o===typed&&o.tagName==='TEXTAREA'))morphKids(o,m,typed);}
 function morphKids(o,m,typed){var oc=o.childNodes,mc=Array.prototype.slice.call(m.childNodes),n=Math.min(oc.length,mc.length),i;
- for(i=0;i<n;i++)morph(oc[i],mc[i],typed);
+ for(i=0;i<n;i++)if(!oc[i].isEqualNode(mc[i]))morph(oc[i],mc[i],typed);// most of the page is as it was, which the browser finds out quickest
  while(o.childNodes.length>mc.length)o.removeChild(o.lastChild);
  for(i=o.childNodes.length;i<mc.length;i++)o.appendChild(mc[i]);}
 function renderLive(){if(rendering){renderAgain=true;return;}rendering=true;try{drawLive();rigAfterDraw(live);}finally{rendering=false;}if(renderAgain){renderAgain=false;renderLive();}}
@@ -745,7 +749,7 @@ var REGIONS={anodised:[['.an-top','Space'],['.an-win','Decay'],['.an-deck','Cont
  material:[['.ma-head','Space'],['.ma-graph','Decay'],['.ma-ctl','Controls']],
  folio:[['.fo-hero','Space'],['.fo-fig','Decay'],['.fo-page>.fo-col:last-child','Controls']],
  stage:[['.stg-top','Space'],['.stg-nums','Readouts'],['.stg-met','Output meters'],['.stg-dec','Decay'],['.stg-ct','Controls']]};
-function landmarks(){var sc=live.querySelector('.screen');if(!sc)return;(REGIONS[sc.classList.contains('stage')?'stage':st.skin]||[]).forEach(function(r){var n=sc.querySelector(':scope>'+r[0])||sc.querySelector(r[0]);if(n&&!n.hasAttribute('role')){n.setAttribute('role','region');n.setAttribute('aria-label',r[1]);}});}
+function landmarks(sc){(REGIONS[sc.classList.contains('stage')?'stage':st.skin]||[]).forEach(function(r){var n=sc.querySelector(':scope>'+r[0])||sc.querySelector(r[0]);if(n&&!n.hasAttribute('role')){n.setAttribute('role','region');n.setAttribute('aria-label',r[1]);}});}
 // Text that a person sets wider or taller (text spacing, a bigger system font) must not run over its
 // neighbours on the fixed 1200 x 760 screen. Each entry is [box, text in it, which way]: while the box overflows,
 // the text is set smaller, down to 60 % or the entry's own share. A column that still overflows scrolls instead of spilling.
@@ -761,23 +765,40 @@ function fitText(){var sc=live.querySelector('.screen');if(!sc)return;
   var fs=parseFloat(getComputedStyle(t).fontSize),min=fs*(f[3]||0.6);while(over(box,f[2])&&fs>min){fs*=0.93;t.style.fontSize=fs.toFixed(2)+'px';t.setAttribute('data-fitted','');}});});
  sc.querySelectorAll(SPILL).forEach(function(c){c.classList.toggle('spill',over(c,'h'));});}
 if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListener('loadingdone',function(){fitText();});
+/* What script adds to a page it has drawn goes into the new one before the two are compared, so a redraw
+   touches only what has changed. The scale matters most: taken off and put back, it had WebKit (every Mac,
+   and Linux) lay out and paint the whole window again, up to a quarter of a second for each step of a drag. */
+function finish(sc){if(!sc)return;sc.style.transform=scaled();sc.classList.toggle('held',!!drag);landmarks(sc);describeControls(sc);modal(sc);specBars(sc);wfNote(sc);
+ // each card in Skins keeps its own scale, and a display its size in pixels (a canvas given its size again is wiped)
+ var pair=function(sel,f){var was=live.querySelectorAll(sel),now=sc.querySelectorAll(sel);for(var i=0;i<now.length;i++)if(was[i])f(was[i],now[i]);};
+ pair('.sk>.fr>.screen',function(o,n){n.style.transform=o.style.transform;});
+ pair('canvas[data-cv]',function(o,n){n.width=o.width;n.height=o.height;});
+ // the help tag and the tour stay in their places until they are measured again, and More beside a note cut short
+ ['.tip','.tour','.tour-spot','.tour-card'].forEach(function(sel){pair(sel,function(o,n){if(o.style.cssText)n.style.cssText=o.style.cssText;['up','dn','lit'].forEach(function(c){n.classList.toggle(c,o.classList.contains(c));});});});
+ var was=live.firstElementChild;if(!was||was.className!==sc.className)return;
+ pair('.hint-more',function(o,n){if(n.hidden&&(drag||o.getAttribute('data-v')===n.getAttribute('data-v')))n.hidden=o.hidden;});
+ // an open list of recordings stays on the side it opened to; put there again, it would open anew at each redraw
+ pair('.pc-menu',function(o,n){['up','right'].forEach(function(c){n.parentNode.classList.toggle(c,o.parentNode.classList.contains(c));});});}
 function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,fid=af?af.getAttribute('data-fid'):null,bl=live.querySelector('.brw-list,.scl,.crs'),blt=bl?bl.scrollTop:0;
  var text=!!af&&af.matches('input,textarea'),v=text?af.value:'',s0=text?af.selectionStart:0,s1=text?af.selectionEnd:0,all=text&&s0===0&&s1===v.length,typed=text&&af!==committed&&v!==af.defaultValue?af:null;
  resetIds();var html=ALONE?'<div class="sys s-'+st.skin+' screen"'+(STYLE[st.skin]?' style="'+STYLE[st.skin](st)+'"':'')+'></div>':screenHTML(st.skin,viewState());if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.news)html=html.slice(0,-6)+newsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.prs)html=html.slice(0,-6)+presetsHTML()+'</div>';if(st.irs)html=html.slice(0,-6)+irsHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.look)html=html.slice(0,-6)+lookHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';html=uniqueFids(html);
- var t=document.createElement('template');t.innerHTML=html;morphKids(live,t.content,typed);
+ var t=document.createElement('template');t.innerHTML=html;finish(t.content.firstElementChild);morphKids(live,t.content,typed);
+ // a field shows the value it was drawn with, unless it is being typed in
+ live.querySelectorAll('input,textarea').forEach(function(f){if(f!==typed&&f!==document.activeElement&&f.value!==f.defaultValue)f.value=f.defaultValue;});
  var kept=!!af&&live.contains(af);
  if(kept&&typed){if(af.value!==v){af.value=v;af.setSelectionRange(s0,s1);}}
  else if(kept&&text&&(af.value!==af.defaultValue||af.value!==v)){af.value=af.defaultValue;if(all)af.select();else af.selectionStart=af.selectionEnd=af.value.length;}
- var sc=live.firstElementChild;if(sc)sc.classList.toggle('held',!!drag);
- landmarks();describeControls();fitText();fit();syncDisplays();cutNote();menuFit();tourFit();tagFit();noteTimer();
+ fitText();fit();drawHeat();syncDisplays();cutNote();menuFit();tourFit();tagFit();noteTimer();
  if(blt){var bl2=live.querySelector('.brw-list,.scl,.crs');if(bl2&&bl2.scrollTop!==blt)bl2.scrollTop=blt;}
- var dl=topDialog();modal(dl);
+ var dl=topDialog();
  if(fid&&!kept){var n=live.querySelector('[data-fid="'+fid+'"]');if(n&&!n.closest('[inert]')){n.focus({preventScroll:true});if(n.matches('input,textarea'))n.selectionStart=n.selectionEnd=n.value.length;}}
  // A dialog keeps the keyboard even when the control that had it is redrawn away.
  if(dl&&!dl.contains(document.activeElement)){var d=st.look?dl.querySelector('.lk-v'):st.browse?live.querySelector('#brw-q'):st.desc&&dl.classList.contains('dsc')?dl.querySelector('#desc-q:not([disabled])'):st.skins?dl.querySelector('.sk[aria-current="true"]'):dl.querySelector('.cgo:not([disabled])')||dl.querySelector('.cx');(d||dl).focus({preventScroll:true});}
  // Closed, it gives the keyboard back to the control that opened it; one opened with the mouse to the page, for Tab to go on from there.
  else if(!dl&&opener){var o=live.querySelectorAll(opener.sel),oe=o[opener.i]||o[0],om=opener.mouse;opener=null;if(oe&&!live.contains(document.activeElement)){oe.focus({preventScroll:true});if(om)oe.blur();}}
  if(!dl)opener=null;
+ // WebKit tells nobody when the control that had the keyboard is drawn away: the hint line stops explaining it
+ if(peekFoc&&!live.contains(document.activeElement)){peekFoc=null;setPeek();}
  announce();}
 /* ---- windows: an open one is modal. What is behind it is inert, so neither the keyboard nor
    a screen reader reaches it, Tab and Shift+Tab go round the window's own controls, and
@@ -796,8 +817,8 @@ var noteShown=null,noteAt=0,noteT=0;
 function noteTimer(){if(st.note===noteShown)return;noteShown=st.note;noteAt=Date.now();clearTimeout(noteT);
  if(st.note)noteT=setTimeout(function(){if(st.note===noteShown&&!st.noteOpen){st.note=null;renderLive();}},st.note===errNote?15000:9000);}
 function dialogOpen(){return !ALONE&&!!(st.mics||st.look||st.skins||st.browse||st.capture||st.desc||st.lic||st.rep||st.credits||st.news||st.spk||st.scn||st.prs||st.irs||st.eq||st.wf||st.tour!=null);}
-function topDialog(){var sc=live.firstElementChild,d=null;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling)if(c.getAttribute('role')==='dialog')d=c;return d;}
-function modal(d){var sc=live.firstElementChild;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling){var bg=!!d&&c!==d;if(bg!==c.hasAttribute('inert')){if(bg)c.setAttribute('inert','');else c.removeAttribute('inert');}}}
+function topDialog(page){var sc=page||live.firstElementChild,d=null;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling)if(c.getAttribute('role')==='dialog')d=c;return d;}
+function modal(sc){var d=topDialog(sc);if(d)for(var c=sc.firstElementChild;c;c=c.nextElementSibling)if(c!==d)c.setAttribute('inert','');}
 function tabStops(d){return Array.prototype.filter.call(d.querySelectorAll('button,input,select,textarea,[tabindex]'),function(x){return !x.disabled&&x.getAttribute('tabindex')!=='-1'&&!x.closest('[inert]')&&x.getClientRects().length>0;});}
 function refOf(el){if(!el||!el.getAttribute||!live.contains(el))return null;var q=function(n){var v=el.getAttribute(n);return v==null?'':'['+n+'="'+v.replace(/["\\]/g,'\\$&')+'"]';},f=q('data-fid'),sel=f||(q('data-act')+q('data-v')+q('data-k'));
  return sel?{sel:sel,i:Array.prototype.indexOf.call(live.querySelectorAll(sel),el)}:null;}
@@ -920,7 +941,11 @@ function letGo(){var a=document.activeElement,dl=topDialog();clickedIn=null;if(d
 /* A drop-down's list is still open when a quick click ends, and would close if it lost the keyboard
    then. On a Mac the click ends for the page only once the list has closed. */
 function pointed(){if(!pointing)return;pointing=false;var a=document.activeElement;if(!a||a===document.body||!live.contains(a)||a.matches(MAC?'input,textarea':'input,textarea,select'))return;letGo();}
-document.addEventListener('pointerdown',function(e){pointing=true;clickedIn=e.target.closest?e.target.closest('input,select'):null;},true);
+/* The control the keyboard was last on: with nothing focused, Tab goes on from there. Chromium does that by
+   itself; WebKit starts again from the top once a control has let go. A press starts from where it lands. */
+var leftAt=null;
+live.addEventListener('focusout',function(e){leftAt=e.target;});
+document.addEventListener('pointerdown',function(e){leftAt=null;pointing=true;clickedIn=e.target.closest?e.target.closest('input,select'):null;},true);
 document.addEventListener('keydown',function(e){if(e.key==='Tab'){clickedIn=null;if(opener)opener.mouse=false;}},true);
 document.addEventListener('pointerup',function(){setTimeout(pointed,0);},true);
 document.addEventListener('pointercancel',function(){setTimeout(pointed,0);},true);
@@ -981,7 +1006,9 @@ live.addEventListener('wheel',function(e){if(lookWheel(e))return;if(e.ctrlKey||e
    Cmd held) is left alone here, not prevented: it is the host's (see hostKey below). */
 var VALUE_FIELD='input[data-type],input[data-spk],input[data-rig]';
 document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10};
- if(e.key==='Tab'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){var dw=topDialog();if(!dw)return;var ts=tabStops(dw),ae=document.activeElement,ti=ts.indexOf(ae);
+ if(e.key==='Tab'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){var dw=topDialog();
+  if(!dw){var all=leftAt&&live.contains(leftAt)&&document.activeElement===document.body?tabStops(live):[],on=all[all.indexOf(leftAt)+(e.shiftKey?-1:1)];if(on&&all.indexOf(leftAt)>=0){e.preventDefault();on.focus();}return;}
+  var ts=tabStops(dw),ae=document.activeElement,ti=ts.indexOf(ae);
   if(!ts.length){e.preventDefault();dw.focus({preventScroll:true});return;}
   // on something of the window's that isn't a control, such as a list a web view lets the keyboard scroll, the next one is the one after it
   if(ti<0&&ae!==dw&&dw.contains(ae)&&ts.some(function(x){return ae.compareDocumentPosition(x)&(e.shiftKey?2:4);}))return;
@@ -989,7 +1016,7 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
   if(ti<0||(e.shiftKey?ti===0:ti===ts.length-1)){e.preventDefault();ts[e.shiftKey?ts.length-1:0].focus({preventScroll:true});}return;}
  // Escape in a field that has been edited puts back the value it had; a second Escape goes on to close
  if(e.key==='Escape'&&t.matches&&t.matches(VALUE_FIELD+',input[data-scn],input[data-prs]')&&(t.value!==t.defaultValue||(t===clickedIn&&!dialogOpen()))){t.value=t.defaultValue;if(t===clickedIn)letGo();else t.select();e.preventDefault();return;}
- if(e.key==='Escape'&&st.tag){tagEsc=st.tag.key;hideTag();e.preventDefault();return;}
+ if(e.key==='Escape'&&st.tag){tagEsc=tagKey();hideTag();e.preventDefault();return;}
  if(e.key==='Escape'&&st.posOpen&&!dialogOpen()){var inMenu=t.closest&&t.closest('.pc');st.posOpen=false;e.preventDefault();renderLive();var pb=live.querySelector('.pc-b');if(pb&&inMenu)pb.focus({preventScroll:true});return;}
  if(e.key==='Escape'&&st.noteOpen&&!dialogOpen()){st.noteOpen=null;e.preventDefault();renderLive();return;}
  if(st.tour!=null&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!(t.matches&&t.matches('input,textarea'))){if(e.key==='ArrowRight')tourNext();else tourBack();e.preventDefault();renderLive();sync();syncUi();return;}
@@ -1115,8 +1142,8 @@ live.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.
 /* ---- the hint line: the control under the pointer, or the one with the keyboard. A note left
    by an action shows first; moving on to another control once it has been read puts it away. ---- */
 var peekHov=null,peekFoc=null;
-function peekOf(el){if(!el||!el.closest||!live.contains(el))return null;
- if(el.closest('.tip'))return st.tag?st.tag.p:null;
+function peekOf(el){return el&&el.closest&&live.contains(el)?controlOf(el):null;}
+function controlOf(el){if(el.closest('.tip'))return st.tag?st.tag.p:null;
  var n=el.closest('[data-node],[data-knob],input[data-type],[data-drag],[data-eqn],[data-act],svg[data-decay]');if(!n||n.closest('[role="dialog"]'))return null;
  if(n.hasAttribute('data-node'))return {k:'decay',band:+n.getAttribute('data-node')};
  if(n.hasAttribute('data-knob'))return {k:n.getAttribute('data-knob')};
@@ -1164,15 +1191,15 @@ function tagHTML(){var h=helpFor(viewState(),st.tag.p);if(!h)return '';var v=st.
 function tagFit(){var d=live.querySelector('.tip');if(!d)return;var sc=live.firstElementChild,el=tagEl&&live.contains(tagEl)?tagEl:null;
  var sr=sc.getBoundingClientRect(),k=sr.width/W||1,r=el?el.getBoundingClientRect():null;
  if(!r||r.width<=0||r.height<=0){d.style.display='none';return;}
+ d.style.display='';
  var x=(r.left-sr.left)/k,y=(r.top-sr.top)/k,w=r.width/k,h=r.height/k,tw=d.offsetWidth,th=d.offsetHeight,gap=10,pad=8;
  var up=y-th-gap>=pad,left=clamp(x+w/2-tw/2,pad,W-tw-pad),top=up?y-th-gap:Math.min(y+h+gap,H-th-pad);
  d.style.left=left.toFixed(1)+'px';d.style.top=top.toFixed(1)+'px';d.style.setProperty('--ax',clamp(x+w/2-left,12,tw-12).toFixed(1)+'px');
  d.classList.toggle('up',up);d.classList.toggle('dn',!up);}
 /* every control's aria-describedby points at its sentence, tags on or off (the sentences are in
    #help-desc, outside the page that is redrawn) */
-function describeControls(){var sc=live.firstElementChild;if(!sc)return;var els=sc.querySelectorAll('[data-knob][role="slider"],input[data-type],button[data-act],[data-act][role]');
- for(var i=0;i<els.length;i++){var el=els[i];if(el.closest('[role="dialog"]'))continue;var key=helpKey(peekOf(el)),id=key?'hd-'+key.replace(':','-'):null;
-  if(id){if(el.getAttribute('aria-describedby')!==id)el.setAttribute('aria-describedby',id);}else if(el.hasAttribute('aria-describedby'))el.removeAttribute('aria-describedby');}}
+function describeControls(sc){var els=sc.querySelectorAll('[data-knob][role="slider"],input[data-type],button[data-act],[data-act][role]');
+ for(var i=0;i<els.length;i++){var el=els[i];if(el.closest('[role="dialog"]'))continue;var key=helpKey(controlOf(el));if(key)el.setAttribute('aria-describedby','hd-'+key.replace(':','-'));}}
 (function(){var box=document.getElementById('help-desc');if(!box)return;box.innerHTML=Object.keys(HELP).map(function(k){var h=HELP[k];return '<span id="hd-'+k.replace(':','-')+'">'+esc(h.tip||(h.v?Object.keys(h.v).map(function(v){return h.v[v];}).join(' '):''))+'</span>';}).join('');})();
 live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
  if(!b){var was=st.posOpen;st.posOpen=false;if(st.browse&&!st.look&&!e.target.closest('.brw .cbox')){st.browse=false;renderLive();}else if(was)renderLive();return;}
