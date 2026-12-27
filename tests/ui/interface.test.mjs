@@ -2972,33 +2972,76 @@ test ('A redraw touches only what has changed, in every look and in the windows 
     // with it. WebKit, which draws the interface on every Mac and on Linux, then laid out and painted
     // the whole window again: up to a quarter of a second for each step of a drag.
     const views = { Studio: {}, Stage: { mode: 'stage' }, 'All parameters': { adv: true }, 'the EQ on the graph': { graph: 'eq' }, EQ: { eq: true },
-                    Waterfall: { wf: true }, Spaces: { browse: true }, Presets: { prs: true }, Mics: { mics: true }, Skins: { skins: true } };
+                    Waterfall: { wf: true }, Spaces: { browse: true }, Presets: { prs: true }, Mics: { mics: true }, Skins: { skins: true },
+                    'a note too long for its strip': { note: '<b>A long note.</b>' + ' It goes on.'.repeat (40) }, 'a tip': { tour: 1, tourList: null } };
+    const library = JSON.parse (fs.readFileSync (path.resolve (here, '../../library/library.json'), 'utf8'));
+
+    /** What a redraw changes on the page when nothing has changed. A meter's words, for a screen reader, are brought up to date only then. */
+    const touchedByRedraw = () => page.evaluate (() =>
+    {
+        const seen = new MutationObserver (() => {});
+        seen.observe (document.getElementById ('live'), { subtree: true, childList: true, characterData: true, attributes: true });
+        rigEnv.render();
+        return [...new Set (seen.takeRecords().filter (m => ! (m.attributeName === 'aria-label' && m.target.matches ('.mm')))
+            .map (m => m.type + ' ' + (m.attributeName || '') + ' of ' + m.target.nodeName.toLowerCase() + '.' + (m.target.getAttribute?.('class') || '')))];
+    });
 
     for (const look of everyLook)
     {
         await open (look);
+        await page.mouse.move (0, 0);
 
-        for (const [view, changes] of Object.entries (views))
+        // A hall recorded from many places: in Stage the list of them opens upwards
+        const hall = await page.evaluate (lib => { setLibrary (lib); return SPACES.findIndex (s => s.id === 'stpauls-ortf'); }, library);
+
+        for (const [view, changes] of Object.entries ({ ...views, 'the list of recordings': { sp: hall, mode: 'stage', posOpen: true } }))
         {
             await page.evaluate (c => { window.__was = Object.fromEntries (Object.keys (c).map (k => [k, st[k]])); Object.assign (st, c); schedule(); }, changes);
             await drawn();
             await fromPlugin ('spectrum', { levels: Array (31).fill (-20) });
+            await fromPlugin ('meters', { inL: -6, inR: -7, outL: -9, outR: -10, spk: [-9, -10] });
+            await fromPlugin ('meters', { inL: -18, inR: -20, outL: -24, outR: -25, spk: [-24, -25] });
 
-            const { touched, bars } = await page.evaluate (() =>
+            assert.deepEqual (await touchedByRedraw(), [], look + ', ' + view);
+            assert.equal (await page.$$eval ('.pc-menu', lists => lists.length), view === 'the list of recordings' ? 1 : 0, look + ', ' + view);
+            const { bars, marks, more } = await page.evaluate (() =>
             {
-                const seen = new MutationObserver (() => {}), live = document.getElementById ('live');
-                seen.observe (live, { subtree: true, childList: true, characterData: true, attributes: true });
-                rigEnv.render();
-                return { touched: seen.takeRecords().map (m => m.type + ' ' + (m.attributeName || '') + ' of ' + m.target.nodeName.toLowerCase() + '.' + (m.target.getAttribute?.('class') || '')),
-                         bars: [...live.querySelectorAll ('[data-spec] rect')].map (r => +r.getAttribute ('height')) };
+                const live = document.getElementById ('live');
+                return { bars: [...live.querySelectorAll ('[data-spec] rect')].map (r => +r.getAttribute ('height')), more: ! live.querySelector ('.hint-more').hidden,
+                         marks: [...live.querySelectorAll ('[data-mp]')].map (m => m.getBoundingClientRect().height / m.parentNode.getBoundingClientRect().height) };
             });
-            assert.deepEqual ([...new Set (touched)], [], look + ', ' + view);
             assert.equal (bars.length > 0, view.includes ('EQ'), look + ', ' + view + ': the live spectrum');
             assert.ok (bars.every (height => height > 0), look + ', ' + view + ': a redraw puts out the live spectrum');
+            assert.ok (marks.length > 0 && marks.every (m => m > 0.95), look + ', ' + view + ': the held peaks are squashed to ' + marks);
+            assert.equal (more, view.startsWith ('a note'), look + ', ' + view + ': More beside the note');
 
             await page.evaluate (() => { Object.assign (st, window.__was); schedule(); });
             await drawn();
         }
+    }
+
+    // The help tag, which every drag shows, stays where it is, and is never narrower for having been small at the window's edge
+    const tag = () => page.evaluate (() => { const b = document.querySelector ('.tip').getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map (v => Math.round (v)); });
+
+    for (const look of ['rotunda', 'signal'])
+    {
+        await open (look);
+        await page.evaluate (() => { st.helpTags = true; schedule(); });
+        const knob = await page.evaluate (() =>
+        {
+            const right = [...document.querySelectorAll ('[data-knob][role="slider"]')].sort ((a, b) => b.getBoundingClientRect().right - a.getBoundingClientRect().right)[0], b = right.getBoundingClientRect();
+            return { name: right.getAttribute ('data-knob'), x: b.left + 4, y: b.top + b.height / 2 };
+        });
+        await page.mouse.move (knob.x, knob.y);
+        await page.waitForSelector ('.tip');
+        assert.deepEqual (await touchedByRedraw(), [], look + ', the help tag of ' + knob.name);
+
+        const whole = await tag();
+        await page.evaluate (() => { st.tagVal = true; rigEnv.render(); });
+        const small = await tag();
+        await page.evaluate (() => { st.tagVal = false; rigEnv.render(); });
+        assert.ok (small[2] < whole[2] && small[3] < whole[3], look + ': only the value while a control is turned');
+        assert.deepEqual (await tag(), whole, look + ': the same tag afterwards');
     }
 
     assert.deepEqual (errors, []);
@@ -3214,8 +3257,10 @@ test ('Nothing on the main screen is cut off, squashed or drawn over its neighbo
     const hits = await page.evaluate (() =>
     {
         const r = e => e.getBoundingClientRect(), meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        // A point is round, so what lies in a corner of its box is still clear of it
+        const onPoint = (a, p) => { const x = (p.left + p.right) / 2, y = (p.top + p.bottom) / 2; return Math.hypot (Math.max (a.left - x, 0, x - a.right), Math.max (a.top - y, 0, y - a.bottom)) < p.width / 2; };
         const values = [...document.querySelectorAll ('.dg text.bv')], others = [...document.querySelectorAll ('.dg .nd, .dg text:not(.bv)')];
-        return values.flatMap (v => others.filter (o => meet (r (v), r (o))).map (o => v.textContent + ' on ' + (o.textContent || 'a point')));
+        return values.flatMap (v => others.filter (o => (o.matches ('.nd') ? onPoint : meet) (r (v), r (o))).map (o => v.textContent + ' on ' + (o.textContent || 'a point')));
     });
     assert.deepEqual (hits, []);
 

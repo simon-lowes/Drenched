@@ -93,7 +93,7 @@ function onMeters(m){if(!m)return;if(m.cpu)updateLoad(m.cpu);if(m.inL==null)retu
  var now=Date.now(),map={inL:st.inL,inR:st.inR,outL:st.outL,outR:st.outR},held={};
  for(var k in map){held[k]=heldPeak(k,map[k],now);if(map[k]>=-0.05)st.clip[k.slice(0,-1)]=now;}
  map['in']=Math.max(st.inL,st.inR);map.out=Math.max(st.outL,st.outR);held['in']=Math.max(held.inL,held.inR);held.out=Math.max(held.outL,held.outR);
- var bars=live.querySelectorAll('[data-m]');for(var a=0;a<bars.length;a++){var el=bars[a],v=map[el.getAttribute('data-m')];if(v==null)continue;var pct=meterPct(v).toFixed(0)+'%';if(el.hasAttribute('style')&&el.style.height)el.style.height=pct;else el.style.width=pct;if(el.nextElementSibling&&el.nextElementSibling.tagName==='B')el.nextElementSibling.style.bottom=Math.min(98,meterPct(v)+4).toFixed(0)+'%';}
+ var bars=live.querySelectorAll('[data-m]');for(var a=0;a<bars.length;a++){var el=bars[a],v=map[el.getAttribute('data-m')];if(v!=null)el.style.width=meterPct(v).toFixed(0)+'%';}
  var mp=live.querySelectorAll('[data-mp]');for(var g=0;g<mp.length;g++){var hv=held[mp[g].getAttribute('data-mp')];if(hv!=null)mp[g].style.left=meterPct(hv).toFixed(0)+'%';}
  var txt=live.querySelectorAll('[data-mt]');for(var b=0;b<txt.length;b++){var v2=held[txt[b].getAttribute('data-mt')];if(v2!=null)txt[b].textContent=dbText(v2);}
  var ch=live.querySelectorAll('[data-mch]');for(var f=0;f<ch.length;f++)ch[f].classList.toggle('clip',clipLit(ch[f].getAttribute('data-mch'),now));
@@ -262,7 +262,7 @@ function isAmbisonicOut(s){return /^Ambisonics/.test(String(s.layout||''));}
 function speakersHTML(){if(isAmbisonicOut(st))return '<div class="cap spkd" role="dialog" aria-modal="true" aria-labelledby="spk-h" tabindex="-1" data-fid="dlg-spk"><div class="cbox"><div class="chd"><h2 id="spk-h">Reverb speakers</h2><button class="cx" data-act="speakers" aria-label="Close">Close</button></div>'+
   '<p>Your output is '+esc(st.layout)+', a sound field rather than speakers, so the reverb has no level or delay per speaker here. Your Ambisonic decoder or renderer places the speakers.</p></div></div>';
  var solo=st.spkSolo,rows=st.outputs.map(function(o,i){var v=speakerOf(st,i),m=st.spkM[i]==null?-60:st.spkM[i],nm=esc(o.name||String(i+1)),alone=solo.indexOf(i)>=0;
-  return '<div class="spr'+(o.wet&&(solo.length?!alone:v[2])?' off':'')+'"><b>'+nm+'</b><span class="bar" aria-hidden="true"><i data-spm="'+i+'" style="width:'+meterPct(m).toFixed(0)+'%"></i></span>'+
+  return '<div class="spr'+(o.wet&&(solo.length?!alone:v[2])?' off':'')+'"><b>'+nm+'</b><span class="bar" aria-hidden="true"><i data-spm="'+i+'"'+barAt('width',meterPct(m))+'></i></span>'+
    (o.wet?'<input data-fid="spl-'+i+'" data-spk="'+i+'" data-f="l" aria-label="'+nm+' reverb level" value="'+spkLevelText(v[0])+'"><input data-fid="spd-'+i+'" data-spk="'+i+'" data-f="d" aria-label="'+nm+' reverb delay" value="'+(+v[1]).toFixed(1)+' ms"><button data-act="spkmute" data-fid="spm-'+i+'" data-i="'+i+'" aria-pressed="'+!!v[2]+'" aria-label="Mute the reverb in '+nm+'">Mute</button><button data-act="spksolo" data-fid="sps-'+i+'" data-i="'+i+'" aria-pressed="'+alone+'" aria-label="Solo the reverb in '+nm+'">Solo</button>'
     :'<span class="spn">No reverb on the LFE</span>')+'</div>';}).join('');
  return '<div class="cap spkd" role="dialog" aria-modal="true" aria-labelledby="spk-h" tabindex="-1" data-fid="dlg-spk"><div class="cbox"><div class="chd"><h2 id="spk-h">Reverb speakers</h2><button class="cx" data-act="speakers" aria-label="Close">Close</button></div>'+
@@ -772,7 +772,13 @@ function finish(sc){if(!sc)return;sc.style.transform=scaled();sc.classList.toggl
  // each card in Skins keeps its own scale, and a display its size in pixels (a canvas given its size again is wiped)
  var pair=function(sel,f){var was=live.querySelectorAll(sel),now=sc.querySelectorAll(sel);for(var i=0;i<now.length;i++)if(was[i])f(was[i],now[i]);};
  pair('.sk>.fr>.screen',function(o,n){n.style.transform=o.style.transform;});
- pair('canvas[data-cv]',function(o,n){n.width=o.width;n.height=o.height;});}
+ pair('canvas[data-cv]',function(o,n){n.width=o.width;n.height=o.height;});
+ // the help tag and the tour stay in their places until they are measured again, and More beside a note cut short
+ ['.tip','.tour','.tour-spot','.tour-card'].forEach(function(sel){pair(sel,function(o,n){if(o.style.cssText)n.style.cssText=o.style.cssText;['up','dn','lit'].forEach(function(c){n.classList.toggle(c,o.classList.contains(c));});});});
+ var was=live.firstElementChild;if(!was||was.className!==sc.className)return;
+ pair('.hint-more',function(o,n){if(n.hidden&&(drag||o.getAttribute('data-v')===n.getAttribute('data-v')))n.hidden=o.hidden;});
+ // an open list of recordings stays on the side it opened to; put there again, it would open anew at each redraw
+ pair('.pc-menu',function(o,n){['up','right'].forEach(function(c){n.parentNode.classList.toggle(c,o.parentNode.classList.contains(c));});});}
 function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,fid=af?af.getAttribute('data-fid'):null,bl=live.querySelector('.brw-list,.scl,.crs'),blt=bl?bl.scrollTop:0;
  var text=!!af&&af.matches('input,textarea'),v=text?af.value:'',s0=text?af.selectionStart:0,s1=text?af.selectionEnd:0,all=text&&s0===0&&s1===v.length,typed=text&&af!==committed&&v!==af.defaultValue?af:null;
  resetIds();var html=ALONE?'<div class="sys s-'+st.skin+' screen"'+(STYLE[st.skin]?' style="'+STYLE[st.skin](st)+'"':'')+'></div>':screenHTML(st.skin,viewState());if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.news)html=html.slice(0,-6)+newsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.prs)html=html.slice(0,-6)+presetsHTML()+'</div>';if(st.irs)html=html.slice(0,-6)+irsHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.look)html=html.slice(0,-6)+lookHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';html=uniqueFids(html);
@@ -1185,6 +1191,7 @@ function tagHTML(){var h=helpFor(viewState(),st.tag.p);if(!h)return '';var v=st.
 function tagFit(){var d=live.querySelector('.tip');if(!d)return;var sc=live.firstElementChild,el=tagEl&&live.contains(tagEl)?tagEl:null;
  var sr=sc.getBoundingClientRect(),k=sr.width/W||1,r=el?el.getBoundingClientRect():null;
  if(!r||r.width<=0||r.height<=0){d.style.display='none';return;}
+ d.style.display='';
  var x=(r.left-sr.left)/k,y=(r.top-sr.top)/k,w=r.width/k,h=r.height/k,tw=d.offsetWidth,th=d.offsetHeight,gap=10,pad=8;
  var up=y-th-gap>=pad,left=clamp(x+w/2-tw/2,pad,W-tw-pad),top=up?y-th-gap:Math.min(y+h+gap,H-th-pad);
  d.style.left=left.toFixed(1)+'px';d.style.top=top.toFixed(1)+'px';d.style.setProperty('--ax',clamp(x+w/2-left,12,tw-12).toFixed(1)+'px');

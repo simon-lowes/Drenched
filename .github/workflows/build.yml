@@ -83,48 +83,13 @@ jobs:
       - name: Install Playwright and WebKit
         working-directory: tests/ui
         run: npm ci && npx playwright install webkit
-      # For the first run only: what Tab reaches before and after the next step, and what a click focuses.
-      - name: What Tab and a click reach
-        working-directory: tests/ui
-        run: |
-          cat > "$RUNNER_TEMP/keys.mjs" <<'EOF'
-          import { createRequire } from 'node:module';
-          const { webkit } = createRequire (process.cwd() + '/')('playwright');
-          const browser = await webkit.launch(), page = await browser.newPage();
-          await page.setContent ('<input id="field"><button id="button">b</button><button id="indexed" tabindex="0">i</button><a id="link" href="#x">l</a><div id="box" tabindex="0">d</div><input id="tick" type="checkbox"><select id="list"><option>o</option></select><input id="last">');
-          const on = () => page.evaluate (() => document.activeElement.id || document.activeElement.tagName);
-          for (const key of ['Tab', 'Alt+Tab'])
-          {
-              await page.evaluate (() => document.activeElement.blur());
-              const went = [];
-              for (let i = 0; i < 9; ++i) { await page.keyboard.press (key); went.push (await on()); }
-              console.log (key + ': ' + went.join (' '));
-          }
-          const focused = [];
-          for (const id of ['button', 'indexed', 'link', 'box', 'tick', 'field']) { await page.click ('#' + id); focused.push (id + ' > ' + await on()); }
-          console.log ('click: ' + focused.join (', '));
-          console.log ('webgl: ' + await page.evaluate (() => !! document.createElement ('canvas').getContext ('webgl')));
-          await browser.close();
-          EOF
-          node "$RUNNER_TEMP/keys.mjs"
-          defaults write NSGlobalDomain AppleKeyboardUIMode -int 3
-          node "$RUNNER_TEMP/keys.mjs"
-      # A Mac's Tab key goes to text fields only until Keyboard navigation is switched on in its
-      # settings, as it is for somebody who works from the keyboard.
+      # A Mac's Tab key passes over plain buttons and checkboxes until Keyboard navigation is
+      # switched on in its settings, as it is for somebody who works from the keyboard.
       - name: Let Tab reach every control
         run: defaults write NSGlobalDomain AppleKeyboardUIMode -int 3
       - name: How long each look takes to show a change
         working-directory: tests/ui
         run: node redraw-times.mjs
-      # For the first run only: how long it took before this pull request, on the same Mac.
-      - name: How long main takes
-        run: |
-          git fetch -q --depth 1 origin main
-          mkdir -p "$RUNNER_TEMP/was/tests"
-          git archive FETCH_HEAD source/ui | tar -x -C "$RUNNER_TEMP/was"
-          cp -R tests/ui "$RUNNER_TEMP/was/tests/ui"
-          cd "$RUNNER_TEMP/was/tests/ui"
-          node redraw-times.mjs
       # What the interface looks like on a Mac, for anyone without one.
       - name: Pictures of every look
         working-directory: tests/ui
