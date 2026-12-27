@@ -40,7 +40,8 @@ private:
 
     struct Side
     {
-        double last = 0.0, lastArea = 0.0; // the last sample into the curve, and the area under the curve there
+        double sound = 0.0;                // the last sample
+        double last = 0.0, lastArea = 0.0; // where that went into the curve, and the area under the curve there
         double top = 0.0;                  // the filter that puts the top back
     };
 

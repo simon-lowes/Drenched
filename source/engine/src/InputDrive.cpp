@@ -31,10 +31,17 @@ double areaUnderCurve (double x) noexcept
     return size + std::log1p (std::exp (-2.0 * size)) - std::numbers::ln2;
 }
 
-/** The gain after the curve that brings the peak of an ordinary sound back to where it was. */
+/** The gain that brings the peak of an ordinary sound back to where it was. A curve that
+    leaves a quiet sound as loud as it is comes before it: tanh (in x) / in. */
 double gainAfter (double in) noexcept
 {
-    return levelPeak / std::tanh (in * levelPeak);
+    return in * levelPeak / std::tanh (in * levelPeak);
+}
+
+/** Nothing that isn't a sensible level (or a number) may stay in here. */
+double sensible (float x) noexcept
+{
+    return std::abs (x) < 1.0e6f ? static_cast<double> (x) : 0.0;
 }
 
 } // namespace
@@ -75,11 +82,20 @@ void InputDrive::process (float* left, float* right, float amount, std::size_t n
 {
     amount = std::clamp (amount, 0.0f, 1.0f);
 
-    if (amount <= 0.0f && ! awake)
+    if (numSamples == 0 || (amount <= 0.0f && ! awake))
         return;
 
-    awake = true;
     float* const channels[] { left, right };
+
+    // Turned on in the middle of a sound, it starts as if the sound had always been where it
+    // is: from silence, the first sample would be a click.
+    for (std::size_t s = 0; ! awake && s < 2; ++s)
+    {
+        const auto in = curveFor (now).in, sound = sensible (*channels[s]), last = in * sound;
+        sides[s] = { sound, last, areaUnderCurve (last), std::tanh (last) / in };
+    }
+
+    awake = true;
 
     for (std::size_t from = 0; from < numSamples;)
     {
@@ -98,8 +114,8 @@ void InputDrive::process (float* left, float* right, float amount, std::size_t n
         const auto n = std::min (untilMove, numSamples - from);
         auto end = curve;
 
-        // Worked out afresh for every sample while the curve moves: gliding by itself, it
-        // would not keep step with the gain before the curve, and the level would leap.
+        // While the curve moves, the gain is worked out afresh for every sample: gliding by
+        // itself it would not keep step with the curve, and the level would leap.
         const auto moving = std::abs (step.in) > 0.0;
 
         for (std::size_t s = 0; s < 2; ++s)
@@ -114,19 +130,25 @@ void InputDrive::process (float* left, float* right, float amount, std::size_t n
                 end.in += step.in;
                 end.share += step.share;
 
+                // And the last sample goes through the curve as it is now, too: the two are
+                // averaged, so both must have come through the same one.
                 if (moving)
+                {
                     out = gainAfter (end.in);
+                    side.last = end.in * side.sound;
+                    side.lastArea = areaUnderCurve (side.last);
+                }
 
-                // Nothing that isn't a sensible level (or a number) may stay in here.
-                const auto plain = std::abs (x[i]) < 1.0e6f ? static_cast<double> (x[i]) : 0.0;
+                const auto plain = sensible (x[i]);
                 const auto next = end.in * plain;
                 const auto area = areaUnderCurve (next);
                 const auto across = next - side.last;
                 const auto bent = std::abs (across) > 1.0e-3 ? (area - side.lastArea) / across
                                                              : std::tanh (0.5 * (next + side.last));
+                side.sound = plain;
                 side.last = next;
                 side.lastArea = area;
-                side.top = (1.0 + topPole) * bent - topPole * side.top;
+                side.top = (1.0 + topPole) * bent / end.in - topPole * side.top;
 
                 // Far too quiet to hear: ends here, so that a silent room can rest.
                 if (std::abs (side.top) < 1.0e-12)
