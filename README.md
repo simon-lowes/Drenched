@@ -124,6 +124,12 @@ The random test makes 200 actions per look on seed 1000. CI makes 50 on a new
 seed for each run, and 200 nightly; a failure names its seed, so
 `DRENCHED_UI_SEED=<seed> DRENCHED_UI_ACTIONS=<actions> npm test` runs it again.
 
+Windows draws the interface with Chromium's engine, macOS and Linux with
+WebKit, so CI runs the tests in both. `npx playwright install webkit` adds the
+other one, and `DRENCHED_UI_BROWSER=webkit npm test` uses it. In the same
+folder, `node redraw-times.mjs` shows how long each look takes to follow a
+control, and `node pictures.mjs FOLDER` saves a picture of each.
+
 On Linux, install JUCE's dependencies first (see `.github/workflows/build.yml`).
 On Windows, install the WebView2 SDK package and point CMake at it:
 

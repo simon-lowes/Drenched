@@ -13,7 +13,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { chromium } from 'playwright';
+import * as browsers from 'playwright';
 
 const here = path.dirname (fileURLToPath (import.meta.url));
 const page0 = pathToFileURL (path.resolve (here, '../../source/ui/index.html')).href;
@@ -51,7 +51,7 @@ let browser, page, errors;
 
 before (async () =>
 {
-    browser = await chromium.launch();
+    browser = await browsers[process.env.DRENCHED_UI_BROWSER || 'chromium'].launch();
     page = await browser.newPage ({ viewport: { width: 1200, height: 760 } });
     await page.addInitScript (fakePlugin);
     page.on ('pageerror', e => errors.push (String (e)));

@@ -3,16 +3,21 @@
 // A script error can leave a control dead or a change unsent to the plugin.
 //
 //   npm install && npx playwright install chromium && npm test
+//
+// Windows shows the interface in Chromium's engine, macOS and Linux in WebKit's. To run it there:
+//
+//   npx playwright install webkit && DRENCHED_UI_BROWSER=webkit npm test
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { chromium } from 'playwright';
+import * as browsers from 'playwright';
 
 const here = path.dirname (fileURLToPath (import.meta.url));
 const page0 = pathToFileURL (path.resolve (here, '../../source/ui/index.html')).href;
+const engine = process.env.DRENCHED_UI_BROWSER || 'chromium', chromium = engine === 'chromium';
 // DRENCHED_UI_ACTIONS and DRENCHED_UI_SEED run the random test longer or shorter, or on other
 // seeds. CI runs 50 actions on a new seed for each pull request, and 200 every night.
 const actionsPerLook = +(process.env.DRENCHED_UI_ACTIONS || 200);
@@ -37,9 +42,13 @@ let browser, page, errors;
 
 before (async () =>
 {
-    browser = await chromium.launch();
+    browser = await browsers[engine].launch();
     page = await browser.newPage ({ viewport: { width: 1200, height: 760 } });
     await page.addInitScript (fakePlugin);
+
+    // On a Mac the web view gives the host its keys, elsewhere the page does. These tests see to the
+    // page's part, on whatever computer they run; the Mac's has a test of its own.
+    await page.addInitScript (() => Object.defineProperty (navigator, 'platform', { get: () => 'Linux x86_64' }));
 
     // A click hands the keyboard back to the page a moment after it (pointed, in app.js). On a busy
     // machine that moment can come after a test has focused something, which then loses the keyboard,
@@ -58,12 +67,13 @@ async function open (look)
     errors = [];
     await page.goto (page0 + '?k=' + look + '#' + look);
     await page.waitForTimeout (100);
+    await drawn();
 }
 
 const fromPlugin = (name, payload) => page.evaluate (([n, p]) => window.__fromPlugin (n, p), [name, payload]);
 
-/** Waits until the page has drawn: a message from the plugin redraws it on the next animation frame. */
-const drawn = () => page.evaluate (() => new Promise (r => requestAnimationFrame (() => requestAnimationFrame (r))));
+/** Waits until the page has done what the last click or key left it to do, and has drawn: a change redraws it on the next animation frame. */
+const drawn = (on = page) => on.evaluate (() => new Promise (r => setTimeout (() => requestAnimationFrame (() => requestAnimationFrame (r)), 0)));
 
 /** Waits until the page has sent the plugin a message called name whose payload has key, and returns them all. */
 async function sentWith (name, key)
@@ -323,15 +333,15 @@ test ('A value typed while the plugin sends updates is what was typed, and only 
         await page.keyboard.press ('ControlOrMeta+A');
         await page.keyboard.type ('1');
         await fromPlugin ('state', { params: { size: 120, decay1k: 3 } });
-        await page.waitForTimeout (50);
+        await drawn();
         await fromPlugin ('state', { ui: { locks: 'mix' } });
-        await page.waitForTimeout (50);
+        await drawn();
         const mid = await page.evaluate (() => ({ value: document.activeElement.value, same: document.activeElement.__typedIn === true }));
         await page.keyboard.type ('2');
         await fromPlugin ('state', { params: { predelay: 30 } });
-        await page.waitForTimeout (50);
+        await drawn();
         await page.keyboard.press ('Enter');
-        await page.waitForTimeout (50);
+        await drawn();
 
         // A field that was clicked gives the keyboard back at Enter, so the value is read from the field itself.
         const shown = (await visible ('input[data-fid="ro-mix"]'))[0];
@@ -363,28 +373,28 @@ test ('The focused control is kept across a redraw, and an input method can comp
     assert.ok (await page.evaluate (() => document.activeElement.__mark === true && document.activeElement.getAttribute ('aria-valuenow') === String (+st.mix.toFixed (2))),
                'the knob was replaced');
 
-    // Japanese typed into the space search: "ka", "kat", then the choice is committed.
+    // Japanese typed into the space search: "ka", "kat", then the choice is committed. (Only Chromium
+    // has a way for a test to compose; elsewhere the word comes in one piece.)
     await page.click ('[data-act="browse"]');
-    await page.waitForTimeout (50);
+    await drawn();
     await page.evaluate (() => { document.activeElement.__mark = true; });
-    const cdp = await page.context().newCDPSession (page);
-    await cdp.send ('Input.imeSetComposition', { text: 'ka', selectionStart: 2, selectionEnd: 2 });
-    await page.waitForTimeout (50);
-    await cdp.send ('Input.imeSetComposition', { text: 'kat', selectionStart: 3, selectionEnd: 3 });
-    await page.waitForTimeout (50);
+    const cdp = chromium && await page.context().newCDPSession (page);
+    const compose = async (text) => { if (cdp) await cdp.send ('Input.imeSetComposition', { text, selectionStart: text.length, selectionEnd: text.length }); await drawn(); };
+    await compose ('ka');
+    await compose ('kat');
     await fromPlugin ('state', { params: { mix: 40 } });
-    await page.waitForTimeout (50);
-    await cdp.send ('Input.insertText', { text: 'かと' });
-    await page.waitForTimeout (50);
-    await cdp.detach();
+    await drawn();
+    await page.keyboard.insertText ('かと');
+    await drawn();
+    if (cdp) await cdp.detach();
 
     const q = await page.evaluate (() => ({ value: document.activeElement.value, id: document.activeElement.id, same: document.activeElement.__mark === true, searched: st.brwQ }));
     assert.deepEqual (q, { value: 'かと', id: 'brw-q', same: true, searched: 'かと' });
 
     // Plain typing keeps the caret where it is.
-    await page.keyboard.press ('Home');
+    await page.evaluate (() => document.activeElement.setSelectionRange (0, 0));
     await page.keyboard.type ('ab');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.deepEqual (await page.evaluate (() => [document.activeElement.value, document.activeElement.selectionStart, document.activeElement.__mark === true]), ['abかと', 2, true]);
     assert.deepEqual (errors, []);
 });
@@ -530,7 +540,7 @@ test ('Automation that isn\'t a number leaves the controls as they were', async 
     await open ('anodised');
     const before = await page.evaluate (() => ({ size: st.size, mix: st.mix, band: st.bands[0] }));
     await fromPlugin ('state', { params: { size: null, mix: null, decay63: null } });
-    await page.waitForTimeout (50);
+    await drawn();
     assert.deepEqual (await page.evaluate (() => ({ size: st.size, mix: st.mix, band: st.bands[0] })), before);
     assert.deepEqual (errors, []);
 });
@@ -952,9 +962,9 @@ test ('Describe a room: words are previewed and applied, a photograph is sent sc
     // Opened from the Spaces browser's tools, the window takes the keyboard in its field.
     await page.focus ('[data-act="browse"]');
     await page.keyboard.press ('Enter');
-    await page.waitForTimeout (50);
+    await drawn();
     await page.click ('.brw [data-act="describe"]');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal (await page.evaluate (() => document.activeElement.id), 'desc-q');
     assert.equal (await page.evaluate (() => document.querySelector ('[data-act="describego"]').disabled), true, 'nothing to hear yet');
 
@@ -991,10 +1001,10 @@ test ('Describe a room: words are previewed and applied, a photograph is sent sc
     // Reopened, the window remembers the words; the browser's tool names the room.
     await page.focus ('[data-act="browse"]');
     await page.keyboard.press ('Enter');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.match (await page.evaluate (() => document.querySelector ('.brw [data-act="describe"]').textContent), /Describe a room.*Small tiled bathroom/);
     await page.click ('.brw [data-act="describe"]');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal (await page.evaluate (() => document.getElementById ('desc-q').value), 'small tiled bathroom');
 
     // Photograph asks the plugin to choose one; the window stays open and says so.
@@ -1014,7 +1024,7 @@ test ('Describe a room: words are previewed and applied, a photograph is sent sc
 
     // Escape closes it and gives the keyboard back.
     await page.keyboard.press ('Escape');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.deepEqual (await page.evaluate (() => [st.desc, document.querySelector ('#live [inert]') === null]), [false, true]);
 
     // A photograph dropped on the window is scaled here to 224 x 224 and sent as RGB bytes.
@@ -1069,9 +1079,9 @@ test ('Describe a room: words are previewed and applied, a photograph is sent sc
         await open (look);
         await page.focus ('[data-act="browse"]');
         await page.keyboard.press ('Enter');
-        await page.waitForTimeout (50);
+        await drawn();
         await page.click ('.brw [data-act="describe"]');
-        await page.waitForTimeout (50);
+        await drawn();
         const seen = await page.evaluate (() =>
         {
             const dlg = document.querySelector ('#live .dsc');
@@ -1107,7 +1117,7 @@ test ('A window holds the keyboard, and gives it back to the control that opened
     {
         await page.focus (opener);
         await page.keyboard.press ('Enter');
-        await page.waitForTimeout (50);
+        await drawn();
         let at = await whereFocus();
         assert.ok (at.inDialog && at.behindInert, opener + ' opened: ' + JSON.stringify (at));
 
@@ -1120,7 +1130,7 @@ test ('A window holds the keyboard, and gives it back to the control that opened
             }
 
         await page.keyboard.press ('Escape');
-        await page.waitForTimeout (50);
+        await drawn();
         assert.ok (await page.evaluate ((sel) => document.activeElement === document.querySelector (sel) && ! document.querySelector ('#live [inert]'), opener),
                    opener + ': Escape left the keyboard at ' + JSON.stringify (await whereFocus()));
     }
@@ -1128,36 +1138,36 @@ test ('A window holds the keyboard, and gives it back to the control that opened
     // A window opened from another (the browser's tools) gives the keyboard back to the first opener.
     await page.focus ('[data-act="browse"]');
     await page.keyboard.press ('Enter');
-    await page.waitForTimeout (50);
+    await drawn();
     await page.focus ('.brw [data-act="scenes"]');
     await page.keyboard.press ('Enter');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal ((await whereFocus()).inDialog, true);
     await page.focus ('.scn .cx');
     await page.keyboard.press ('Enter');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal (await page.evaluate (() => document.activeElement.getAttribute ('data-act')), 'browse', 'closed with its Close button');
 
     // A look picked from the keyboard: the keyboard is on the new look's own wordmark.
     await page.focus ('.wmb[data-act="skins"]');
     await page.keyboard.press ('Enter');
-    await page.waitForTimeout (50);
+    await drawn();
     await page.focus ('.skins .sk[data-v="signal"]');
     await page.keyboard.press ('Enter');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.deepEqual (await page.evaluate (() => [st.skin, document.activeElement.matches ('#live .s-signal .wmb[data-act="skins"]')]), ['signal', true]);
 
     // Capture closes itself when the room is captured: the keyboard goes back as well.
     await page.focus ('[data-act="browse"]');
     await page.keyboard.press ('Enter');
-    await page.waitForTimeout (50);
+    await drawn();
     await page.focus ('.brw [data-act="capture"]');
     await page.keyboard.press ('Enter');
-    await page.waitForTimeout (50);
+    await drawn();
     await fromPlugin ('capture', { stage: 'working', progress: 1, peakDb: -12, message: '' });
-    await page.waitForTimeout (50);
+    await drawn();
     await fromPlugin ('capture', { stage: 'idle', progress: 0, peakDb: -100, message: '', loaded: true });
-    await page.waitForTimeout (50);
+    await drawn();
     assert.deepEqual (await page.evaluate (() => [st.capture, document.activeElement.getAttribute ('data-act')]), [false, 'browse']);
     assert.deepEqual (errors, []);
 });
@@ -1184,10 +1194,10 @@ test ('A control clicked or dragged leaves the host its keys, and the keyboard k
     // Click Decay, then Home (return to zero in many hosts): the decay stays, and the key isn't taken.
     const d0 = await decay();
     await page.mouse.click (...await centre ('[data-fid="kn-decay"]'));
-    await page.waitForTimeout (50);
+    await drawn();
     await page.keyboard.press ('Home');
     await page.keyboard.press ('ArrowUp');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal (await decay(), d0, 'Home or an arrow after a click changed Decay');
     assert.deepEqual (await passed(), ['Home', '-Home', 'ArrowUp', '-ArrowUp'], 'keys the page did not use');
 
@@ -1197,7 +1207,7 @@ test ('A control clicked or dragged leaves the host its keys, and the keyboard k
     await page.mouse.down();
     await page.mouse.move (mx, my - 40, { steps: 4 });
     await page.mouse.up();
-    await page.waitForTimeout (50);
+    await drawn();
     const mix = await page.evaluate (() => st.mix);
     await page.keyboard.press ('ArrowDown');
     await page.keyboard.press ('End');
@@ -1206,9 +1216,9 @@ test ('A control clicked or dragged leaves the host its keys, and the keyboard k
 
     // Click Freeze, then Space (play and stop in every host): Freeze stays on.
     await page.click ('[data-act="freeze"]');
-    await page.waitForTimeout (50);
+    await drawn();
     await page.keyboard.press (' ');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal (await page.evaluate (() => st.freeze), true, 'Space after a click toggled Freeze back');
     assert.deepEqual (await passed(), ['Space', '-Space']);
 
@@ -1218,7 +1228,7 @@ test ('A control clicked or dragged leaves the host its keys, and the keyboard k
     await page.mouse.move (nx, ny);
     await page.mouse.down();
     await page.mouse.up();
-    await page.waitForTimeout (50);
+    await drawn();
     const clicked = await page.evaluate (() => st.bands[3]);
     await page.keyboard.press ('ArrowUp');
     assert.equal (await page.evaluate (() => st.bands[3]), clicked);
@@ -1226,13 +1236,13 @@ test ('A control clicked or dragged leaves the host its keys, and the keyboard k
 
     // Click an EQ point, then Delete: its gain stays. The window keeps the keyboard itself.
     await page.click ('[data-act="eq"]');
-    await page.waitForTimeout (50);
+    await drawn();
     await page.evaluate (() => { st.eq3g = 6; window.schedule(); });
-    await page.waitForTimeout (50);
+    await drawn();
     await page.mouse.click (...await centre ('[data-eqn="2"] circle'));
-    await page.waitForTimeout (50);
+    await drawn();
     await page.keyboard.press ('Delete');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal (await page.evaluate (() => st.eq3g), 6, 'Delete after a click reset the EQ point');
     assert.deepEqual ((await passed()).filter (k => /Delete/.test (k)), [], 'Delete went to the host, which would delete something of its own');
     assert.deepEqual (await whereFocus(), { inDialog: true, body: false, behindInert: true, fid: 'dlg-eq', act: null });
@@ -1242,10 +1252,10 @@ test ('A control clicked or dragged leaves the host its keys, and the keyboard k
     await page.keyboard.press ('Delete');
     assert.equal (await page.evaluate (() => st.eq3g), 0, 'Delete on an EQ point focused from the keyboard');
     await page.keyboard.press ('Escape');
-    await page.waitForTimeout (50);
+    await drawn();
     await page.focus ('[data-act="freeze"]');
     await page.keyboard.press (' ');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal (await page.evaluate (() => st.freeze), false, 'Space on Freeze focused from the keyboard');
     await page.focus ('[data-fid="kn-decay"]');
     await page.keyboard.press ('Home');
@@ -1264,7 +1274,7 @@ test ('A control clicked or dragged leaves the host its keys, and the keyboard k
 
     // A text field clicked keeps the keyboard, to type in.
     await page.click ('input[data-fid="ro-mix"]');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal (await page.evaluate (() => document.activeElement.getAttribute ('data-fid')), 'ro-mix');
     assert.deepEqual (errors, []);
 });
@@ -1274,7 +1284,7 @@ async function clickOn (sel)
 {
     const b = await (await page.$ (sel)).boundingBox();
     await page.mouse.click (b.x + b.width / 2, b.y + b.height / 2);
-    await page.waitForTimeout (50);
+    await drawn();
 }
 
 /** Presses Space and says whether the host got it (it would play). */
@@ -1300,7 +1310,10 @@ test ('Every key that can be the host\'s is passed on, and no other', async () =
     const press = (code, more = {}) => page.evaluate (([code, more]) =>
     {
         const { altGraph, ...rest } = more;
-        const e = new KeyboardEvent ('keydown', { code, key: 'x', keyCode: 88, bubbles: true, cancelable: true, modifierAltGraph: !! altGraph, ...rest });
+        const e = new KeyboardEvent ('keydown', { code, key: 'x', bubbles: true, cancelable: true, modifierAltGraph: !! altGraph, ...rest });
+        // WebKit takes neither of these from a script.
+        Object.defineProperty (e, 'keyCode', { value: rest.keyCode ?? 88 });
+        Object.defineProperty (e, 'getModifierState', { value: m => m === 'AltGraph' && !! altGraph });
         document.activeElement.dispatchEvent (e);
         document.activeElement.dispatchEvent (new KeyboardEvent ('keyup', { code, key: 'x', bubbles: true }));
         return e.defaultPrevented;
@@ -1326,7 +1339,7 @@ test ('Every key that can be the host\'s is passed on, and no other', async () =
     // Copying what is selected is the page's; with nothing selected the host copies.
     await press ('KeyC', { ctrlKey: true });
     assert.deepEqual (await passed(), ['ctrl+KeyC', '-KeyC']);
-    await page.evaluate (() => { const b = document.createElement ('p'); b.id = 'words'; b.textContent = 'some words'; b.style.userSelect = 'text'; document.body.append (b); getSelection().selectAllChildren (b); });
+    await page.evaluate (() => { const b = document.createElement ('p'); b.id = 'words'; b.textContent = 'some words'; b.style.userSelect = b.style.webkitUserSelect = 'text'; document.body.append (b); getSelection().selectAllChildren (b); });
     assert.equal (await press ('KeyC', { ctrlKey: true }), false);
     await page.evaluate (() => { getSelection().removeAllRanges(); document.getElementById ('words').remove(); });
 
@@ -1417,7 +1430,7 @@ test ('Once a value is typed the host has its keys again, unless Tab brought the
     // Clicked, typed, entered.
     await clickOn ('input[data-fid="ro-mix"]');
     await passed();
-    await page.keyboard.press ('Control+KeyA');
+    await page.keyboard.press ('ControlOrMeta+KeyA');
     await page.keyboard.type ('31 ');
     assert.deepEqual (await passed(), [], 'what was typed went to the host');
     await page.keyboard.press ('Enter');
@@ -1428,7 +1441,7 @@ test ('Once a value is typed the host has its keys again, unless Tab brought the
 
     // Thought better of: the value it had, and the host's keys.
     await clickOn ('input[data-fid="ro-mix"]');
-    await page.keyboard.press ('Control+KeyA');
+    await page.keyboard.press ('ControlOrMeta+KeyA');
     await page.keyboard.type ('77');
     await page.keyboard.press ('Escape');
     assert.equal (await playsHost(), true, 'Space after Escape');
@@ -1438,7 +1451,7 @@ test ('Once a value is typed the host has its keys again, unless Tab brought the
     // A knob clicked twice to type.
     const knob = await (await page.$ ('[data-fid="kn-mix"]')).boundingBox();
     await page.mouse.dblclick (knob.x + knob.width / 2, knob.y + knob.height / 2);
-    await page.waitForTimeout (50);
+    await drawn();
     await page.keyboard.type ('42');
     await page.keyboard.press ('Enter');
     assert.equal (await mix(), 42);
@@ -1446,7 +1459,7 @@ test ('Once a value is typed the host has its keys again, unless Tab brought the
 
     // Reached with Tab, a field keeps the keyboard, for Tab to go on from.
     await page.focus ('input[data-fid="ro-mix"]');
-    await page.keyboard.press ('Control+KeyA');
+    await page.keyboard.press ('ControlOrMeta+KeyA');
     await page.keyboard.type ('55');
     await page.keyboard.press ('Enter');
     assert.equal (await mix(), 55);
@@ -1473,9 +1486,9 @@ test ('A window opened with the mouse gives the host its keys back when it close
     // Spaces, a search and Enter: a new space, and Space plays.
     await clickOn ('[data-act="browse"]');
     await page.keyboard.type ('chapel');
-    await page.waitForTimeout (50);
+    await drawn();
     await page.keyboard.press ('Enter');
-    await page.waitForTimeout (50);
+    await drawn();
     const second = await space();
     assert.notEqual (second, first);
     assert.equal (await playsHost(), true, 'Space after choosing a space');
@@ -1484,24 +1497,24 @@ test ('A window opened with the mouse gives the host its keys back when it close
     // Closed without choosing.
     await clickOn ('[data-act="browse"]');
     await page.keyboard.press ('Escape');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal (await playsHost(), true, 'Space after closing Spaces');
     assert.equal (await page.evaluate (() => st.browse), false);
 
     // Tab goes on from the control that opened it all the same.
     await clickOn ('[data-act="browse"]');
     await page.keyboard.press ('Escape');
-    await page.waitForTimeout (50);
+    await drawn();
     await page.keyboard.press ('Tab');
     await page.keyboard.press ('Shift+Tab');
     assert.equal ((await whereFocus()).act, 'browse');
 
     // From the keyboard, that control has it back, and Space presses it.
     await page.keyboard.press ('Enter');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal (await page.evaluate (() => st.browse), true);
     await page.keyboard.press ('Escape');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal ((await whereFocus()).act, 'browse');
     assert.equal (await playsHost(), false);
     assert.equal (await page.evaluate (() => st.browse), true, 'Space on the focused control');
@@ -1520,7 +1533,7 @@ test ('In a window with a list the host has its keys, and a letter typed searche
     assert.equal (await playsHost(), true, 'Space in Spaces, with nothing being typed');
     await passed();
     await page.keyboard.type ('ch');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal (await page.$eval ('#brw-q', q => q.value), 'ch');
     assert.deepEqual (await passed(), [], 'letters typed to search went to the host');
     assert.equal (await playsHost(), false, 'Space in the search');
@@ -1536,18 +1549,22 @@ test ('A drop-down that was clicked gives the host its keys back once something 
     const other = await page.$eval (drop, s => [...s.options].map (o => o.value).find (v => v !== s.value));
 
     // However short the click, its list stays open; closed without a choice, the keys are the host's again.
-    const isOpen = () => page.$eval (drop, s => s === document.activeElement && s.matches (':open'));
-    await clickOn (drop);
-    assert.equal (await isOpen(), true, 'the list a click opened');
-    await page.keyboard.press ('Escape');
-    assert.equal (await isOpen(), false, 'the list after Escape');
-    assert.equal (await page.evaluate (() => !! st.browse), true, 'the window after the list closed');
-    assert.equal (await playsHost(), true, 'Space after a list closed without a choice');
+    // (Without a screen only Chromium opens the list at all.)
+    if (chromium)
+    {
+        const isOpen = () => page.$eval (drop, s => s === document.activeElement && s.matches (':open'));
+        await clickOn (drop);
+        assert.equal (await isOpen(), true, 'the list a click opened');
+        await page.keyboard.press ('Escape');
+        assert.equal (await isOpen(), false, 'the list after Escape');
+        assert.equal (await page.evaluate (() => !! st.browse), true, 'the window after the list closed');
+        assert.equal (await playsHost(), true, 'Space after a list closed without a choice');
+    }
 
     // The list itself is the system's, which a test can't click in: opened, and then its choice made.
     await clickOn (drop);
     await page.selectOption (drop, other);
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal (await page.$eval (drop, s => s.value), other);
     assert.equal (await playsHost(), true, 'Space after a choice');
 
@@ -1555,7 +1572,7 @@ test ('A drop-down that was clicked gives the host its keys back once something 
     await page.focus (drop);
     await passed();
     await page.keyboard.press ('ArrowUp');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal (await page.evaluate (d => document.activeElement === document.querySelector (d), drop), true);
     assert.deepEqual (await passed(), []);
     assert.deepEqual (errors, []);
@@ -1609,7 +1626,8 @@ test ('The corner can be dragged for another size in every look, and covers noth
     assert.deepEqual (errors, []);
 });
 
-test ('The press after a drop-down was used works, though Linux leaves half of it out', async () =>
+// Plays WebKitGTK's part in Chromium: without a screen no other browser opens a drop-down's list.
+test ('The press after a drop-down was used works, though Linux leaves half of it out', { skip: ! chromium }, async () =>
 {
     await page.goto ('about:blank');
     await open ('anodised');
@@ -1633,7 +1651,7 @@ test ('The press after a drop-down was used works, though Linux leaves half of i
         await page.mouse.down();
         await page.mouse.move (knob.x + knob.width / 2, knob.y + knob.height / 2 - 20, { steps: 4 });
         await page.mouse.up();
-        await page.waitForTimeout (50);
+        await drawn();
         return await page.evaluate (() => st.mix) - before;
     };
 
@@ -1647,7 +1665,7 @@ test ('The press after a drop-down was used works, though Linux leaves half of i
     await clickOn (drop);
     await page.keyboard.press ('Escape');
     await page.evaluate (() => { st.browse = false; window.schedule(); });
-    await page.waitForTimeout (50);
+    await drawn();
     const first = await drag(), second = await drag();
     assert.ok (first > 0, 'the first drag after a drop-down moved the knob by ' + first);
     assert.ok (second > 0 && Math.abs (second - first) <= 1, `one drag moved it by ${first}, the next by ${second}`);
@@ -1664,6 +1682,7 @@ test ('A Mac\'s web view hands keys on by itself, so there the page passes none'
         await mac.addInitScript (fakePlugin);
         await mac.goto (page0 + '?k=anodised#anodised');
         await mac.waitForTimeout (100);
+        await drawn (mac);
         await mac.evaluate (() => { window.__left = []; window.addEventListener ('keydown', e => window.__left.push ([e.key, e.defaultPrevented])); });
 
         for (const key of [' ', 'Home', 'Meta+KeyS', 'Delete', 'Backspace'])
@@ -1675,10 +1694,10 @@ test ('A Mac\'s web view hands keys on by itself, so there the page passes none'
 
         // There the click on a drop-down ends for the page once its list has closed.
         await mac.evaluate (() => { st.browse = true; window.schedule(); });
-        await mac.waitForTimeout (100);
-        const drop = await (await mac.$ ('.brw-snd select')).boundingBox();
+        await drawn (mac);
+        const drop = await (await mac.waitForSelector ('.brw-snd select')).boundingBox();
         await mac.mouse.click (drop.x + drop.width / 2, drop.y + drop.height / 2);
-        await mac.waitForTimeout (50);
+        await drawn (mac);
         assert.equal (await mac.evaluate (() => document.activeElement.matches ('select')), false, 'a drop-down kept the keyboard');
     }
     finally
@@ -1729,7 +1748,7 @@ test ('Only the main button drags a control: a right press opens the host\'s men
             await page.mouse.down ({ button });
             await page.mouse.move (x, y + dy, { steps: 4 });
             await page.mouse.up ({ button });
-            await page.waitForTimeout (50);
+            await drawn();
         }
 
     assert.deepEqual (await values(), before, 'a right or middle drag changed a value');
@@ -1740,7 +1759,7 @@ test ('Only the main button drags a control: a right press opens the host\'s men
     await page.mouse.down();
     await page.mouse.move (x, y - 60, { steps: 4 });
     await page.mouse.up();
-    await page.waitForTimeout (50);
+    await drawn();
     assert.ok ((await values()).mix > before.mix, 'a left drag no longer moves Mix');
 });
 
@@ -1757,43 +1776,43 @@ test ('The Decay knob covers the whole range of the bands, and never moves again
 
     // Every band at the 20 s ceiling: the knob reports 20 within its range, and Up leaves it there.
     await fromPlugin ('state', { params: all (20) });
-    await page.waitForTimeout (50);
+    await drawn();
     await page.focus ('[data-fid="kn-decay"]');
     let k = await knob();
     assert.deepEqual ([k.now, k.min, k.max], [20, 0.1, 20]);
     for (const key of ['ArrowUp', 'PageUp', 'Shift+ArrowUp', 'End'])
         await page.keyboard.press (key);
-    await page.waitForTimeout (50);
+    await drawn();
     assert.deepEqual ((await knob()).bands, Array (8).fill (20), 'a step up pulled the bands down');
     await page.keyboard.press ('ArrowDown');
-    await page.waitForTimeout (50);
+    await drawn();
     k = await knob();
     assert.ok (k.bands.every (b => b < 20) && k.now < 20 && k.now >= k.min, JSON.stringify (k));
 
     // Long but under the old 12 s end: Up still lengthens it.
     await fromPlugin ('state', { params: all (15) });
-    await page.waitForTimeout (50);
+    await drawn();
     await page.keyboard.press ('ArrowUp');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.ok ((await knob()).bands.every (b => b > 15));
 
     // At the 0.1 s floor, and just above it, a step down never raises it.
     for (const v of [0.1, 0.14])
     {
         await fromPlugin ('state', { params: all (v) });
-        await page.waitForTimeout (50);
+        await drawn();
         for (const key of ['ArrowDown', 'Shift+ArrowDown', 'PageDown', 'Home'])
             await page.keyboard.press (key);
-        await page.waitForTimeout (50);
+        await drawn();
         k = await knob();
         assert.ok (k.bands.every (b => b <= v) && k.now >= k.min, v + ': ' + JSON.stringify (k));
     }
 
     // A small step up from just above the floor never lowers it either.
     await fromPlugin ('state', { params: all (0.14) });
-    await page.waitForTimeout (50);
+    await drawn();
     await page.keyboard.press ('Shift+ArrowUp');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.ok ((await knob()).bands.every (b => b >= 0.14));
     assert.deepEqual (errors, []);
 });
@@ -1853,10 +1872,9 @@ test ('Every control shows where the keyboard is, at 3:1 or more, in every look'
 {
     // Tab through each look, Studio and Stage, and through two windows, measuring the change
     // focus makes around each control: at least its perimeter in pixels must change by 3:1.
-    const looks = await page.evaluate (() => SKINS.map (s => s.id));
     const weak = [];
 
-    for (const look of looks)
+    for (const look of everyLook)
     {
         for (const where of ['studio', 'stage', ...(look === 'signal' || look === 'catalogue' ? ['capture', 'eq'] : [])])
         {
@@ -1872,7 +1890,7 @@ test ('Every control shows where the keyboard is, at 3:1 or more, in every look'
                     st.eq = true;
                 window.schedule();
             }, where);
-            await page.waitForTimeout (50);
+            await drawn();
             await page.mouse.move (1199, 1);
             const seen = new Set();
 
@@ -1918,7 +1936,7 @@ test ('Status messages are announced from one region the redraws never touch', a
     // A space chosen: "<space> loaded" is said once, and stays through redraws and meter ticks.
     await page.focus ('[data-act="next"]');
     await page.keyboard.press ('Enter');
-    await page.waitForTimeout (50);
+    await drawn();
     let r = await regions();
     assert.match (r.polite, /loaded/);
     assert.deepEqual ([r.role, r.live, r.alertRole, r.outside], ['status', 'polite', 'alert', true]);
@@ -1937,37 +1955,37 @@ test ('Status messages are announced from one region the redraws never touch', a
 
     // The same message again is said again.
     await page.evaluate (() => { st.note = null; window.schedule(); });
-    await page.waitForTimeout (50);
+    await drawn();
     await page.evaluate ((n) => { st.note = n; window.schedule(); }, await page.evaluate (() => '<b>' + SPACES[st.sp].name + '</b> loaded. Lock a value to hold it when you change space.'));
-    await page.waitForTimeout (50);
+    await drawn();
     assert.notEqual (await page.evaluate (() => document.getElementById ('say').textContent), said);
 
     // Errors are said assertively: a match that failed, a file that didn't load, a capture that failed.
     await fromPlugin ('matched', { error: 'The recording is too short.' });
-    await page.waitForTimeout (50);
+    await drawn();
     r = await regions();
     assert.match (r.alert, /No match\. The recording is too short\./);
     assert.equal (r.polite, '');
 
     await fromPlugin ('matched', { listening: true, file: 'Room.wav' });
-    await page.waitForTimeout (50);
+    await drawn();
     r = await regions();
     assert.match (r.polite, /Listening to Room\.wav/);
 
     await fromPlugin ('state', { ui: { irEvent: 1, irError: '' } });
     await fromPlugin ('state', { ui: { irEvent: 2, irError: 'Not a sound file.' } });
-    await page.waitForTimeout (50);
+    await drawn();
     assert.match ((await regions()).alert, /didn.t load\. Not a sound file\./);
 
     // One file of a pair plays, and it is said what is missing.
     await fromPlugin ('state', { ui: { irEvent: 3, irError: '', irRemark: 'Hall <b>R.wav belongs with it. Load them together to hear the whole recording.' } });
-    await page.waitForTimeout (50);
+    await drawn();
     assert.match ((await regions()).polite, /loaded\. Hall <b>R\.wav belongs with it\./);
 
     await page.evaluate (() => { st.capture = true; window.schedule(); });
-    await page.waitForTimeout (50);
+    await drawn();
     await fromPlugin ('capture', { stage: 'failed', progress: 0, peakDb: -100, message: 'No microphone signal.' });
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal ((await regions()).alert, 'No microphone signal.');
     assert.deepEqual (await page.evaluate (() => [...document.querySelectorAll ('#live [aria-live],#live [role="status"],#live [role="alert"]')].length), 0, 'a live region inside the redrawn page');
     assert.deepEqual (errors, []);
@@ -1990,7 +2008,7 @@ test ('Stage shows the output the plugin has: its layout, and a meter per channe
     for (const [layout, names, label] of layouts)
     {
         await fromPlugin ('state', { ui: { mode: 'stage', layout, outputs: names.map (n => ({ name: n, wet: n !== 'Lfe' })) } });
-        await page.waitForTimeout (50);
+        await drawn();
         await fromPlugin ('meters', { inL: -20, inR: -20, outL: -6, outR: -9, spk: names.map ((_, i) => -6 - 3 * i) });
         await page.waitForTimeout (20);
 
@@ -2010,7 +2028,7 @@ test ('Stage shows the output the plugin has: its layout, and a meter per channe
 
     // Back to Studio: the next test opens this look at the same address, which keeps the view.
     await fromPlugin ('state', { ui: { mode: 'studio', layout: '2.0', outputs: [{ name: 'L', wet: true }, { name: 'R', wet: true }] } });
-    await page.waitForTimeout (50);
+    await drawn();
     assert.deepEqual (errors, []);
 });
 
@@ -2022,14 +2040,14 @@ test ('On an Ambisonic output, Reverb speakers says there are no speakers to set
     const speakersWindow = async (layout, outputs) =>
     {
         await fromPlugin ('state', { ui: { mode: 'studio', layout, outputs } });
-        await page.waitForTimeout (50);
+        await drawn();
         await page.click ('[data-act="browse"]');
-        await page.waitForTimeout (50);
+        await drawn();
         await page.click ('.brw [data-act="speakers"]');
-        await page.waitForTimeout (50);
+        await drawn();
         const shown = await page.evaluate (() => ({ text: document.querySelector ('.spkd').textContent, fields: document.querySelectorAll ('.spkd input').length }));
         await page.click ('.spkd .cx');
-        await page.waitForTimeout (50);
+        await drawn();
         return shown;
     };
 
@@ -2167,14 +2185,20 @@ test ('A space this version doesn\'t have stays the session\'s space', async () 
     assert.deepEqual (errors, []);
 });
 
-test ('Only the interface\'s own scripts run: markup that gets into the page runs nothing', async () =>
+test ('Only the interface\'s own scripts run: markup that gets into the page runs nothing', async (t) =>
 {
     // JUCE gives the page the native bridge (clipboard, dropped files, parameters, the licence),
     // so a name or note that ever escaped esc() must not be able to call it. The page's
     // Content-Security-Policy refuses inline handlers and scripts, javascript: links, scripts
-    // from anywhere else, frames, forms and requests.
-    await open ('anodised');
-    const refused = await page.evaluate (async () =>
+    // from anywhere else, frames, forms and requests. Asked of a page that has an address of its own,
+    // as in the plugin: "only my own scripts" means less to WebKit in one opened from a file.
+    const served = await servedPage(), wrong = [];
+    t.after (() => served.close());
+    served.on ('pageerror', e => wrong.push (String (e)));
+    served.on ('console', m => { if (m.type() === 'error') wrong.push (m.text()); });
+    await served.goto ('https://juce.backend/index.html#anodised');
+    await drawn (served);
+    const refused = await served.evaluate (async () =>
     {
         const seen = [];
         document.addEventListener ('securitypolicyviolation', e => seen.push (e.violatedDirective));
@@ -2202,10 +2226,10 @@ test ('Only the interface\'s own scripts run: markup that gets into the page run
         assert.ok (refused.seen.some (d => d.startsWith (directive)), directive + ' refused: ' + refused.seen.join (', '));
 
     // The page itself still works: its own scripts still answer a click.
-    const before = await page.evaluate (() => st.adv);
-    await page.click ('[data-act="adv"]');
-    await page.waitForFunction (was => st.adv !== was, before);
-    assert.deepEqual (errors.filter (e => ! /Content Security Policy/.test (e)), []);
+    const before = await served.evaluate (() => st.adv);
+    await served.click ('[data-act="adv"]');
+    await served.waitForFunction (was => st.adv !== was, before);
+    assert.deepEqual (wrong.filter (e => ! /Content[- ]Security[- ]Policy/.test (e)), []);
 });
 
 test ('A note too long for its strip can be read whole from the keyboard or by touch, in every look', async () =>
@@ -2370,6 +2394,9 @@ test ('The listener and source handles on the room drawing say every way they mo
     words in there. */
 async function faintWords (within = 'body')
 {
+    // A colour on its way to another one says nothing: whatever is fading comes to its end first.
+    await drawn();
+    await page.evaluate (() => Promise.all (document.getAnimations().filter (a => a.playState === 'running' && a.effect.getComputedTiming().endTime !== Infinity).map (a => a.finished.catch (() => {}))));
     const texts = await page.evaluate ((part) =>
     {
         const rgb = s => { const m = /rgba?\(([^)]+)\)/.exec (s); return m ? m[1].split (',').map (Number) : null; };
@@ -2409,8 +2436,8 @@ async function faintWords (within = 'body')
 
     assert.ok (texts.length > 0, 'no words in ' + within);
 
-    const hide = await page.addStyleTag ({ content: '*{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important}text,tspan{fill:transparent!important;stroke:transparent!important}' });
-    await page.waitForTimeout (50);
+    const hide = await page.addStyleTag ({ content: '*{transition:none!important;color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;caret-color:transparent!important}text,tspan{fill:transparent!important;stroke:transparent!important}' });
+    await drawn();
     const shot = (await page.screenshot()).toString ('base64');
     await hide.evaluate (n => n.remove());
 
@@ -2420,23 +2447,25 @@ async function faintWords (within = 'body')
         const ctx = new OffscreenCanvas (bitmap.width, bitmap.height).getContext ('2d');
         ctx.drawImage (bitmap, 0, 0);
         const px = ctx.getImageData (0, 0, bitmap.width, bitmap.height).data;
-        const lum = (c) => c.map (v => (v /= 255) <= 0.03928 ? v / 12.92 : Math.pow ((v + 0.055) / 1.055, 2.4)).reduce ((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+        const linear = v => (v /= 255) <= 0.03928 ? v / 12.92 : Math.pow ((v + 0.055) / 1.055, 2.4), whole = Float64Array.from ({ length: 256 }, (_, v) => linear (v));
+        const light = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
         const out = [];
 
         for (const t of list)
         {
-            const ratios = [];
+            // Worked out once for the text, unless what is behind it shows through; there are millions of pixels.
+            const ratios = [], [tr, tg, tb] = t.col, solid = t.alpha === 1 ? light (linear (tr), linear (tg), linear (tb)) : null;
+            const through = (v, back) => linear (v * t.alpha + back * (1 - t.alpha));
 
             for (let y = Math.max (0, Math.floor (t.y)); y <= Math.min (bitmap.height - 1, Math.ceil (t.y + t.h)); ++y)
                 for (let x = Math.max (0, Math.floor (t.x)); x <= Math.min (bitmap.width - 1, Math.ceil (t.x + t.w)); ++x)
                 {
-                    const i = (y * bitmap.width + x) * 4, back = t.halo || [px[i], px[i + 1], px[i + 2]];
-                    const a = lum (t.col.map ((v, k) => v * t.alpha + back[k] * (1 - t.alpha))), b = lum (back);
-                    ratios.push ((Math.max (a, b) + 0.05) / (Math.min (a, b) + 0.05));
+                    const i = (y * bitmap.width + x) * 4, r = t.halo ? t.halo[0] : px[i], g = t.halo ? t.halo[1] : px[i + 1], b = t.halo ? t.halo[2] : px[i + 2];
+                    const behind = light (whole[r], whole[g], whole[b]), text = solid ?? light (through (tr, r), through (tg, g), through (tb, b));
+                    ratios.push ((Math.max (text, behind) + 0.05) / (Math.min (text, behind) + 0.05));
                 }
 
-            ratios.sort ((p, q) => p - q);
-            const r = ratios[Math.floor (ratios.length / 10)];
+            const r = Float64Array.from (ratios).sort()[Math.floor (ratios.length / 10)];
 
             if (r < t.need)
                 out.push ('"' + t.text + '" ' + r.toFixed (2) + ':1');
@@ -2937,6 +2966,80 @@ test ('Stage\'s decay graph has its frequencies and seconds, and is a line, in e
     assert.deepEqual (errors, []);
 });
 
+test ('A redraw touches only what has changed, in every look and in the windows that are open while playing', async () =>
+{
+    // The window's scale was taken off and put back at every redraw, and each look's cards in Skins
+    // with it. WebKit, which draws the interface on every Mac and on Linux, then laid out and painted
+    // the whole window again: up to a quarter of a second for each step of a drag.
+    const views = { Studio: {}, Stage: { mode: 'stage' }, 'All parameters': { adv: true }, 'the EQ on the graph': { graph: 'eq' }, EQ: { eq: true },
+                    Waterfall: { wf: true }, Spaces: { browse: true }, Presets: { prs: true }, Mics: { mics: true }, Skins: { skins: true } };
+
+    for (const look of everyLook)
+    {
+        await open (look);
+
+        for (const [view, changes] of Object.entries (views))
+        {
+            await page.evaluate (c => { window.__was = Object.fromEntries (Object.keys (c).map (k => [k, st[k]])); Object.assign (st, c); schedule(); }, changes);
+            await drawn();
+            await fromPlugin ('spectrum', { levels: Array (31).fill (-20) });
+
+            const { touched, bars } = await page.evaluate (() =>
+            {
+                const seen = new MutationObserver (() => {}), live = document.getElementById ('live');
+                seen.observe (live, { subtree: true, childList: true, characterData: true, attributes: true });
+                rigEnv.render();
+                return { touched: seen.takeRecords().map (m => m.type + ' ' + (m.attributeName || '') + ' of ' + m.target.nodeName.toLowerCase() + '.' + (m.target.getAttribute?.('class') || '')),
+                         bars: [...live.querySelectorAll ('[data-spec] rect')].map (r => +r.getAttribute ('height')) };
+            });
+            assert.deepEqual ([...new Set (touched)], [], look + ', ' + view);
+            assert.equal (bars.length > 0, view.includes ('EQ'), look + ', ' + view + ': the live spectrum');
+            assert.ok (bars.every (height => height > 0), look + ', ' + view + ': a redraw puts out the live spectrum');
+
+            await page.evaluate (() => { Object.assign (st, window.__was); schedule(); });
+            await drawn();
+        }
+    }
+
+    assert.deepEqual (errors, []);
+});
+
+test ('Field\'s heat map is painted from the decay and follows it, on its card in Skins too', async () =>
+{
+    /** How much of the map in here is painted at all, and the colours of its lowest left and highest right squares. */
+    const map = (where) => page.evaluate (w =>
+    {
+        const cv = document.querySelector (w + ' canvas[data-heat]'), at = cv.getContext ('2d').getImageData (0, 0, cv.width, cv.height).data;
+        return { painted: at.filter ((v, i) => i % 4 === 3 && v > 0).length / (at.length / 4), low: [...at.slice ((cv.height - 1) * cv.width * 4).slice (0, 4)], high: [...at.slice (cv.width * 4 - 4, cv.width * 4)] };
+    }, where);
+
+    await open ('field');
+    const before = await map ('.fi-heat');
+    assert.ok (before.painted > 0.2 && before.painted < 0.9, 'painted: ' + before.painted);
+    assert.ok (before.low[0] > 200 && before.low[1] > 150 && before.low[3] === 255, 'loud at the start of the bass: ' + before.low);
+    assert.equal (before.high[3], 0, 'silent at the end of the treble');
+
+    // It lies in the graph's frame, whatever size the window has
+    const out = await page.evaluate (() =>
+    {
+        const [a, b] = ['canvas[data-heat]', '.frm'].map (s => document.querySelector ('.fi-heat ' + s).getBoundingClientRect());
+        return Math.max (...['left', 'top', 'right', 'bottom'].map (side => Math.abs (a[side] - b[side])));
+    });
+    assert.ok (out <= 1, 'the map lies ' + out + ' px off its frame');
+
+    // Shorter treble leaves more of it dark; the bass, and so the graph's scale, stays
+    await fromPlugin ('state', { params: { decay2k: 0.2, decay4k: 0.2, decay8k: 0.2 } });
+    await drawn();
+    const after = await map ('.fi-heat');
+    assert.ok (after.painted < before.painted - 0.05, before.painted + ' painted before, ' + after.painted + ' after');
+
+    await page.evaluate (() => { st.skins = true; schedule(); });
+    await drawn();
+    assert.ok (Math.abs ((await map ('.skins')).painted - after.painted) < 0.05, 'the card in Skins shows the same decay');
+
+    assert.deepEqual (errors, []);
+});
+
 test ('Recordings of one room each have a place or microphones of their own, and share one size where it is known', () =>
 {
     const library = ['library.json', 'newer.json'].flatMap (name => JSON.parse (fs.readFileSync (path.resolve (here, '../../library', name), 'utf8')));
@@ -3322,7 +3425,7 @@ test ('The wet EQ on the main display: the graph switch, and adding, soloing and
 
         // EQ beside the graph puts the EQ on the display, and the plugin keeps the choice.
         await page.click ('[data-act="graph"][data-v="eq"]');
-        await page.waitForTimeout (50);
+        await drawn();
         const ui = await sentWith ('ui', 'graph');
         assert.equal (ui[ui.length - 1].graph, 'eq', look);
         assert.ok (await page.$ ('svg[data-eqg].main'), look + ': no EQ graph on the display');
@@ -3331,7 +3434,7 @@ test ('The wet EQ on the main display: the graph switch, and adding, soloing and
         // A double click on an empty spot adds a band there, and the keyboard lands on it.
         const [x, y] = await emptySpot();
         await page.mouse.dblclick (x, y);
-        await page.waitForTimeout (50);
+        await drawn();
         assert.deepEqual ((await bands()).sort ((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6], look + ': double-click added no band');
         assert.ok (await page.evaluate (() => !!st.eq7o), look + ': band 7 is not on');
         const added = await page.evaluate (() => ({ f: st.eq7f, g: st.eq7g }));
@@ -3343,18 +3446,18 @@ test ('The wet EQ on the main display: the graph switch, and adding, soloing and
 
         // Solo tells the plugin which band, and only that; S from the keyboard toggles it.
         await page.click ('[data-act="eqsolo"]');
-        await page.waitForTimeout (50);
+        await drawn();
         assert.deepEqual (await solos(), [6], look + ': Solo');
         assert.ok (await page.$ ('svg[data-eqg].main [data-eqn="6"].solo'), look + ': the soloed point is not marked');
         await page.focus ('[data-eqn="6"]');
         await page.keyboard.press ('s');
-        await page.waitForTimeout (50);
+        await drawn();
         assert.deepEqual (await solos(), [6, -1], look + ': S again');
 
         // Delete removes it, which ends a solo on it, and the keyboard moves to a band left.
         await page.keyboard.press ('s');
         await page.keyboard.press ('Delete');
-        await page.waitForTimeout (50);
+        await drawn();
         assert.deepEqual (await bands(), [0, 1, 2, 3, 4, 5], look + ': Delete left the band');
         assert.equal ((await solos()).slice (-1)[0], -1, look + ': removing a soloed band left it soloed');
         assert.equal (await page.evaluate (() => (st.eq7o ? 'on' : 'off') + ' ' + st.eq7g), 'off 0', look + ': the removed band');
@@ -3363,18 +3466,18 @@ test ('The wet EQ on the main display: the graph switch, and adding, soloing and
 
         // Remove on the pills works the same, and Decay brings the graph back with no solo left.
         await page.click ('[data-act="eqadd"]');
-        await page.waitForTimeout (50);
+        await drawn();
         assert.equal ((await bands()).length, 7, look + ': Add band');
         await page.click ('[data-act="eqremove"]');
-        await page.waitForTimeout (50);
+        await drawn();
         assert.equal ((await bands()).length, 6, look + ': Remove');
         await page.mouse.click (...await centre ('svg[data-eqg].main [data-eqn="3"] circle'));
-        await page.waitForTimeout (50);
+        await drawn();
         await page.click ('[data-act="eqsolo"]');
-        await page.waitForTimeout (50);
+        await drawn();
         assert.equal ((await solos()).slice (-1)[0], 3, look + ': Solo on band 4');
         await page.click ('[data-act="graph"][data-v="decay"]');
-        await page.waitForTimeout (50);
+        await drawn();
         assert.equal (await page.$ ('svg[data-eqg].main'), null, look + ': the EQ stayed on the display');
         assert.equal ((await solos()).slice (-1)[0], -1, look + ': a solo outlived the display');
         assert.deepEqual (errors, [], look);
@@ -3624,7 +3727,7 @@ test ('A help tag names the control under the pointer or the keyboard in every l
                 }
                 // Escape hides the tag and nothing else; the strip keeps the words
                 await page.keyboard.press ('Escape');
-                await page.waitForTimeout (50);
+                await drawn();
                 at = await tag (sel);
                 assert.equal (at.tag, null, look + ': Escape hid the tag');
                 assert.ok (at.strip.includes (mode === 'stage' ? freezeTip : freezeTip), look + ': the strip still describes the control');
@@ -3728,7 +3831,7 @@ test ('Each help tag can be hidden on its own or with all the others, and brough
     const mixTip = await page.evaluate (() => HELP.mix.tip);
     await rest ('[data-knob="mix"]');
     await page.click ('.tip [data-act="taghide"][data-v="one"]');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal (await box ('.tip'), null, 'the tag went at once');
     assert.deepEqual (await prefs(), [{ hiddenTips: ['mix'] }], 'the plugin keeps the hidden tag');
     assert.ok ((await page.textContent ('#live .hint')).includes ('Show tip'), 'the note says how to bring it back');
@@ -3736,6 +3839,8 @@ test ('Each help tag can be hidden on its own or with all the others, and brough
     // back on the control: only a small Show tip marker; other controls keep their tags
     await rest ('[data-knob="mix"]');
     assert.equal ((await box ('.tip')).text, 'Show tip', 'a marker in place of the hidden tag');
+    await rest ('[data-knob="mix"]');
+    assert.equal ((await box ('.tip')).text, 'Show tip', 'there again, though Escape was pressed as the pointer left');
     assert.ok ((await page.textContent ('#live .hint')).includes (mixTip), 'the strip still explains');
     await rest ('[data-act="freeze"]');
     assert.ok ((await box ('.tip .t2')), 'other tags still show');
@@ -3743,7 +3848,7 @@ test ('Each help tag can be hidden on its own or with all the others, and brough
     // Show tip brings that one back at once
     await rest ('[data-knob="mix"]');
     await page.click ('.tip [data-act="tagshow"]');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.equal ((await box ('.tip .t2')).text, mixTip, 'the full tag is back');
     assert.deepEqual ((await prefs()).at (-1), { hiddenTips: [] });
 
@@ -3751,7 +3856,7 @@ test ('Each help tag can be hidden on its own or with all the others, and brough
     await page.click ('.tip [data-act="taghide"][data-v="one"]');
     await rest ('[data-act="freeze"]');
     await page.click ('.tip [data-act="taghide"][data-v="all"]');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.deepEqual ((await prefs()).at (-1), { helpTags: false });
     assert.equal (await page.evaluate (() => st.helpTags), false);
     assert.ok ((await page.textContent ('#live .hint')).includes ('Help tags'), 'the note says where to turn them back on');
@@ -3762,7 +3867,7 @@ test ('Each help tag can be hidden on its own or with all the others, and brough
     assert.equal (await page.getAttribute ('.brw [data-act="helptags"]', 'aria-pressed'), 'false');
     assert.ok ((await page.textContent ('.brw [data-act="tipsshow"]')).includes ('the one you hid'));
     await page.click ('.brw [data-act="tipsshow"]');
-    await page.waitForTimeout (50);
+    await drawn();
     assert.ok (await page.$ ('.brw'), 'the Spaces window stays open');
     assert.equal (await page.getAttribute ('.brw [data-act="helptags"]', 'aria-pressed'), 'true', 'Help tags back on');
     assert.equal (await page.$ ('.brw [data-act="tipsshow"]'), null, 'nothing left hidden');
@@ -3938,11 +4043,24 @@ test ('The tips\' spot keeps its veil and ring in a web view without color-mix()
     assert.deepEqual (errors, []);
 });
 
-/** Turns the wheel where the mouse is. Playwright returns before the page has the event, so this waits a moment. */
-async function turn (dx, dy)
+/** Turns the wheel this many times, and waits for the page to have had it all: Playwright returns before
+    WebKit has told the page, which may be told of several small turns as one. */
+async function turn (dx, dy, times = 1)
 {
-    await page.mouse.wheel (dx, dy);
-    await page.waitForTimeout (30);
+    await page.evaluate ((all) =>
+    {
+        window.__turned = new Promise (done =>
+        {
+            let had = 0;
+            const count = e => { had += Math.abs (e.deltaX) + Math.abs (e.deltaY); if (had > all - 0.5) { removeEventListener ('wheel', count, true); done (true); } };
+            addEventListener ('wheel', count, true);
+        });
+    }, times * (Math.abs (dx) + Math.abs (dy)));
+
+    for (let i = 0; i < times; ++i)
+        await page.mouse.wheel (dx, dy);
+
+    assert.ok (await page.evaluate (() => Promise.race ([window.__turned, new Promise (r => setTimeout (r, 5000))])), 'the page never had the wheel');
 }
 
 /** Points on screen over each visible control of kind sel (one per key), clear of any field inside it. */
@@ -4024,8 +4142,7 @@ test ('The mouse wheel or a trackpad changes every knob and slider, finely with 
 
             // a trackpad's many small turns add up to a move
             const v4 = await value();
-            for (let i = 0; i < 10; ++i)
-                await turn (0, -12);
+            await turn (0, -12, 10);
             await drawn();
             assert.ok (await value() > v4, look + ' ' + k + ': small trackpad turns add up');
 
@@ -6034,6 +6151,7 @@ test ('A view turns and zooms by the mouse, the wheel, a pinch and the keys', as
     await page.mouse.down();
     await page.mouse.move (middle.x - 60, middle.y + 40);
     near (await at(), [degrees (60), degrees (40), 85], 'dragged to the left and down');
+    await drawn();
     assert.match ((await lookShown()).says, /^\d degrees right of the stage, \d degrees up$/);
     await page.mouse.up();
     await page.mouse.move (middle.x + 200, middle.y);
@@ -6043,11 +6161,11 @@ test ('A view turns and zooms by the mouse, the wheel, a pinch and the keys', as
 
     // The wheel zooms, up for closer, and sideways turns
     await page.mouse.move (middle.x, middle.y);
-    await page.mouse.wheel (0, -100);
+    await turn (0, -100);
     near (await at(), [0, 0, 85 * Math.exp (-0.12)], 'the wheel up');
-    await page.mouse.wheel (0, 100);
+    await turn (0, 100);
     near (await at(), [0, 0, 85], 'and down again');
-    await page.mouse.wheel (118, 0);
+    await turn (118, 0);
     near (await at(), [118 * 85 / 1118, 0, 85], 'the wheel to the right');
     await front();
 

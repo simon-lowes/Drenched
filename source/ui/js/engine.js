@@ -388,7 +388,12 @@ function gridStep(ymax){return ymax<=1.5?0.5:ymax<=4?1:ymax<=8?2:ymax<=16?4:8;}
 function rtAt(b,x){var i=Math.floor(x),t=x-i;if(i>=7)return b[7];if(i<0)return b[0];return lerp(b[i],b[i+1],t);}
 function hash(a,b){var x=Math.sin(a*12.9898+b*78.233)*43758.5453;return x-Math.floor(x);}
 var RAMP=[[0x1B,0x0C,0x41],[0xB5,0x36,0x79],[0xFB,0x9B,0x06],[0xFC,0xFF,0xA4]];
-function ramp(e){var x=clamp(e,0,1)*3,i=Math.min(2,Math.floor(x)),t=x-i,a=RAMP[i],b=RAMP[i+1];return 'rgb('+Math.round(lerp(a[0],b[0],t))+','+Math.round(lerp(a[1],b[1],t))+','+Math.round(lerp(a[2],b[2],t))+')';}
+var HEAT_W=88,HEAT_H=44;
+/* the heat map as pixels: a column for each slice of frequency, a row for each slice of time, clear where the sound has died away */
+function heatPixels(b,ymax){var d=new Uint8ClampedArray(HEAT_W*HEAT_H*4);
+ for(var c=0;c<HEAT_W;c++){var x01=(c+0.5)/HEAT_W,rt=rtAt(b,x01*7);for(var r=0;r<HEAT_H;r++){var t=(HEAT_H-r-0.5)/HEAT_H*ymax,dB=-60*t/rt+(hash(c,r)-0.5)*6-x01*4,e=1+dB/60;if(e<=0.02)continue;
+  var x=clamp(e,0,1)*3,i=Math.min(2,Math.floor(x)),n=(r*HEAT_W+c)*4;for(var k=0;k<3;k++)d[n+k]=Math.round(lerp(RAMP[i][k],RAMP[i+1][k],x-i));d[n+3]=255;}}
+ return d;}
 
 /* Where the words beside a graph's upright line at x go, y their foot: right of it or left of it,
    whichever the curve doesn't cross, or else over the curve. long: how long they are; curve (x):
@@ -404,7 +409,8 @@ function decaySVG(sysId,s,w,h,o){o=o||{};var sp=spOf(s),b=curBands(s),g=ghostBan
  var ymax=niceMax(Math.max.apply(null,b.concat(nat,g||[]))*1.15);
  function X(i){return bars?L+pw*(i+0.5)/8:L+pw*i/7;}function Y(v){return T+ph*(1-v/ymax);}
  var u=uid(),out='<svg class="dg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'" data-decay="1" data-l="'+L+'" data-t="'+T+'" data-pw="'+pw+'" data-ph="'+ph+'" data-ymax="'+ymax+'" data-w="'+w+'" data-bars="'+(bars?1:0)+'" role="group" aria-label="'+graphLabel(s)+' Drag to edit a band, or focus a point and use the arrow keys.">';
- if(o.heat){var cols=o.cols||64,rows=o.rows||36,cw=pw/cols,rh=ph/rows;for(var c=0;c<cols;c++){var x01=(c+0.5)/cols,rt=rtAt(b,x01*7);for(var r=0;r<rows;r++){var t=(rows-r-0.5)/rows*ymax,dB=-60*t/rt+(hash(c,r)-0.5)*6-x01*4,e=1+dB/60;if(e<=0.02)continue;out+='<rect x="'+(L+c*cw).toFixed(1)+'" y="'+(T+r*rh).toFixed(1)+'" width="'+(cw+0.6).toFixed(1)+'" height="'+(rh+0.6).toFixed(1)+'" fill="'+ramp(e)+'"/>';}}
+ if(o.heat){// the squares are one small picture, painted by drawHeat (app.js) and enlarged with hard edges: a shape for each made every redraw slow
+  out='<canvas class="heat" width="'+HEAT_W+'" height="'+HEAT_H+'" data-heat="'+b.map(function(x){return x.toFixed(3);}).join(' ')+' '+ymax+'" style="left:'+L+'px;top:'+T+'px;width:'+pw+'px;height:'+ph+'px" aria-hidden="true"></canvas>'+out;
   if(o.frame!==false)out+='<rect class="frm" x="'+L+'" y="'+T+'" width="'+pw+'" height="'+ph+'"/>';
   if(o.cb){out+='<defs><linearGradient id="'+u+'cb" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#1B0C41"/><stop offset=".33" stop-color="#B53679"/><stop offset=".66" stop-color="#FB9B06"/><stop offset="1" stop-color="#FCFFA4"/></linearGradient></defs><rect x="'+(w-R+14)+'" y="'+T+'" width="6" height="'+ph+'" fill="url(#'+u+'cb)"/><text x="'+(w-R+26)+'" y="'+(T+8)+'">0 dB</text><text x="'+(w-R+26)+'" y="'+(T+ph/2+4)+'">\u221230</text><text x="'+(w-R+26)+'" y="'+(T+ph)+'">\u221260</text>';}}
  if(o.mist){out+='<defs><filter id="'+u+'mf" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="16"/></filter><linearGradient id="'+u+'mg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#8FD3C8" stop-opacity=".5"/><stop offset="1" stop-color="#8FD3C8" stop-opacity="0"/></linearGradient></defs><g filter="url(#'+u+'mf)">';for(var mm=0;mm<28;mm++){var xm=mm/27,yv=Y(rtAt(b,xm*7));out+='<rect x="'+(L+xm*pw-14).toFixed(1)+'" y="'+yv.toFixed(1)+'" width="28" height="'+(T+ph-yv+10).toFixed(1)+'" fill="url(#'+u+'mg)" opacity="'+(0.5+hash(mm,3)*0.5).toFixed(2)+'"/>';}out+='</g>';}
@@ -1045,7 +1051,7 @@ var COMPOSE={
  field:function(s){var sp=spOf(s),e=eqp(s.el),CP=positionsOf(s);
   var fr=function(k,cls){return '<div class="fr '+(cls||'')+'">'+knobEl(s,k,cls?44:34,'field')+'<div class="t"><span>'+P[k].l+ovrEl(s,k)+labBtns(s,k)+'</span>'+roEl(s,k,'',true)+'</div></div>';};
   var rail=s.adv?'<div class="adv">'+advRows(s)+'</div>':'<div class="fi-rail">'+fr('mix','mix')+MAIN.map(function(k){return fr(k);}).join('')+'<div class="segs">'+segMode(s)+segAB(s)+'</div><div class="acts"><button class="fi-btn" data-act="freeze" aria-pressed="'+s.freeze+'">'+ICON.freeze+'Freeze</button><button class="fi-btn" data-act="match">'+ICON.match+'Match a room</button><button class="fi-btn" data-act="adv" aria-expanded="'+s.adv+'">'+ICON.more+'All parameters</button>'+eqBtn(s,'fi-btn',null,true)+wfBtn(s,'fi-btn',null,true)+micsBtn(s,'fi-btn',null,true)+'</div></div>';
-  return '<div class="fi-heat">'+graphSVG('field',s,1200,760,{heat:true,cols:88,rows:44,m:[72,280,150,96],big:true,cb:true,xy:712})+'</div>'+
+  return '<div class="fi-heat">'+graphSVG('field',s,1200,760,{heat:true,m:[72,280,150,96],big:true,cb:true,xy:712})+'</div>'+
    '<div class="fi-big">'+roEl(s,'decay').replace('class="ro "','class="ro "')+'<div class="what"><b>RT60, mid band'+(s.link?'':', '+sideName(s).toLowerCase())+(isOver(s,'decay')?', changed':'')+'</b><span>'+gt(s,'Energy decay, frequency by time, \u221260 dB floor','Wet EQ, the reverb alone, \u00b118 dB')+'</span></div></div>'+
    '<div class="fi-sp">'+prevNext(s).replace('</button><button','</button><button class="ca-link" data-act="browse" aria-expanded="'+s.browse+'" style="font:13px var(--fui);color:var(--tx);text-decoration:none"><span class="nm" title="'+esc(sp.name)+'">'+esc(titleOf(sp))+', '+vol(sp)+', pre-delay '+esc(fmt(s,'pre'))+'</span></button><button')+linkCtl(s)+(CP?posCtl(s,CP,'fi-cp'):'')+'</div>'+
    '<div class="fi-th">'+photoEl(s,120,60)+'<span title="'+esc(sp.place)+'">'+esc(sp.place)+'</span></div>'+rail+
