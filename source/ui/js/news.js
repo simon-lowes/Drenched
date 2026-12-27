@@ -10,6 +10,7 @@ var NEWS=[
   [249,'Describe a bus, a plane or a van','Describe a room now builds the insides of 13 kinds of vehicle, each at its own size.','describe','Describe a room'],
   [244,'Hear a space without your DAW playing','The play buttons in Spaces, Presets and Your own IRs send a dry recording through the reverb while the DAW is stopped. Choose drums, voice, speech and more.','browse','Spaces'],
   [239,'Words that find a space','Click words such as Dark or Stone in Spaces to narrow the list, order it by decay time or volume, and look again at Favourites and Recent.','browse','Spaces'],
+  [254,'A picture for each of twelve more rooms','The House of Commons, three rooms in Oxford and eight in Rochester have an illustration of their own, made from a description of each, instead of one shown for any hall or studio.','browse','Spaces'],
   [207,'Level match','Spaces differ in how loud they play. This button in Spaces brings them close together, so louder no longer sounds better.','browse','Spaces'],
   [242,'More places for your mics','Many recorded spaces have extra measured spots. Choose one in Mics and it downloads.','mics','Mics']]],
  ['Sound',[

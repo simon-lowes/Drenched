@@ -249,7 +249,14 @@ for Arvedi, an earlier illustration) that did not look like the place.
 `vehicle.jpg` and `rooms/sp-closed-car-behind.jpg`, the inside of a small car
 seen towards the front and towards the back, were made in December 2026 on our
 own computers with Z-Image-Turbo by Tongyi-MAI, a model under the Apache License
-2.0 that is not part of Drenched. The originals, with their prompts and Content
+2.0 that is not part of Drenched, and so were twelve rooms, from descriptions of
+them: `rooms/sp-commons-chamber.jpg`, `rooms/sp-oxford-convocation.jpg`,
+`rooms/sp-oxford-divinity.jpg`, `rooms/sp-oxford-holywell.jpg` and, at the
+University of Rochester, `rooms/sp-rochester-chapel.jpg`,
+`rooms/sp-rochester-control.jpg`, `rooms/sp-rochester-eastman.jpg`,
+`rooms/sp-rochester-hall.jpg`, `rooms/sp-rochester-live.jpg`,
+`rooms/sp-rochester-live-tall.jpg`, `rooms/sp-rochester-mixing.jpg` and
+`rooms/sp-rochester-rotunda.jpg`. The originals, with their prompts and Content
 Credentials (C2PA) where the generator gave them, are kept outside the plugin;
 the copies here are re-encoded, so they no longer carry that metadata.
 
