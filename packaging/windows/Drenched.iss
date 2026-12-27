@@ -39,8 +39,12 @@ DefaultDirName={autopf}\Drenched
 DefaultGroupName=Drenched
 DisableProgramGroupPage=yes
 OutputBaseFilename=Drenched-{#FileVersion}-Windows-Setup
+; Every plug-in and app holds the same recordings and pictures, about 80 MB each: the compressor looks back
+; far enough (128 MB, which Setup needs of memory as well) to find them in the one before, and stores them once.
 Compression=lzma2/max
 SolidCompression=yes
+LZMADictionarySize=131072
+LZMAUseSeparateProcess=yes
 WizardStyle=modern
 ArchitecturesAllowed=x86compatible
 ArchitecturesInstallIn64BitMode=x64compatible

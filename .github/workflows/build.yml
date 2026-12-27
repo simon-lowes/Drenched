@@ -712,6 +712,8 @@ jobs:
           & $iscc "/DAppVersion=$version" "/DBuild=$env:GITHUB_RUN_NUMBER" "/DSource=$PWD\dist" "/O$PWD\installer" packaging\windows\Drenched.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-ChildItem installer
+          # 80 MB, or 390 if it holds the recordings once for every plug-in.
+          if ((Get-ChildItem installer\*.exe)[0].Length -gt 150MB) { Write-Error "the installer has grown: see LZMADictionarySize in Drenched.iss"; exit 1 }
 
       # What a tester gets: the installer run (silently) as they would run it, each build
       # where its hosts look, then the uninstaller taking it all away again.
