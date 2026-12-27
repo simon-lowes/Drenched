@@ -1,19 +1,26 @@
-// Prints the number, width and height of each of a program's windows on the screen, the largest first:
-// find-window PROCESS_ID. screencapture takes a picture of one window by its number.
-import CoreGraphics
-import Foundation
+// Prints the number, width and height of each of a program's windows on the screen, the largest first, and
+// "whole", or "cut" if a part of it is beyond the screen: find-window PROCESS_ID. screencapture takes a
+// picture of one window by its number.
+import AppKit
 
 let process = Int (CommandLine.arguments[1]) ?? 0
 let windows = CGWindowListCopyWindowInfo ([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
-var found: [(Int, Int, Int)] = []
+var found: [(number: Int, place: CGRect)] = []
 
 for window in windows where window[kCGWindowOwnerPID as String] as? Int == process
 {
-    let bounds = window[kCGWindowBounds as String] as? [String: Double] ?? [:]
-    found.append ((window[kCGWindowNumber as String] as? Int ?? 0, Int (bounds["Width"] ?? 0), Int (bounds["Height"] ?? 0)))
+    guard let bounds = window[kCGWindowBounds as String] as? [String: Any],
+          let place = CGRect (dictionaryRepresentation: bounds as CFDictionary) else { continue }
+
+    found.append ((window[kCGWindowNumber as String] as? Int ?? 0, place))
 }
 
-for (number, width, height) in found.sorted (by: { $0.1 * $0.2 > $1.1 * $1.2 })
+// What the menu bar and the Dock leave of each screen. Windows are counted from the top of the first
+// screen down, screens from its bottom up.
+let top = NSScreen.screens.first?.frame.maxY ?? 0
+let screens = NSScreen.screens.map { CGRect (x: $0.visibleFrame.minX, y: top - $0.visibleFrame.maxY, width: $0.visibleFrame.width, height: $0.visibleFrame.height) }
+
+for (number, place) in found.sorted (by: { $0.place.width * $0.place.height > $1.place.width * $1.place.height })
 {
-    print (number, width, height)
+    print (number, Int (place.width), Int (place.height), screens.contains { $0.contains (place) } ? "whole" : "cut")
 }

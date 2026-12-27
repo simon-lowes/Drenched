@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Opens an app on a Mac as a person would, waits until its window shows the interface, and keeps two
-# pictures: the window alone (PICTURE.png), and the whole screen, with whatever the system asks about
-# the app (PICTURE-screen.png).
+# Opens an app on a Mac as a person would, waits until its window shows the interface, checks that the
+# whole of it is on the screen, and keeps two pictures: the window alone (PICTURE.png), and the screen,
+# with whatever the system asks about the app (PICTURE-screen.png).
 #
 #     see-app.sh APP PICTURE.png [SECONDS]
 set -euo pipefail
@@ -29,7 +29,9 @@ while (( SECONDS - began < patience )); do
         echo "$name after $(( SECONDS - began )) s: $seen"
         screencapture -x "${picture%.png}-screen.png" || true
         kill "$process"
-        exit 0
+        [ "${window##* }" = whole ] && exit 0
+        echo "Its window reaches beyond the screen, or lies under the menu bar or the Dock."
+        exit 1
     fi
 done
 

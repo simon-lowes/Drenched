@@ -1,5 +1,6 @@
-# Opens an app on Windows as a person would, waits until its window shows the interface, and keeps two
-# pictures: the window alone (PICTURE.png), and the whole screen (PICTURE-screen.png).
+# Opens an app on Windows as a person would, waits until its window shows the interface, checks that the
+# whole of it is on the screen, and keeps two pictures: the window alone (PICTURE.png), and the screen
+# (PICTURE-screen.png).
 #
 #     powershell -File see-app.ps1 -App EXE -Picture PNG [-Patience SECONDS]
 param ([Parameter(Mandatory)] [string] $App, [Parameter(Mandatory)] [string] $Picture, [int] $Patience = 90)
@@ -19,11 +20,17 @@ function New-Canvas ([int] $width, [int] $height)
     New-Object System.Drawing.Bitmap $width, $height, ([System.Drawing.Imaging.PixelFormat]::Format24bppRgb)
 }
 
-function Save-Window ([IntPtr] $window)
+function Get-Place ([IntPtr] $window)
 {
     $edges = New-Object int[] 4
     [void] [See.Window]::GetWindowRect($window, $edges)
-    $bitmap = New-Canvas ([Math]::Max(1, $edges[2] - $edges[0])) ([Math]::Max(1, $edges[3] - $edges[1]))
+    [System.Drawing.Rectangle]::FromLTRB($edges[0], $edges[1], $edges[2], $edges[3])
+}
+
+function Save-Window ([IntPtr] $window)
+{
+    $place = Get-Place $window
+    $bitmap = New-Canvas ([Math]::Max(1, $place.Width)) ([Math]::Max(1, $place.Height))
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
     $canvas = $graphics.GetHdc()
     [void] [See.Window]::PrintWindow($window, $canvas, 2) # 2: with what the web view draws in it
@@ -48,7 +55,7 @@ $process = Start-Process $App -PassThru
 $name = $process.ProcessName
 $began = Get-Date
 $seen = "It hasn't started."
-$found = $false
+$found = $whole = $false
 
 while (-not $found -and ((Get-Date) - $began).TotalSeconds -lt $Patience)
 {
@@ -63,6 +70,13 @@ while (-not $found -and ((Get-Date) - $began).TotalSeconds -lt $Patience)
     $found = $LASTEXITCODE -eq 0
 }
 
+if ($found)
+{
+    $place = Get-Place $process.MainWindowHandle
+    $room = [System.Windows.Forms.Screen]::FromHandle($process.MainWindowHandle).WorkingArea
+    $whole = $room.Contains($place)
+}
+
 try { Save-Screen } catch { Write-Host "No picture of the screen: $_" }
 
 if (-not $process.HasExited)
@@ -71,7 +85,10 @@ if (-not $process.HasExited)
     if (-not $process.WaitForExit(10000)) { $process.Kill() }
 }
 
-if ($found) { Write-Host ("{0} after {1:n0} s: {2}" -f $name, ((Get-Date) - $began).TotalSeconds, $seen); exit 0 }
+if (-not $found) { Write-Host "$name didn't show its interface in $Patience s. $seen"; exit 1 }
 
-Write-Host "$name didn't show its interface in $Patience s. $seen"
+Write-Host ("{0} after {1:n0} s: {2}" -f $name, ((Get-Date) - $began).TotalSeconds, $seen)
+if ($whole) { exit 0 }
+
+Write-Host "Its window reaches beyond the screen: it is at $place, and windows have $room."
 exit 1

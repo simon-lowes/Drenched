@@ -5,6 +5,7 @@
 #include "PageMessages.h"
 #include "ParameterWatch.h"
 #include "PluginProcessor.h"
+#include "WindowSize.h"
 
 #include <juce_gui_extra/juce_gui_extra.h>
 
@@ -38,13 +39,10 @@ public:
     void resized() override;
     void visibilityChanged() override;
 
-    /** The design size of every skin. The window keeps this aspect ratio at any size. */
-    static constexpr int designWidth = 1200;
-    static constexpr int designHeight = 760;
-    static constexpr int minWidth = 900;
-    static constexpr int maxWidth = 2400;
-
 private:
+    /** Takes a width, or what there is room for on the screen this point is on. */
+    void open (int width, juce::Point<int> where);
+
     juce::WebBrowserComponent::Options pageOptions();
     juce::WebBrowserComponent::Options makeOptions();
     std::optional<juce::WebBrowserComponent::Resource> getResource (const juce::String& url) const;
@@ -124,6 +122,8 @@ private:
 
     // Gives the host the keys the page has no use for.
     HostKeys hostKeys;
+
+    WindowSize size;
 
     /** Where the mouse took the page's corner, and the size of the window then. */
     juce::Point<int> cornerTakenAt;

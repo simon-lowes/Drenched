@@ -2,6 +2,7 @@
 
 #include <DisplayWindow.h>
 #include <WebView.h>
+#include <WindowSize.h>
 
 #include <cstdlib>
 
@@ -105,5 +106,64 @@ TEST_CASE ("The display's own window opens beside the plugin's, whole and on the
 
         whole (DisplayWindow::placeBeside ({ 0, 0, 900, 570 }, small), small);
         whole (DisplayWindow::placeBeside ({ -1900, 900, 900, 570 }, second), second);
+    }
+}
+
+TEST_CASE ("The plugin's window opens no larger than the screen has room for", "[webview]")
+{
+    using drenched::WindowSize;
+    using Area = juce::Rectangle<int>;
+
+    WindowSize size;
+
+    SECTION ("as it was left, where there is room")
+    {
+        CHECK (size.take (1200, { 0, 0, 1920, 1032 }) == 1200);
+        CHECK (size.take (1000, { 0, 0, 1920, 1032 }) == 1000);
+        CHECK (size.take (2400, { 0, 0, 3840, 2112 }) == 2400);
+    }
+
+    SECTION ("smaller on a laptop, with its title bar and its bottom right corner on the screen")
+    {
+        // What the task bar leaves of 1920 by 1080 at 150%, of 1366 by 768 and of 1024 by 768.
+        for (const Area screen : { Area { 0, 0, 1280, 672 }, Area { 0, 0, 1366, 720 }, Area { 0, 0, 1024, 720 } })
+        {
+            INFO (screen.toString());
+            const auto width = size.take (WindowSize::designWidth, screen);
+
+            CHECK (width >= WindowSize::minWidth);
+            CHECK (width < screen.getWidth());
+            CHECK (WindowSize::heightFor (width) + 60 <= screen.getHeight());
+        }
+    }
+
+    SECTION ("never too small to read, or larger than it can be")
+    {
+        CHECK (size.take (1200, { 0, 0, 800, 480 }) == WindowSize::minWidth);
+        CHECK (size.take (100, { 0, 0, 1920, 1032 }) == WindowSize::minWidth);
+        CHECK (size.take (9000, { 0, 0, 7680, 4320 }) == WindowSize::maxWidth);
+    }
+
+    SECTION ("as it was left where nothing is known of the screen")
+    {
+        CHECK (size.take (2000, {}) == 2000);
+    }
+
+    SECTION ("a width taken for want of room isn't kept until the person takes another")
+    {
+        const auto width = size.take (2000, { 0, 0, 1280, 672 });
+        REQUIRE (width < 2000);
+
+        CHECK_FALSE (size.isToBeKept (width));
+        CHECK_FALSE (size.isToBeKept (width + 1)); // a host's rounding
+        CHECK (size.isToBeKept (width - 10));
+        CHECK (size.isToBeKept (width));
+    }
+
+    SECTION ("one there was room for is, once the window has opened")
+    {
+        CHECK_FALSE (size.isToBeKept (WindowSize::minWidth));
+        CHECK (size.isToBeKept (size.take (1200, { 0, 0, 1920, 1032 })));
+        CHECK_FALSE (size.isToBeKept (0));
     }
 }

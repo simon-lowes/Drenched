@@ -33,6 +33,7 @@ var NEWS=[
   [228,'Mute and Solo for each speaker','In Reverb speakers, to check what each one gets.','speakers','Reverb speakers'],
   [251,'Folders in your DAW\u2019s parameter list','DAWs that group a plugin\u2019s parameters show Drenched\u2019s in folders, such as Decay and Mic groups. In Bitwig Studio, a controller\u2019s eight knobs have pages ready made.'],
   [253,'A quicker window on a Mac','Knobs and graphs follow your hand without the whole window being drawn again. You notice it most in Catalogue, Field and Vitrine. The meters\u2019 peak marks are easier to see too, on every system.'],
+  [255,'A window that fits a small screen','On a laptop, or any screen too small for its usual size, Drenched now opens only as large as there is room for, so the corner that resizes it is always in reach. A session keeps the size you chose.'],
   [238,'At home in more DAWs','The space bar and other keys you don\u2019t use here reach your DAW again, the corner drags to resize, and exports keep their first moments.']]]];
 var NEWS_LATEST=NEWS.reduce(function(m,g){return g[1].reduce(function(n,x){return Math.max(n,x[0]);},m);},0);
 /* how many entries came after the one numbered `seen` */

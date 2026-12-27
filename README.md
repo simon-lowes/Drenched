@@ -206,8 +206,8 @@ Both show the third-party licences (`packaging/third-party-licences.txt`); after
 (after a CMake configure, which fetches the licence texts) and commit it.
 
 Each run also opens the app its installer has just put on a Mac and on Windows, and fails if the window
-doesn't show the interface. The pictures it takes, the window alone and the whole screen, are kept for a
-week as `Window-macOS` and `Window-Windows`.
+doesn't show the interface or isn't wholly on the screen. The pictures it takes, the window alone and the
+whole screen, are kept for a week as `Window-macOS` and `Window-Windows`.
 
 The plug-ins on their own are there too: `Drenched-macOS.tar.gz`,
 `Drenched-Windows` (one VST3 for 32 and 64-bit hosts, plus both CLAPs and

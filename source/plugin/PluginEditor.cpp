@@ -114,16 +114,16 @@ DrenchedEditor::DrenchedEditor (DrenchedProcessor& p)
         addAndMakeVisible (*missingWebView);
     }
 
-    // Read the saved size before anything can call resized(), which stores the size.
-    const auto savedWidth = static_cast<int> (processor.getUiState().getProperty (UiIDs::width, designWidth));
-    const auto width = juce::jlimit (minWidth, maxWidth, savedWidth > 0 ? savedWidth : designWidth);
+    const auto savedWidth = static_cast<int> (processor.getUiState().getProperty (UiIDs::width, 0));
 
     // The web view is a window of its own, over anything JUCE draws in this one: the corner to
     // drag is the page's (cornerDragged). Only the panel shown without a web view needs JUCE's.
     setResizable (true, missingWebView != nullptr);
-    setResizeLimits (minWidth, minWidth * designHeight / designWidth, maxWidth, maxWidth * designHeight / designWidth);
-    getConstrainer()->setFixedAspectRatio (static_cast<double> (designWidth) / designHeight);
-    setSize (width, juce::roundToInt (width * static_cast<double> (designHeight) / designWidth));
+    setResizeLimits (WindowSize::minWidth, WindowSize::heightFor (WindowSize::minWidth), WindowSize::maxWidth, WindowSize::heightFor (WindowSize::maxWidth));
+    getConstrainer()->setFixedAspectRatio (static_cast<double> (WindowSize::designWidth) / WindowSize::designHeight);
+
+    // It opens on the screen the pointer is on: the click that opens it was there.
+    open (savedWidth > 0 ? savedWidth : WindowSize::designWidth, juce::Desktop::getMousePosition());
 }
 
 DrenchedEditor::~DrenchedEditor()
@@ -139,6 +139,14 @@ DrenchedEditor::~DrenchedEditor()
     reports->removeChangeListener (this);
     processor.getLicence().removeChangeListener (this);
     state.state.removeListener (this);
+}
+
+void DrenchedEditor::open (int width, juce::Point<int> where)
+{
+    const auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForPoint (where);
+    const auto taken = size.take (width, display != nullptr ? display->userBounds.toNearestInt() : juce::Rectangle<int>());
+
+    setSize (taken, WindowSize::heightFor (taken));
 }
 
 //==============================================================================
@@ -435,7 +443,8 @@ void DrenchedEditor::cornerDragged (Corner what)
 {
     if (what == Corner::usualSize)
     {
-        setSize (designWidth, designHeight);
+        processor.getUiState().setProperty (UiIDs::width, WindowSize::designWidth, nullptr);
+        open (WindowSize::designWidth, getScreenBounds().getCentre());
         return;
     }
 
@@ -903,7 +912,7 @@ void DrenchedEditor::resized()
     if (missingWebView != nullptr)
         missingWebView->setBounds (getLocalBounds());
 
-    if (getWidth() >= minWidth)
+    if (size.isToBeKept (getWidth()))
         processor.getUiState().setProperty (UiIDs::width, getWidth(), nullptr);
 }
 
