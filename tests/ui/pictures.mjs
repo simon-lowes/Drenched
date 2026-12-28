@@ -33,7 +33,7 @@ for (const look of ['anodised', 'section', 'catalogue', 'field', 'vitrine', 'sig
     await take ('stage', { mode: 'stage' });
 
     if (look === 'anodised' || look === 'folio')
-        for (const [name, changes] of Object.entries ({ spaces: { browse: true }, more: { adv: true }, eq: { eq: true }, mics: { mics: true }, presets: { prs: true }, looks: { skins: true } }))
+        for (const [name, changes] of Object.entries ({ spaces: { browse: true }, more: { adv: true }, eq: { eq: true }, mics: { mics: true }, presets: { prs: true }, through: { thru: true, thing: 6 }, looks: { skins: true } }))
             await take (name, changes);
 
     await page.close();

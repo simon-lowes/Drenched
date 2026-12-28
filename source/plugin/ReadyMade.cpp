@@ -55,6 +55,11 @@ namespace
         jassertfalse;
         return 0.0f;
     }
+
+    using Thing = PlayedThrough::Thing;
+
+    /** What the sound is played through, as the parameter holds it. */
+    constexpr float out (Thing thing) { return static_cast<float> (thing); }
 }
 
 const std::vector<ReadyMade>& all()
@@ -75,6 +80,8 @@ const std::vector<ReadyMade>& all()
         { "Vocals", "Vocal echoes, a dotted eighth", "algorithm-plate", 0.8f,
           { { id::mix, 18.0f }, { id::wetLowCut, 200.0f }, { id::wetHighCut, 8000.0f }, { id::deEss, 50.0f },
             { id::echo, 45.0f }, { id::echoTime, 375.0f }, { id::echoNote, note ("1/8D") } } },
+        { "Vocals", "Telephone verse", "algorithm-plate", 0.5f,
+          { { id::through, out (Thing::telephone) }, { id::mix, 10.0f }, { id::predelay, 15.0f }, { id::wetLowCut, 200.0f } } },
         { "Vocals", "Close and intimate", "elveden-smoking-room", 0.8f,
           { { id::mix, 14.0f }, { id::predelay, 5.0f }, { id::wetLowCut, 150.0f } } },
         { "Vocals", "Backing vocals, set back", "algorithm-chamber", 1.0f,
@@ -93,11 +100,13 @@ const std::vector<ReadyMade>& all()
         { "Drums", "Crushed drum room", "anu-studio-wood", 0.8f,
           { { id::mix, 26.0f }, { id::wetLowCut, 90.0f }, { id::wetHighCut, 7000.0f }, { id::drive, 75.0f } } },
         { "Drums", "Air on the overheads", "algorithm-ambience", 1.0f, { { id::mix, 20.0f }, { id::wetLowCut, 150.0f } } },
+        { "Drums", "Drums on a pocket radio", "york-genesis-studio", 1.0f, { { id::through, out (Thing::pocketRadio) }, { id::mix, 12.0f } } },
 
         { "Instruments", "Grand piano in a hall", "stpauls-ortf", 0.9f, { { id::mix, 18.0f }, { id::predelay, 20.0f } } },
         { "Instruments", "Acoustic guitar in a studio", "maida-vale-5", 1.2f, { { id::mix, 20.0f }, { id::wetLowCut, 100.0f } } },
         { "Instruments", "Electric guitar in a big room", "aachen-lecture", 1.0f,
           { { id::mix, 20.0f }, { id::wetLowCut, 120.0f }, { id::wetHighCut, 8000.0f } } },
+        { "Instruments", "Guitar amplifier in a studio", "maida-vale-4", 1.0f, { { id::through, out (Thing::guitarAmplifier) }, { id::mix, 22.0f } } },
         { "Instruments", "Guitar echoes, a quarter note", "algorithm-hall", 0.8f,
           { { id::mix, 24.0f }, { id::wetLowCut, 180.0f }, { id::wetHighCut, 7000.0f },
             { id::echo, 55.0f }, { id::echoTime, 500.0f }, { id::echoNote, note ("1/4") } } },
@@ -123,6 +132,31 @@ const std::vector<ReadyMade>& all()
         { "Film and dialogue", "Railway tunnel", "edinburgh-tunnel", 1.0f, { { id::mix, 45.0f } } },
         { "Film and dialogue", "Courtyard", "york-alcuin-courtyard", 1.0f, { { id::mix, 25.0f } } },
         { "Film and dialogue", "Sports hall", "york-sports-hall", 0.8f, { { id::mix, 40.0f }, { id::wetLowCut, 120.0f } } },
+
+        // Through something, and into the room it stands in. A door, a wall or a parked car only filters,
+        // so for those the room can as well be the one behind it: a hall from its foyer, a club from the street.
+        { "Played through something", "Voice on the telephone", "aachen-office", 1.0f, { { id::through, out (Thing::telephone) }, { id::mix, 5.0f } } },
+        { "Played through something", "Call on a mobile phone's loudspeaker", "motus-furnished", 1.0f,
+          { { id::through, out (Thing::mobilePhone) }, { id::mix, 22.0f } } },
+        { "Played through something", "Message on the answering machine", "motus-furnished", 1.0f,
+          { { id::through, out (Thing::answeringMachine) }, { id::mix, 16.0f } } },
+        { "Played through something", "Intercom at the gate", "york-alcuin-courtyard", 0.8f, { { id::through, out (Thing::intercom) }, { id::mix, 14.0f } } },
+        { "Played through something", "Walkie-talkie in a tunnel", "edinburgh-tunnel", 1.0f, { { id::through, out (Thing::walkieTalkie) }, { id::mix, 35.0f } } },
+        { "Played through something", "Radio in the kitchen", "motus-bare", 0.35f, { { id::through, out (Thing::pocketRadio) }, { id::mix, 30.0f } } },
+        { "Played through something", "Valve radio in the front room", "motus-furnished", 1.0f, { { id::through, out (Thing::valveRadio) }, { id::mix, 24.0f } } },
+        { "Played through something", "Gramophone in the smoking room", "elveden-smoking-room", 1.0f, { { id::through, out (Thing::gramophone) }, { id::mix, 28.0f } } },
+        { "Played through something", "Jukebox across the bar", "anu-studio-wood", 0.7f, { { id::through, out (Thing::jukebox) }, { id::mix, 35.0f } } },
+        { "Played through something", "Old film at the cinema", "detmold-sommertheater", 1.0f, { { id::through, out (Thing::oldCinema) }, { id::mix, 32.0f } } },
+        { "Played through something", "Announcement in the station", "york-sports-hall", 0.6f, { { id::through, out (Thing::stationLoudspeaker) }, { id::mix, 55.0f } } },
+        { "Played through something", "Announcement in the cabin", "algorithm-ambience", 1.0f, { { id::through, out (Thing::cabinLoudspeaker) }, { id::mix, 18.0f } } },
+        { "Played through something", "Megaphone across the courtyard", "york-alcuin-courtyard", 1.0f, { { id::through, out (Thing::megaphone) }, { id::mix, 40.0f } } },
+        { "Played through something", "Behind a closed door", "aachen-office", 1.0f, { { id::through, out (Thing::door) }, { id::mix, 30.0f } } },
+        { "Played through something", "Orchestra, from the foyer", "detmold-konzerthaus-mid", 1.0f, { { id::through, out (Thing::door) }, { id::mix, 70.0f } } },
+        { "Played through something", "Club, from the street", "spokane-club", 0.6f, { { id::through, out (Thing::wall) }, { id::mix, 60.0f } } },
+        { "Played through something", "Party in the flat upstairs", "motus-furnished", 1.0f, { { id::through, out (Thing::ceiling) }, { id::mix, 40.0f } } },
+        { "Played through something", "Music from a parked car", "york-alcuin-courtyard", 0.8f, { { id::through, out (Thing::parkedCar) }, { id::mix, 25.0f } } },
+        { "Played through something", "Under water", "modelled-chapel", 0.6f,
+          { { id::through, out (Thing::water) }, { id::mix, 50.0f }, { id::living, 60.0f }, { id::movement, 70.0f } } },
 
         { "Effects", "Reverse swell", "modelled-hall", 1.0f, { { id::mix, 60.0f }, { id::predelay, 0.0f }, { id::reverse, 1.0f } } },
         { "Effects", "Reverse swell, a quarter note", "modelled-hall", 1.0f,

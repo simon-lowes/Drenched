@@ -176,7 +176,7 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 <ul>
 <li><strong>The space</strong>: its name and a picture or drawing. Click its description to open the Spaces browser; the arrows beside it step through spaces, and the play button next to them lets you hear one <a href="#hearing-a-space-without-your-daw-playing">without your DAW playing</a>. A few recorded rooms have an eye there as well, which lets you <a href="#look-around">look around</a> in them.</li>
 <li><strong>The decay graph</strong>: decay time in eight octave bands, 63 Hz to 8 kHz. <strong>EQ</strong> beside it puts the wet EQ on the display instead (see <a href="#wet-eq">Wet EQ</a>); <strong>Decay</strong> brings the graph back.</li>
-<li><strong>The main controls</strong>: Mix, Decay, Pre-delay, Size, Brightness, Early/Late and Distance, plus <strong>Freeze</strong>, <strong>Match a room</strong>, <strong>All parameters</strong>, <strong>Wet EQ</strong> and <strong>Waterfall</strong> (some looks say More, Match or EQ).</li>
+<li><strong>The main controls</strong>: Mix, Decay, Pre-delay, Size, Brightness, Early/Late and Distance, plus <strong>Freeze</strong>, <strong>Match a room</strong>, <strong>All parameters</strong>, <strong>Wet EQ</strong>, <strong>Waterfall</strong>, <strong>Mics</strong> and <strong>Through</strong> (some looks say More, Match or EQ).</li>
 <li><strong>The top bar</strong>: <strong>Studio</strong> and <strong>Stage</strong>, <strong>A</strong> and <strong>B</strong>, and <strong>Bypass</strong> (see <a href="#bypass">Bypass</a>).</li>
 <li><strong>The strip along the bottom</strong>: a line about the control under the pointer, the <strong>In</strong> and <strong>Out</strong> meters and a <strong>Beta</strong> label.</li>
 </ul>
@@ -334,7 +334,7 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 <p>Choose <strong>Your own IRs…</strong> in the browser. It lists the impulse response files in a folder of yours, and in the folders inside it: <strong>Choose a folder…</strong> once, and Drenched remembers it on this computer. Files you captured or dropped on the window are listed too. Search by file or folder name, then click a file to play it; the arrow keys move through the list and Enter plays. The button at the start of a row plays the file and a short dry recording through it, so you can go through a folder with your DAW stopped (Ctrl+Enter on a row does the same, Cmd+Enter on a Mac; see <a href="#hearing-a-space-without-your-daw-playing">Hearing a space without your DAW playing</a>). Beside each file is how long it rings at about 1 kHz, measured from the sound, and whether it is mono, stereo, true stereo, true surround or B-format; these fill in as you look. <strong>By length</strong> lists the shortest first: Drenched measures every file found, which takes a while the first
 time for a big folder, then puts them in order; a file it can’t measure comes last. Click the star at the end of a file (or press Ctrl+D on it, Cmd+D on a Mac) to keep it, and <strong>Favourites</strong> to see only those. A star belongs to the file where it is: move or rename the file and it needs starring again. <strong>Undo</strong> brings back the space and settings you had. Up to 3,000 files are listed.</p>
 <p><strong>Its picture.</strong> An impulse response of your own can have a picture, as Drenched’s spaces do. Put a JPEG, PNG or GIF beside the file, under the same name: Hall far.jpg for Hall far.wav, or Hall.jpg for Hall L and Hall R. Or, while the file plays, choose <strong>Add a picture…</strong> in this window or drop a picture on it, and Drenched saves a copy there under that name; a picture dropped together with the file is used for it too. <strong>Remove</strong> puts it in the bin. If there is none with the file’s own name, Drenched shows one named after the first words of it (Hall.jpg for Hall far.wav), or the only picture in the file’s folder. The picture is shown darker, so that the controls can be read over it; your file isn’t changed. It can be up to 64 MB.</p>
-<p>To take the reverb you have shaped elsewhere, choose <strong>Stereo</strong> or <strong>True stereo</strong> beside <strong>Save the reverb you hear as a file</strong>. Drenched writes it as a 32-bit WAV impulse response in Documents/Drenched/Exports, at your project’s sample rate, for a sampler, another convolution reverb or someone without Drenched. Stereo opens almost anywhere; true stereo has four channels (left to left, left to right, right to left, right to right) and keeps how each side of the sound reaches both speakers. The file holds the reverb alone, pre-delay included, up to 30 seconds. Mix, Output, Ducking, De-ess, Drive and Freeze are left out, echoes are kept, and movement is caught as it is at one moment. A recorded space’s credit is written in the file’s details: give it if you share the file.</p>
+<p>To take the reverb you have shaped elsewhere, choose <strong>Stereo</strong> or <strong>True stereo</strong> beside <strong>Save the reverb you hear as a file</strong>. Drenched writes it as a 32-bit WAV impulse response in Documents/Drenched/Exports, at your project’s sample rate, for a sampler, another convolution reverb or someone without Drenched. Stereo opens almost anywhere; true stereo has four channels (left to left, left to right, right to left, right to right) and keeps how each side of the sound reaches both speakers. The file holds the reverb alone, pre-delay included, up to 30 seconds. Mix, Output, Ducking, De-ess, Drive and Freeze are left out, echoes are kept, and movement is caught as it is at one moment. A loudspeaker chosen in <a href="#through-a-radio-or-a-closed-door">Through</a> is left out too; a door, a wall or anything else in the way is kept. A recorded space’s credit is written in the file’s details: give it if you share the file.</p>
 <p>To play one file from somewhere else, choose <strong>Load a file…</strong> there, or drop the file anywhere on the window. Drenched reads WAV, AIFF, FLAC, SOFA and .amb files: mono, stereo, true stereo (four channels), surround up to 9.1.6, or B-format.</p>
 <ul>
 <li>The file is resampled to the session rate and its decay is measured into the graph, so you can reshape it, and use Size, like any other space. It plays at the same level at any session rate, the level it has at its own. Anything past 30 seconds is cut.</li>
@@ -694,30 +694,36 @@ time for a big folder, then puts them in order; a file it can’t measure comes 
 <td>Off</td>
 </tr>
 <tr class="odd">
+<td>Through</td>
+<td>How far the sound goes through what you chose to play it through, such as a radio or a closed door. The button beside the value names it and opens the window to choose (see <a href="#through-a-radio-or-a-closed-door">Through a radio or a closed door</a>)</td>
+<td>Off to 100%</td>
+<td>100%, with nothing chosen</td>
+</tr>
+<tr class="even">
 <td>Drive</td>
 <td>How hard the sound is driven on its way into the reverb (see <a href="#warmth-and-grit">Warmth and grit</a>)</td>
 <td>Off to 100%</td>
 <td>Off</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Echo</td>
 <td>Repeats the sound on its way into the reverb (see <a href="#echoes-into-the-reverb">Echoes into the reverb</a>)</td>
 <td>Off to 100%</td>
 <td>Off</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Echo time</td>
 <td>The time from one repeat to the next: a note at your host’s tempo, or milliseconds with the note button beside it off</td>
 <td>1/64 to 1/2, or 30 to 2000 ms</td>
 <td>1/8D</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td>Output</td>
 <td>Trims the plug-in’s output</td>
 <td>-24 to +12 dB</td>
 <td>0 dB</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td>Low CPU</td>
 <td>See <a href="#low-cpu-and-latency">Low CPU and latency</a></td>
 <td>On, Off</td>
@@ -744,6 +750,30 @@ time for a big folder, then puts them in order; a file it can’t measure comes 
 <h2 id="echoes-into-the-reverb">Echoes into the reverb</h2>
 <p>Turn up <strong>Echo</strong> and the sound repeats on its way into the reverb, as if you had put a delay in front of it. You hear the room answer again and again, each time quieter and a little darker, while the dry sound plays once. Higher keeps the repeats going for longer; they always die out.</p>
 <p><strong>Echo time</strong> starts on a dotted eighth note at your host’s tempo. Type another note into the value, or press the <strong>note button</strong> beside it for milliseconds. With no tempo from the host, it plays the milliseconds set, 375 ms to begin with. For short, clear repeats, choose a dry space or a short decay; for a long wash, a hall.</p>
+<h2 id="through-a-radio-or-a-closed-door">Through a radio or a closed door</h2>
+<p><strong>Through</strong> plays the sound through something small, old or in the way before the space hears it: a telephone, a kitchen radio, the neighbours’ wall. The dry sound comes through it too, so at a low Mix you stand beside the radio, and higher up you hear the room it plays in.</p>
+<p>Click <strong>Through</strong> and choose from the pictures, or move among them with the arrow keys and press Enter. The line under them says what you chose.</p>
+<table>
+<tbody>
+<tr class="odd">
+<td>Loudspeakers</td>
+<td>Telephone, Mobile phone, Intercom, Walkie-talkie, Pocket radio, Valve radio, Old television, Laptop, Headphones (somebody else’s, from the next seat), Answering machine, Gramophone, Car radio, Jukebox, Guitar amplifier, Megaphone, Station loudspeaker, Cabin loudspeaker (over the seats of a plane, a train or a bus), Old cinema</td>
+</tr>
+<tr class="even">
+<td>In the way</td>
+<td>Closed door, Window, Wall, Floor above, Parked car (from the pavement), Under water</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>The slider</strong> sets how far through it the sound goes: from a touch to all the way for a loudspeaker, from open to shut for a door or a window, from thin to thick for a wall. Your host lists it as <strong>Through amount</strong>. Automate it, and a radio on a table opens out into the whole score, or a door swings shut.</li>
+<li>Choose the same one again, or click <strong>Off</strong>, to take it away. One fades into the next, so you can automate <strong>Through</strong> as well.</li>
+<li><strong>Hear it</strong> plays the <a href="#hearing-a-space-without-your-daw-playing">test sound</a> through it and into your space, with your DAW stopped.</li>
+<li>Loudspeakers squash the sound and rasp a little, as small ones do. That follows the level of your track, so a quiet one is bent as much as a loud one. What stands in the way only filters.</li>
+<li>A stereo sound comes out of the middle, as it would from one loudspeaker. A laptop, a car, headphones and whatever stands in the way keep some of its width. In surround, each channel keeps its own place.</li>
+</ul>
+<p>Drenched works these out from how such things behave; they aren’t recordings. The <a href="#presets">presets</a> under <strong>Played through something</strong> put them in a room that suits them: an announcement in a station, an old film at the cinema, a club heard from the street.</p>
+<p>Through comes before <strong>De-ess</strong>, <strong>Drive</strong> and <strong>Echo</strong>. A reverb <a href="#your-own-impulse-responses">saved as a file</a> leaves loudspeakers out, because they bend loud sounds more than quiet ones, and keeps headphones and whatever stands in the way.</p>
 <h1 id="the-decay-graph">The decay graph</h1>
 <p>Each point is one octave band’s decay time, from 0.1 to 20 seconds.</p>
 <ul>
@@ -790,7 +820,7 @@ I/O</strong> ticked on the track unless you want these outputs: without it, Ardo
 <p>A preset keeps a sound you can load in any project: every setting, the space and your mics (with the spot they stand at). Open <strong>Presets</strong> from the Spaces window’s tools.</p>
 <ul>
 <li><strong>Save new</strong> saves the current settings. Type a name first, or leave it empty to use the space’s name. If the name is taken, the new one is numbered, so saving never replaces a preset.</li>
-<li><strong>Yours</strong> lists your own presets, and <strong>Ready-made</strong> the ones Drenched comes with: starting points for vocals, drums, instruments, orchestra and choir, film and dialogue, and effects. Those named after a note, or <strong>in time</strong>, follow your host’s tempo. A ready-made one can’t be changed; load it, adjust it and save it as your own.</li>
+<li><strong>Yours</strong> lists your own presets, and <strong>Ready-made</strong> the ones Drenched comes with: starting points for vocals, drums, instruments, orchestra and choir, film and dialogue, sounds <a href="#through-a-radio-or-a-closed-door">played through something</a>, and effects. Those named after a note, or <strong>in time</strong>, follow your host’s tempo. A ready-made one can’t be changed; load it, adjust it and save it as your own.</li>
 <li><strong>Search</strong> finds a preset in either list by its name, its space or its group: “plate”, “vocal hall”, “drums”. While you search, each list’s button shows how many it has.</li>
 <li><strong>Load</strong> plays it. The preset last loaded or saved is marked in the list. <strong>Go back</strong> returns to the settings you had just before the last one you loaded.</li>
 <li><strong>Start</strong> makes new instances of Drenched open with that preset, from either list, on this computer. Click it again to have them open as Drenched comes. Projects you have saved open as you saved them. If you change the preset, new instances open with the change.</li>
@@ -1035,7 +1065,7 @@ session with mics placed needs this version of Drenched or later.</li>
 <p>If Drenched crashes, it saves a short crash report. The next time it opens, it offers to send it: say what you were doing if you remember, and press <strong>Send crash report</strong>, or <strong>Don’t send</strong> to throw it away. Nothing is sent unless you press Send.</p>
 <p>Without an internet connection, <strong>Copy instead</strong> copies the whole report: paste it into an email to whoever sent you Drenched, with the session, any IR file you loaded, and a screenshot or recording if you can.</p>
 <h1 id="parameter-reference">Parameter reference</h1>
-<p>Names as your host shows them. 146 parameters.</p>
+<p>Names as your host shows them. 148 parameters.</p>
 <table>
 <thead>
 <tr class="header">
@@ -1374,6 +1404,16 @@ session with mics placed needs this version of Drenched or later.</li>
 <td>Morph the tail only</td>
 <td>Off, On (on, the chosen space keeps its early reflections)</td>
 <td>Off</td>
+</tr>
+<tr class="odd">
+<td>Through</td>
+<td>Off, Telephone, Mobile phone, Intercom, Walkie-talkie, Pocket radio, Valve radio, Old television, Laptop, Headphones, Answering machine, Gramophone, Car radio, Jukebox, Guitar amplifier, Megaphone, Station loudspeaker, Cabin loudspeaker, Old cinema, Closed door, Window, Wall, Floor above, Parked car, Under water</td>
+<td>Off</td>
+</tr>
+<tr class="even">
+<td>Through amount</td>
+<td>0 to 100% (0 is off; heard only with something chosen in Through)</td>
+<td>100%</td>
 </tr>
 </tbody>
 </table>

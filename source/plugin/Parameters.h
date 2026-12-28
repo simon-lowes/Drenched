@@ -3,6 +3,7 @@
 #include "TempoSync.h"
 #include "TypedValues.h"
 
+#include <drenched/PlayedThrough.h>
 #include <drenched/WetEqualiser.h>
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -94,6 +95,12 @@ namespace ParamIDs
     inline constexpr auto echoTime = "echoTime";
     inline constexpr auto echoNote = "echoNote";
 
+    // What the sound is played through before the room, and the dry sound with it, hears it: a
+    // telephone, a radio, a closed door (playedThrough::names; PlayedThrough.h). The first
+    // choice is nothing, as it always played. The amount closes it in on the sound.
+    inline constexpr auto through = "through";
+    inline constexpr auto throughAmount = "throughAmount";
+
     /** Every space plays music equally loud (drenched/LevelMatch.h). Belongs to the project:
         a preset leaves it as it is. */
     inline constexpr auto levelMatch = "levelMatch";
@@ -176,7 +183,7 @@ namespace ParamIDs
     inline constexpr bool eqOnByDefault (std::size_t band) noexcept { return band < 6; }
 
     /** Every id, in a fixed order, for code that keeps per-parameter state. */
-    inline constexpr std::array<const char*, 146> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
+    inline constexpr std::array<const char*, 148> ordered { mix, output, predelay, size, brightness, earlyLate, distance, freeze,
                                                            predelaySync, crossover, wetLowCut, wetHighCut, width, ducking, monoBelow,
                                                            decay[0], decay[1], decay[2], decay[3], decay[4], decay[5], decay[6], decay[7],
                                                            living, movement, movementRate, reverse, gate, attack, directLevel, directDelay,
@@ -204,7 +211,7 @@ namespace ParamIDs
                                                            micGroupAcross[2], micGroupAlong[2], micGroupTurn[2],
                                                            micGroupAcross[3], micGroupAlong[3], micGroupTurn[3],
                                                            duckSidechain, duckReturn, levelMatch, duckFocus, gateNote, deEss,
-                                                           echo, echoTime, echoNote, drive, morphTail };
+                                                           echo, echoTime, echoNote, drive, morphTail, through, throughAmount };
 
     /** The same, as strings. */
     inline const juce::StringArray& all()
@@ -408,6 +415,24 @@ namespace shimmerIntervals
     }
 }
 
+/** The things a sound can be played through, by PlayedThrough::Thing. A host's automation and
+    a session know one by its place, so the list is as long as it will ever be and stays in
+    this order. Its names may change. */
+namespace playedThrough
+{
+    inline constexpr std::array<const char*, PlayedThrough::numThings> names {
+        "Off", "Telephone", "Mobile phone", "Intercom", "Walkie-talkie", "Pocket radio", "Valve radio",
+        "Old television", "Laptop", "Headphones", "Answering machine", "Gramophone", "Car radio",
+        "Jukebox", "Guitar amplifier", "Megaphone", "Station loudspeaker", "Cabin loudspeaker", "Old cinema",
+        "Closed door", "Window", "Wall", "Floor above", "Parked car", "Under water" };
+
+    /** The thing a choice index (as the parameter stores it) stands for. */
+    inline PlayedThrough::Thing thingAt (float index) noexcept
+    {
+        return static_cast<PlayedThrough::Thing> (std::clamp (static_cast<int> (std::lround (index)), 0, static_cast<int> (names.size()) - 1));
+    }
+}
+
 inline constexpr std::array<float, 8> defaultDecay { 2.9f, 2.8f, 2.6f, 2.4f, 2.3f, 2.0f, 1.6f, 1.1f };
 
 /** A folder in the list of parameters a host shows: a VST3 unit, an Audio Unit's clump or a
@@ -424,7 +449,7 @@ struct ParameterFolder
     in that order, so it never changes for the sake of a folder: each is a run of neighbours, and
     what came in several goes (the EQ, the mic groups, ducking) takes several. No session or host
     keeps a folder's id or name. */
-inline constexpr std::array<ParameterFolder, 18> parameterFolders { {
+inline constexpr std::array<ParameterFolder, 19> parameterFolders { {
     { "toneAndWidth", "Tone, width and ducking", ParamIDs::crossover, ParamIDs::monoBelow },
     { "decay", "Decay", ParamIDs::decay.front(), ParamIDs::decay.back() },
     { "livingTail", "Living tail", ParamIDs::living, ParamIDs::movementRate },
@@ -442,7 +467,8 @@ inline constexpr std::array<ParameterFolder, 18> parameterFolders { {
     { "shimmerAndMorph", "Shimmer and morph", ParamIDs::shimmer, ParamIDs::morph },
     { "micGroupMoves", "Mic group positions", ParamIDs::micGroupAcross.front(), ParamIDs::micGroupTurn.back() },
     { "duckingMore", "Ducking and level match", ParamIDs::duckSidechain, ParamIDs::duckFocus },
-    { "intoReverb", "Into the reverb", ParamIDs::deEss, ParamIDs::drive } } };
+    { "intoReverb", "Into the reverb", ParamIDs::deEss, ParamIDs::drive },
+    { "playedThrough", "Played through", ParamIDs::through, ParamIDs::throughAmount } } };
 
 /** The parameters in the order given, which is the one hosts keep, each folder's inside it. */
 inline juce::AudioProcessorValueTreeState::ParameterLayout inFolders (std::vector<std::unique_ptr<juce::RangedAudioParameter>> parameters)
@@ -669,19 +695,23 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
         layout.add (eqQParameter (band));
     }
 
-    // A shape's name is cut to the room the host has ("High she"), which getValueForText reads back.
-    const StringArray shapeNames (ParamIDs::eqShapeNames.data(), static_cast<int> (ParamIDs::eqShapeNames.size()));
-    const auto shapeText = AudioParameterChoiceAttributes().withStringFromValueFunction ([shapeNames] (int index, int maximumStringLength)
+    // A choice's name is cut to the room the host has ("High she"), which getValueForText reads back.
+    const auto cutToFit = [] (const StringArray& names)
     {
-        const auto text = shapeNames[jlimit (0, shapeNames.size() - 1, index)];
-        return maximumStringLength > 0 ? text.substring (0, maximumStringLength) : text;
-    });
+        return AudioParameterChoiceAttributes().withStringFromValueFunction ([names] (int index, int maximumStringLength)
+        {
+            const auto& name = names[jlimit (0, names.size() - 1, index)];
+            return maximumStringLength > 0 ? name.substring (0, maximumStringLength) : name;
+        });
+    };
+
+    const StringArray shapeNames (ParamIDs::eqShapeNames.data(), static_cast<int> (ParamIDs::eqShapeNames.size()));
 
     for (size_t band = 0; band < WetEqualiser::numBands; ++band)
     {
         const String name (ParamIDs::eqNames[band]), shortName (ParamIDs::eqShortNames[band]);
         layout.add (std::make_unique<Choice> (shortName + " Sh", ParameterID { ParamIDs::eqShape[band], 1 }, name + " shape",
-                                              shapeNames, static_cast<int> (WetEqualiser::shapeOf (band)), shapeText));
+                                              shapeNames, static_cast<int> (WetEqualiser::shapeOf (band)), cutToFit (shapeNames)));
     }
 
     for (size_t band = 0; band < WetEqualiser::numBands; ++band)
@@ -745,15 +775,8 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
     for (const auto& interval : shimmerIntervals::all)
         intervalNames.add (interval.name);
 
-    // Cut short for a host's narrow display, a name still reads back as its choice.
-    const auto intervalText = AudioParameterChoiceAttributes().withStringFromValueFunction ([intervalNames] (int index, int maximumStringLength)
-    {
-        const auto& name = intervalNames[jlimit (0, intervalNames.size() - 1, index)];
-        return maximumStringLength > 0 ? name.substring (0, maximumStringLength) : name;
-    });
-
     layout.add (std::make_unique<Choice> ("Shim int", ParameterID { ParamIDs::shimmerInterval, 1 }, "Shimmer interval",
-                                          intervalNames, shimmerIntervals::octaveUp, intervalText));
+                                          intervalNames, shimmerIntervals::octaveUp, cutToFit (intervalNames)));
 
     // Morph: from the chosen space to the morph space. 0 % is the chosen space alone, as
     // every earlier session played.
@@ -816,6 +839,12 @@ inline juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout
 
     // Off, Morph moves the whole room, which is all it used to do.
     layout.add (std::make_unique<Bool> ("MrphTail", ParameterID { ParamIDs::morphTail, 12 }, "Morph the tail only", false));
+
+    // Off, the sound goes in as it is, which is how it always did.
+    const StringArray thingNames (playedThrough::names.data(), static_cast<int> (playedThrough::names.size()));
+    layout.add (std::make_unique<Choice> ("Through", ParameterID { ParamIDs::through, 13 }, "Through", thingNames, 0, cutToFit (thingNames)));
+    layout.add (std::make_unique<Float> ("Thr amt", ParameterID { ParamIDs::throughAmount, 14 }, "Through amount",
+                                         NormalisableRange<float> (0.0f, 100.0f, 1.0f), 100.0f, percent));
 
     return inFolders (std::move (layout.all));
 }

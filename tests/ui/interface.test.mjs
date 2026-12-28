@@ -1113,7 +1113,7 @@ test ('A window holds the keyboard, and gives it back to the control that opened
 
     // Opened from the keyboard: Tab and Shift+Tab go round the window, Escape gives the
     // keyboard back to the control that opened it.
-    for (const opener of ['[data-act="eq"]', '[data-act="wf"]', '[data-act="licence"]', '.wmb[data-act="skins"]', '[data-act="browse"]'])
+    for (const opener of ['[data-act="eq"]', '[data-act="wf"]', '[data-act="thru"]', '[data-act="licence"]', '.wmb[data-act="skins"]', '[data-act="browse"]'])
     {
         await page.focus (opener);
         await page.keyboard.press ('Enter');
@@ -3014,7 +3014,7 @@ test ('A redraw touches only what has changed, in every look and in the windows 
     // with it. WebKit, which draws the interface on every Mac and on Linux, then laid out and painted
     // the whole window again: up to a quarter of a second for each step of a drag.
     const views = { Studio: {}, Stage: { mode: 'stage' }, 'All parameters': { adv: true }, 'the EQ on the graph': { graph: 'eq' }, EQ: { eq: true },
-                    Waterfall: { wf: true }, Spaces: { browse: true }, Presets: { prs: true }, Mics: { mics: true }, Skins: { skins: true },
+                    Waterfall: { wf: true }, Spaces: { browse: true }, Presets: { prs: true }, Mics: { mics: true }, Through: { thru: true }, Skins: { skins: true },
                     'a note too long for its strip': { note: '<b>A long note.</b>' + ' It goes on.'.repeat (40) }, 'a tip': { tour: 1, tourList: null } };
     const library = JSON.parse (fs.readFileSync (path.resolve (here, '../../library/library.json'), 'utf8'));
 
@@ -3306,14 +3306,14 @@ test ('Nothing on the main screen is cut off, squashed or drawn over its neighbo
     });
     assert.deepEqual (hits, []);
 
-    // Contact: its six buttons share one row, also with the wet EQ's lamp lit.
+    // Contact: its seven buttons share one row, also with the wet EQ's lamp lit.
     await page.goto ('about:blank');
     await open ('contact');
     await page.evaluate (() => { Object.assign (st, { eq1o: 1, eq1g: 6 }); window.schedule(); });
     await drawn();
     const rows = await page.evaluate (() => ({ lit: document.querySelectorAll ('.co-acts .ovr').length, tops: [...document.querySelectorAll ('.co-acts button')].map (b => b.getBoundingClientRect().top) }));
     assert.equal (rows.lit, 1);
-    assert.equal (rows.tops.length, 6);
+    assert.equal (rows.tops.length, 7);
     assert.equal (new Set (rows.tops).size, 1, 'the buttons stand at ' + rows.tops.join (', '));
     assert.deepEqual (errors, []);
 });
@@ -3407,13 +3407,19 @@ test ('Wider text spacing does not push text over its neighbours or controls off
     const spacing = '*{line-height:1.5!important;letter-spacing:.12em!important;word-spacing:.16em!important}p{margin-bottom:2em!important}';
     const widen = async () => { await page.addStyleTag ({ content: spacing }); await page.evaluate (() => document.fonts.ready); await page.evaluate (() => window.schedule()); await drawn(); };
 
-    // At the designed spacing nothing is set smaller or made to scroll in these looks.
-    for (const look of ['anodised', 'folio', 'catalogue'])
+    // At the designed spacing nothing is set smaller or made to scroll, in a look or on its card in Skins.
+    const squeezed = () => page.evaluate (() => [...document.querySelectorAll ('.spill, [data-fitted]')].map (e => e.className));
+
+    for (const look of everyLook)
     {
         await page.goto ('about:blank');
         await open (look);
         await page.evaluate (() => document.fonts.ready);
-        assert.deepEqual (await page.evaluate (() => [...document.querySelectorAll ('.spill, [data-fitted]')].map (e => e.className)), [], look);
+        assert.deepEqual (await squeezed(), [], look);
+
+        await page.evaluate (() => { st.skins = true; schedule(); });
+        await drawn();
+        assert.deepEqual (await squeezed(), [], look + '\'s cards in Skins');
     }
 
     // Signal: the space name stays above the room, and values fit their boxes.
@@ -5206,7 +5212,7 @@ test ('Ctrl with Enter plays the highlighted space and leaves the search as it i
 test ('Tab reaches every control of every window, there and back', async () =>
 {
     const windows = [{ browse: true }, { mics: true }, { eq: true }, { wf: true }, { prs: true, prsTab: 'own' }, { prs: true, prsTab: 'ready' }, { irs: true }, { scn: true }, { spk: true },
-                     { capture: true }, { desc: true }, { rep: true }, { credits: true }, { news: true }, { skins: true }, { lic: true }, { look: true }];
+                     { capture: true }, { desc: true }, { rep: true }, { credits: true }, { news: true }, { skins: true }, { lic: true }, { look: true }, { thru: true, thing: 19 }];
     const library = JSON.parse (fs.readFileSync (path.resolve (here, '../../library/library.json'), 'utf8'));
 
     for (const shown of windows)
@@ -6488,6 +6494,346 @@ test ('A view is drawn from its photographs, each point where it belongs, and wi
     assert.deepEqual (wrong, []);
 });
 
+/** What the open Through window shows, or null: what is chosen in it, where its one Tab stop is, and what of it doesn't fit. */
+const throughShown = () => page.evaluate (() =>
+{
+    const card = document.querySelector ('.thd .cbox');
+
+    if (! card)
+        return null;
+
+    const r = card.getBoundingClientRect(), tiles = [...card.querySelectorAll ('.th')], names = l => l.map (e => e.textContent), text = q => card.querySelector (q)?.textContent ?? '';
+    const cut = e => { const b = e.getBoundingClientRect(); return e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1 || b.left < r.left + 10 || b.right > r.right - 10 || b.top < r.top || b.bottom > r.bottom - 6; };
+    return { on: names (tiles.filter (e => e.getAttribute ('aria-pressed') === 'true')), stop: names (tiles.filter (e => e.tabIndex === 0)), says: text ('.ct'),
+             ends: names ([...card.querySelectorAll ('.th-a > span')]), amount: card.querySelector ('.th-a .ro')?.value ?? '', play: text ('.cgo'),
+             fits: r.left >= 20 && r.top >= 20 && r.right <= 1180 && r.bottom <= 740,
+             cut: [...card.querySelectorAll ('.th, .th span, h2, h3, .chd p, .ct, .cft button, .th-a > span')].filter (cut).map (e => e.textContent) };
+});
+
+/** The button that opens it, among the actions of a look. */
+const throughButton = '#live [data-act="thru"]:not(.shi)';
+
+test ('Through opens from its button in every look, and shows whole what the sound can be played through', async () =>
+{
+    const faint = [], weak = [];
+
+    for (const look of everyLook)
+    {
+        await lookOver (look);
+        await page.mouse.move (0, 0);
+        await page.evaluate (() => window.__show (spaceIndex ('wdr-large-ortf'), {}));
+        await page.focus (throughButton);
+        await page.keyboard.press ('Enter');
+        await drawn();
+
+        // The keyboard is on the first of the pictures, and the window behind can't be reached
+        assert.deepEqual (await whereFocus(), { inDialog: true, body: false, behindInert: true, fid: 'thing-1', act: 'thing' }, look);
+        const names = await page.$$eval ('.thd .th', l => l.map (e => e.textContent));
+        assert.deepEqual (names, await page.evaluate (() => THINGS.slice (1).map (t => t[0])), look);
+        assert.deepEqual (await page.$$eval ('.thd .th-w', l => l.map (e => [document.getElementById (e.getAttribute ('aria-labelledby')).textContent, e.children.length])), [['Loudspeakers', 18], ['In the way', 6]], look);
+
+        // Nothing chosen; the longest of what the foot can hold; and why the test sound isn't heard
+        const longest = await page.evaluate (() => THINGS.reduce ((best, t, i) => i && t[2].length > THINGS[best][2].length ? i : best, 1));
+        const wide = await page.evaluate (() => THINGS.reduce ((best, t, i) => (t[3] || []).join ('').length > (THINGS[best][3] || []).join ('').length ? i : best, 1));
+
+        for (const [how, change] of [['nothing chosen', {}], ['the longest words', { thing: longest }], ['the longest ends', { thing: wide }],
+                                     ['a message', { thing: wide, thruMsg: 'Your DAW is resting. It runs no audio through Drenched while it\u2019s stopped. Press play in it, then try again.' }]])
+        {
+            await page.evaluate (c => { Object.assign (st, c); window.schedule(); }, change);
+            await page.waitForTimeout (150);
+            const { fits, cut } = await throughShown();
+            assert.deepEqual ([fits, cut], [true, []], look + ', ' + how);
+            (await faintWords ('.thd')).forEach (f => faint.push (look + ', ' + how + ': ' + f));
+        }
+
+        // Where the keyboard is shows round a picture, on the one chosen too
+        for (const thing of [2, wide])
+        {
+            await page.evaluate (t => { st.thing = t; window.schedule(); }, wide);
+            await drawn(); // a redraw puts the keyboard back where it was, and would bring the ring back too
+            await page.focus ('.thd .th[data-v="' + thing + '"]');
+            const ring = await focusRing();
+
+            if (ring.count < 2 * (ring.w + ring.h))
+                weak.push (look + ', ' + (thing === wide ? 'chosen' : 'not chosen') + ': ' + ring.count + ' of ' + Math.round (2 * (ring.w + ring.h)));
+        }
+
+        await page.keyboard.press ('Escape');
+        await drawn();
+        assert.equal (await throughShown(), null, look);
+        assert.equal ((await whereFocus()).act, 'thru', look);
+        assert.deepEqual (errors, [], look); // a picture that isn't there too
+    }
+
+    assert.deepEqual ([faint, weak], [[], []]);
+});
+
+test ('Through: a thing is chosen, turned up and taken away, with the mouse and with the keys', async () =>
+{
+    const through = async () => (await sentWith ('params', 'through')).at (-1).through, forget = () => page.evaluate (() => { window.__sent = []; });
+    const tile = n => '.thd .th[data-v="' + n + '"]', nothing = 'Nothing: the sound goes into the space as it is.';
+    const mark = () => page.evaluate (sel => document.querySelector (sel + ' .ovr')?.title ?? '', throughButton);
+
+    await page.goto ('about:blank');
+    await open ('aperture');
+    assert.equal (await mark(), '');
+    await page.click (throughButton);
+    await drawn();
+    let shown = await throughShown();
+    assert.deepEqual ([shown.on, shown.stop, shown.says, shown.ends, shown.play], [[], ['Telephone'], nothing, [], 'Hear it']);
+
+    // Chosen, it is sent once, and its amount is offered between words of its own
+    await forget();
+    await page.click (tile (1));
+    assert.equal (await through(), 1);
+    await drawn();
+    shown = await throughShown();
+    assert.deepEqual ([shown.on, shown.stop, shown.ends, shown.amount], [['Telephone'], ['Telephone'], ['A touch', 'All the way'], '100%']);
+    assert.match (shown.says, /telephone/);
+    await page.click (tile (19));
+    await drawn();
+    assert.equal (await through(), 19);
+    assert.deepEqual ((await throughShown()).ends, ['Open', 'Shut']);
+    assert.deepEqual (await page.evaluate (() => window.__sent.filter (([n, p]) => n === 'params' && 'throughAmount' in p)), [], 'its amount was all the way already');
+
+    // Its amount, typed and by the keys
+    await page.fill ('.thd input[data-type="thingAmt"]', '40');
+    await page.keyboard.press ('Enter');
+    assert.equal ((await sentWith ('params', 'throughAmount')).at (-1).throughAmount, 40);
+    await page.focus ('.thd .sl[data-knob="thingAmt"]');
+    await forget();
+    await page.keyboard.press ('ArrowRight');
+    assert.equal ((await sentWith ('params', 'throughAmount')).at (-1).throughAmount, 42);
+
+    // Pressed again it is taken away, and so it is by Off; the amount stays for the next
+    await forget();
+    await page.click (tile (19));
+    assert.equal (await through(), 0);
+    await drawn();
+    shown = await throughShown();
+    assert.deepEqual ([shown.on, shown.says, shown.ends], [[], nothing, []]);
+    await page.click (tile (4));
+    await drawn();
+    assert.equal ((await throughShown()).amount, '42%');
+    await page.click ('.thd [data-act="thingoff"]');
+    assert.equal (await through(), 0);
+
+    // With the amount at nothing a thing chosen would not be heard, so it comes back up
+    await page.evaluate (() => { st.thingAmt = 0; window.schedule(); });
+    await forget();
+    await page.click (tile (5));
+    assert.deepEqual ([await through(), (await sentWith ('params', 'throughAmount')).at (-1).throughAmount], [5, 100]);
+    await page.click ('.thd [data-act="thingoff"]');
+    await drawn();
+
+    // The keys go among the pictures, as they stand on the screen, and only Enter or Space chooses
+    await page.focus (tile (1));
+    await forget();
+    const at = async () => { const s = await throughShown(); return [await page.evaluate (() => +document.activeElement.dataset.v), s.stop.length]; };
+
+    for (const [key, to] of [['ArrowRight', 2], ['ArrowDown', 8], ['ArrowLeft', 7], ['ArrowUp', 1], ['ArrowUp', 1], ['ArrowLeft', 1], ['End', 24], ['ArrowRight', 24], ['ArrowDown', 24], ['ArrowUp', 18], ['ArrowRight', 19], ['Home', 1], ['ArrowDown', 7]])
+    {
+        await page.keyboard.press (key);
+        await drawn();
+        assert.deepEqual (await at(), [to, 1], key);
+    }
+
+    const place = await page.$$eval ('.thd .th', l => l.map (e => e.getBoundingClientRect()).map (r => [Math.round (r.left), Math.round (r.top)]));
+    assert.deepEqual ([place[0][0] === place[6][0], place[0][1] < place[6][1], place[17][0] === place[23][0], place[17][1] < place[18][1]], [true, true, true, true], 'Down goes to the one below');
+    assert.deepEqual (await page.evaluate (() => window.__sent.filter (([n]) => n === 'params')), [], 'the arrow keys choose nothing');
+    await page.keyboard.press ('Enter');
+    assert.equal (await through(), 7);
+
+    // Tab goes from the pictures to what is under them, and back to the same one
+    await drawn();
+    await page.keyboard.press ('Tab');
+    assert.equal (await page.evaluate (() => document.activeElement.closest ('.th-w')), null);
+    await page.keyboard.press ('Shift+Tab');
+    assert.deepEqual (await at(), [7, 1]);
+    assert.deepEqual (errors, []);
+});
+
+test ('Through follows the host, and its button shows that it is in use, in every look', async () =>
+{
+    const mark = () => page.evaluate (sel => document.querySelector (sel + ' .ovr')?.title ?? '', throughButton);
+
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        assert.equal (await mark(), '', look);
+
+        // By its place in the list, as the plugin counts; more than there are is the last
+        for (const [params, name] of [[{ through: 5 }, 'Pocket radio'], [{ through: 24 }, 'Under water'], [{ through: 60 }, 'Under water'], [{ throughAmount: 0 }, ''], [{ throughAmount: 3, through: 13 }, 'Jukebox'], [{ through: 0 }, '']])
+        {
+            await fromPlugin ('state', { params });
+            await drawn();
+            assert.equal (await mark(), name, look + ': ' + JSON.stringify (params));
+        }
+
+        assert.deepEqual (errors, [], look);
+    }
+
+    // An open window follows as well
+    await page.click (throughButton);
+    await fromPlugin ('state', { params: { through: 23, throughAmount: 25 } });
+    await drawn();
+    const { on, ends, amount } = await throughShown();
+    assert.deepEqual ([on, ends, amount], [['Parked car'], ['Windows down', 'Windows up'], '25%']);
+    assert.deepEqual (errors, []);
+});
+
+test ('Through plays the test sound through what is chosen, and says why it can\'t be heard', async () =>
+{
+    const forget = () => page.evaluate (() => { window.__sent = []; }), says = async state => { await fromPlugin ('listening', state); await drawn(); };
+    const play = '.thd [data-act="thingplay"]';
+
+    for (const look of ['aperture', 'signal', 'folio'])
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.$eval (throughButton, e => e.click());
+        await page.click ('.thd .th[data-v="3"]');
+        await forget();
+        await page.click (play);
+        assert.deepEqual (await listenedFor(), ['drums'], look);
+        await says ({ state: 'playing', again: false });
+        assert.deepEqual ([(await throughShown()).play, await page.getAttribute (play, 'aria-pressed')], ['Stop', 'true'], look);
+
+        // Another thing chosen while it sounds is heard at once; another sound plays in its place
+        await forget();
+        await page.click ('.thd .th[data-v="4"]');
+        assert.deepEqual (await listenedFor(), [], look);
+        await page.selectOption ('.thd [data-snd]', 'voice');
+        assert.deepEqual (await listenedFor(), ['voice'], look);
+        await forget();
+        await page.click (play);
+        assert.deepEqual (await listenedFor(), ['stop'], look);
+        await drawn();
+        assert.equal ((await throughShown()).play, 'Hear it', look);
+
+        // A host at rest: said where the button is, until something is asked for again
+        await page.click (play);
+        await says ({ state: 'stopped', again: false });
+        assert.match ((await throughShown()).says, /^Your DAW is resting\./, look);
+        await page.click (play);
+        await drawn();
+        assert.match ((await throughShown()).says, /hand-held radio/, look);
+        await says ({ state: 'stopped', again: false });
+        await page.keyboard.press ('Escape');
+        await drawn();
+        await page.$eval (throughButton, e => e.click());
+        await drawn();
+        assert.match ((await throughShown()).says, /hand-held radio/, look + ', opened again');
+        assert.deepEqual (errors, [], look);
+    }
+});
+
+test ('Through has a row in All parameters in every look, with a button that names what is chosen', async () =>
+{
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        await page.click ('[data-act="adv"]');
+        await page.evaluate (() => document.fonts.ready);
+
+        // Whatever it is called, its name is whole and the row keeps its one line
+        for (let thing = 0; thing < 25; ++thing)
+        {
+            await page.evaluate (t => { st.thing = t; window.schedule(); }, thing);
+            await drawn();
+            const place = await page.evaluate (() =>
+            {
+                const box = e => e.getBoundingClientRect(), input = document.querySelector ('.adv input[data-fid="ro-thingAmt"]'), row = input.closest ('.row'), chip = row.querySelector ('.thb');
+                input.scrollIntoView ({ block: 'nearest' });
+                const inside = (a, b) => a.left >= b.left - 0.5 && a.right <= b.right + 0.5 && a.top >= b.top - 0.5 && a.bottom <= b.bottom + 0.5;
+                return { row: inside (box (row), box (row.closest ('.adv'))), chip: inside (box (chip), box (row)) && box (chip).left >= box (input).right - 0.5, whole: chip.scrollWidth <= chip.clientWidth + 1,
+                         label: row.firstElementChild.textContent, name: chip.textContent, lit: ! chip.classList.contains ('off'), oneLine: box (row).height <= box (row.nextElementSibling).height + 1 };
+            });
+            assert.deepEqual (place, { row: true, chip: true, whole: true, label: 'Through', name: await page.evaluate (t => THINGS[t][0], thing), lit: thing > 0, oneLine: true }, look);
+        }
+    }
+
+    // Its amount can be typed, and the button opens the window, which gives the keyboard back to it
+    await page.evaluate (() => { window.__sent = []; });
+    assert.equal (await shown ('ro-thingAmt'), '100%');
+    await page.fill ('.adv input[data-fid="ro-thingAmt"]', '60');
+    await page.keyboard.press ('Enter');
+    assert.equal ((await sentWith ('params', 'throughAmount')).at (-1).throughAmount, 60);
+    await page.focus ('.adv .thb');
+    await page.keyboard.press ('Enter');
+    await drawn();
+    assert.deepEqual ((await throughShown()).on, ['Under water']);
+    await page.keyboard.press ('Escape');
+    await drawn();
+    assert.equal (await page.evaluate (() => document.activeElement.matches ('.adv .thb')), true);
+    assert.deepEqual (errors, []);
+});
+
+test ('The actions stand in even rows, each on one line, with room for the mark of what is in use, in every look', async () =>
+{
+    const wrong = [];
+
+    for (const look of everyLook)
+    {
+        await lookOver (look);
+
+        for (const [how, change] of [['plain', {}], ['in use', { thing: 6, eq2g: 6 }]])
+        {
+            await page.evaluate (c => window.__show (spaceIndex ('wdr-large-ortf'), c), change);
+            (await page.evaluate (sel =>
+            {
+                const button = document.querySelector (sel), group = button.parentElement, box = e => e.getBoundingClientRect(), out = [], g = box (group);
+                const all = [...group.children].filter (e => e.matches ('button')).map (e =>
+                {
+                    const at = [], walk = document.createTreeWalker (e, NodeFilter.SHOW_TEXT);
+
+                    for (const range = document.createRange(); walk.nextNode();)
+                        if (walk.currentNode.nodeValue.trim())
+                        {
+                            range.selectNodeContents (walk.currentNode);
+                            at.push (...range.getClientRects());
+                        }
+
+                    // A mark may stand past the edge of a link, which has no box around it, as long as that is clear of the next one
+                    const r = box (e), mark = e.querySelector ('.ovr'), right = Math.max (r.right, mark ? box (mark).right : 0);
+                    return { r, right, name: e.textContent.trim(), at };
+                });
+
+                // Freeze has a place of its own in one look
+                if (all.length < 6 || all.length > 7)
+                    out.push (all.length + ' actions');
+
+                for (const a of all)
+                {
+                    if (new Set (a.at.map (r => Math.round (r.top))).size !== 1)
+                        out.push (a.name + ' wraps');
+
+                    if (Math.min (...a.at.map (r => r.left)) < a.r.left - 0.5 || Math.max (...a.at.map (r => r.right)) > a.r.right + 0.5)
+                        out.push (a.name + ' is wider than its button');
+
+                    if (a.r.left < g.left - 1 || a.r.right > g.right + 1)
+                        out.push (a.name + ' is outside the row');
+
+                    for (const b of all)
+                        if (a !== b && Math.min (a.right, b.right) - Math.max (a.r.left, b.r.left) > 0.5 && Math.min (a.r.bottom, b.r.bottom) - Math.max (a.r.top, b.r.top) > 0.5)
+                            out.push (a.name + ' over ' + b.name);
+                }
+
+                return out;
+            }, throughButton)).forEach (f => wrong.push (look + ', ' + how + ': ' + f));
+
+            const marked = await page.$$eval ('#live :is(' + throughButton + ', [data-act="eq"]) .ovr', l => l.length);
+            assert.equal (marked, how === 'plain' ? 0 : 2, look + ', ' + how);
+        }
+
+        assert.deepEqual (errors, [], look);
+    }
+
+    assert.deepEqual (wrong, []);
+});
+
 test ('Recording credits stays on the screen, and its list is read to the end from the keyboard, in every look', async () =>
 {
     const library = ['library.json', 'newer.json'].flatMap (name => JSON.parse (fs.readFileSync (path.resolve (here, '../../library', name), 'utf8')));
@@ -6805,6 +7151,10 @@ test ('Every drop-down is drawn in its look\'s own colours, and so is its list',
         await page.evaluate (() => { st.mics = false; st.browse = true; window.schedule(); });
         await drawn();
         assert.deepEqual (await found(), ['Test sound: fine'], look);
+
+        await page.evaluate (() => { st.browse = false; st.thru = true; window.schedule(); });
+        await drawn();
+        assert.deepEqual (await found(), ['Test sound: fine'], look + ', Through');
         assert.deepEqual (errors, [], look);
     }
 });

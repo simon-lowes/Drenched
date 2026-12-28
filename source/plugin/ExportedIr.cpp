@@ -44,6 +44,11 @@ ExportedIr::ExportedIr (DrenchedProcessor& source, Kind kindIn)
     set (ParamIDs::ducking, 0.0f);
     set (ParamIDs::deEss, 0.0f); // it answers the sound going in, and an impulse is as sharp as they come
     set (ParamIDs::drive, 0.0f); // it bends loud sounds more than quiet ones, which no impulse response can hold
+
+    // Nor can it hold a loudspeaker's curve. A door or a wall only filters, and stays.
+    if (PlayedThrough::recipeFor (playedThrough::thingAt (twin->getState().getRawParameterValue (ParamIDs::through)->load())).grit > 0.0f)
+        set (ParamIDs::through, 0.0f);
+
     set (ParamIDs::bypass, 0.0f);
     set (ParamIDs::lowCpu, 0.0f); // the same sound, later
 

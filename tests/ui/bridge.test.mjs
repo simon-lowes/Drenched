@@ -167,11 +167,11 @@ const AWAY = { ...HERE, where: 'away' };
 
 /** What the page shows in turn: each window open, Studio and Stage, All parameters. */
 const STATES = [
-    {}, { adv: true }, { mode: 'stage' }, { mode: 'stage', adv: true }, { eq: true }, { wf: true }, { scn: true }, { prs: true, prsTab: 'own' }, { prs: true, prsTab: 'ready' }, { spk: true },
+    {}, { adv: true }, { mode: 'stage' }, { mode: 'stage', adv: true }, { eq: true }, { wf: true }, { thru: true }, { thru: true, thing: 19 }, { scn: true }, { prs: true, prsTab: 'own' }, { prs: true, prsTab: 'ready' }, { spk: true },
     { capture: true }, { capture: true, cap: AWAY }, { capture: true, cap: { ...AWAY, method: 'clap' } }, { mics: true }, { lic: true }, { lic: true, licOff: true }, { credits: true }, { news: true, latest: { version: '9.9.0', build: 9999 } }, { irs: true }, { skins: true }, { browse: true },
     { rep: true, repShow: true }, { rep: true, report: { state: 'idle', message: '', crash: '4 Nov 2026, 18:00', details: 'Drenched', steps: '', crashText: 'crashed' } },
 ];
-const CLOSED = { adv: false, mode: 'studio', eq: false, wf: false, mics: false, look: null, scn: false, prs: false, prsAsk: '', prsTab: 'own', spk: false, capture: false, cap: HERE, lic: false, licOff: false, credits: false, news: false, latest: null, irs: false, skins: false, browse: false,
+const CLOSED = { adv: false, mode: 'studio', eq: false, wf: false, thru: false, thing: 0, thingAmt: 100, mics: false, look: null, scn: false, prs: false, prsAsk: '', prsTab: 'own', spk: false, capture: false, cap: HERE, lic: false, licOff: false, credits: false, news: false, latest: null, irs: false, skins: false, browse: false,
                  rep: false, repShow: false, report: { state: 'idle', message: '', crash: false, details: '', steps: '', crashText: '' } };
 
 /** Puts the page in one of STATES, in its look. */
@@ -204,6 +204,16 @@ test ('The test sounds offered are the ones the plugin has, its first one first'
     assert.equal (await page.evaluate (() => st.sound), bridge.sounds[0]);
 });
 
+test ('What the sound can be played through is named as the plugin names it, in its order', async () =>
+{
+    await open ('anodised');
+    const things = await page.evaluate (() => THINGS.map (t => t[0]));
+    assert.deepEqual (things, params.get ('through').choices);
+
+    // The two groups of the window: what plays the sound, then what stands in its way.
+    assert.deepEqual (things.slice (await page.evaluate (() => THINGS_IN_THE_WAY)), ['Closed door', 'Window', 'Wall', 'Floor above', 'Parked car', 'Under water']);
+});
+
 test ('The page listens for every event the plugin sends, and only those', async () =>
 {
     await open ('anodised');
@@ -230,6 +240,11 @@ for (const m of rig.slice (rigAt, rig.indexOf ('\n}', rigAt)).matchAll (/case '(
 const looking = fs.readFileSync (path.resolve (here, '../../source/ui/js/look.js'), 'utf8');
 const lookAt = looking.indexOf ('function lookAct(');
 for (const m of looking.slice (lookAt, looking.indexOf ('\n return false;}', lookAt)).matchAll (/case '([^']+)':/g))
+    handled.add (m[1]);
+// and the Through window's to thruAct in through.js.
+const through = fs.readFileSync (path.resolve (here, '../../source/ui/js/through.js'), 'utf8');
+const throughAt = through.indexOf ('function thruAct(');
+for (const m of through.slice (throughAt, through.indexOf ('\n return false;}', throughAt)).matchAll (/case '([^']+)':/g))
     handled.add (m[1]);
 // What's new's buttons become the act they name before it, and interface.test.mjs presses each.
 if (app.includes ("if(a==='newsgo'){"))

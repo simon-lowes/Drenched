@@ -25,6 +25,7 @@ add_library(drenched_engine STATIC
     src/DeEsser.cpp
     src/InputDrive.cpp
     src/InputEcho.cpp
+    src/PlayedThrough.cpp
     src/FocusedDucker.cpp
     src/ResponseAnalysis.cpp
     src/PlayedRoom.cpp

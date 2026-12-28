@@ -253,9 +253,12 @@ University of Rochester, `rooms/sp-rochester-chapel.jpg`,
 `rooms/sp-rochester-control.jpg`, `rooms/sp-rochester-eastman.jpg`,
 `rooms/sp-rochester-hall.jpg`, `rooms/sp-rochester-live.jpg`,
 `rooms/sp-rochester-live-tall.jpg`, `rooms/sp-rochester-mixing.jpg` and
-`rooms/sp-rochester-rotunda.jpg`. The originals, with their prompts and Content
-Credentials (C2PA) where the generator gave them, are kept outside the plugin;
-the copies here are re-encoded, so they no longer carry that metadata.
+`rooms/sp-rochester-rotunda.jpg`. The 24 pictures in `source/ui/spaces/things/`,
+which the Through window shows, were made with it as well: each depicts a kind of
+thing, such as a telephone or a closed door, not one make of it. The originals,
+with their prompts and Content Credentials (C2PA) where the generator gave them,
+are kept outside the plugin; the copies here are re-encoded, so they no longer
+carry that metadata.
 
 Twenty-six pictures in `source/ui/spaces/rooms/` are photographs of the places themselves,
 used under these licences:
