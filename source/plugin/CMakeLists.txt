@@ -152,7 +152,8 @@ target_sources(Drenched PRIVATE
     SplitFiles.cpp
     NewerSpaces.cpp
     Spots.cpp
-    WebView.cpp)
+    WebView.cpp
+    WindowShape.cpp)
 
 if(APPLE)
     target_sources(Drenched PRIVATE InterfacePage.mm TitleBar.mm)

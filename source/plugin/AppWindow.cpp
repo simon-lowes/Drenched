@@ -25,12 +25,13 @@ AppWindow::AppWindow (juce::AudioProcessor& processor, juce::PropertySet& settin
     : DocumentWindow (processor.getName(), lastGround (settingsToUse), minimiseButton | closeButton, false),
       settings (settingsToUse),
       closed (std::move (tellsClosed)),
-      editor (processor.createEditorAndMakeActive())
+      editor (processor.createEditorAndMakeActive()),
+      shape (*this, *editor->getConstrainer())
 {
     setUsingNativeTitleBar (true);
     setWantsKeyboardFocus (false); // so that the interface gets it whenever this window does
     setResizable (true, false);
-    setConstrainer (editor->getConstrainer()); // which keeps the interface's shape
+    setConstrainer (&shape);
     setContentNonOwned (editor.get(), true);
 
     std::optional<juce::Point<int>> last;
@@ -63,7 +64,6 @@ AppWindow::~AppWindow()
         settings.setValue (yKey, getY());
     }
 
-    setConstrainer (nullptr); // it is the editor's, which goes before this window does
     clearContentComponent();
     editor->getAudioProcessor()->editorBeingDeleted (editor.get());
 }

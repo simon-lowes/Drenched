@@ -1,3 +1,4 @@
+#include "GreenButton.h"
 #include "PluginTestHelpers.h"
 #include "PretendedComputer.h"
 #include "PretendedPlugin.h"
@@ -6,11 +7,21 @@
 #include <AppWindow.h>
 #include <PluginProcessor.h>
 #include <TitleBar.h>
+#include <WindowShape.h>
 
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/matchers/catch_matchers_floating_point.hpp>
 
+#include <array>
+#include <cstdint>
 #include <cstdlib>
+#include <memory>
+#include <string>
+#include <string_view>
+
+#if JUCE_LINUX
+ #include <xcb/xcb.h>
+#endif
 
 using namespace drenched;
 
@@ -42,6 +53,37 @@ namespace
         AppSession session { plugin, settings, [] { return std::make_unique<testing::PretendedPlugin> (1); }, [] {} };
         AppDesk desk { audio, session, [this] (juce::Colour ground) { worn.push_back (ground); } };
     };
+
+    std::string sizeOf (juce::Rectangle<int> area) { return (juce::String (area.getWidth()) + " x " + juce::String (area.getHeight())).toStdString(); }
+
+    /** What the system puts round a window: its title bar and edges. */
+    juce::BorderSize<int> frameOf (juce::Component& window)
+    {
+       #if JUCE_LINUX
+        // There a window manager does that and says how much it took. The tests' own screen has
+        // none, so they say it.
+        const std::unique_ptr<xcb_connection_t, decltype (&xcb_disconnect)> server { xcb_connect (nullptr, nullptr), &xcb_disconnect };
+        constexpr std::string_view name = "_NET_FRAME_EXTENTS";
+        const std::array<std::uint32_t, 4> leftRightTopBottom { 3, 5, 29, 7 };
+
+        auto* const named = xcb_intern_atom_reply (server.get(), xcb_intern_atom (server.get(), false, name.size(), name.data()), nullptr);
+        REQUIRE (named != nullptr);
+        const auto said = xcb_change_property_checked (server.get(), XCB_PROP_MODE_REPLACE,
+                                                       static_cast<xcb_window_t> (reinterpret_cast<std::uintptr_t> (window.getPeer()->getNativeHandle())),
+                                                       named->atom, XCB_ATOM_CARDINAL, 32, static_cast<std::uint32_t> (leftRightTopBottom.size()), leftRightTopBottom.data());
+        std::free (named);
+        REQUIRE (xcb_request_check (server.get(), said) == nullptr);
+
+        // JUCE looks for it as it sizes the window.
+        const auto size = window.getBounds();
+        window.setSize (size.getWidth() * 2, size.getHeight() * 2);
+        window.setSize (size.getWidth(), size.getHeight());
+       #endif
+
+        const auto frame = window.getPeer()->getFrameSizeIfPresent();
+        REQUIRE (frame);
+        return *frame;
+    }
 }
 
 TEST_CASE ("The interface switches and picks the app's audio devices", "[appdesk]")
@@ -171,8 +213,10 @@ TEST_CASE ("The app's window keeps its place, its shape and its colour", "[appde
         // The window follows the interface, and the interface the window.
         plugin.getActiveEditor()->setSize (360, 240);
         CHECK (window.getWidth() == 360);
+        CHECK (window.getHeight() == 240);
         window.setSize (300, 200);
         CHECK (plugin.getActiveEditor()->getWidth() == 300);
+        CHECK (plugin.getActiveEditor()->getHeight() == 200);
 
         window.setTopLeftPosition (120, 90);
         window.wear (juce::Colour (0xfff4ede0));
@@ -185,4 +229,68 @@ TEST_CASE ("The app's window keeps its place, its shape and its colour", "[appde
     CHECK (again.getX() == 120);
     CHECK (again.getY() == 90);
     CHECK (again.getBackgroundColour() == juce::Colour (0xfff4ede0));
+}
+
+TEST_CASE ("The app's window counts neither its title bar nor its edges into its shape", "[appdesk][display]")
+{
+    if (juce::Desktop::getInstance().getDisplays().displays.isEmpty())
+    {
+        REQUIRE (std::getenv ("DRENCHED_NEEDS_DISPLAY") == nullptr);
+        SKIP ("no display");
+    }
+
+    testing::PretendedPlugin plugin; // three to two, from 150 x 100 to 6000 x 4000
+    juce::PropertySet settings;
+    AppWindow window (plugin, settings, [] {});
+    const auto frame = frameOf (window);
+    const auto& peer = *window.getPeer();
+    CHECK (frame.getTop() > 0);
+
+    // As a corner is dragged, the system asks for the whole window.
+    const auto dragged = [&] (int width, int height)
+    {
+        const auto whole = frame.addedTo (window.getBounds());
+        auto asked = whole.withSize (frame.getLeftAndRight() + width, frame.getTopAndBottom() + height);
+        peer.getConstrainer()->checkBounds (asked, whole, whole.expanded (10000), false, false, true, true);
+        CHECK (asked.getPosition() == whole.getPosition());
+        return sizeOf (frame.subtractedFrom (asked));
+    };
+
+    CHECK (dragged (450, 10) == "450 x 300");
+    CHECK (dragged (10, 390) == "585 x 390");
+    CHECK (dragged (10, 10) == "150 x 100");
+    CHECK (dragged (9000, 9000) == "6000 x 4000");
+
+    // Nor does it on a Mac when its green button makes it as large as the screen has room for.
+    const auto screen = juce::Desktop::getInstance().getDisplays().getDisplayForRect (window.getScreenBounds())->userBounds.toNearestInt();
+    const auto* const shape = dynamic_cast<const WindowShape*> (peer.getConstrainer());
+    REQUIRE (shape != nullptr);
+    const auto largest = shape->largestIn (screen), inside = frame.subtractedFrom (largest);
+    INFO ("on a screen of " << sizeOf (screen) << " it is " << sizeOf (largest));
+    CHECK (sizeOf (inside.withHeight (juce::roundToInt (inside.getWidth() / 1.5))) == sizeOf (inside));
+    CHECK (largest.getWidth() <= screen.getWidth());
+    CHECK (largest.getHeight() <= screen.getHeight());
+    CHECK ((largest.getWidth() == screen.getWidth() || largest.getHeight() == screen.getHeight()));
+    CHECK (shape->getMaximumWidth() == largest.getWidth());
+    CHECK (shape->getMaximumHeight() == largest.getHeight());
+
+   #if JUCE_MAC
+    testing::pressGreenButton (*window.getPeer());
+    CHECK (sizeOf (window.getBounds()) == sizeOf (inside));
+    CHECK (screen.contains (frame.addedTo (window.getBounds())));
+   #endif
+}
+
+TEST_CASE ("A window grows in its shape as far as a screen has room for it", "[appdesk]")
+{
+    juce::Component window;
+    juce::ComponentBoundsConstrainer inside;
+    inside.setSizeLimits (150, 100, 3000, 2000);
+    inside.setFixedAspectRatio (1.5);
+    const WindowShape shape (window, inside);
+
+    CHECK (sizeOf (shape.largestIn ({ 0, 25, 1440, 876 })) == "1314 x 876"); // as high as the screen
+    CHECK (sizeOf (shape.largestIn ({ -900, 0, 900, 1600 })) == "900 x 600"); // as wide
+    CHECK (sizeOf (shape.largestIn ({ 0, 0, 5120, 2880 })) == "3000 x 2000"); // as large as it goes
+    CHECK (sizeOf (shape.largestIn ({ 0, 0, 120, 90 })) == "150 x 100"); // no smaller, too large as that is
 }

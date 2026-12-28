@@ -49,7 +49,7 @@ private:
         explicit Editor (juce::AudioProcessor& p) : AudioProcessorEditor (p)
         {
             setResizable (true, false);
-            setResizeLimits (150, 100, 600, 400);
+            setResizeLimits (150, 100, 6000, 4000);
             getConstrainer()->setFixedAspectRatio (1.5);
             setSize (300, 200);
             setWantsKeyboardFocus (true); // as Drenched's does in the app

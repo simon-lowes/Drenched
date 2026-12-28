@@ -63,7 +63,7 @@ If Drenched doesn't appear, rescan plug-ins in your host. Logic Pro lists it und
 
 ### Using the app without a DAW
 
-The app is Drenched in a window of its own. A strip along the bottom of it sees to what a DAW would:
+The app is Drenched in a window of its own, which opens where you left it. Drag an edge or a corner for another size; on a Mac the green button makes it as large as the screen has room for. A strip along the bottom of it sees to what a DAW would:
 
 - **Input** plays your computer's audio input through the space: a microphone, or whatever is plugged into an audio interface. It is off when you first open the app, so that your speakers can't feed back into a microphone. Use headphones before you switch it on. The strip then shows which input it hears and how loud that is.
 - **Test sound** repeats a short dry recording through the space until you press it again, and the menu beside it chooses the recording (see [Hearing a space without your DAW playing](#hearing-a-space-without-your-daw-playing)).
