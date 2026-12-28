@@ -10,6 +10,7 @@
      v     sentences by data-v for a button that stands for one of several values
      more  what the strip adds after the tip (not shown in the tag)
      n     the name, for buttons (parameters are named by P)
+     app   any of tip, on and more as the standalone app says them, where they speak of a DAW
    Keep it ASCII (\u escapes for anything else), one sentence, no brand names. */
 'use strict';
 var HELP={
@@ -22,7 +23,7 @@ var HELP={
  bright:{tip:'Tilts the reverb darker or brighter without touching the dry sound.'},
  el:{tip:'Balances the first reflections against the tail that follows them.'},
  dist:{tip:'Moves the listener away from the source and deeper into the room.'},
- output:{tip:'Trims the level leaving the plugin, after dry and wet are mixed.'},
+ output:{tip:'Trims the level leaving Drenched, after dry and wet are mixed.'},
  rev:{tip:'Plays the room backwards, so it swells up into each sound you play.',on:'Plays the room forwards again, ringing on after each sound.'},
  gateNote:{tip:'Picks the note the room lasts before it is cut, at your host tempo.',more:'With Reverse on, it is how long the swell takes.'},
  gate:{tip:'Cuts the room off after the time you set, like a gated drum room.',more:'The living tail rests while it is on.'},
@@ -47,7 +48,7 @@ var HELP={
  duckFoc:{tip:'Keeps ducking to the pitches of the sound it is making room for.',more:'At 0 the whole tail drops; at 100 only the part that would cover a voice does.'},
  lvl:{tip:'Plays every space about equally loud, so you can compare them fairly.',more:'Off, each plays at the level it always had.'},
  duckSc:{tip:'Makes the tail drop when another track, sent to the sidechain, plays.'},
- duck:{tip:'Turns the tail down while the dry signal plays, then lets it return.',more:'It can follow a sidechain instead, where the host routes one in.'},
+ duck:{tip:'Turns the tail down while the dry signal plays, then lets it return.',more:'It can follow a sidechain instead, where the host routes one in.',app:{more:''}},
  mono:{tip:'Sums the reverb to mono below this frequency to keep the bass centred.'},
  diff:{tip:'Sets how quickly the first echoes smear into a smooth wash.',more:'Only algorithms have it.'},
  dens:{tip:'Sets how closely the echoes follow one another, grainy to smooth.',more:'Only algorithms have it.'},
@@ -60,7 +61,7 @@ var HELP={
  morphTail:{tip:'Moves only the tail, and keeps the early reflections of this space.',on:'Goes back to moving the whole room, early reflections and all.',more:'Early reflections say how big and near a room is, so the sound stays where it stands while the tail changes around it.'},
  thing:{tip:'Chooses what the sound comes out of, or what stands in its way.'},
  thingAmt:{tip:'Sets how far through it the sound goes, from a touch to all the way.',more:'A door or a window goes from open to shut, a wall from thin to thick, and water from the surface to deep.'},
- cpu:{tip:'Plays everything 21 ms late to run the reverb on a third of the power.',on:'Returns to full power with no added delay, as you need to play live.',more:'Your DAW makes up the delay, so it stays in time; leave it off when you play live through the reverb.'},
+ cpu:{tip:'Plays everything 21 ms late to run the reverb on a third of the power.',on:'Returns to full power with no added delay, as you need to play live.',more:'Your DAW makes up the delay, so it stays in time; leave it off when you play live through the reverb.',app:{more:'Leave it off when you play live through the reverb.'}},
  cf:{tip:'Leans the mix towards close groups or far ones by turning the other down.',more:'Groups in Main mix are not changed.'},
  g1l:{tip:'Sets how loud the mics playing through group 1 are, after the room.'},
  g2l:{tip:'Sets how loud the mics playing through group 2 are, after the room.'},
@@ -82,7 +83,7 @@ var HELP={
  g2t:{tip:'Turns the mics of group 2 about their middle, where they point too.'},
  g3t:{tip:'Turns the mics of group 3 about their middle, where they point too.'},
  g4t:{tip:'Turns the mics of group 4 about their middle, where they point too.'},
- 'act:bypass':{n:'Bypass',tip:'Plays only the dry sound, still in time, to compare with the reverb.',on:'Brings the reverb back; only the dry sound is playing right now.',more:'It is the host\u2019s bypass switch too, so either one turns it on and off.'},
+ 'act:bypass':{n:'Bypass',tip:'Plays only the dry sound, still in time, to compare with the reverb.',on:'Brings the reverb back; only the dry sound is playing right now.',more:'It is the host\u2019s bypass switch too, so either one turns it on and off.',app:{more:''}},
  'act:freeze':{n:'Freeze',tip:'Holds the tail as it sounds now for as long as you leave this on.',on:'Releases the held tail so the room decays normally from here on.',more:'Below the crossover it keeps fading, so the bass never builds up.'},
  'act:match':{n:'Match a room',tip:'Listens to a recording made in a room and sets the decay to match it.'},
  'act:describe':{n:'Describe a room',tip:'Builds a space from a few words you type, or from a photograph of a room.'},
@@ -93,10 +94,12 @@ var HELP={
  'act:echosync':{n:'Sync echo to tempo',tip:'Makes the echoes a note apart at your host tempo, not milliseconds.',on:'Goes back to an echo time in milliseconds.'},
  'act:decaybeats':{n:'Fit decay to the song',tip:'Sets the tail to ring for a whole number of beats at your tempo.'},
  'act:gatesync':{n:'Sync gate to tempo',tip:'Makes the gate last a note at your host tempo, not milliseconds.',on:'Goes back to a gate in milliseconds, as you last had it set.'},
- 'act:ducksc':{n:'Duck from the sidechain',tip:'Makes the tail drop when another track, sent to the sidechain, plays.',on:'Goes back to the tail dropping when this track itself plays.'},
+ 'act:ducksc':{n:'Duck from the sidechain',tip:'Makes the tail drop when another track, sent to the sidechain, plays.',on:'Goes back to the tail dropping when this track itself plays.',
+  app:{on:'Goes back to the tail dropping when the input itself plays.'}},
  'act:shimint':{n:'Shimmer interval',tip:'Steps to the next interval shimmer climbs or falls by, up to two octaves.'},
  'act:adv':{n:'All parameters',tip:'Opens the deeper controls in place, from wet cuts to direct sound.',on:'Closes the deeper controls and brings the space back into view.'},
- 'act:listen':{n:'Test sound',tip:'Plays a dry recording through this space while your DAW is stopped.',on:'Stops the recording; it also stops when your DAW starts to play.',more:'The Spaces window lets you choose which one.'},
+ 'act:listen':{n:'Test sound',tip:'Plays a dry recording through this space while your DAW is stopped.',on:'Stops the recording; it also stops when your DAW starts to play.',more:'The Spaces window lets you choose which one.',
+  app:{tip:'Plays a dry recording through this space, to hear what it does.',on:'Stops the recording and leaves the space to ring out by itself.',more:'The space bar does the same.'}},
  'act:look':{n:'Look around',tip:'Puts you inside this room, in real photographs you can turn and zoom.',more:'Only some recorded rooms have them; Spaces marks those with 360\u00b0.'},
  'act:wetonly':{n:'Reverb only',tip:'Mutes the dry sound, so you hear the reverb alone while you set it.',on:'Lets the dry sound play again; Reverb only is never saved.'},
  'act:advgroup':{n:'Groups',v:{all:'Shows every control; scroll the panel to reach the last of them.',room:'Shows the size of the room, and where you and the sound stand.',
@@ -128,6 +131,12 @@ var HELP={
  'act:dside':{n:'Side',v:{L:'Edits the left decay on the graph; the right shows faintly behind it.',R:'Edits the right decay on the graph; the left shows faintly behind it.'}},
  'act:pos':{n:'Captured position',tip:'Moves you to where this recording was made; the old spot rings out.'},
  'act:posmenu':{n:'Captured positions',tip:'Lists the places and mic setups this room was recorded from.'},
+ 'act:appin':{n:'Input',tip:'Plays your microphone or instrument through the space as you play.',on:'Switches the input off, so that only the test sound is heard.',more:'Use headphones, or a microphone hears the speakers and they may howl.'},
+ 'act:appnew':{n:'New session',tip:'Starts afresh, with the settings a new Drenched opens with.',more:'Go back returns to the session before it. Ctrl with N does the same, or Cmd on a Mac.'},
+ 'act:appopen':{n:'Open a session',tip:'Brings back a session you saved, with its space and every setting.',more:'Ctrl with O does the same, or Cmd on a Mac.'},
+ 'act:appsave':{n:'Save the session',tip:'Keeps the space and every setting in a file, wherever you choose.',more:'Ctrl with S does the same, or Cmd on a Mac.'},
+ 'act:appback':{n:'Go back',tip:'Returns to the session you had before this one was opened or begun.',more:'Press it again to return to this one.'},
+ 'act:audio':{n:'Audio settings',tip:'Chooses what Drenched plays through, and which input it hears.',more:'Ctrl with the comma key does the same, or Cmd on a Mac.'},
  'act:report':{n:'Report a bug',tip:'Sends what went wrong to the developer, with the details it needs.',more:'Version, host, computer, audio settings, space and look.'},
  'act:loadclear':{n:'CPU warning',tip:'Clears the warning that this Drenched ran late; nothing else changes.',more:'Blocks run late when the computer cannot keep up. Low CPU needs about a third of the work.'},
  'act:licence':{n:'Licence',tip:'Activates Drenched with its licence number, or shows the trial left.'},

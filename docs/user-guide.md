@@ -63,9 +63,17 @@ If Drenched doesn't appear, rescan plug-ins in your host. Logic Pro lists it und
 
 ### Using the app without a DAW
 
-The app plays your computer's audio input through Drenched. It starts with the input muted, so that your loudspeakers can't feed back into a microphone. To play through it, click **Options** at the top left of its window, choose **Audio/MIDI Settings** and untick **Mute audio input**. That window is also where you pick the input, the output and the buffer size.
+The app is Drenched in a window of its own, which opens where you left it. Drag an edge or a corner for another size; on a Mac the green button makes it as large as the screen has room for. A strip along the bottom of it sees to what a DAW would:
 
-While the input is muted, the app doesn't open it at all. So macOS asks whether Drenched may use the microphone only when you first switch the input on (to macOS, every audio input is a microphone). Choose **Allow**, or the app hears nothing. You can change it later in System Settings > Privacy & Security > Microphone, and macOS may ask again after you install a newer build. Bluetooth headphones also keep their full sound this way, which most lose while their own microphone is in use.
+- **Input** plays your computer's audio input through the space: a microphone, or whatever is plugged into an audio interface. It is off when you first open the app, so that your speakers can't feed back into a microphone. Use headphones before you switch it on. The strip then shows which input it hears and how loud that is.
+- **Test sound** repeats a short dry recording through the space until you press it again, and the menu beside it chooses the recording (see [Hearing a space without your DAW playing](#hearing-a-space-without-your-daw-playing)).
+- **New session** starts afresh, with your own [preset](#presets) if you have chosen one to start with. **Save...** keeps all your settings in a file, and **Open...** brings them back. You are never asked whether to keep what you had: **Go back** returns to the settings from before you started or opened a session, and pressed again, to the later ones. If you just close the app, it opens again with the settings you left.
+- **The output** Drenched plays through, and its sample rate.
+- **Audio settings** opens a window where you pick the output, the input, their channels, the sample rate and the buffer size. Leave the output and the input on **The system's own** and Drenched follows your computer, for example when you plug in headphones. One you pick yourself is used again whenever it is connected. On Windows there is **Driver** too.
+
+From the keyboard, the space bar starts and stops the test sound. Ctrl+N, Ctrl+O and Ctrl+S start, open and save a session, and Ctrl and the comma open Audio settings (Cmd on a Mac).
+
+While the input is off, the app doesn't open it at all. So macOS asks whether Drenched may use the microphone only when you first switch the input on (to macOS, every audio input is a microphone). Choose **Allow**, or the app hears nothing. You can change it later in System Settings > Privacy & Security > Microphone, and macOS may ask again after you install a newer build. Bluetooth headphones also keep their full sound this way, which most lose while their own microphone is in use.
 
 ## First look
 
@@ -154,7 +162,7 @@ It only looks. Turning the view doesn't turn the sound: the microphones stay whe
 You can listen to spaces with your DAW stopped, before there is anything on the track. A play button puts a short dry recording through the reverb:
 
 - **On a row of the Spaces browser** it chooses that space and plays the recording once, then lets the room ring out. **Your own IRs** has the same button on each file.
-- **Beside the arrows**, in Studio and in Stage, and beside the search in **Presets**, it repeats the recording until you press it again, with a pause of up to four seconds for the room to ring. Step through spaces, load presets, turn a control or move a mic while it goes on. A space you change to is heard once it has loaded.
+- **Beside the arrows**, in Studio and in Stage, and beside the search in **Presets**, it repeats the recording until you press it again, with a pause of up to four seconds for the room to ring. Step through spaces, load presets, turn a control or move a mic while it goes on. A space you change to is heard once it has loaded. In the standalone app, **Test sound** at the bottom of the window and the space bar do the same.
 
 **Test sound**, at the top of the Spaces browser, chooses what plays, and the choice is kept on this computer:
 
@@ -494,7 +502,7 @@ Levels, delays and mutes are saved with the session and its scenes, but can't be
 
 Records a real room as an impulse response. It is saved as a dated WAV in **Documents/Drenched/Captures** and plays straight away. Beside **Record with**, choose between:
 
-- **This track**, when Drenched is in the room: it plays the sweep and records the microphones itself.
+- **This track** (**This computer** in the standalone app), when Drenched is in the room: it plays the sweep and records the microphones itself.
 - **A recorder or phone**, when it isn't: you take the sweep there as a sound file and bring back a recording.
 
 | Option | Choices | Notes |
@@ -508,9 +516,11 @@ Records a real room as an impulse response. It is saved as a dated WAV in **Docu
 
 #### On this track
 
-Put Drenched on a track whose input is the room microphone (in the standalone app, choose your interface's input and [switch it on](#using-the-app-without-a-daw)). One or two microphones are used. For a sweep, turn input monitoring on and set the speakers to a comfortable level; while it runs, the outputs play only the sweep. For a clap, clap once sharply where the sound should come from, then keep still while the room rings out.
+Put Drenched on a track whose input is the room microphone. One or two microphones are used. For a sweep, turn input monitoring on and set the speakers to a comfortable level; while it runs, the outputs play only the sweep. For a clap, clap once sharply where the sound should come from, then keep still while the room rings out.
 
 Click **Start capture**; **Stop capture** cancels. Drenched tells you if the mic heard almost nothing or a sweep clipped. Changing audio settings mid-capture drops the take.
+
+In the standalone app the window shows which microphone it will record, and **Audio settings** beside it picks another. Drenched switches the input on for the capture and off again afterwards.
 
 #### With a recorder or phone
 

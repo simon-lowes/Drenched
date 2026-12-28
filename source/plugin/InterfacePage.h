@@ -46,6 +46,9 @@ struct InterfacePage final : juce::WebBrowserComponent
         return false;
     }
 
+    /** Gives the page the keyboard, as a click into it does. */
+    void takeKeyboard();
+
     std::function<void (const juce::File&)> onFile;
 };
 

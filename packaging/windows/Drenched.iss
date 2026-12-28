@@ -46,6 +46,7 @@ SolidCompression=yes
 LZMADictionarySize=131072
 LZMAUseSeparateProcess=yes
 WizardStyle=modern
+SetupIconFile=..\icon\window.ico
 ArchitecturesAllowed=x86compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin

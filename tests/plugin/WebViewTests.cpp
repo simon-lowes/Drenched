@@ -114,7 +114,7 @@ TEST_CASE ("The plugin's window opens no larger than the screen has room for", "
     using drenched::WindowSize;
     using Area = juce::Rectangle<int>;
 
-    WindowSize size;
+    WindowSize size { false };
 
     SECTION ("as it was left, where there is room")
     {
@@ -133,7 +133,7 @@ TEST_CASE ("The plugin's window opens no larger than the screen has room for", "
 
             CHECK (width >= WindowSize::minWidth);
             CHECK (width < screen.getWidth());
-            CHECK (WindowSize::heightFor (width) + 60 <= screen.getHeight());
+            CHECK (size.heightFor (width) + 60 <= screen.getHeight());
         }
     }
 
@@ -165,5 +165,18 @@ TEST_CASE ("The plugin's window opens no larger than the screen has room for", "
         CHECK_FALSE (size.isToBeKept (WindowSize::minWidth));
         CHECK (size.isToBeKept (size.take (1200, { 0, 0, 1920, 1032 })));
         CHECK_FALSE (size.isToBeKept (0));
+    }
+
+    SECTION ("and in the app, with the strip below, as large as in a DAW where there is room")
+    {
+        WindowSize app { true };
+
+        CHECK (app.heightFor (1200) == size.heightFor (1200) + 36);
+        CHECK (app.take (1200, { 0, 0, 1920, 1032 }) == 1200);
+
+        // On a small screen a DAW's own rows of buttons take more of it than the strip does.
+        const auto width = app.take (1200, { 0, 0, 1280, 672 });
+        CHECK (width >= size.take (1200, { 0, 0, 1280, 672 }));
+        CHECK (app.heightFor (width) + 32 <= 672);
     }
 }

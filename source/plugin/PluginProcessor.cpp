@@ -2604,7 +2604,9 @@ void DrenchedProcessor::startCapture (const juce::var& options)
 
     if (rate <= 0.0 || inputs < 1 || outputs < 1)
     {
-        setCapture (CaptureStage::failed, "This track has no audio input. Put Drenched on a track that records the room's microphone.");
+        setCapture (CaptureStage::failed, app() != nullptr
+                                              ? "Drenched has no audio device to play and record with. Choose one in Audio settings, then try again."
+                                              : "This track has no audio input. Put Drenched on a track that records the room's microphone.");
         return;
     }
 
@@ -4807,6 +4809,12 @@ void DrenchedProcessor::applySession (const juce::ValueTree& session)
         if (auto request = currentRequest (rate))
             builder->request (*request);
     }
+}
+
+void AppControls::giveTo (juce::AudioProcessor& plugin)
+{
+    if (auto* drenched = dynamic_cast<DrenchedProcessor*> (&plugin))
+        drenched->setApp (this);
 }
 
 } // namespace drenched

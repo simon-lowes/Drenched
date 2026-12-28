@@ -5,22 +5,22 @@
 namespace drenched
 {
 
-AppInput::Permission microphonePermission()
+AppAudio::Permission microphonePermission()
 {
     switch ([AVCaptureDevice authorizationStatusForMediaType: AVMediaTypeAudio])
     {
         case AVAuthorizationStatusAuthorized:
-            return AppInput::Permission::given;
+            return AppAudio::Permission::given;
 
         case AVAuthorizationStatusNotDetermined:
-            return AppInput::Permission::notAsked;
+            return AppAudio::Permission::notAsked;
 
         case AVAuthorizationStatusDenied:
         case AVAuthorizationStatusRestricted:
             break;
     }
 
-    return AppInput::Permission::refused;
+    return AppAudio::Permission::refused;
 }
 
 void askForMicrophone (std::function<void (bool given)> answered)

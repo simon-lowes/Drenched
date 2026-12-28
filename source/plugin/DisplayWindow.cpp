@@ -14,8 +14,9 @@ DisplayWindow::DisplayWindow (const juce::WebBrowserComponent::Options& options,
     setUsingNativeTitleBar (true);
     setContentNonOwned (&page, false);
     setResizable (true, false);
-    setResizeLimits (minWidth, minWidth * designHeight / designWidth, maxWidth, maxWidth * designHeight / designWidth);
-    getConstrainer()->setFixedAspectRatio (static_cast<double> (designWidth) / designHeight);
+    limits.setSizeLimits (minWidth, minWidth * designHeight / designWidth, maxWidth, maxWidth * designHeight / designWidth);
+    limits.setFixedAspectRatio (static_cast<double> (designWidth) / designHeight);
+    setConstrainer (&shape);
 
     if (const auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForRect (beside))
         setBounds (placeBeside (beside, display->userArea));

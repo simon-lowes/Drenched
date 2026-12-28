@@ -18,7 +18,7 @@ function thruHTML(s){var on=thingOf(s),t=THINGS[on],at=thruAt||on||1,plays=liste
   '<h3 id="th-1">Loudspeakers</h3><div class="th-w" role="group" aria-labelledby="th-1">'+thruWall(1,THINGS_IN_THE_WAY,on,at)+'</div>'+
   '<h3 id="th-2">In the way</h3><div class="th-w" role="group" aria-labelledby="th-2">'+thruWall(THINGS_IN_THE_WAY,THINGS.length,on,at)+'</div>'+
   '<div class="cft"><p class="ct'+(s.thruMsg?' bad':'')+'">'+(s.thruMsg?esc(s.thruMsg):on?esc(t[2]):'Nothing: the sound goes into the space as it is.')+'</p>'+(on?thruAmount(s,t):'')+
-   '<label class="th-s" title="A dry recording to try it with, heard while your DAW is stopped">Test sound<select data-fid="th-snd" data-snd="1">'+SOUNDS.map(function(x){return '<option value="'+x[0]+'"'+(x[1]===soundName(s)?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select></label>'+
+   '<label class="th-s" title="A dry recording to try it with'+forApp(', heard while your DAW is stopped','')+'">Test sound<select data-fid="th-snd" data-snd="1">'+soundOptions(s)+'</select></label>'+
    '<button class="cgo" data-act="thingplay" aria-pressed="'+plays+'">'+(plays?ICON.stop+'Stop':ICON.play+'Hear it')+'</button></div></div></div>';}
 
 /* The arrow keys go from tile to tile, which are one stop for Tab; true when the key was for them. */

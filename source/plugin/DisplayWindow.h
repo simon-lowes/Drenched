@@ -1,6 +1,7 @@
 #pragma once
 
 #include "InterfacePage.h"
+#include "WindowShape.h"
 
 #include <juce_gui_extra/juce_gui_extra.h>
 
@@ -36,6 +37,8 @@ public:
 
 private:
     InterfacePage page;
+    juce::ComponentBoundsConstrainer limits;
+    WindowShape shape { *this, limits };
     std::function<void()> onClosed;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (DisplayWindow)

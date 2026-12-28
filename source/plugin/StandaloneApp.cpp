@@ -1,4 +1,5 @@
-#include "AppInput.h"
+#include "AppDesk.h"
+#include "AppWindow.h"
 
 #if JUCE_MAC
  #include "MicrophonePermission.h"
@@ -12,11 +13,13 @@
 namespace drenched
 {
 
-/** The standalone app. It does what JUCE's own does (StandaloneFilterApp, in
-    juce_audio_plugin_client_Standalone.cpp, which offers nothing to change it by), with the
-    same settings file, except that it opens the audio input only while it is heard: see
-    AppInput. */
-class StandaloneApp final : public juce::JUCEApplication
+/** The standalone app: the plugin, playing through the computer's own audio devices, in a window
+    of its own. It takes the place of JUCE's (StandaloneFilterApp, in
+    juce_audio_plugin_client_Standalone.cpp), reads the same settings file, and has JUCE's
+    StandalonePluginHolder play the plugin. What JUCE's window offers in a menu and in grey
+    windows, the plugin's own interface shows here (AppControls). */
+class StandaloneApp final : public juce::JUCEApplication,
+                            private juce::Timer
 {
 public:
     StandaloneApp()
@@ -39,40 +42,45 @@ public:
     void initialise (const juce::String&) override
     {
         auto& settings = *properties.getUserSettings();
-        AppInput::setAside (settings);
+        AppAudio::takeOver (settings);
 
-        auto holder = std::make_unique<juce::StandalonePluginHolder> (&settings, false, juce::String(), nullptr,
-                                                                      juce::Array<Channels> { Channels { 0, 2 } });
+        // Asked for no channels, it opens no device: AppAudio does, once the window is there.
+        using Channels = juce::StandalonePluginHolder::PluginInOuts;
+        plugin = std::make_unique<juce::StandalonePluginHolder> (&settings, false, juce::String(), nullptr,
+                                                                 juce::Array<Channels> { Channels { 0, 0 } });
 
-        // The inputs were left out only of what opens at the start. The settings window offers
-        // them, and the window says that they are muted.
-        holder->channelConfiguration.clear();
-        holder->processorHasPotentialFeedbackLoop = true;
-        plugin = holder.get();
-
-        if (juce::Desktop::getInstance().getDisplays().displays.isEmpty())
+        const auto changed = [this]
         {
-            withoutWindow = std::move (holder);
-        }
-        else
-        {
-            window = std::make_unique<juce::StandaloneFilterWindow> (getApplicationName(),
-                                                                     juce::LookAndFeel::getDefaultLookAndFeel()
-                                                                         .findColour (juce::ResizableWindow::backgroundColourId),
-                                                                     std::move (holder));
-            window->setVisible (true);
-        }
+            if (desk != nullptr && desk->onChange != nullptr)
+                desk->onChange();
+        };
 
-        input = std::make_unique<AppInput> (plugin->deviceManager, settings, plugin->getMuteInputValue(), outside());
-        input->follow();
+        audio = std::make_unique<AppAudio> (plugin->deviceManager, settings, plugin->getMuteInputValue(), outside (changed));
+        session = std::make_unique<AppSession> (*plugin->processor, settings,
+                                                [] { return juce::createPluginFilterOfType (juce::AudioProcessor::wrapperType_Standalone); },
+                                                changed);
+        desk = std::make_unique<AppDesk> (*audio, *session, [this] (juce::Colour ground)
+        {
+            if (window != nullptr)
+                window->wear (ground);
+        });
+        desk->giveTo (*plugin->processor);
+
+        if (! juce::Desktop::getInstance().getDisplays().displays.isEmpty())
+            window = std::make_unique<AppWindow> (*plugin->processor, settings, [this] { systemRequestedQuit(); });
+
+        audio->follow();
+        startTimer (20 * 1000);
     }
 
     void shutdown() override
     {
-        input = nullptr;
-        plugin = nullptr;
+        stopTimer();
         window = nullptr;
-        withoutWindow = nullptr;
+        desk = nullptr;
+        session = nullptr;
+        audio = nullptr;
+        plugin = nullptr;
         properties.saveIfNeeded();
     }
 
@@ -93,31 +101,24 @@ public:
     }
 
 private:
-    using Channels = juce::StandalonePluginHolder::PluginInOuts;
+    /** Keeps the session now and then, so that a crash or a power cut doesn't take it all. */
+    void timerCallback() override { plugin->savePluginState(); }
 
-    AppInput::Outside outside()
+    static AppAudio::Outside outside (std::function<void()> changed)
     {
-        return
-        {
-           #if JUCE_MAC
-            microphonePermission,
-            askForMicrophone,
-           #else
-            [] { return AppInput::Permission::given; },
-            nullptr,
-           #endif
-            [this] (const juce::String& heading, const juce::String& message)
-            {
-                juce::AlertWindow::showMessageBoxAsync (juce::MessageBoxIconType::InfoIcon, heading, message, {}, window.get());
-            }
-        };
+       #if JUCE_MAC
+        return { microphonePermission, askForMicrophone, std::move (changed) };
+       #else
+        return { [] { return AppAudio::Permission::given; }, nullptr, std::move (changed) };
+       #endif
     }
 
     juce::ApplicationProperties properties;
-    std::unique_ptr<juce::StandaloneFilterWindow> window;
-    std::unique_ptr<juce::StandalonePluginHolder> withoutWindow;
-    juce::StandalonePluginHolder* plugin = nullptr;
-    std::unique_ptr<AppInput> input;
+    std::unique_ptr<juce::StandalonePluginHolder> plugin;
+    std::unique_ptr<AppAudio> audio;
+    std::unique_ptr<AppSession> session;
+    std::unique_ptr<AppDesk> desk;
+    std::unique_ptr<AppWindow> window;
 };
 
 } // namespace drenched

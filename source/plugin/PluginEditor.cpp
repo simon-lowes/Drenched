@@ -119,16 +119,29 @@ DrenchedEditor::DrenchedEditor (DrenchedProcessor& p)
     // The web view is a window of its own, over anything JUCE draws in this one: the corner to
     // drag is the page's (cornerDragged). Only the panel shown without a web view needs JUCE's.
     setResizable (true, missingWebView != nullptr);
-    setResizeLimits (WindowSize::minWidth, WindowSize::heightFor (WindowSize::minWidth), WindowSize::maxWidth, WindowSize::heightFor (WindowSize::maxWidth));
-    getConstrainer()->setFixedAspectRatio (static_cast<double> (WindowSize::designWidth) / WindowSize::designHeight);
+    setResizeLimits (WindowSize::minWidth, size.heightFor (WindowSize::minWidth), WindowSize::maxWidth, size.heightFor (WindowSize::maxWidth));
+    getConstrainer()->setFixedAspectRatio (static_cast<double> (WindowSize::designWidth) / size.designHeight);
 
     // It opens on the screen the pointer is on: the click that opens it was there.
     open (savedWidth > 0 ? savedWidth : WindowSize::designWidth, juce::Desktop::getMousePosition());
+
+    if (auto* app = processor.app())
+    {
+        app->onChange = [this] { sendApp(); };
+
+        // The app's keys work without a click into the page first. In a DAW they are the DAW's
+        // until somebody clicks there.
+        setWantsKeyboardFocus (true);
+    }
 }
 
 DrenchedEditor::~DrenchedEditor()
 {
     stopTimer();
+
+    if (auto* app = processor.app())
+        app->onChange = nullptr;
+
     displayWindow = nullptr;
     messages.noticeUse (juce::Time::getMillisecondCounterHiRes(), true);
     processor.setEqSolo (WetEqualiser::noSolo); // a solo is a thing of the window
@@ -143,10 +156,10 @@ DrenchedEditor::~DrenchedEditor()
 
 void DrenchedEditor::open (int width, juce::Point<int> where)
 {
-    const auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForPoint (where);
+    const auto* display = juce::Desktop::getInstance().getDisplays().getDisplayForPoint (where.toFloat());
     const auto taken = size.take (width, display != nullptr ? display->userBounds.toNearestInt() : juce::Rectangle<int>());
 
-    setSize (taken, WindowSize::heightFor (taken));
+    setSize (taken, size.heightFor (taken));
 }
 
 //==============================================================================
@@ -190,16 +203,20 @@ juce::WebBrowserComponent::Options DrenchedEditor::makeOptions()
     initial->setProperty ("tipsSeen", settings::loadTipsSeen());
     initial->setProperty ("prefs", settings::loadPrefs());
     initial->setProperty ("library", library::forInterface());
+
+    if (auto* app = processor.app())
+        initial->setProperty ("app", app->state());
+
     return options.withInitialisationData ("drenched", juce::var (initial.release()));
 }
 
 std::optional<juce::WebBrowserComponent::Resource> DrenchedEditor::getResource (const juce::String& url) const
 {
-    const auto resourceOf = [] (const void* data, size_t size, const juce::String& type)
+    const auto resourceOf = [] (const void* data, size_t bytes, const juce::String& type)
     {
         juce::WebBrowserComponent::Resource resource;
-        resource.data.resize (size);
-        std::memcpy (resource.data.data(), data, size);
+        resource.data.resize (bytes);
+        std::memcpy (resource.data.data(), data, bytes);
         resource.mimeType = type;
         return resource;
     };
@@ -221,13 +238,13 @@ std::optional<juce::WebBrowserComponent::Resource> DrenchedEditor::getResource (
         if (name != DrenchedUI::getNamedResourceOriginalFilename (resourceName))
             continue;
 
-        int size = 0;
-        const auto* data = DrenchedUI::getNamedResource (resourceName, size);
+        int bytes = 0;
+        const auto* data = DrenchedUI::getNamedResource (resourceName, bytes);
 
-        if (data == nullptr || size <= 0)
+        if (data == nullptr || bytes <= 0)
             return std::nullopt;
 
-        return resourceOf (data, static_cast<size_t> (size), mimeTypeFor (name));
+        return resourceOf (data, static_cast<size_t> (bytes), mimeTypeFor (name));
     }
 
     return std::nullopt;
@@ -315,6 +332,8 @@ void DrenchedEditor::sendFullState()
     lastCaptureStatus.clear();
     sendCaptureStatus();
     sendLicenceStatus();
+    sentApp.clear();
+    sendApp();
 }
 
 //==============================================================================
@@ -334,6 +353,7 @@ void DrenchedEditor::pageReady()
     pageLoaded = true;
     sendFullState();
     startTimerHz (25);
+    keyboardToPage(); // Windows has no web view to give it to any earlier
 }
 
 void DrenchedEditor::interfaceChanged()
@@ -686,6 +706,10 @@ void DrenchedEditor::valueTreeRedirected (juce::ValueTree&)
     // A session or preset replaced the whole state: the page needs every value again.
     watch.resendAll();
 
+    // The app stays as wide as it is, whatever the width of the one that saved the session.
+    if (processor.app() != nullptr)
+        keepWidth();
+
     displayDirty.store (true);
     uiDirty.store (true);
     triggerAsyncUpdate();
@@ -729,6 +753,24 @@ void DrenchedEditor::sendLicenceStatus()
 {
     if (pageLoaded)
         web.emitEventIfBrowserIsVisible (PageEvents::licence, processor.getLicence().status());
+}
+
+void DrenchedEditor::sendApp()
+{
+    auto* const app = processor.app();
+
+    if (app == nullptr || ! pageLoaded || ! web.isShowing())
+        return;
+
+    // The app says every second that something may have changed.
+    const auto controls = app->state();
+    const auto text = juce::JSON::toString (controls, true);
+
+    if (text == sentApp)
+        return;
+
+    sentApp = text;
+    web.emitEventIfBrowserIsVisible (PageEvents::app, controls);
 }
 
 void DrenchedEditor::changeListenerCallback (juce::ChangeBroadcaster* source)
@@ -811,6 +853,11 @@ void DrenchedEditor::timerCallback()
     for (size_t i = 0; i < speakerDb.size(); ++i)
         speakerDb[i] = std::max (juce::Decibels::gainToDecibels (speakerPeaks[i], -60.0f), speakerDb[i] - fallPerTick);
 
+    // The app's own input has a meter by itself, as a test sound or a capture is no part of it.
+    auto* const app = processor.app();
+    const auto inputDb = juce::Decibels::gainToDecibels (app != nullptr ? app->inputLevel() : 0.0f, -60.0f);
+    anyAboveFloor = anyAboveFloor || inputDb > -60.0f;
+
     // The CPU readout rides with the meters four times a second, so a silent session
     // still shows what it costs.
     const auto cpuDue = ++ticksSinceCpu >= 6;
@@ -838,6 +885,9 @@ void DrenchedEditor::timerCallback()
     object->setProperty ("inR", meterDb[1]);
     object->setProperty ("outL", meterDb[2]);
     object->setProperty ("outR", meterDb[3]);
+
+    if (app != nullptr)
+        object->setProperty ("mic", inputDb);
 
     juce::Array<juce::var> speakers;
 
@@ -912,6 +962,11 @@ void DrenchedEditor::resized()
     if (missingWebView != nullptr)
         missingWebView->setBounds (getLocalBounds());
 
+    keepWidth();
+}
+
+void DrenchedEditor::keepWidth()
+{
     if (size.isToBeKept (getWidth()))
         processor.getUiState().setProperty (UiIDs::width, getWidth(), nullptr);
 }
@@ -920,6 +975,22 @@ void DrenchedEditor::visibilityChanged()
 {
     if (isShowing())
         triggerAsyncUpdate();
+}
+
+void DrenchedEditor::focusGained (FocusChangeType)
+{
+    // Once the system has finished with the change of windows.
+    juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<DrenchedEditor> (this)]
+    {
+        if (safe != nullptr)
+            safe->keyboardToPage();
+    });
+}
+
+void DrenchedEditor::keyboardToPage()
+{
+    if (hasKeyboardFocus (true) && missingWebView == nullptr)
+        web.takeKeyboard();
 }
 
 } // namespace drenched

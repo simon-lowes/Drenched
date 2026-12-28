@@ -26,6 +26,11 @@ file(GLOB_RECURSE DRENCHED_UI_FILES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/source/ui/fonts/*.woff2"
     "${CMAKE_SOURCE_DIR}/source/ui/spaces/*")
 
+# On Linux a window gets its icon from the app itself (AppWindow.cpp), not from its file.
+if(NOT APPLE AND NOT WIN32)
+    list(APPEND DRENCHED_UI_FILES "${CMAKE_SOURCE_DIR}/packaging/icon/window-small.png")
+endif()
+
 juce_add_binary_data(DrenchedUI
     NAMESPACE DrenchedUI
     HEADER_NAME DrenchedUI.h
@@ -80,10 +85,19 @@ if(DRENCHED_BUILD_NUMBER)
     set(drenchedBundleVersion BUILD_VERSION "${DRENCHED_BUILD_NUMBER}")
 endif()
 
+# The icon, drawn for each system by tools/draw_icon.mjs.
+if(APPLE)
+    set(drenchedIcon "${CMAKE_SOURCE_DIR}/packaging/icon/mac")
+else()
+    set(drenchedIcon "${CMAKE_SOURCE_DIR}/packaging/icon/window")
+endif()
+
 juce_add_plugin(Drenched
     PRODUCT_NAME "Drenched"
     COMPANY_NAME "Drenched"
     BUNDLE_ID "com.drenched.drenched"
+    ICON_BIG "${drenchedIcon}.png"
+    ICON_SMALL "${drenchedIcon}-small.png"
     PLUGIN_MANUFACTURER_CODE Drnc
     PLUGIN_CODE Drn1
     FORMATS ${DRENCHED_FORMATS}
@@ -105,12 +119,22 @@ juce_add_plugin(Drenched
     ${drenchedBundleVersion}
     COPY_PLUGIN_AFTER_BUILD FALSE)
 
+# The icon file JUCE makes for a Mac holds just those two pictures, and the small one under a type
+# (icp6) that macOS shows as coloured noise in the Dock. Ours, with every size, takes its place.
+if(APPLE)
+    get_target_property(macIcon Drenched JUCE_ICON_FILE)
+    configure_file("${CMAKE_SOURCE_DIR}/packaging/icon/mac.icns" "${macIcon}" COPYONLY)
+endif()
+
 # Only the bug report needs these, so a new commit recompiles one file, not the plug-in.
 set_source_files_properties(PluginProcessor.cpp PROPERTIES COMPILE_DEFINITIONS
     "DRENCHED_BUILD_NUMBER=\"${DRENCHED_BUILD_NUMBER}\";DRENCHED_COMMIT=\"${DRENCHED_COMMIT}\"")
 
 target_sources(Drenched PRIVATE
-    AppInput.cpp
+    AppAudio.cpp
+    AppDesk.cpp
+    AppSession.cpp
+    AppWindow.cpp
     CrashReports.cpp
     DisplayWindow.cpp
     DrySounds.cpp
@@ -135,7 +159,14 @@ target_sources(Drenched PRIVATE
     SplitFiles.cpp
     NewerSpaces.cpp
     Spots.cpp
-    WebView.cpp)
+    WebView.cpp
+    WindowShape.cpp)
+
+if(APPLE)
+    target_sources(Drenched PRIVATE InterfacePage.mm TitleBar.mm)
+else()
+    target_sources(Drenched PRIVATE InterfacePage.cpp TitleBar.cpp)
+endif()
 
 target_compile_definitions(Drenched PUBLIC
     JUCE_WEB_BROWSER=1

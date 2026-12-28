@@ -44,12 +44,17 @@ add_executable(drenched_plugin_tests
     PageMessageTests.cpp
     CrashReportTests.cpp
     WebViewTests.cpp
-    AppInputTests.cpp)
+    AppAudioTests.cpp
+    AppSessionTests.cpp
+    AppDeskTests.cpp)
 
 target_link_libraries(drenched_plugin_tests PRIVATE Drenched Catch2::Catch2)
 if(UNIX AND NOT APPLE)
-    # HostKeysTests.cpp makes windows of its own to stand for a host's.
+    # HostKeysTests.cpp makes windows of its own to stand for a host's, and AppDeskTests.cpp a
+    # title bar to stand for a window manager's.
     target_link_libraries(drenched_plugin_tests PRIVATE xcb)
+elseif(APPLE)
+    target_sources(drenched_plugin_tests PRIVATE GreenButton.mm)
 endif()
 target_include_directories(drenched_plugin_tests PRIVATE
     $<TARGET_PROPERTY:Drenched,INCLUDE_DIRECTORIES>

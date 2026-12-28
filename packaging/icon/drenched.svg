@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<!-- Drenched's icon: a hall of arches with light at its end, mirrored in water. The pictures beside it
+     are drawn from it and from drenched-small.svg by tools/draw_icon.mjs. -->
+<defs>
+<linearGradient id="wall" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#262a30"/><stop offset="1" stop-color="#0a0b0d"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="200" x2="0" y2="598" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe3ab"/><stop offset=".5" stop-color="#ffb547"/><stop offset="1" stop-color="#d98a20"/></linearGradient>
+<linearGradient id="light" x1="0" y1="416" x2="0" y2="598" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2a2016"/><stop offset=".55" stop-color="#a06c28"/><stop offset="1" stop-color="#ffecc4"/></linearGradient>
+<linearGradient id="edge" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".4" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient>
+<g id="hall"><path d="M430 598V498A82 82 0 0 1 594 498V598Z" fill="url(#light)"/><path d="M236 598V498A276 276 0 0 1 788 498V598M322 598V498A190 190 0 0 1 702 498V598M408 598V498A104 104 0 0 1 616 498V598" fill="none" stroke="url(#gold)" stroke-width="44"/></g>
+<clipPath id="s0"><rect x="100" y="614" width="824" height="27"/></clipPath>
+<clipPath id="s1"><rect x="100" y="655" width="824" height="25"/></clipPath>
+<clipPath id="s2"><rect x="100" y="694" width="824" height="22"/></clipPath>
+<clipPath id="s3"><rect x="100" y="730" width="824" height="19"/></clipPath>
+<clipPath id="s4"><rect x="100" y="763" width="824" height="16"/></clipPath>
+<clipPath id="s5"><rect x="100" y="793" width="824" height="13"/></clipPath>
+<clipPath id="s6"><rect x="100" y="820" width="824" height="10"/></clipPath>
+</defs>
+<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#wall)"/>
+<use href="#hall"/>
+<g clip-path="url(#s0)" opacity="0.85"><use href="#hall" transform="translate(0 992.68) scale(1 -0.66)"/></g>
+<g clip-path="url(#s1)" opacity="0.68"><use href="#hall" transform="translate(11 992.68) scale(1 -0.66)"/></g>
+<g clip-path="url(#s2)" opacity="0.54"><use href="#hall" transform="translate(-11 992.68) scale(1 -0.66)"/></g>
+<g clip-path="url(#s3)" opacity="0.41"><use href="#hall" transform="translate(12 992.68) scale(1 -0.66)"/></g>
+<g clip-path="url(#s4)" opacity="0.3"><use href="#hall" transform="translate(-12 992.68) scale(1 -0.66)"/></g>
+<g clip-path="url(#s5)" opacity="0.2"><use href="#hall" transform="translate(12 992.68) scale(1 -0.66)"/></g>
+<g clip-path="url(#s6)" opacity="0.13"><use href="#hall" transform="translate(-10 992.68) scale(1 -0.66)"/></g>
+<rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="url(#edge)" stroke-width="4"/>
+</svg>

@@ -8,7 +8,9 @@
 namespace drenched
 {
 
-/** The size of the plugin's window, which keeps the shape every look is designed in.
+/** The size of the plugin's window, which keeps the shape every look is designed in. In the
+    standalone app there is a strip below that, with what a DAW sees to: the audio input and
+    output, and the sessions.
 
     It opens as wide as it was left, but no larger than the screen has room for: what makes it
     smaller is its bottom right corner, which must never start beyond the edge. A width taken
@@ -17,11 +19,14 @@ class WindowSize
 {
 public:
     static constexpr int designWidth = 1200;
-    static constexpr int designHeight = 760;
     static constexpr int minWidth = 900;
     static constexpr int maxWidth = 2400;
 
-    static int heightFor (int width)
+    explicit WindowSize (bool isApp) : designHeight (isApp ? 760 + 36 : 760), above (isApp ? 40 : 80) {}
+
+    const int designHeight;
+
+    int heightFor (int width) const
     {
         return juce::roundToInt (width * static_cast<double> (designHeight) / designWidth);
     }
@@ -29,8 +34,7 @@ public:
     /** The width to take, for a window left at `wanted`, on a screen where windows have this much room. */
     int take (int wanted, juce::Rectangle<int> screen)
     {
-        // What a DAW puts round the interface: its title bar and a row or two of buttons, and an edge.
-        constexpr int above = 80, beside = 16;
+        constexpr int beside = 16; // the window's edge
 
         wanted = std::clamp (wanted, minWidth, maxWidth);
         const auto room = screen.isEmpty() ? maxWidth
@@ -54,6 +58,7 @@ public:
     }
 
 private:
+    const int above; // a title bar, and in a DAW a row or two of its buttons
     bool opened = false;
     int forWantOfRoom = 0;
 };
