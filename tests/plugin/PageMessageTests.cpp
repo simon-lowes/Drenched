@@ -89,7 +89,8 @@ namespace
     /** A plugin, a window and the messages between them. */
     struct Bridge
     {
-        Bridge() : watch (plugin->getState()), messages (*plugin, *licence.manager, reports, watch, window, importFolder, crashFolder, presetFolder) {}
+        explicit Bridge (juce::AudioProcessor::WrapperType loadedAs = juce::AudioProcessor::wrapperType_Undefined)
+            : plugin (loadedAs), watch (plugin->getState()), messages (*plugin, *licence.manager, reports, watch, window, importFolder, crashFolder, presetFolder) {}
         ~Bridge() { importFolder.getParentDirectory().deleteRecursively(); crashFolder.getParentDirectory().deleteRecursively(); presetFolder.getParentDirectory().deleteRecursively(); }
 
         bool send (const juce::String& name, const juce::String& json = "{}") { return messages.handle (name, testing::fromPage (json)); }
@@ -260,7 +261,7 @@ TEST_CASE ("A drag takes its controls once and lets them go when it ends, or whe
 
 TEST_CASE ("ui sets the interface state the page owns, and nothing else", "[bridge]")
 {
-    Bridge b;
+    Bridge b (juce::AudioProcessor::wrapperType_Standalone); // which has a tempo of its own besides
     auto tree = b.plugin->getUiState();
 
     // While it is set, the window knows not to send it back (DrenchedEditor::valueTreePropertyChanged).
@@ -275,7 +276,7 @@ TEST_CASE ("ui sets the interface state the page owns, and nothing else", "[brid
     tree.addListener (&watcher);
 
     REQUIRE (b.send ("ui", R"({"spaceId": "chapel", "locks": "mix,decay", "mode": "stage", "view": "section",
-                               "speakers": "-3 10;0 0", "skin": "catalogue", "graph": "eq", "morphSpace": "modelled-room"})"));
+                               "speakers": "-3 10;0 0", "skin": "catalogue", "graph": "eq", "morphSpace": "modelled-room", "tempo": 96.5})"));
     CHECK (b.ui (UiIDs::spaceId) == "chapel");
     CHECK (b.ui (UiIDs::morphSpace) == "modelled-room");
     CHECK (b.ui (UiIDs::graph) == "eq");
@@ -285,6 +286,7 @@ TEST_CASE ("ui sets the interface state the page owns, and nothing else", "[brid
     CHECK (b.ui (UiIDs::speakers) == "-3 10;0 0");
     CHECK (b.ui (UiIDs::skin) == "catalogue");
     CHECK (b.window.looks == juce::StringArray { "catalogue" });
+    CHECK (b.plugin->ownTempo() == 96.5);
     CHECK_FALSE (b.messages.isSettingInterface());
 
     // Every key the page may send is one that is set, and set while the window knows it.
@@ -331,6 +333,20 @@ TEST_CASE ("ui sets the interface state the page owns, and nothing else", "[brid
 
         b.send ("ui", "{\"graph\": \"" + juce::String::repeatedString ("eq", 100000) + "\"}");
         CHECK (b.ui (UiIDs::graph) == "decay");
+    }
+
+    SECTION ("the tempo stays one, and a plugin takes none but its host's")
+    {
+        for (const auto* json : { R"({"tempo": 0})", R"({"tempo": "fast"})", R"({"tempo": null})", R"({"tempo": [90]})", R"({"tempo": 1e300})" })
+        {
+            INFO (json);
+            b.send ("ui", json);
+            CHECK (b.plugin->ownTempo() == 96.5);
+        }
+
+        Bridge inHost;
+        inHost.send ("ui", R"({"tempo": 96.5})");
+        CHECK_FALSE (inHost.plugin->getUiState().hasProperty (UiIDs::tempo));
     }
 
     tree.removeListener (&watcher);
@@ -2319,6 +2335,8 @@ TEST_CASE ("The record the interface tests follow is up to date", "[bridge]")
     lines.add ("  \"toPlugin\": " + list (PageMessages::names()) + ",");
     lines.add ("  \"toPage\": " + list (PageEvents::all()) + ",");
     lines.add ("  \"interfaceKeys\": " + list (PageMessages::interfaceKeys()) + ",");
+    lines.add ("  \"ownTempo\": { \"min\": " + juce::String (juce::roundToInt (tempoSync::slowestOwn)) + ", \"max\": " + juce::String (juce::roundToInt (tempoSync::fastestOwn))
+               + ", \"usual\": " + juce::String (juce::roundToInt (tempoSync::usualOwn)) + " },");
     lines.add ("  \"sounds\": " + list ({ drySounds::ids.data(), static_cast<int> (drySounds::ids.size()) }) + ",");
     lines.add ("  \"rigOps\": " + list (rig::opNames()) + ",");
     lines.add ("  \"rigErrors\": " + list (rig::errorCodes()) + ",");

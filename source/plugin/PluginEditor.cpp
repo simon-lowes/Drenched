@@ -303,6 +303,9 @@ juce::var DrenchedEditor::uiValues()
     sentTempo = std::round (processor.hostTempoBpm() * 100.0) / 100.0;
     object->setProperty ("bpm", sentTempo);
 
+    if (const auto tempo = processor.ownTempo())
+        object->setProperty ("tempo", *tempo);
+
     return juce::var (object.release());
 }
 

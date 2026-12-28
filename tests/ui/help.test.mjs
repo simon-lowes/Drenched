@@ -46,7 +46,7 @@ test ('every parameter and every button on the screen has a sentence', () =>
 
     const acts = new Set();
     for (const f of ['engine.js', 'app.js', 'rig.js', 'look.js', 'through.js', 'desk.js'])
-        for (const m of read (f).matchAll (/data-act="([a-z]+)"|\b(?:tool|deskBtn)\('([a-z]+)'/g))
+        for (const m of read (f).matchAll (/data-(?:act|help)="([a-z]+)"|\b(?:tool|deskBtn)\('([a-z]+)'/g))
             acts.add (m[1] || m[2]);
     acts.add ('toggle'); // toggle reads its parameter's entry
     for (const a of acts)

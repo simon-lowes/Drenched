@@ -131,9 +131,11 @@ function problems (sent)
         }
         else if (name === 'ui')
         {
-            for (const key of Object.keys (payload || {}))
+            for (const [key, v] of Object.entries (payload || {}))
                 if (! uiKeys.has (key))
                     out.push ('ui: the plugin doesn\'t keep "' + key + '"');
+                else if (key === 'tempo' && ! (v >= bridge.ownTempo.min && v <= bridge.ownTempo.max))
+                    out.push ('ui: a tempo of ' + JSON.stringify (v));
         }
         else if (name === 'rig')
         {
@@ -224,6 +226,12 @@ test ('The test sounds offered are the ones the plugin has, its first one first'
     await open ('anodised');
     assert.deepEqual (await page.evaluate (() => SOUNDS.map (s => s[0])), bridge.sounds);
     assert.equal (await page.evaluate (() => st.sound), bridge.sounds[0]);
+});
+
+test ('The standalone app\'s own tempo starts and ends where the plugin has it', async () =>
+{
+    await open ('anodised');
+    assert.deepEqual (await page.evaluate (() => TEMPO), bridge.ownTempo);
 });
 
 test ('What the sound can be played through is named as the plugin names it, in its order', async () =>
@@ -483,7 +491,7 @@ test ('Every field, given any value, sends only values in range, and its ends in
     let ends = 0;
 
     // Echo time starts as a note, which has no number at its ends: it is typed in as milliseconds.
-    const fields = await eachControl ('field', [{ adv: true, echoNote: 0 }, { mode: 'stage', adv: true, echoNote: 0 }, { spk: true }, { scn: true }, { prs: true, prsTab: 'own' }, { lic: true, licOff: true }], async (look, state, c) =>
+    const fields = await eachControl ('field', [{ adv: true, echoNote: 0 }, { mode: 'stage', adv: true, echoNote: 0 }, { spk: true }, { scn: true }, { prs: true, prsTab: 'own' }, { lic: true, licOff: true }, { app: APP }], async (look, state, c) =>
     {
         // A field takes what was typed when it changes, and redraws there and then.
         const typed = await page.evaluate ((i) =>

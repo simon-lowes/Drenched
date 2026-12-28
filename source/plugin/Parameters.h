@@ -238,6 +238,7 @@ namespace UiIDs
     inline const juce::Identifier graph { "graph" };   // what the main display draws: "decay" or "eq"
     inline const juce::Identifier skin { "skin" };
     inline const juce::Identifier width { "width" };
+    inline const juce::Identifier tempo { "tempo" };   // the standalone app's own, in BPM; a host gives a plugin its tempo
 
     // Each output speaker's reverb level (dB) and delay (ms), in the output
     // bus's channel order: "level delay" pairs separated by ";".

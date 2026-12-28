@@ -6787,8 +6787,9 @@ const appChoices = (changes = {}) => ({ drivers: ['Shared Audio'], driver: 'Shar
                                         inputs: ['Desk Microphone', 'Studio Box'], input: '', inputSystem: 'Desk Microphone', inputOptions: [{ v: '0:1', name: '1' }], inputChannels: '0:1',
                                         rates: [44100, 48000, 96000], rate: 0, buffers: [64, 256, 480, 1024], buffer: 0, ...changes });
 
-/** Opens a look as the standalone app has it on this platform. Its page stands in for the usual one until the test is over. */
-async function openApp (t, look, changes = {}, platform = 'Linux x86_64')
+/** Opens a look as the standalone app has it on this platform, with its session's tempo (0 for one without). Its page stands in for
+    the usual one until the test is over. */
+async function openApp (t, look, changes = {}, platform = 'Linux x86_64', tempo = 120)
 {
     if (page.appOn !== platform)
     {
@@ -6797,7 +6798,7 @@ async function openApp (t, look, changes = {}, platform = 'Linux x86_64')
         t.after (async () => { await app.close(); page = usual; });
     }
 
-    await page.addInitScript (app => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: {}, prefs: { helpTags: false }, tipsSeen: true, library: [], app }] }; }, appSays (changes));
+    await page.addInitScript (([app, tempo]) => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: { tempo }, prefs: { helpTags: false }, tipsSeen: true, library: [], app }] }; }, [appSays (changes), tempo]);
     await page.goto ('about:blank');
     await open (look);
 }
@@ -6820,7 +6821,7 @@ test ('The standalone app has a strip under the screen, whole in every look and 
     assert.equal (await page.$ ('.desk'), null);
 
     const parts = () => page.evaluate (() => [...document.getElementById ('live').children].map (e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map (Math.round); }));
-    const places = () => page.$$eval ('.desk button, .desk select', all => all.map (e => { const r = e.getBoundingClientRect(); return [e.dataset.fid, Math.round (r.left)]; }));
+    const places = () => page.$$eval ('.desk button, .desk select, .desk input', all => all.map (e => { const r = e.getBoundingClientRect(); return [e.dataset.fid, Math.round (r.left)]; }));
     const names = () => page.$$eval ('.desk em', all => all.map (e => [e.textContent, e.scrollWidth > e.clientWidth]));
     const long = 'A sound device with a name far too long for any strip';
     const weak = [];
@@ -6837,7 +6838,7 @@ test ('The standalone app has a strip under the screen, whole in every look and 
         const first = await page.$eval ('.desk button', e => { const all = [...document.querySelectorAll ('#live button, #live input, #live select, #live [tabindex]')].filter (x => x.tabIndex >= 0 && ! x.closest ('[inert]') && x.getClientRects().length); all[all.indexOf (e) - 1].focus(); return e.dataset.fid; });
         const reached = [];
 
-        for (let i = 0; i < 8; ++i)
+        for (let i = 0; i < 10; ++i)
         {
             await page.keyboard.press ('Tab');
             const ring = await focusRing();
@@ -6847,7 +6848,7 @@ test ('The standalone app has a strip under the screen, whole in every look and 
                 weak.push (look + ' ' + ring.id + ': ' + ring.count + ' of ' + Math.round (2 * (ring.w + ring.h)));
         }
 
-        assert.deepEqual (reached, [first, 'app-play', 'app-snd', 'appnew', 'appopen', 'appsave', 'appback', 'audio'], look);
+        assert.deepEqual (reached, [first, 'app-play', 'app-snd', 'app-tempo', 'apptap', 'appnew', 'appopen', 'appsave', 'appback', 'audio'], look);
 
         // Names too long for it end in dots, and move nothing
         const before = await places();
@@ -6890,7 +6891,7 @@ test ('The app\'s strip switches the input, plays a test sound and sees to the s
     assert.deepEqual (await input(), ['true', 'InputDesk Microphone', true]);
     assert.match (await noteShown(), /^Your input is on\. Use headphones/);
 
-    // Its level, beside it
+    // Its level, under its name
     const level = () => page.$eval ('.dk-m i', e => e.getBoundingClientRect().width / e.parentNode.getBoundingClientRect().width);
     await fromPlugin ('meters', { inL: -60, inR: -60, outL: -60, outR: -60, mic: -6 });
     const loud = await level();
@@ -6939,6 +6940,223 @@ test ('The app\'s strip switches the input, plays a test sound and sees to the s
     // No audio output at all
     await appAnswers ({ output: '', rate: 0, buffer: 0 });
     assert.equal (await page.$eval ('.desk .out', e => e.textContent), 'No audio outputAudio settings');
+    assert.deepEqual (errors, []);
+});
+
+/** The tempo in the standalone app's strip, and each one that the plugin has been told of since this was last asked. */
+const tempoShown = () => page.evaluate (() =>
+{
+    const told = window.__sent.filter (([name, values]) => name === 'ui' && 'tempo' in values).map (([, values]) => values.tempo);
+    window.__sent.length = 0;
+    return [document.querySelector ('.desk [data-tempo]').value, ...told];
+});
+
+test ('The standalone app has a tempo of its own to type, to step with the keys and to turn the wheel over', async (t) =>
+{
+    const field = '.desk [data-tempo]';
+    await openApp (t, 'catalogue');
+    assert.deepEqual (await tempoShown(), ['120 BPM']);
+    assert.match (await page.$eval (field, e => document.getElementById (e.getAttribute ('aria-describedby')).textContent), /^Sets the tempo that notes/);
+
+    // Typed as anywhere in Drenched. What is no number changes nothing, and Escape takes back what was typed
+    for (const [typed, key, ...wanted] of [['90', 'Enter', '90 BPM', 90], ['92,5', 'Enter', '92.5 BPM', 92.5], ['97.126 bpm', 'Enter', '97.13 BPM', 97.13], ['5', 'Enter', '20 BPM', 20],
+                                           ['1000', 'Enter', '400 BPM', 400], ['fast', 'Enter', '400 BPM'], ['', 'Enter', '400 BPM'], ['88', 'Escape', '400 BPM'], ['100', 'Tab', '100 BPM', 100]])
+    {
+        await page.fill (field, typed);
+        await page.keyboard.press (key);
+        await drawn();
+        assert.deepEqual (await tempoShown(), wanted, typed + ', ' + key);
+    }
+
+    await page.focus (field);
+
+    for (const [key, bpm] of [['ArrowUp', 101], ['ArrowDown', 100], ['Shift+ArrowUp', 100.1], ['PageUp', 110.1], ['PageDown', 100.1], ['Shift+ArrowDown', 100]])
+    {
+        await page.keyboard.press (key);
+        await drawn();
+        assert.deepEqual (await tempoShown(), [bpm + ' BPM', bpm], key);
+    }
+
+    // A step goes on from what has been typed so far
+    await page.fill (field, '60');
+    await page.keyboard.press ('ArrowUp');
+    await drawn();
+    assert.deepEqual (await tempoShown(), ['61 BPM', 61]);
+
+    // A BPM for each notch of a wheel, a tenth with Shift. Fingers on a trackpad add up to one
+    await page.keyboard.press ('Escape');
+    await page.mouse.move (...await page.$eval (field, e => { const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }));
+    const turned = async (dy, times) => { await turn (0, dy, times); await drawn(); return (await tempoShown())[0]; };
+    assert.equal (await turned (-100), '62 BPM');
+    assert.equal (await turned (100, 3), '59 BPM');
+    assert.equal (await turned (-20, 4), '59 BPM');
+    assert.equal (await turned (-20, 6), '61 BPM');
+    await page.keyboard.down ('Shift');
+    assert.equal (await turned (-100), '61.1 BPM');
+    await page.keyboard.up ('Shift');
+
+    // Nowhere else in the strip does the wheel change it
+    await page.hover ('.desk [data-fid="apptap"]');
+    assert.equal (await turned (-100), '61.1 BPM');
+
+    // Its help tag shows whole above it, and only the tempo while that is changed
+    const tag = async () => { await page.waitForSelector ('.tip'); return page.$eval ('.tip', e => { const r = e.getBoundingClientRect(); return [r.left > 0 && r.top > 0 && r.right < 1200 && r.bottom < 762, e.innerText.replace (/\s+/g, ' ').trim()]; }); };
+    await page.evaluate (() => { st.helpTags = true; schedule(); });
+    await page.hover (field);
+    const [whole, text] = await tag();
+    assert.ok (whole);
+    assert.match (text, /^Tempo.*61\.1 BPM.*Sets the tempo that notes/);
+    await turned (-100);
+    assert.deepEqual (await tag(), [true, 'Tempo 62.1 BPM']);
+    assert.deepEqual (errors, []);
+});
+
+test ('The standalone app\'s tempo is tapped on its button or on T, and is the pace of the last taps', async (t) =>
+{
+    await openApp (t, 'section');
+    await page.evaluate (() => { performance.now = () => window.__now; });
+
+    /** Taps at these times, in milliseconds, and returns the tempo shown then. */
+    const tap = async (how, ...times) =>
+    {
+        for (const time of times)
+        {
+            await page.evaluate (now => { window.__now = now; }, time);
+            await (how === 'T' ? page.keyboard.press ('t') : page.click ('.desk [data-fid="apptap"]'));
+        }
+
+        await drawn();
+        return (await tempoShown())[0];
+    };
+
+    // One tap is no pace. From the second on it is that of them all, to the whole BPM
+    assert.equal (await tap ('button', 10000), '120 BPM');
+    assert.equal (await tap ('button', 10590), '102 BPM');
+    assert.equal (await tap ('T', 11210, 11795, 12400), '100 BPM');
+
+    // Only the last eight count
+    assert.equal (await tap ('T', ...[1, 2, 3, 4, 5, 6, 7].map (n => 12400 + 480 * n)), '125 BPM');
+
+    // After a pause, or at quite another pace, it starts again
+    assert.equal (await tap ('T', 20000), '125 BPM');
+    assert.equal (await tap ('T', 20400), '150 BPM');
+    assert.equal (await tap ('T', 21200), '75 BPM');
+
+    // A key held down is one tap, and so is one that bounces
+    for (const [key, start] of [['t', 30000], ['Enter', 40000]])
+    {
+        await page.focus ('.desk [data-fid="apptap"]');
+
+        for (let i = 0; i < 5; ++i)
+        {
+            await page.evaluate (now => { window.__now = now; }, start + 300 * i);
+            await page.keyboard.down (key);
+        }
+
+        await page.keyboard.up (key);
+        await drawn();
+        assert.equal ((await tempoShown())[0], '75 BPM', key);
+    }
+
+    assert.equal (await tap ('T', 40800, 40850, 41600), '75 BPM');
+
+    // In a field, on a list or behind a window it is a letter like any other
+    const letter = async (focused) => { await page.focus (focused); return tap ('T', 50000, 50500, 51000); };
+    assert.equal (await letter ('.desk [data-snd]'), '75 BPM');
+    assert.equal (await letter ('.screen [data-type="mix"]'), '75 BPM');
+    assert.equal (await page.inputValue ('.screen [data-type="mix"]'), 'ttt');
+    await page.keyboard.press ('Escape');
+    assert.equal (await letter ('.desk [data-tempo]'), 'ttt');
+    await page.keyboard.press ('Escape');
+    await page.focus ('.desk [data-fid="audio"]');
+    await page.keyboard.press ('Enter');
+    await drawn();
+    assert.equal (await tap ('T', 60000, 60500, 61000), '75 BPM');
+    await page.keyboard.press ('Escape');
+    await drawn();
+    assert.equal (await tap ('T', 70000, 70500), '120 BPM');
+    assert.deepEqual (errors, []);
+});
+
+test ('Notes in the standalone app are as long as its own tempo makes them, and the decay fits its beats', async (t) =>
+{
+    const field = '.desk [data-tempo]', beats = '.adv [data-act="decaybeats"]';
+    const notes = () => page.evaluate (() => ['.adv [data-act="toggle"][data-k="preSync"]', '.adv [data-act="gatesync"]', '.adv [data-act="echosync"]'].map (s => document.querySelector (s).title));
+    const synced = async (on) =>
+    {
+        await page.evaluate (on => { Object.assign (st, { adv: true, pre: 25, preSync: on, preNote: 6, gate: 140, gateNote: 12 * on, echo: 40, echoT: 375, echoNote: 11 * on, note: null }); schedule(); }, on);
+        await drawn();
+    };
+
+    await openApp (t, 'aperture');
+    await synced (0);
+    assert.deepEqual (await notes(), ['Sync pre-delay to the tempo', 'Sync gate to the tempo', 'Sync echo to the tempo']);
+    await synced (1);
+    assert.deepEqual (await notes(), ['125 ms at 120 BPM', '500 ms at 120 BPM', '375 ms at 120 BPM'].map (length => 'Synced to tempo: ' + length + '. Click for milliseconds'));
+
+    // Another tempo, and each note is as long as it makes it
+    await page.fill (field, '92,5');
+    await page.keyboard.press ('Enter');
+    await drawn();
+    assert.deepEqual (await notes(), ['162 ms at 92.5 BPM', '649 ms at 92.5 BPM', '486 ms at 92.5 BPM'].map (length => 'Synced to tempo: ' + length + '. Click for milliseconds'));
+    await page.click (beats);
+    await drawn();
+    assert.match (await noteShown(), /^The tail rings for \d+ beats? at 92\.5 BPM\./);
+
+    // A session brings its own, which isn't told back. What a play head says is no one's
+    await tempoShown();
+    await fromPlugin ('state', { params: {}, ui: { tempo: 84.25 } });
+    await fromPlugin ('tempo', { bpm: 60 });
+    await drawn();
+    assert.deepEqual (await tempoShown(), ['84.25 BPM']);
+    await synced (1);
+    assert.match ((await notes())[1], /712 ms at 84\.25 BPM/);
+
+    // One from before the app had a tempo has none until it is given one, and says what is played instead
+    await fromPlugin ('state', { params: {}, ui: { tempo: 0 } });
+    await synced (1);
+    assert.deepEqual (await tempoShown(), ['']);
+    assert.equal (await page.getAttribute (field, 'placeholder'), 'No tempo');
+    assert.deepEqual (await notes(), ['plays 25 ms', 'lasts 140 ms', 'is 375 ms'].map (instead => 'Synced to tempo: no tempo is set, so it ' + instead + '. Click for milliseconds'));
+    await page.click (beats);
+    await drawn();
+    assert.equal (await noteShown(), 'No tempo is set. Set one at the bottom of the window, or type the decay you want.');
+    await page.focus (field);
+    await page.keyboard.press ('ArrowUp');
+    await drawn();
+    assert.deepEqual (await tempoShown(), ['120 BPM', 120]);
+    assert.match ((await notes())[1], /500 ms at 120 BPM/);
+    assert.deepEqual (errors, []);
+});
+
+test ('A plugin\'s page has no tempo of its own: its host\'s counts, and T is no key there', async () =>
+{
+    await page.goto ('about:blank');
+    await open ('aperture');
+    await fromPlugin ('state', { params: { gate: 140, gateNote: 12 }, ui: { bpm: 120 } });
+    await page.evaluate (() => { st.adv = true; schedule(); });
+    await drawn();
+    const gate = () => page.getAttribute ('.adv [data-act="gatesync"]', 'title');
+    assert.match (await gate(), /500 ms at 120 BPM/);
+    assert.equal (await page.$ ('[data-tempo]'), null);
+    await fromPlugin ('tempo', { bpm: 90 });
+    await drawn();
+    assert.match (await gate(), /667 ms at 90 BPM/);
+    await page.evaluate (() => { window.__sent.length = 0; });
+
+    for (let i = 0; i < 4; ++i)
+    {
+        await page.evaluate (now => { performance.now = () => now; }, 10000 + 500 * i);
+        await page.keyboard.press ('t');
+    }
+
+    await page.evaluate (() => { delete performance.now; });
+    await drawn();
+    assert.match (await gate(), /667 ms at 90 BPM/);
+    await fromPlugin ('tempo', { bpm: 0 });
+    await drawn();
+    assert.match (await gate(), /no tempo from the host, so it lasts 140 ms/);
+    assert.ok (await page.evaluate (() => window.__sent.every (([, message]) => ! message || ! ('tempo' in message))));
     assert.deepEqual (errors, []);
 });
 
@@ -7309,8 +7527,7 @@ test ('The standalone app\'s title bar gets the ground colour of the look, which
 
 test ('Nothing in the standalone app speaks of a DAW, a track or a host', async (t) =>
 {
-    // Everything shown, and every sentence behind it: titles, names and descriptions for a screen reader.
-    // Tempo is left out: the app has none of its own yet, and the note buttons say whose they follow.
+    // Everything shown, and every sentence behind it: titles, names and descriptions for a screen reader
     const speaks = () => page.evaluate (() =>
     {
         const said = new Set(), walk = document.createTreeWalker (document.getElementById ('live'), NodeFilter.SHOW_TEXT);
@@ -7327,10 +7544,10 @@ test ('Nothing in the standalone app speaks of a DAW, a track or a host', async 
                 (e.getAttribute ('aria-describedby') || '').split (' ').forEach (id => said.add ((id && document.getElementById (id)?.textContent) || ''));
             }
 
-        return [...said].filter (s => /\b(DAWs?|hosts?|tracks?|plug-?ins?|sidechain|instances?|automat\w*)\b/i.test (s) && ! /tempo/i.test (s));
+        return [...said].filter (s => /\b(DAWs?|hosts?|tracks?|plug-?ins?|sidechain|instances?|automat\w*)\b/i.test (s));
     });
     const found = [];
-    const views = { Studio: {}, Stage: { mode: 'stage' }, ...Object.fromEntries (['adv', 'eq', 'spk', 'scn', 'prs', 'irs', 'mics', 'thru', 'browse', 'capture', 'desc', 'skins', 'wf', 'audio'].map (w => [w, { [w]: true }])) };
+    const views = { Studio: {}, Stage: { mode: 'stage' }, 'notes without a tempo': { adv: true, tempo: 0, bpm: 0, preSync: 1, preNote: 6, gateNote: 12, echoNote: 11 }, ...Object.fromEntries (['adv', 'eq', 'spk', 'scn', 'prs', 'irs', 'mics', 'thru', 'browse', 'capture', 'desc', 'skins', 'wf', 'audio'].map (w => [w, { [w]: true }])) };
 
     for (const look of ['aperture', 'field'])
     {

@@ -517,8 +517,15 @@ public:
     LoadMeter::Snapshot load() const noexcept { return loadMeter.read(); }
 
     /** The host's tempo in BPM at the last block played, or 0 when it gave none a host could
-        play at. Any thread; the editor sends it to the page for the synced pre-delay. */
+        play at. In the standalone app, the session's own tempo, or 0 if it has none. Any thread;
+        the editor sends it to the page for the synced pre-delay. */
     double hostTempoBpm() const noexcept { return hostTempo.load (std::memory_order_relaxed); }
+
+    /** The tempo of the standalone app's session, as no host gives it one: in BPM, or 0 in a
+        session from before the app had one, which plays its milliseconds as it did then.
+        Nothing at all in a host. Message thread only. */
+    std::optional<double> ownTempo();
+    void setOwnTempo (double bpm);
 
     /** Each output channel's peak since the last call, the same way, in the bus's order. */
     std::array<float, maxChannels> takeSpeakerPeaks() noexcept;
@@ -570,7 +577,8 @@ private:
     void cacheUiState();
 
     /** What the host's transport says of the block it hands over: its tempo, if it is one a
-        host could play at, and whether it runs. Audio thread. */
+        host could play at, and whether it runs. The standalone app's session has the tempo
+        there. Audio thread. */
     struct Transport
     {
         std::optional<double> bpm;
@@ -722,7 +730,8 @@ private:
     std::atomic<int> eqSolo { -1 };
     std::atomic<bool> wetOnly { false };
     std::atomic<std::uint32_t> speakerSolo { 0 };
-    std::atomic<double> hostTempo { 0.0 }; // written by the audio thread (predelayMs)
+    std::atomic<double> hostTempo { 0.0 }; // written by the audio thread (predelayMs), and by cacheUiState in the standalone app
+    std::atomic<double> sessionTempo { 0.0 }; // ownTempo, for the audio thread
 
     // The session as the message thread last saw it, for hosts that save from a thread of
     // their own: the state's value tree belongs to the message thread. The timer copies it

@@ -9,7 +9,8 @@ namespace drenched
 {
 
 /** Pre-delay, Gate and Echo locked to the host tempo, as a note value. The interface keeps the same table
-    (PRE_NOTES in source/ui/js/engine.js); keep the two in step. */
+    (PRE_NOTES in source/ui/js/engine.js); keep the two in step. In the standalone app, which has no
+    host, the tempo is the session's own. */
 namespace tempoSync
 {
     /** A note value: its name as hosts and the interface show it, and its length in whole notes. */
@@ -47,6 +48,10 @@ namespace tempoSync
 
     /** The longest pre-delay sync can give, in ms: what the engine's delay line holds. */
     inline constexpr float longestMs = 2000.0f;
+
+    /** The standalone app's own tempo, in BPM: what a new session has, and the slowest and fastest
+        it takes. TEMPO in source/ui/js/desk.js has the same three. */
+    inline constexpr double usualOwn = 120.0, slowestOwn = 20.0, fastestOwn = 400.0;
 
     /** A tempo a host could really be playing at; anything else (none, zero, infinite) leaves
         the pre-delay as set in milliseconds. */

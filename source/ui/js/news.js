@@ -36,6 +36,7 @@ var NEWS=[
   [253,'A quicker window on a Mac','Knobs and graphs follow your hand without the whole window being drawn again. You notice it most in Catalogue, Field and Vitrine. The meters\u2019 peak marks are easier to see too, on every system.'],
   [255,'A window that fits a small screen','On a laptop, or any screen too small for its usual size, Drenched now opens only as large as there is room for, so the corner that resizes it is always in reach. A session keeps the size you chose.'],
   [257,'The app has a window of its own','Drenched also comes as an app that needs no DAW. A strip along the bottom of its window now has your input, a test sound, sessions to save and open, and the output. Audio settings opens in your look too.'],
+  [258,'A tempo without a DAW','Notes for the echo, the gate and the pre-delay now work in the app too. Type its tempo in the strip along the bottom of the window, or tap it on the beat, also with the T key. Each session keeps its own.'],
   [255,'Your microphone, only when you want it','The app that needs no DAW now opens your audio input only while you have it switched on. On a Mac its window no longer waits for the question about the microphone, and Bluetooth headphones keep their full sound.'],
   [238,'At home in more DAWs','The space bar and other keys you don\u2019t use here reach your DAW again, the corner drags to resize, and exports keep their first moments.']]]];
 var NEWS_LATEST=NEWS.reduce(function(m,g){return g[1].reduce(function(n,x){return Math.max(n,x[0]);},m);},0);
