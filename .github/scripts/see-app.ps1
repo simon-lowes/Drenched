@@ -1,9 +1,8 @@
 # Opens an app on Windows as a person would, waits until its window shows the interface, checks that the
 # whole of it is on the screen, and keeps two pictures: the window alone (PICTURE.png), and the screen
-# (PICTURE-screen.png). With -Keys it then presses those, as SendKeys writes them, which must open one of
-# the interface's own windows, and if they don't, clicks into the interface and presses them again. It says
-# which of the two worked and what had the keyboard, and keeps a third picture (PICTURE-keys.png); nothing
-# checks that yet.
+# (PICTURE-screen.png). With -Keys it then presses those, as SendKeys writes them, without a click into the
+# window first, and they must open one of the interface's own windows; that is a third picture
+# (PICTURE-keys.png).
 #
 #     powershell -File see-app.ps1 -App EXE -Picture PNG [-Keys KEYS] [-Patience SECONDS]
 param ([Parameter(Mandatory)] [string] $App, [Parameter(Mandatory)] [string] $Picture, [string] $Keys, [int] $Patience = 90)
@@ -16,7 +15,6 @@ Add-Type -Namespace See -Name Window -MemberDefinition @'
 [DllImport ("user32.dll")] public static extern bool GetGUIThreadInfo (uint thread, [In, Out] long[] info);
 [DllImport ("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName (System.IntPtr window, System.Text.StringBuilder name, int most);
 [DllImport ("user32.dll")] public static extern uint GetWindowThreadProcessId (System.IntPtr window, out uint process);
-[DllImport ("user32.dll")] public static extern void mouse_event (uint what, uint x, uint y, uint data, System.UIntPtr extra);
 '@
 
 $Picture = [IO.Path]::GetFullPath($Picture)
@@ -101,41 +99,34 @@ if ($found)
 
 try { Save-Screen } catch { Write-Host "No picture of the screen: $_" }
 
+$answers = -not $Keys
+
 if ($found -and $Keys)
 {
-    try
+    $after = $Picture -replace '\.png$', '-keys.png'
+    $before = "$env:TEMP\before-keys.png"
+
+    # Twice at most, as something else may come to the front in between.
+    foreach ($try in 1, 2)
     {
-        $after = $Picture -replace '\.png$', '-keys.png'
-        $before = "$env:TEMP\before-keys.png"
-        Write-Host "At first the keyboard is with $(Get-KeyboardOwner)."
+        if (-not (New-Object -ComObject WScript.Shell).AppActivate($process.Id)) { Write-Host "Windows doesn't put its window in front." }
 
-        foreach ($first in 'its window put in front', 'a click into it')
+        Start-Sleep -Seconds 1
+        Save-Window $process.MainWindowHandle $before
+        $has = Get-KeyboardOwner
+        [System.Windows.Forms.SendKeys]::SendWait($Keys)
+
+        for ($i = 0; $i -lt 8 -and -not $answers; $i++)
         {
-            if ($first -like '*click*')
-            {
-                [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($place.Left + $place.Width / 2), ($place.Top + $place.Height / 2)
-                foreach ($press in 2, 4) { [See.Window]::mouse_event($press, 0, 0, 0, [UIntPtr]::Zero) }
-            }
-            elseif (-not (New-Object -ComObject WScript.Shell).AppActivate($process.Id)) { Write-Host "Windows doesn't put its window in front." }
-
-            Start-Sleep -Seconds 1
-            Save-Window $process.MainWindowHandle $before
-            $has = Get-KeyboardOwner
-            [System.Windows.Forms.SendKeys]::SendWait($Keys)
-
-            for ($i = 0; $i -lt 8; $i++)
-            {
-                Start-Sleep -Seconds 2
-                Save-Window $process.MainWindowHandle $after
-                $came = (& python "$PSScriptRoot\check-window.py" $after $before) -join ' '
-                if ($LASTEXITCODE -eq 0) { break }
-            }
-
-            Write-Host "$Keys after ${first}, the keyboard with ${has}: $came."
-            if ($LASTEXITCODE -eq 0) { break }
+            Start-Sleep -Seconds 2
+            Save-Window $process.MainWindowHandle $after
+            $came = (& python "$PSScriptRoot\check-window.py" $after $before) -join ' '
+            $answers = $LASTEXITCODE -eq 0
         }
+
+        Write-Host "After $Keys, the keyboard with ${has}: $came"
+        if ($answers) { break }
     }
-    catch { Write-Host "No picture of what $Keys does: $_" }
 }
 
 if (-not $process.HasExited)
@@ -147,7 +138,9 @@ if (-not $process.HasExited)
 if (-not $found) { Write-Host "$name didn't show its interface in $Patience s. $seen"; exit 1 }
 
 Write-Host ("{0} after {1:n0} s: {2}" -f $name, ((Get-Date) - $began).TotalSeconds, $seen)
-if ($whole) { exit 0 }
 
-Write-Host "Its window reaches beyond the screen: it is at $place, and windows have $room."
+if (-not $whole) { Write-Host "Its window reaches beyond the screen: it is at $place, and windows have $room." }
+if (-not $answers) { Write-Host "It doesn't answer the keys until somebody clicks into it." }
+if ($whole -and $answers) { exit 0 }
+
 exit 1

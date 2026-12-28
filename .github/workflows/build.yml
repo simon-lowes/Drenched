@@ -293,6 +293,17 @@ jobs:
           APP=$(find build -type d -name "Drenched.app" -path "*Release*" | head -n 1)
           plutil -extract NSMicrophoneUsageDescription raw "$APP/Contents/Info.plist"
 
+      # A sandboxed host lets an Audio Unit read files outside the sandbox only if its Info.plist asks
+      # for that. Its recordings and pictures are such files once it is installed.
+      - name: Check the Audio Unit asks for its files (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          AU=$(find build -type d -name "Drenched.component" -path "*Release*" | head -n 1)
+          ASKS=$(plutil -extract AudioComponents.0.resourceUsage json -o - "$AU/Contents/Info.plist")
+          echo "$ASKS"
+          [[ "$ASKS" == *'"temporary-exception.files.all.read-write":true'* ]] || { echo "it doesn't ask"; exit 1; }
+
       # Logic and GarageBand only load Audio Units that pass Apple's auval.
       - name: Validate Audio Unit (auval)
         if: runner.os == 'macOS'
@@ -390,7 +401,18 @@ jobs:
       - name: Pack plugins (macOS, Linux)
         if: runner.os != 'Windows'
         shell: bash
-        run: tar czf "${{ matrix.artifact }}.tar.gz" -C dist .
+        run: |
+          # Every bundle for a Mac has the same recordings and pictures inside it. As hard links to one
+          # copy they are in the archive once, and unpacked they are ordinary files.
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            INSIDE=Contents/Resources/Content
+            for b in Drenched.component Drenched.clap Drenched.app; do
+              diff -r "dist/Drenched.vst3/$INSIDE" "dist/$b/$INSIDE"
+              ln -f "dist/Drenched.vst3/$INSIDE"/* "dist/$b/$INSIDE/"
+              codesign --verify --verbose "dist/$b"
+            done
+          fi
+          tar czf "${{ matrix.artifact }}.tar.gz" -C dist .
 
       - name: Upload plugins (macOS, Linux)
         if: runner.os != 'Windows'
@@ -419,6 +441,18 @@ jobs:
         shell: bash
         run: |
           rm -rf ~/Library/Audio/Plug-Ins/Components/Drenched.component # the copy auval checked above
+          # The recordings and pictures are in it once. With a copy for every format it had 549 MB.
+          SIZE=$(stat -f %z Drenched-*-macOS.pkg)
+          echo "The installer has $(( SIZE / 1000000 )) MB"
+          [ "$SIZE" -lt 200000000 ] || { echo "that is more than 200 MB"; exit 1; }
+          # Earlier installers had a package that brought the guide with the whole folder it is in. A Mac
+          # that had one must end up with the new guide, and with the recordings beside it.
+          BEFORE="$RUNNER_TEMP/before"
+          mkdir -p "$BEFORE/Drenched"
+          echo "an older guide" > "$BEFORE/Drenched/User guide.html"
+          pkgbuild --root "$BEFORE" --identifier com.drenched.drenched.docs --version 0.0.1 \
+                   --install-location "/Library/Application Support" "$BEFORE.pkg"
+          sudo installer -pkg "$BEFORE.pkg" -target /
           sudo installer -pkg Drenched-*-macOS.pkg -target /
           for b in "/Library/Audio/Plug-Ins/VST3/Drenched.vst3" "/Library/Audio/Plug-Ins/Components/Drenched.component" \
                    "/Library/Audio/Plug-Ins/CLAP/Drenched.clap" "/Applications/Drenched.app"; do
@@ -432,15 +466,25 @@ jobs:
             echo "$b: minos $MINOS"
             [ "$MINOS" = "11.0" ] || { echo "$b needs macOS $MINOS, not 11.0"; exit 1; }
             codesign --verify --verbose "$b"
+            [ ! -e "$b/Contents/Resources/Content" ] || { echo "$b has recordings and pictures of its own"; exit 1; }
           done
-          for f in "User guide.html" "Third-party licences.txt"; do
-            [ -f "/Library/Application Support/Drenched/$f" ] || { echo "not installed: $f"; exit 1; }
-          done
+          SHARED="/Library/Application Support/Drenched"
+          cmp packaging/user-guide.html "$SHARED/User guide.html"
+          cmp packaging/third-party-licences.txt "$SHARED/Third-party licences.txt"
+          # What they all read, for every user of the Mac.
+          diff -r build/source/plugin/content/Content "$SHARED/Content"
+          echo "The shared folder has $(ls "$SHARED/Content" | wc -l) files, $(du -sm "$SHARED/Content" | cut -f1) MB"
+          CLOSED=$(find "$SHARED/Content" ! -perm -004; find "$SHARED" "$SHARED/Content" -maxdepth 0 ! -perm -001)
+          [ -z "$CLOSED" ] || { echo "not everyone can read: $CLOSED"; exit 1; }
           # Installing over an older build replaces each bundle instead of merging into it:
           # a file left behind would break the bundle's signature.
-          sudo touch /Library/Audio/Plug-Ins/VST3/Drenched.vst3/Contents/stray.txt
+          sudo touch /Library/Audio/Plug-Ins/VST3/Drenched.vst3/Contents/stray.txt "$SHARED/Content/stray.txt"
           sudo installer -pkg Drenched-*-macOS.pkg -target /
-          [ ! -e /Library/Audio/Plug-Ins/VST3/Drenched.vst3/Contents/stray.txt ] || { echo "reinstall kept a file the build doesn't have"; exit 1; }
+          for f in /Library/Audio/Plug-Ins/VST3/Drenched.vst3/Contents/stray.txt "$SHARED/Content/stray.txt"; do
+            [ ! -e "$f" ] || { echo "reinstall kept a file the build doesn't have: $f"; exit 1; }
+          done
+          diff -r build/source/plugin/content/Content "$SHARED/Content"
+          cmp packaging/user-guide.html "$SHARED/User guide.html"
           codesign --verify --verbose /Library/Audio/Plug-Ins/VST3/Drenched.vst3
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           auval -strict -v aufx Drn1 Drnc
@@ -760,7 +804,7 @@ jobs:
 
           # The installed app opened as a tester opens it: its window must show the interface, drawn by the
           # system's web view. The pictures are kept, so that somebody without Windows can look at them. Ctrl
-          # with a comma opens Audio settings.
+          # with a comma must open Audio settings, without a click into the window first.
           powershell -NoProfile -ExecutionPolicy Bypass -File .github\scripts\see-app.ps1 -App "${env:ProgramFiles}\Drenched\Drenched.exe" -Picture "$env:RUNNER_TEMP\window\drenched-on-windows.png" -Keys '^,'
           if ($LASTEXITCODE -ne 0) { exit 1 }
 

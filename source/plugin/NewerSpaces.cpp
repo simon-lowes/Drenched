@@ -1,8 +1,8 @@
 #include "NewerSpaces.h"
 
+#include "Content.h"
 #include "WholeFile.h"
 
-#include <DrenchedLibrary.h>
 #include <drenched/Spaces.h>
 
 #include <juce_cryptography/juce_cryptography.h>
@@ -186,13 +186,7 @@ namespace
 
     juce::String builtBase()
     {
-        int size = 0;
-        const auto* data = DrenchedLibrary::getNamedResource ("spaces_json", size);
-
-        if (data == nullptr)
-            return {};
-
-        auto url = juce::JSON::parse (juce::String::fromUTF8 (data, size))["base"].toString();
+        auto url = juce::JSON::parse (content::find ("spaces.json").asText())["base"].toString();
 
         if (url.isNotEmpty() && ! url.endsWithChar ('/'))
             url << '/';

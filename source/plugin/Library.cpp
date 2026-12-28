@@ -1,7 +1,6 @@
 #include "Library.h"
 #include "ChannelLayouts.h"
-
-#include <DrenchedLibrary.h>
+#include "Content.h"
 
 #include <atomic>
 #include <deque>
@@ -95,13 +94,10 @@ namespace
     std::vector<LibrarySpace> build()
     {
         std::vector<LibrarySpace> result;
-        int manifestSize = 0;
-        const auto* manifest = DrenchedLibrary::getNamedResource ("library_json", manifestSize);
+        const auto entries = juce::JSON::parse (content::find ("library.json").asText());
 
-        if (manifest == nullptr)
+        if (! entries.isArray())
             return result;
-
-        const auto entries = juce::JSON::parse (juce::String::fromUTF8 (manifest, manifestSize));
 
         for (const auto& entry : *entries.getArray())
         {
@@ -110,16 +106,16 @@ namespace
             space.id = id;
             space.info = entry;
 
-            for (int i = 0; i < DrenchedLibrary::namedResourceListSize; ++i)
-            {
-                if (id + ".flac" == DrenchedLibrary::originalFilenames[i])
-                    space.data = DrenchedLibrary::getNamedResource (DrenchedLibrary::namedResourceList[i], space.size);
-                else if (id + ".foa.flac" == DrenchedLibrary::originalFilenames[i])
-                    space.spatialData = DrenchedLibrary::getNamedResource (DrenchedLibrary::namedResourceList[i], space.spatialSize);
-            }
+            const auto recording = content::find (id + ".flac");
+            const auto spatial = content::find (id + ".foa.flac");
 
-            if (space.data == nullptr)
+            if (recording.data == nullptr)
                 continue;
+
+            space.data = recording.data;
+            space.size = recording.size;
+            space.spatialData = spatial.data;
+            space.spatialSize = spatial.size;
 
             if (auto* fields = entry.getDynamicObject())
                 fields->setProperty ("spatial", space.spatialData != nullptr);

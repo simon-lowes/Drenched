@@ -19,6 +19,8 @@ You need macOS 11 or later (Apple Silicon or Intel), or Windows 10 or 11 (32 or 
 
 The plug-ins go in `/Library/Audio/Plug-Ins` (Components, VST3 and CLAP), the app in `/Applications`, and this guide in `/Library/Application Support/Drenched`.
 
+The recorded spaces and their pictures go beside this guide, in the folder **Content**. The plug-ins and the app all read them from there, so leave it where it is. If any of it goes missing, Drenched says so when you open it and has fewer spaces to offer: run the installer again to get them back.
+
 If you were sent a plug-in on its own rather than the installer, clear the quarantine flag before loading it, for example:
 
 ```sh
@@ -52,7 +54,7 @@ On macOS, drag these to the Bin (macOS asks for your password), then run `sudo p
 - `/Library/Application Support/Drenched`
 
 ```sh
-for p in au vst3 clap app docs; do sudo pkgutil --forget com.drenched.drenched.$p; done
+for p in au vst3 clap app content docs; do sudo pkgutil --forget com.drenched.drenched.$p; done
 ```
 
 Either way, your own files stay: captures and dropped impulse responses in Documents/Drenched, and your settings in `~/Library/Application Support/Drenched` (macOS) or `%APPDATA%\Drenched` (Windows). Delete those folders too to remove everything.

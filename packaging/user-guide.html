@@ -143,6 +143,7 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 <li>Choose <strong>Customise</strong> if you want to leave out any of the Audio Unit, VST3, CLAP or the app.</li>
 </ol>
 <p>The plug-ins go in <code>/Library/Audio/Plug-Ins</code> (Components, VST3 and CLAP), the app in <code>/Applications</code>, and this guide in <code>/Library/Application Support/Drenched</code>.</p>
+<p>The recorded spaces and their pictures go beside this guide, in the folder <strong>Content</strong>. The plug-ins and the app all read them from there, so leave it where it is. If any of it goes missing, Drenched says so when you open it and has fewer spaces to offer: run the installer again to get them back.</p>
 <p>If you were sent a plug-in on its own rather than the installer, clear the quarantine flag before loading it, for example:</p>
 <div class="sourceCode" id="cb1"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="ex">xattr</span> <span class="at">-dr</span> com.apple.quarantine /Library/Audio/Plug-Ins/VST3/Drenched.vst3</span></code></pre></div>
 <h2 id="windows">Windows</h2>
@@ -162,7 +163,7 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 <li><code>/Applications/Drenched.app</code></li>
 <li><code>/Library/Application Support/Drenched</code></li>
 </ul>
-<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> p <span class="kw">in</span> au vst3 clap app docs<span class="kw">;</span> <span class="cf">do</span> <span class="fu">sudo</span> pkgutil <span class="at">--forget</span> com.drenched.drenched.<span class="va">$p</span><span class="kw">;</span> <span class="cf">done</span></span></code></pre></div>
+<div class="sourceCode" id="cb2"><pre class="sourceCode sh"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="cf">for</span> p <span class="kw">in</span> au vst3 clap app content docs<span class="kw">;</span> <span class="cf">do</span> <span class="fu">sudo</span> pkgutil <span class="at">--forget</span> com.drenched.drenched.<span class="va">$p</span><span class="kw">;</span> <span class="cf">done</span></span></code></pre></div>
 <p>Either way, your own files stay: captures and dropped impulse responses in Documents/Drenched, and your settings in <code>~/Library/Application Support/Drenched</code> (macOS) or <code>%APPDATA%\Drenched</code> (Windows). Delete those folders too to remove everything.</p>
 <h2 id="finding-it-in-your-host">Finding it in your host</h2>
 <p>If Drenched doesn’t appear, rescan plug-ins in your host. Logic Pro lists it under Audio Units &gt; Drenched.</p>

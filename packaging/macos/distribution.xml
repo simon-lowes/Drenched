@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The macOS installer's layout (see build-pkg.sh): five components, all chosen by default. -->
+<!-- The macOS installer's layout (see build-pkg.sh): six components, all chosen by default. The
+     recordings and pictures can't be left out, since every format needs them. -->
 <installer-gui-script minSpecVersion="2">
     <title>Drenched @VERSION@ beta</title>
     <welcome file="welcome.txt" mime-type="text/plain"/>
@@ -13,6 +14,7 @@
         <line choice="vst3"/>
         <line choice="clap"/>
         <line choice="app"/>
+        <line choice="content"/>
         <line choice="docs"/>
     </choices-outline>
     <choice id="au" title="Audio Unit" description="For Logic Pro, GarageBand and other Audio Unit hosts. Installs in /Library/Audio/Plug-Ins/Components.">
@@ -27,6 +29,9 @@
     <choice id="app" title="Standalone app" description="Drenched on its own, without a host. Installs in /Applications.">
         <pkg-ref id="com.drenched.drenched.app"/>
     </choice>
+    <choice id="content" title="Recordings and pictures" enabled="false" start_selected="true" description="The recorded spaces and their pictures, which every format uses. Installs in /Library/Application Support/Drenched.">
+        <pkg-ref id="com.drenched.drenched.content"/>
+    </choice>
     <choice id="docs" title="User guide" description="The user guide and third-party licences. Installs in /Library/Application Support/Drenched.">
         <pkg-ref id="com.drenched.drenched.docs"/>
     </choice>
@@ -34,5 +39,6 @@
     <pkg-ref id="com.drenched.drenched.vst3" version="@VERSION@">vst3.pkg</pkg-ref>
     <pkg-ref id="com.drenched.drenched.clap" version="@VERSION@">clap.pkg</pkg-ref>
     <pkg-ref id="com.drenched.drenched.app" version="@VERSION@">app.pkg</pkg-ref>
+    <pkg-ref id="com.drenched.drenched.content" version="@VERSION@">content.pkg</pkg-ref>
     <pkg-ref id="com.drenched.drenched.docs" version="@VERSION@">docs.pkg</pkg-ref>
 </installer-gui-script>

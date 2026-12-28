@@ -1,9 +1,6 @@
 #include "AppWindow.h"
+#include "Content.h"
 #include "TitleBar.h"
-
-#if JUCE_LINUX || JUCE_BSD
- #include <DrenchedUI.h>
-#endif
 
 #include <utility>
 
@@ -50,7 +47,8 @@ AppWindow::AppWindow (juce::AudioProcessor& processor, juce::PropertySet& settin
    #if JUCE_LINUX || JUCE_BSD
     // Elsewhere the system finds it in the app's own file.
     if (auto* peer = getPeer())
-        peer->setIcon (juce::ImageFileFormat::loadFrom (DrenchedUI::windowsmall_png, static_cast<size_t> (DrenchedUI::windowsmall_pngSize)));
+        if (const auto icon = content::find ("window-small.png"); icon.data != nullptr)
+            peer->setIcon (juce::ImageFileFormat::loadFrom (icon.data, static_cast<size_t> (icon.size)));
    #endif
 
     setVisible (true);
