@@ -5189,6 +5189,41 @@ test ('The test sound says why it can\'t be heard, and the one chosen is kept', 
     }
 });
 
+test ('With some of its files missing, Drenched says so at the start and in the Spaces window', async (t) =>
+{
+    const words = 'Some of Drenched\u2019s recordings and pictures are missing from this computer. Install Drenched again to get them back.';
+    const usual = page, other = page = await pageFor (760);
+    t.after (async () => { page = usual; await other.close(); });
+    const start = also => page.addInitScript (x => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: {}, prefs: { helpTags: false }, tipsSeen: true, library: [], ...x }] }; }, also);
+    const line = () => page.$eval ('.brw .brw-n', e => [e.textContent, e.scrollHeight <= e.clientHeight + 1 && e.getBoundingClientRect().right <= document.querySelector ('.brw .cx').getBoundingClientRect().left]);
+
+    await start ({ missing: 3 });
+
+    for (const look of everyLook)
+    {
+        await page.goto ('about:blank');
+        await open (look);
+        assert.ok ((await page.textContent ('#live .screen')).includes (words), look);
+        assert.equal (await page.textContent ('#say-err'), words, look);
+        assert.deepEqual (await page.evaluate (brokenOnScreen), [], look);
+
+        // The note goes after a while; where the spaces are looked for, it stays.
+        await page.evaluate (() => { st.note = null; window.schedule(); });
+        await drawn();
+        await page.$eval ('[data-act="browse"]', e => e.click());
+        assert.deepEqual (await line(), [words, true], look);
+        assert.deepEqual (errors, [], look);
+    }
+
+    await start ({});
+    await page.goto ('about:blank');
+    await open ('aperture');
+    assert.equal (await page.evaluate (() => st.note || ''), '');
+    await page.$eval ('[data-act="browse"]', e => e.click());
+    assert.match ((await line())[0], /^\d+ to choose from\./);
+    assert.deepEqual (errors, []);
+});
+
 test ('Ctrl with Enter plays the highlighted space and leaves the search as it is', async () =>
 {
     await page.goto ('about:blank');

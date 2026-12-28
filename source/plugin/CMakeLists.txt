@@ -16,6 +16,19 @@ if(DRENCHED_BUILD_AAX)
     endif()
 endif()
 
+# Windows and Linux carry everything Drenched plays and shows in the plugin's binary. A Mac's
+# installer holds four formats for two processors each, and with a copy in all eight binaries
+# nine tenths of its 549 MB were repeats. So there the large ones are files instead: the
+# recorded spaces, the test sounds, the pictures and the scene model. Every bundle built here
+# has them inside and works wherever it is put; the installer takes them out and installs them
+# once for all four (packaging/macos/build-pkg.sh). Content.h finds them either way.
+if(APPLE)
+    set(drenchedContentInFiles ON)
+else()
+    set(drenchedContentInFiles OFF)
+endif()
+option(DRENCHED_CONTENT_IN_FILES "Recordings and pictures as files beside the plugin instead of in its binary" ${drenchedContentInFiles})
+
 # The interface: one web page with twelve skins, embedded in the binary and served to the
 # web view from memory. Every file under source/ui ships; names must stay unique across
 # the tree because the editor looks resources up by file name.
@@ -23,12 +36,67 @@ file(GLOB_RECURSE DRENCHED_UI_FILES CONFIGURE_DEPENDS
     "${CMAKE_SOURCE_DIR}/source/ui/index.html"
     "${CMAKE_SOURCE_DIR}/source/ui/css/*"
     "${CMAKE_SOURCE_DIR}/source/ui/js/*"
-    "${CMAKE_SOURCE_DIR}/source/ui/fonts/*.woff2"
-    "${CMAKE_SOURCE_DIR}/source/ui/spaces/*")
+    "${CMAKE_SOURCE_DIR}/source/ui/fonts/*.woff2")
+file(GLOB_RECURSE DRENCHED_PICTURES CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/source/ui/spaces/*")
 
 # On Linux a window gets its icon from the app itself (AppWindow.cpp), not from its file.
 if(NOT APPLE AND NOT WIN32)
     list(APPEND DRENCHED_UI_FILES "${CMAKE_SOURCE_DIR}/packaging/icon/window-small.png")
+endif()
+
+# The recorded spaces: library/library.json and one FLAC file per space; and the dry sounds
+# they can be heard with (see library/README.md).
+file(GLOB DRENCHED_LISTS CONFIGURE_DEPENDS
+    "${CMAKE_SOURCE_DIR}/library/library.json"
+    "${CMAKE_SOURCE_DIR}/library/spots.json"
+    "${CMAKE_SOURCE_DIR}/library/spaces.json")
+file(GLOB DRENCHED_RECORDINGS CONFIGURE_DEPENDS
+    "${CMAKE_SOURCE_DIR}/library/ir/*.flac"
+    "${CMAKE_SOURCE_DIR}/library/sounds/*.flac")
+
+# The scene recognition model Describe a room looks at photographs with (library/scene/README.md).
+set(DRENCHED_SCENE_MODEL "${CMAKE_SOURCE_DIR}/library/scene/places365.drsn")
+
+if(DRENCHED_CONTENT_IN_FILES)
+    set(contentFiles ${DRENCHED_RECORDINGS} ${DRENCHED_PICTURES} "${DRENCHED_SCENE_MODEL}")
+
+    # One folder for them all, so no two may have the same name.
+    list(TRANSFORM contentFiles REPLACE "^.*/" "" OUTPUT_VARIABLE contentNames)
+    set(differentNames ${contentNames})
+    list(REMOVE_DUPLICATES differentNames)
+    list(LENGTH contentNames howManyNames)
+    list(LENGTH differentNames howManyDifferent)
+    if(NOT howManyNames EQUAL howManyDifferent)
+        message(FATAL_ERROR "Two recordings or pictures have the same file name.")
+    endif()
+
+    # The names, so that the plugin can tell when some are missing.
+    list(TRANSFORM contentNames REPLACE "^(.+)$" "    \"\\1\",\n" OUTPUT_VARIABLE contentLines)
+    list(JOIN contentLines "" contentLines)
+    file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/content/ContentNames.h" @ONLY CONTENT
+"// Made by source/plugin/CMakeLists.txt: the files in the folder Content.
+#pragma once
+
+inline constexpr const char* contentNames[] =
+{
+@contentLines@};
+")
+
+    # The folder itself, with a word for whoever comes across it.
+    set(contentFolder "${CMAKE_CURRENT_BINARY_DIR}/content/Content")
+    set(contentReady "${CMAKE_CURRENT_BINARY_DIR}/content/ready")
+    list(APPEND contentFiles "${CMAKE_SOURCE_DIR}/packaging/macos/About this folder.txt")
+    add_custom_command(OUTPUT "${contentReady}"
+        COMMAND "${CMAKE_COMMAND}" -E rm -rf "${contentFolder}"
+        COMMAND "${CMAKE_COMMAND}" -E make_directory "${contentFolder}"
+        COMMAND "${CMAKE_COMMAND}" -E copy ${contentFiles} "${contentFolder}"
+        COMMAND "${CMAKE_COMMAND}" -E touch "${contentReady}"
+        DEPENDS ${contentFiles}
+        VERBATIM)
+    add_custom_target(drenched_content DEPENDS "${contentReady}")
+else()
+    list(APPEND DRENCHED_UI_FILES ${DRENCHED_PICTURES})
+    list(APPEND DRENCHED_LISTS ${DRENCHED_RECORDINGS} "${DRENCHED_SCENE_MODEL}")
 endif()
 
 juce_add_binary_data(DrenchedUI
@@ -38,29 +106,12 @@ juce_add_binary_data(DrenchedUI
 
 set_target_properties(DrenchedUI PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-# The recorded spaces: library/library.json and one FLAC file per space; and the dry sounds
-# they can be heard with (see library/README.md).
-file(GLOB DRENCHED_LIBRARY_FILES CONFIGURE_DEPENDS
-    "${CMAKE_SOURCE_DIR}/library/library.json"
-    "${CMAKE_SOURCE_DIR}/library/spots.json"
-    "${CMAKE_SOURCE_DIR}/library/spaces.json"
-    "${CMAKE_SOURCE_DIR}/library/ir/*.flac"
-    "${CMAKE_SOURCE_DIR}/library/sounds/*.flac")
-
 juce_add_binary_data(DrenchedLibrary
     NAMESPACE DrenchedLibrary
     HEADER_NAME DrenchedLibrary.h
-    SOURCES ${DRENCHED_LIBRARY_FILES})
+    SOURCES ${DRENCHED_LISTS})
 
 set_target_properties(DrenchedLibrary PROPERTIES POSITION_INDEPENDENT_CODE ON)
-
-# The scene recognition model Describe a room looks at photographs with (library/scene/README.md).
-juce_add_binary_data(DrenchedScene
-    NAMESPACE DrenchedScene
-    HEADER_NAME DrenchedScene.h
-    SOURCES "${CMAKE_SOURCE_DIR}/library/scene/places365.drsn")
-
-set_target_properties(DrenchedScene PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 # Which build this is, so testers' bug reports and installers can be told apart while
 # the version stays the same between beta drops. CI numbers each run (GITHUB_RUN_NUMBER);
@@ -135,6 +186,7 @@ target_sources(Drenched PRIVATE
     AppDesk.cpp
     AppSession.cpp
     AppWindow.cpp
+    Content.cpp
     CrashReports.cpp
     DisplayWindow.cpp
     DrySounds.cpp
@@ -172,6 +224,13 @@ target_compile_definitions(Drenched PUBLIC
     JUCE_WEB_BROWSER=1
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_DISPLAY_SPLASH_SCREEN=0)
+
+if(DRENCHED_CONTENT_IN_FILES)
+    set_source_files_properties(Content.cpp PROPERTIES
+        COMPILE_DEFINITIONS DRENCHED_CONTENT_IN_FILES=1
+        INCLUDE_DIRECTORIES "${CMAKE_CURRENT_BINARY_DIR}/content")
+    add_dependencies(Drenched drenched_content)
+endif()
 
 if(WIN32)
     # Chromium-based WebView2, linked statically (the loader), so the plugin needs no extra DLL.
@@ -243,7 +302,6 @@ target_link_libraries(Drenched
         drenched_engine
         drenched_licence
         DrenchedLibrary
-        DrenchedScene
         DrenchedUI
         juce::juce_audio_utils
         juce::juce_cryptography
@@ -275,6 +333,24 @@ if(DRENCHED_BUILD_CLAP)
     clap_juce_extensions_plugin(TARGET Drenched
         CLAP_ID "com.drenched.drenched"
         CLAP_FEATURES audio-effect reverb stereo surround)
+endif()
+
+# The files each format finds inside itself, or beside itself where it isn't a bundle.
+if(DRENCHED_CONTENT_IN_FILES)
+    foreach(format IN ITEMS VST3 AU AAX CLAP Standalone)
+        if(TARGET Drenched_${format})
+            if(APPLE)
+                set(contentOfFormat "$<TARGET_BUNDLE_CONTENT_DIR:Drenched_${format}>/Resources/Content")
+            else()
+                set(contentOfFormat "$<TARGET_FILE_DIR:Drenched_${format}>/Content")
+            endif()
+            add_custom_command(TARGET Drenched_${format} POST_BUILD
+                COMMAND "${CMAKE_COMMAND}" -E rm -rf "${contentOfFormat}"
+                COMMAND "${CMAKE_COMMAND}" -E copy_directory "${contentFolder}" "${contentOfFormat}"
+                VERBATIM)
+            set_property(TARGET Drenched_${format} APPEND PROPERTY LINK_DEPENDS "${contentReady}")
+        endif()
+    endforeach()
 endif()
 
 # Every macOS bundle signed (ad hoc until there is a Developer ID). JUCE signs only the

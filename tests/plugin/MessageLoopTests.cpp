@@ -73,7 +73,7 @@ namespace
                                      static_cast<int> (testing::buildTimeout.count())));
     }
 
-    juce::File scratch (const char* name)
+    juce::File scratch (const juce::String& name)
     {
         auto dir = juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (name);
         dir.deleteRecursively();
@@ -171,7 +171,7 @@ namespace
             folder.deleteRecursively();
         }
 
-        const juce::File folder = scratch ("drenched-test-home");
+        const juce::File folder = scratch ("drenched-test-home-" + juce::Uuid().toString()); // several tests that have one may run at once
         std::optional<juce::String> previous;
     };
 }

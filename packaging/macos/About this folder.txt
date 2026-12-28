@@ -1,0 +1,7 @@
+Drenched's recorded spaces, their pictures and its test sounds.
+
+The Audio Unit, the VST3, the CLAP and the app all read them from here, so please leave this
+folder where it is. If something is missing from it, install Drenched again.
+
+Who recorded each space, and the licence it is under, is in Drenched itself (Spaces >
+Recording credits) and in "Third-party licences.txt" beside this folder.

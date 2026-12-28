@@ -1518,6 +1518,7 @@ if(init){setLibrary(init.library);Object.assign(st,{sp:0,bands:SPACES[0].bands.s
  // nothing is new to someone who starts here
  if(init.tipsSeen===false)newsRead();st.newsFrom=st.newsSeen;if(init.tipsSeen===false&&!st.rep)openTour(true);}
 else{setLibrary(PREVIEW_LIBRARY);Object.assign(st,{bpm:120,sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});}
+if(init&&init.missing>0){st.gone=true;errNote=st.note=esc(GONE);}
 if(init&&init.app){st.app=init.app;for(var hk in HELP)if(HELP[hk].app)Object.assign(HELP[hk],HELP[hk].app);describeAll();}
 try{var hs=(location.hash||'').slice(1);if(SKINS.some(function(x){return x.id===hs;}))st.skin=hs;if(/[?&]tips\b/.test(location.search))openTour(true);}catch(_){}
 Object.assign(lastSent,paramValues(st));Object.assign(lastUi,uiState(st));

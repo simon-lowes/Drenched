@@ -4,6 +4,7 @@
 #include "KnobPages.h"
 #include "Settings.h"
 #include "ChannelLayouts.h"
+#include "Content.h"
 #include "MovedFiles.h"
 #include "Photo.h"
 #include "RecordedCapture.h"
@@ -20,8 +21,6 @@
 #include <drenched/SofaResponse.h>
 #include <drenched/Spaces.h>
 #include <drenched/SurroundResponse.h>
-
-#include <DrenchedScene.h>
 
 #include <algorithm>
 #include <cmath>
@@ -2291,14 +2290,13 @@ void DrenchedProcessor::lookAtPhotoAsync (const juce::String& name, std::functio
             if (rgb.size() != static_cast<std::size_t> (SceneNet::side * SceneNet::side * 3))
                 throw std::runtime_error ("the picture is not the size the model takes");
 
-            int size = 0;
-            const auto* data = DrenchedScene::getNamedResource ("places365_drsn", size);
+            const auto file = content::find ("places365.drsn");
 
-            if (data == nullptr)
-                throw std::runtime_error ("this build has no scene model");
+            if (file.data == nullptr)
+                throw std::runtime_error ("the part of Drenched that looks at pictures is missing from this computer");
 
             // Read for each look: the model is only wanted now and then, and large.
-            const SceneNet model (reinterpret_cast<const std::uint8_t*> (data), static_cast<std::size_t> (size));
+            const SceneNet model (reinterpret_cast<const std::uint8_t*> (file.data), static_cast<std::size_t> (file.size));
             const auto reading = model.look (rgb.data());
             words = sceneWords (reading);
 
@@ -3093,6 +3091,9 @@ juce::String DrenchedProcessor::bugReportDetails()
 
     lines.add ("Look: " + ui.getProperty (UiIDs::skin, settings::loadDefaultSkin()).toString()
                + ", view " + ui.getProperty (UiIDs::mode, "studio").toString());
+
+    if (const auto files = content::missing(); files > 0)
+        lines.add ("Recordings and pictures missing from this computer: " + juce::String (files));
 
     if (const auto restarts = reverb.recoveries(); restarts > 0)
         lines.add ("Reverb restarted after a fault: " + juce::String (restarts) + (restarts == 1 ? " time" : " times"));

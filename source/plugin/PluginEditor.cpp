@@ -1,10 +1,9 @@
 #include "PluginEditor.h"
 #include "ChannelLayouts.h"
+#include "Content.h"
 #include "MovedFiles.h"
 #include "Settings.h"
 #include "WebView.h"
-
-#include <DrenchedUI.h>
 
 #include <algorithm>
 #include <cmath>
@@ -204,6 +203,9 @@ juce::WebBrowserComponent::Options DrenchedEditor::makeOptions()
     initial->setProperty ("prefs", settings::loadPrefs());
     initial->setProperty ("library", library::forInterface());
 
+    if (const auto files = content::missing(); files > 0)
+        initial->setProperty ("missing", files);
+
     if (auto* app = processor.app())
         initial->setProperty ("app", app->state());
 
@@ -231,21 +233,8 @@ std::optional<juce::WebBrowserComponent::Resource> DrenchedEditor::getResource (
     // across the interface tree (fonts, scripts, stylesheets and the space images).
     auto name = path == "/" ? juce::String ("index.html") : path.fromLastOccurrenceOf ("/", false, false);
 
-    for (int i = 0; i < DrenchedUI::namedResourceListSize; ++i)
-    {
-        const auto* resourceName = DrenchedUI::namedResourceList[i];
-
-        if (name != DrenchedUI::getNamedResourceOriginalFilename (resourceName))
-            continue;
-
-        int bytes = 0;
-        const auto* data = DrenchedUI::getNamedResource (resourceName, bytes);
-
-        if (data == nullptr || bytes <= 0)
-            return std::nullopt;
-
-        return resourceOf (data, static_cast<size_t> (bytes), mimeTypeFor (name));
-    }
+    if (const auto file = content::find (name); file.data != nullptr)
+        return resourceOf (file.data, static_cast<size_t> (file.size), mimeTypeFor (name));
 
     return std::nullopt;
 }

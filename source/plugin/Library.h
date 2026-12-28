@@ -20,7 +20,7 @@ struct LibrarySpace
 {
     juce::String id;
     juce::var info;            // the manifest entry, passed to the interface as it is
-    const char* data = nullptr; // the FLAC file, embedded in the binary
+    const char* data = nullptr; // the FLAC file (Content.h)
     int size = 0;
 
     // Its B-format original (library/ir/<id>.foa.flac, AmbiX), for the rig's mics at the
@@ -57,7 +57,7 @@ namespace library
     juce::var forInterface();
 
     /** Decodes and prepares a bundled recording. Allocates; never on the audio thread.
-        Returns null (with the reason in `error`) only if the build embedded a bad file. */
+        Returns null (with the reason in `error`) only for a damaged file. */
     std::shared_ptr<const RecordedResponse> load (const LibrarySpace& space, juce::String& error);
 
     /** Decodes and prepares a space's B-format original, or returns null for a space

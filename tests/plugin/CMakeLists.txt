@@ -32,6 +32,7 @@ add_executable(drenched_plugin_tests
     SplitFileTests.cpp
     DropTests.cpp
     CaptureSaveTests.cpp
+    ContentTests.cpp
     RecordedCaptureTests.cpp
     RecordingCacheTests.cpp
     ClickTests.cpp
@@ -66,6 +67,14 @@ target_compile_definitions(drenched_plugin_tests PRIVATE
     DRENCHED_SESSIONS_DIR="${PROJECT_SOURCE_DIR}/tests/sessions"
     DRENCHED_UI_TESTS_DIR="${PROJECT_SOURCE_DIR}/tests/ui"
     DRENCHED_TEST_DATA_DIR="${PROJECT_SOURCE_DIR}/tests/data")
+
+# Where the recordings and pictures are files, these tests find them beside themselves.
+if(DRENCHED_CONTENT_IN_FILES)
+    get_target_property(pluginBuildFolder Drenched BINARY_DIR)
+    add_custom_command(TARGET drenched_plugin_tests POST_BUILD
+        COMMAND "${CMAKE_COMMAND}" -E create_symlink "${pluginBuildFolder}/content/Content" "$<TARGET_FILE_DIR:drenched_plugin_tests>/Content"
+        VERBATIM)
+endif()
 
 # A hang (for example waiting on a message loop) fails in two minutes, not CTest's 25.
 catch_discover_tests(drenched_plugin_tests ADD_TAGS_AS_LABELS PROPERTIES TIMEOUT 120)

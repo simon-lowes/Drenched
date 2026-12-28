@@ -1,9 +1,8 @@
 #include "Spots.h"
 
+#include "Content.h"
 #include "Library.h"
 #include "WholeFile.h"
-
-#include <DrenchedLibrary.h>
 
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <juce_cryptography/juce_cryptography.h>
@@ -73,9 +72,7 @@ namespace
 
     Listing build()
     {
-        int size = 0;
-        const auto* data = DrenchedLibrary::getNamedResource ("spots_json", size);
-        return data == nullptr ? Listing() : parse (juce::JSON::parse (juce::String::fromUTF8 (data, size)));
+        return parse (juce::JSON::parse (content::find ("spots.json").asText()));
     }
 
     const Listing& listing()
