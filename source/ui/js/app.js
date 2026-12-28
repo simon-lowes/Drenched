@@ -802,7 +802,7 @@ function finish(sc,desk){if(!sc)return;sc.style.transform=scaled(0);sc.classList
  pair('.pc-menu',function(o,n){['up','right'].forEach(function(c){n.parentNode.classList.toggle(c,o.parentNode.classList.contains(c));});});}
 function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,fid=af?af.getAttribute('data-fid'):null,bl=live.querySelector('.brw-list,.scl,.crs'),blt=bl?bl.scrollTop:0;
  var text=!!af&&af.matches('input,textarea'),v=text?af.value:'',s0=text?af.selectionStart:0,s1=text?af.selectionEnd:0,all=text&&s0===0&&s1===v.length,typed=text&&af!==committed&&v!==af.defaultValue?af:null;
- resetIds();var seen=viewState(),html=ALONE?'<div class="sys s-'+st.skin+' screen"'+(STYLE[st.skin]?' style="'+STYLE[st.skin](st)+'"':'')+'></div>':screenHTML(st.skin,seen);if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.news)html=html.slice(0,-6)+newsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.prs)html=html.slice(0,-6)+presetsHTML()+'</div>';if(st.irs)html=html.slice(0,-6)+irsHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.thru)html=html.slice(0,-6)+thruHTML(st)+'</div>';if(st.look)html=html.slice(0,-6)+lookHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.audio)html=html.slice(0,-6)+audioHTML(st)+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';if(strip())html+=deskHTML(seen);html=uniqueFids(html);
+ resetIds();var seen=viewState(),html=ALONE?'<div class="sys s-'+st.skin+' screen"'+(STYLE[st.skin]?' style="'+STYLE[st.skin](st)+'"':'')+'></div>':screenHTML(st.skin,seen);if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.news)html=html.slice(0,-6)+newsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.prs)html=html.slice(0,-6)+presetsHTML()+'</div>';if(st.irs)html=html.slice(0,-6)+irsHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.thru)html=html.slice(0,-6)+thruHTML(st)+'</div>';if(st.look)html=html.slice(0,-6)+lookHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(audioShows())html=html.slice(0,-6)+audioHTML(st)+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';if(strip())html+=deskHTML(seen);html=uniqueFids(html);
  var t=document.createElement('template');t.innerHTML=html;finish(t.content.children[0],t.content.children[1]);morphKids(live,t.content,typed);
  // a field shows the value it was drawn with, unless it is being typed in
  live.querySelectorAll('input,textarea').forEach(function(f){if(f!==typed&&f!==document.activeElement&&f.value!==f.defaultValue)f.value=f.defaultValue;});
@@ -855,7 +855,7 @@ function announce(){if(st.note!==saidNote){saidNote=st.note;if(st.note)say(plain
  var cs=st.capStatus,c=st.capture?(cs.stage==='working'&&!cs.recording?'Working out the impulse response.':cs.message+(cs.remark?' '+cs.remark:'')):'';if(c!==saidCap){saidCap=c;if(c)say(c,cs.stage==='failed');}
  var L=st.licence,l=st.lic&&L.message||'';if(l!==saidLic){saidLic=l;if(l)say(l,!!L.error);}
  var R=st.report,r=st.rep&&R.message||'';if(r!==saidRep){saidRep=r;if(r)say(r,R.state==='failed');}
- var A=st.audio&&st.app.message,m=A?A.title+'. '+A.text:'';if(m!==saidApp){saidApp=m;if(m)say(plain(esc(m)),true);}
+ var A=audioShows()&&st.app.message,m=A?A.title+'. '+A.text:'';if(m!==saidApp){saidApp=m;if(m)say(plain(esc(m)),true);}
  if(!st.wf)saidWf='';}
 /* ---- motion: a change of space, scene or snapshot settles over a moment rather than jumping.
    The drawing is handed a view of the state whose numbers run from the old values to the new;
@@ -1402,7 +1402,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
 live.addEventListener('contextmenu',function(e){e.preventDefault();});
 
 rigEnv.live=live;rigEnv.JUCE=JUCE;rigEnv.render=renderLive;rigEnv.sync=sync;rigEnv.schedule=schedule;rigEnv.typed=typedNumbers;rigEnv.play=brwPlay;rigEnv.still=reduced;rigEnv.turn=wheelTurn;
-rigEnv.mac=MAC;rigEnv.capture=capFollow;rigEnv.note=function(html,bad){st.hint=null;st.note=html;if(bad)errNote=html;};
+rigEnv.mac=MAC;rigEnv.capture=capFollow;rigEnv.closeTips=closeTour;rigEnv.note=function(html,bad){st.hint=null;st.note=html;if(bad)errNote=html;};
 /* ---- start ---- */
 /* Without the plugin (a browser preview) a few recorded spaces stand in for the library, as
    the plugin would pass them from library/library.json: the rooms captured from more than

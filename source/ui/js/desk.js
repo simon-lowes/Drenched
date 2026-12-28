@@ -7,7 +7,7 @@ st.app=null;/* what the app says of itself (AppDesk::state); null in a plug-in *
 st.audio=false;/* Audio settings is open */
 st.mic=-60;/* how loud the input is */
 var DESK_H=36;/* the strip's height, by which the app's window is taller at the design's size (WindowSize.h) */
-var deskOpen=null;/* whether the app takes Audio settings to be open; null until the page has started */
+var deskOpen=null;/* whether the app takes Audio settings to show; null until the page has started */
 var deskWorn='',deskGround='';/* the look, and its ground, that the app's title bar was last told of */
 var deskSaid=0;/* the last thing the app said of the session that has been shown */
 
@@ -25,6 +25,8 @@ function deskHTML(s){var a=s.app,plays=listening(s),back=!!(a.session&&a.session
   '<div role="group" aria-label="Session">'+deskBtn('appnew','New session')+deskBtn('appopen','Open\u2026')+deskBtn('appsave','Save\u2026')+deskBtn('appback','Go back',' aria-disabled="'+!back+'"')+'</div>'+
   '<div class="dk-e out">'+(a.output?deskName(a.output)+'<span>'+khz(a.rate)+'</span>':deskName('No audio output','bad'))+deskBtn('audio','Audio settings',' aria-haspopup="dialog" aria-expanded="'+!!s.audio+'"')+'</div></div>';}
 function khz(rate){return +(rate/1000).toFixed(3)+' kHz';}
+/* Audio settings is open and shows: while the tips do, it waits for them to be closed */
+function audioShows(){return st.audio&&st.tour==null;}
 
 /* ---- Audio settings. What isn't picked is the system's own or the device's, also when that changes. ---- */
 function audioPick(what,options,now,label){return '<select '+(label?'aria-label="'+label+'"':'id="aud-'+what+'"')+' data-fid="aud-'+what+'" data-app="'+what+'">'+options.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(now)?' selected':'')+'>'+esc(o[1])+'</option>';}).join('')+'</select>';}
@@ -66,7 +68,7 @@ function deskKey(e){var act={n:'appnew',o:'appopen',s:'appsave',',':'audio'}[e.k
  if(!st.app||!act||e.altKey||e.shiftKey||e.metaKey!==mac||e.ctrlKey===mac)return false;
  e.preventDefault();if(e.repeat)return true;
  if(e.target.matches('input,textarea'))e.target.blur();/* what was being typed counts */
- if(act==='audio')st.audio=true;else deskAct(act);
+ if(act==='audio'){rigEnv.closeTips();st.audio=true;}else deskAct(act);
  rigEnv.render();return true;}
 
 /* a choice in Audio settings; true when it was one */
@@ -88,12 +90,12 @@ function onApp(m){var was=st.app||{},message=m.message,said=m.session&&m.session
 function deskStart(){if(!st.app)return;
  deskOpen=!!st.app.audio;deskSaid=st.app.session&&st.app.session.said?st.app.session.said.n:0;if(st.app.message)st.audio=true;
  rigEnv.schedule();}
-/* after each drawing: whether Audio settings is open, however it opened or closed, and the look's ground for the title bar */
-function deskAfter(){if(!st.app)return;var i,g,worn,lists=rigEnv.live.querySelectorAll('select[data-app],select[data-snd]');
+/* after each drawing: whether Audio settings shows, however it opened or closed, and the look's ground for the title bar */
+function deskAfter(){if(!st.app)return;var i,g,worn,shows=audioShows(),lists=rigEnv.live.querySelectorAll('select[data-app],select[data-snd]');
  // a drop-down that has been used keeps its choice, whatever the page says since
  for(i=0;i<lists.length;i++){var o=lists[i].querySelector('option[selected]');if(o&&!o.selected)o.selected=true;}
  if(deskOpen===null)return;
- if(deskOpen!==st.audio){deskOpen=st.audio;if(!deskOpen&&st.app.message){delete st.app.message;deskSend('seen');}deskSend('audio',{open:deskOpen});}
+ if(deskOpen!==shows){deskOpen=shows;if(!deskOpen&&st.app.message){delete st.app.message;deskSend('seen');}deskSend('audio',{open:deskOpen});}
  worn=st.skin+(STYLE[st.skin]?STYLE[st.skin](st):'');if(worn===deskWorn)return;
  deskWorn=worn;g=getComputedStyle(rigEnv.live.firstElementChild).getPropertyValue('--g').trim().replace(/^#(.)(.)(.)$/,'#$1$1$2$2$3$3');
  if(g!==deskGround&&/^#[0-9a-f]{6}$/i.test(g)){deskGround=g;deskSend('wear',{ground:g});}}

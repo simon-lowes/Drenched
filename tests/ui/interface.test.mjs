@@ -7088,6 +7088,38 @@ test ('Audio settings offers what the app has, sends each choice, and shows what
     assert.deepEqual (errors, []);
 });
 
+test ('The first tips go before Audio settings that open by themselves, and the key for those closes the tips', async (t) =>
+{
+    const message = { title: 'The audio output can\u2019t be opened', text: 'It may be in use by another program.' };
+    const shown = () => page.evaluate (() => ({ tips: !! document.querySelector ('.tour'), said: document.getElementById ('say-err').textContent, seen: window.__sent.filter (([name]) => name === 'tipsSeen').length }));
+    const start = async (look) => { await page.goto ('about:blank'); await open (look); };
+
+    await openApp (t, 'vitrine', { message });
+    await page.addInitScript (() => { window.__JUCE__.initialisationData.drenched[0].tipsSeen = false; });
+
+    for (const [key, look] of [['Escape', 'vitrine'], ['Control+Comma', 'signal']])
+    {
+        await start (look);
+        assert.deepEqual ([await shown(), await audioShown()], [{ tips: true, said: '', seen: 0 }, null], key);
+        assert.deepEqual (await toldApp(), [], key);
+
+        await page.keyboard.press (key);
+        await drawn();
+        assert.deepEqual (await shown(), { tips: false, said: message.title + '. ' + message.text, seen: 1 }, key);
+        assert.deepEqual ((await audioShown()).message, [message.title, message.text], key);
+        assert.deepEqual (await toldApp(), [{ do: 'audio', open: true }], key);
+        assert.equal (await page.evaluate (() => document.activeElement.textContent), 'Hear it', key);
+
+        // The tips are done with
+        await page.keyboard.press ('Escape');
+        await drawn();
+        assert.deepEqual ([await shown(), await audioShown()], [{ tips: false, said: message.title + '. ' + message.text, seen: 0 }, null], key);
+        assert.deepEqual (await toldApp(), [{ do: 'seen' }, { do: 'audio', open: false }], key);
+    }
+
+    assert.deepEqual (errors, []);
+});
+
 test ('The standalone app has keys for its session and Audio settings, Space plays the test sound, and no key goes to a host', async (t) =>
 {
     const press = async (key) => { await page.keyboard.press (key); await drawn(); };
