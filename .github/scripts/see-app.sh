@@ -3,7 +3,7 @@
 # whole of it is on the screen and that macOS asks nothing about the app yet, and keeps two pictures: the
 # window alone (PICTURE.png), and the screen (PICTURE-screen.png). Where the Mac lets a program press keys,
 # there is a third, which nothing checks: the window once Command and comma were pressed, which opens its
-# audio settings (PICTURE-keys.png).
+# audio settings (PICTURE-keys.png). The icon is compared with its drawings too (PICTURE-icon.png).
 #
 #     see-app.sh APP PICTURE.png [SECONDS]
 set -euo pipefail
@@ -13,7 +13,10 @@ here=$(cd "$(dirname "$0")" && pwd)
 name=$(basename "$app" .app)
 tools=$(mktemp -d)
 mkdir -p "$(dirname "$picture")"
-for tool in find-window press-comma; do swiftc -O -o "$tools/$tool" "$here/$tool.swift"; done
+for tool in check-icon find-window press-comma; do swiftc -O -o "$tools/$tool" "$here/$tool.swift"; done
+
+icon=right
+"$tools/check-icon" "$app" "${picture%.png}-icon.png" "$here"/../../packaging/icon/mac{,-small}.png || icon=wrong
 
 open -n "$app"
 began=$SECONDS
@@ -51,6 +54,7 @@ while (( SECONDS - began < patience )); do
             exit 1
         fi
 
+        [ "$icon" = right ] || exit 1
         exit 0
     fi
 done

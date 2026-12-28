@@ -3,8 +3,8 @@
 //
 //     cd tests/ui && npm ci && node ../../tools/draw_icon.mjs
 //
-// source/plugin/CMakeLists.txt gives the pictures to the app, packaging/windows/Drenched.iss the .ico
-// to the installer.
+// source/plugin/CMakeLists.txt gives the pictures and the .icns to the app, packaging/windows/Drenched.iss
+// the .ico to the installer.
 
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -81,6 +81,22 @@ function ico (pictures)
     return Buffer.concat ([head, ...entries]);
 }
 
+/** A Mac's icon file: a PNG of each size, under the types that macOS's own tools give them. */
+function icns (pictures)
+{
+    const types = { 32: ['ic11'], 64: ['ic12'], 128: ['ic07'], 256: ['ic08', 'ic13'], 512: ['ic09', 'ic14'], 1024: ['ic10'] };
+
+    const block = (type, data) =>
+    {
+        const head = Buffer.alloc (8);
+        head.write (type, 'latin1');
+        head.writeUInt32BE (8 + data.length, 4);
+        return Buffer.concat ([head, data]);
+    };
+
+    return block ('icns', Buffer.concat (pictures.flatMap (({ size, png }) => types[size].map (type => block (type, png)))));
+}
+
 const write = (name, data) => { fs.writeFileSync (path.join (folder, name), data); console.log (name + ': ' + data.length + ' bytes'); };
 
 write ('mac.png', (await draw (large, 1024)).png);
@@ -88,10 +104,14 @@ write ('mac-small.png', (await draw (small, 64)).png);
 write ('window.png', (await draw (filling (large), 256)).png);
 write ('window-small.png', (await draw (filling (small), 64)).png);
 
-const pictures = [];
+const pictures = [], macPictures = [];
 
 for (const size of [16, 20, 24, 32, 40, 48, 64, 256])
     pictures.push (await draw (filling (size > 64 ? large : small), size));
 
+for (const size of [32, 64, 128, 256, 512, 1024])
+    macPictures.push (await draw (size > 64 ? large : small, size));
+
 write ('window.ico', ico (pictures));
+write ('mac.icns', icns (macPictures));
 await browser.close();

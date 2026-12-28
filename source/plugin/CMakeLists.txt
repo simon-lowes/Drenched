@@ -119,6 +119,13 @@ juce_add_plugin(Drenched
     ${drenchedBundleVersion}
     COPY_PLUGIN_AFTER_BUILD FALSE)
 
+# The icon file JUCE makes for a Mac holds just those two pictures, and the small one under a type
+# (icp6) that macOS shows as coloured noise in the Dock. Ours, with every size, takes its place.
+if(APPLE)
+    get_target_property(macIcon Drenched JUCE_ICON_FILE)
+    configure_file("${CMAKE_SOURCE_DIR}/packaging/icon/mac.icns" "${macIcon}" COPYONLY)
+endif()
+
 # Only the bug report needs these, so a new commit recompiles one file, not the plug-in.
 set_source_files_properties(PluginProcessor.cpp PROPERTIES COMPILE_DEFINITIONS
     "DRENCHED_BUILD_NUMBER=\"${DRENCHED_BUILD_NUMBER}\";DRENCHED_COMMIT=\"${DRENCHED_COMMIT}\"")
