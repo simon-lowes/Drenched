@@ -1,7 +1,9 @@
 # Opens an app on Windows as a person would, waits until its window shows the interface, checks that the
 # whole of it is on the screen, and keeps two pictures: the window alone (PICTURE.png), and the screen
-# (PICTURE-screen.png). With -Keys it then presses those, as SendKeys writes them, and keeps a third of
-# what came of it (PICTURE-keys.png), which nothing checks.
+# (PICTURE-screen.png). With -Keys it then presses those, as SendKeys writes them, which must open one of
+# the interface's own windows, and if they don't, clicks into the interface and presses them again. It says
+# which of the two worked and what had the keyboard, and keeps a third picture (PICTURE-keys.png); nothing
+# checks that yet.
 #
 #     powershell -File see-app.ps1 -App EXE -Picture PNG [-Keys KEYS] [-Patience SECONDS]
 param ([Parameter(Mandatory)] [string] $App, [Parameter(Mandatory)] [string] $Picture, [string] $Keys, [int] $Patience = 90)
@@ -11,6 +13,10 @@ Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 Add-Type -Namespace See -Name Window -MemberDefinition @'
 [DllImport ("user32.dll")] public static extern bool GetWindowRect (System.IntPtr window, [Out] int[] edges);
 [DllImport ("user32.dll")] public static extern bool PrintWindow (System.IntPtr window, System.IntPtr canvas, uint how);
+[DllImport ("user32.dll")] public static extern bool GetGUIThreadInfo (uint thread, [In, Out] long[] info);
+[DllImport ("user32.dll", CharSet = CharSet.Unicode)] public static extern int GetClassName (System.IntPtr window, System.Text.StringBuilder name, int most);
+[DllImport ("user32.dll")] public static extern uint GetWindowThreadProcessId (System.IntPtr window, out uint process);
+[DllImport ("user32.dll")] public static extern void mouse_event (uint what, uint x, uint y, uint data, System.UIntPtr extra);
 '@
 
 $Picture = [IO.Path]::GetFullPath($Picture)
@@ -39,6 +45,21 @@ function Save-Window ([IntPtr] $window, [string] $file = $Picture)
     $bitmap.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
     $graphics.Dispose()
     $bitmap.Dispose()
+}
+
+# What is typed goes to this window: its kind, and the program it belongs to.
+function Get-KeyboardOwner
+{
+    $info = New-Object long[] 9
+    $info[0] = 72 # its size on a 64-bit system; the third of its numbers is the window with the keyboard
+    if (-not [See.Window]::GetGUIThreadInfo(0, $info)) { return 'nothing' }
+
+    $window = [IntPtr] $info[2]
+    $kind = New-Object System.Text.StringBuilder 256
+    $owner = [uint32] 0
+    [void] [See.Window]::GetClassName($window, $kind, $kind.Capacity)
+    [void] [See.Window]::GetWindowThreadProcessId($window, [ref] $owner)
+    '{0} of {1}' -f $kind, (Get-Process -Id $owner).ProcessName
 }
 
 function Save-Screen
@@ -84,11 +105,35 @@ if ($found -and $Keys)
 {
     try
     {
-        if (-not (New-Object -ComObject WScript.Shell).AppActivate($process.Id)) { Write-Host 'Its window may not have the keyboard.' }
-        Start-Sleep -Seconds 1
-        [System.Windows.Forms.SendKeys]::SendWait($Keys)
-        Start-Sleep -Seconds 3
-        Save-Window $process.MainWindowHandle ($Picture -replace '\.png$', '-keys.png')
+        $after = $Picture -replace '\.png$', '-keys.png'
+        $before = "$env:TEMP\before-keys.png"
+        Write-Host "At first the keyboard is with $(Get-KeyboardOwner)."
+
+        foreach ($first in 'its window put in front', 'a click into it')
+        {
+            if ($first -like '*click*')
+            {
+                [System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point ($place.Left + $place.Width / 2), ($place.Top + $place.Height / 2)
+                foreach ($press in 2, 4) { [See.Window]::mouse_event($press, 0, 0, 0, [UIntPtr]::Zero) }
+            }
+            elseif (-not (New-Object -ComObject WScript.Shell).AppActivate($process.Id)) { Write-Host "Windows doesn't put its window in front." }
+
+            Start-Sleep -Seconds 1
+            Save-Window $process.MainWindowHandle $before
+            $has = Get-KeyboardOwner
+            [System.Windows.Forms.SendKeys]::SendWait($Keys)
+
+            for ($i = 0; $i -lt 8; $i++)
+            {
+                Start-Sleep -Seconds 2
+                Save-Window $process.MainWindowHandle $after
+                $came = (& python "$PSScriptRoot\check-window.py" $after $before) -join ' '
+                if ($LASTEXITCODE -eq 0) { break }
+            }
+
+            Write-Host "$Keys after ${first}, the keyboard with ${has}: $came."
+            if ($LASTEXITCODE -eq 0) { break }
+        }
     }
     catch { Write-Host "No picture of what $Keys does: $_" }
 }

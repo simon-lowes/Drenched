@@ -2,8 +2,8 @@
 # Opens an app on a Mac as a person would, waits until its window shows the interface, checks that the
 # whole of it is on the screen and that macOS asks nothing about the app yet, and keeps two pictures: the
 # window alone (PICTURE.png), and the screen (PICTURE-screen.png). Where the Mac lets a program press keys,
-# there is a third, which nothing checks: the window once Command and comma were pressed, which opens its
-# audio settings (PICTURE-keys.png). The icon is compared with its drawings too (PICTURE-icon.png).
+# Command and comma must open the app's audio settings without a click into the window first
+# (PICTURE-keys.png). The icon is compared with its drawings too (PICTURE-icon.png).
 #
 #     see-app.sh APP PICTURE.png [SECONDS]
 set -euo pipefail
@@ -35,9 +35,18 @@ while (( SECONDS - began < patience )); do
         screencapture -x "${picture%.png}-screen.png" || true
         around=$("$tools/find-window" | sort -u)
 
-        if "$tools/press-comma" "$process"; then
-            sleep 3
-            screencapture -x -o -l"${window%% *}" "${picture%.png}-keys.png" || true
+        keys=right came="its window can't be photographed"
+
+        if screencapture -x -o -l"${window%% *}" "$tools/before.png" && "$tools/press-comma" "$process"; then
+            for (( i = 0; i < 8; i++ )); do
+                sleep 2
+                keys=wrong
+                screencapture -x -o -l"${window%% *}" "${picture%.png}-keys.png" || continue
+                came=$(python3 "$here/check-window.py" "${picture%.png}-keys.png" "$tools/before.png") && keys=right
+                [ $keys = wrong ] || break
+            done
+
+            echo "After Command and comma: $came."
         fi
 
         kill "$process"
@@ -54,7 +63,7 @@ while (( SECONDS - began < patience )); do
             exit 1
         fi
 
-        [ "$icon" = right ] || exit 1
+        [ "$icon" = right ] && [ $keys = right ] || exit 1
         exit 0
     fi
 done

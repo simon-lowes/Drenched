@@ -129,8 +129,8 @@ DrenchedEditor::DrenchedEditor (DrenchedProcessor& p)
     {
         app->onChange = [this] { sendApp(); };
 
-        // The app's keys work without a click into the page first. In a DAW they are the DAW's
-        // until somebody clicks there.
+        // The app's keys work without a click into the page first: the timer hands the keyboard
+        // on. In a DAW they are the DAW's until somebody clicks there.
         setWantsKeyboardFocus (true);
     }
 }
@@ -303,6 +303,9 @@ juce::var DrenchedEditor::uiValues()
     sentTempo = std::round (processor.hostTempoBpm() * 100.0) / 100.0;
     object->setProperty ("bpm", sentTempo);
 
+    if (const auto tempo = processor.ownTempo())
+        object->setProperty ("tempo", *tempo);
+
     return juce::var (object.release());
 }
 
@@ -353,7 +356,6 @@ void DrenchedEditor::pageReady()
     pageLoaded = true;
     sendFullState();
     startTimerHz (25);
-    keyboardToPage(); // Windows has no web view to give it to any earlier
 }
 
 void DrenchedEditor::interfaceChanged()
@@ -799,6 +801,11 @@ void DrenchedEditor::timerCallback()
         return;
     }
 
+    // The page's, as nothing else here has a use for it. One that has only just opened doesn't
+    // take it the first time everywhere, so it is offered until it does.
+    if (hasKeyboardFocus (false))
+        web.takeKeyboard();
+
     if (displayWindow != nullptr && ! displayWindow->isVisible())
     {
         displayWindow->setVisible (true);
@@ -975,22 +982,6 @@ void DrenchedEditor::visibilityChanged()
 {
     if (isShowing())
         triggerAsyncUpdate();
-}
-
-void DrenchedEditor::focusGained (FocusChangeType)
-{
-    // Once the system has finished with the change of windows.
-    juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<DrenchedEditor> (this)]
-    {
-        if (safe != nullptr)
-            safe->keyboardToPage();
-    });
-}
-
-void DrenchedEditor::keyboardToPage()
-{
-    if (hasKeyboardFocus (true) && missingWebView == nullptr)
-        web.takeKeyboard();
 }
 
 } // namespace drenched

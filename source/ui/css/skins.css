@@ -363,25 +363,28 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .thd .lk-b{flex:none;height:32px;padding:0 14px;border:1px solid var(--ln);border-radius:999px;background:transparent;color:var(--tx);font:12px var(--fui)}.thd .lk-b:hover{border-color:var(--ac)}
 .th-s{display:flex;align-items:center;gap:8px;flex:none;margin-left:6px;color:var(--tx2);font-size:12px;white-space:nowrap}.th-s select{height:32px;font:12.5px var(--fui)}
 /* ---- the standalone app: the strip under the screen, and Audio settings (desk.js) ---- */
-.desk{display:flex;align-items:center;gap:14px;box-sizing:border-box;width:1200px;height:36px;padding:0 26px 0 14px;border-top:1px solid var(--ln);background:var(--g);font-size:12px;white-space:nowrap}
+.desk{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:1200px;height:36px;padding:0 26px 0 14px;border-top:1px solid var(--ln);background:var(--g);font-size:12px;white-space:nowrap}
 .desk>div{display:flex;align-items:center;gap:6px;flex:none;height:24px}
-.desk>div+div{padding-left:14px;border-left:1px solid var(--ln)}
-/* the two ends share what the middle leaves, and cut a long name short */
-.desk>.dk-e{flex:1 1 0;gap:10px;min-width:0}.desk>.out{flex-grow:1.2;justify-content:flex-end}
+.desk>div+div{padding-left:12px;border-left:1px solid var(--ln)}.s-signal.desk{gap:10px}/* its letters are the widest */
+/* the two ends share what the middle leaves, and cut a long name short; how loud the input is shows under its name */
+.desk>.dk-e{flex:1 1 0;gap:10px;min-width:0}.desk>.out{flex-grow:1.16;justify-content:flex-end}
+.dk-n{display:flex;flex-direction:column;gap:2px;min-width:0}.dk-n .dk-m{width:100%;min-width:40px;height:3px}
 .desk em{overflow:hidden;text-overflow:ellipsis;color:var(--tx2);font-style:normal}.desk em.bad{color:var(--warn)}
-.desk .out>*{flex:none}.desk .out>em{flex:0 1 auto;min-width:0}.desk .out>span{color:var(--tx2)}
+.desk .out>*{flex:none}.desk .out>em{flex:0 1 auto;min-width:0}
 .desk select{height:24px;font:12px var(--fui)}
+.desk .ro{width:80px;height:24px;padding:0 2px;border-color:var(--ln);font-size:12px}.desk .ro:hover{border-color:var(--tx2)}.desk .ro:focus{border-color:var(--focus)}
+.desk .ro::placeholder{color:var(--tx2);opacity:1}
 /* a window over the screen darkens the strip with it */
 .desk[inert]::after{content:'';position:absolute;inset:-1px 0 0;background:rgba(0,0,0,.55)}
-.dk-b{display:inline-flex;align-items:center;gap:6px;flex:none;height:24px;padding:0 9px;border:1px solid var(--ln);border-radius:var(--rad,6px);background:transparent;font-size:12px;white-space:nowrap}
-.dk-b:hover{border-color:var(--tx2)}.dk-b[aria-pressed="true"]{border-color:var(--ac)}
+.dk-b{display:inline-flex;align-items:center;gap:6px;flex:none;height:24px;padding:0 8px;border:1px solid var(--ln);border-radius:var(--rad,6px);background:transparent;font-size:12px;white-space:nowrap}
+.dk-b:hover{border-color:var(--tx2)}.dk-b:active{background:var(--r)}.dk-b[aria-pressed="true"]{border-color:var(--ac)}
 .dk-b[aria-disabled="true"],.dk-b:disabled{border-color:var(--ln);opacity:.5;cursor:default}
 .dk-m{flex:none;width:48px;height:5px;border-radius:3px;background:var(--r);overflow:hidden}
 .dk-m i{display:block;height:100%;background:var(--mtr,var(--ac))}
 .sw{display:inline-flex;align-items:center;gap:8px;min-width:0;height:24px;padding:0;border:0;background:none;color:var(--tx);font-size:inherit}
-.sw i{position:relative;flex:none;width:26px;height:14px;border:1px solid var(--tx2);border-radius:7px}
-.sw i::after{content:'';position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;background:var(--tx2)}
-.sw[aria-checked="true"] i{border-color:var(--ac);background:var(--ac)}.sw[aria-checked="true"] i::after{left:14px;background:var(--onac,#111)}
+.sw>i{position:relative;flex:none;width:26px;height:14px;border:1px solid var(--tx2);border-radius:7px}
+.sw>i::after{content:'';position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;background:var(--tx2)}
+.sw[aria-checked="true"]>i{border-color:var(--ac);background:var(--ac)}.sw[aria-checked="true"]>i::after{left:14px;background:var(--onac,#111)}
 .aud-m{margin-top:14px;padding:10px 14px;border:1px solid var(--warn);border-radius:var(--rad2,6px)}.aud-m b{font-weight:600}.cap .aud-m p{margin-top:3px}
 .aud-c{display:flex;align-items:center;gap:8px;min-width:0}.aud-c+.aud-c{grid-column:2;gap:14px}
 .aud-c select{flex:none;max-width:140px;height:32px;font:12.5px var(--fui);text-overflow:ellipsis}.aud-c select:first-child{flex:0 1 356px;min-width:0;max-width:none}

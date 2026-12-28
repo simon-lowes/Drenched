@@ -132,8 +132,15 @@ namespace testing
     /** A plugin instance made and destroyed on the message thread. */
     struct Plugin
     {
-        Plugin()
-            : processor (onMessageThread ([] { return new drenched::DrenchedProcessor(); })) // not createPluginFilter, which opens with the preset this computer's user chose
+        /** As a plugin, or as the standalone app has it. */
+        explicit Plugin (juce::AudioProcessor::WrapperType loadedAs = juce::AudioProcessor::wrapperType_Undefined)
+            : processor (onMessageThread ([loadedAs]
+                                          {
+                                              juce::AudioProcessor::setTypeOfNextNewPlugin (loadedAs);
+                                              auto* made = new drenched::DrenchedProcessor(); // not createPluginFilter, which opens with the preset this computer's user chose
+                                              juce::AudioProcessor::setTypeOfNextNewPlugin (juce::AudioProcessor::wrapperType_Undefined);
+                                              return made;
+                                          }))
         {
         }
 

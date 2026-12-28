@@ -174,7 +174,7 @@ function eqFree(s){for(var i=0;i<EQ_N;i++)if(!eqOn(s,i))return i;return -1;}
 var DEEP=['lx','sx','output','preSync','rev','gate','attack','dLvl','dDel','dCol','xover','living','move','moveRate','shim','morph','locut','hicut','width','cloud','xfeed','duck','duckRet','duckFoc','thingAmt','deEss','drive','echo','echoT','mono','cpu'];
 var TOGGLES=['preSync','rev','cpu'];
 var MAIN=['decay','pre','size','bright','el','dist'];
-/* Pre-delay synced to the host tempo plays a note value: the same table as tempoSync::notes in
+/* Pre-delay synced to the tempo, the host's or the app's own, plays a note value: the same table as tempoSync::notes in
    source/plugin/TempoSync.h, shortest first, as [name, whole notes]. The first is how sync
    played before note values (milliseconds rounded to the nearest 64th note), which old
    sessions keep; the control itself turns through the notes. */
@@ -189,8 +189,8 @@ function gateSynced(s){return s.gateNote>=0.5;}
 function echoSynced(s){return s.echoNote>=0.5;}
 function preNoteIdx(s){return clamp(Math.round(+s.preNote||0),0,PRE_NOTES.length-1);}
 function preNoteName(i,short){var n=PRE_NOTES[clamp(Math.round(i),0,PRE_NOTES.length-1)][0];return short&&i<1?'\u22481/64':n;}
-/* what a synced pre-delay plays at the host tempo, in ms, as the plugin works it out; null
-   with no tempo from the host, when it plays the milliseconds set */
+/* what a synced pre-delay plays at the tempo, in ms, as the plugin works it out; null
+   with no tempo, when it plays the milliseconds set */
 function preSyncedMs(s){var b=+s.bpm;if(!(b>1&&b<10000))return null;var i=preNoteIdx(s);
  if(i<1){var step=60000/b/16;return clamp(Math.round(s.pre/step)*step,0,1000);}
  return Math.min(240000/b*PRE_NOTES[i][1],PRE_LONGEST);}
@@ -201,10 +201,12 @@ function preNearestNote(ms,bpm){var b=bpm>1&&bpm<10000?bpm:120,best=1,bd=1e9;for
 function typedNote(raw){var k=String(raw).toLowerCase().replace(/[\s\u00a0]+/g,'').replace(/dotted|dot/g,'d').replace(/triplets|triplet|trip/g,'t');if(/\.$/.test(k))k=k.slice(0,-1)+'d';
  for(var i=1;i<PRE_NOTES.length;i++)if(PRE_NOTES[i][0].toLowerCase()===k)return i;return /nearest|~|\u2248/.test(k)?0:-1;}
 /* the synced pre-delay's length in words, for the hint and screen readers */
-function preSyncedText(s){var ms=preSyncedMs(s);return ms==null?'no tempo from the host, so it plays '+Math.round(s.pre)+' ms':Math.round(ms)+' ms at '+(+(+s.bpm).toFixed(2))+' BPM';}
-function noteText(s,i){var b=+s.bpm;return b>1&&b<10000?Math.round(Math.min(240000/b*PRE_NOTES[clamp(Math.round(i),1,PRE_NOTES.length-1)][1],PRE_LONGEST))+' ms at '+(+b.toFixed(2))+' BPM':'';}
-function echoSyncedText(s){return noteText(s,s.echoNote)||'no tempo from the host, so it is '+Math.round(s.echoT)+' ms';}
-function gateSyncedText(s){return noteText(s,s.gateNote)||'no tempo from the host, so it '+(s.gate>0?'lasts '+Math.round(s.gate)+' ms':'is off');}
+function preSyncedText(s){var ms=preSyncedMs(s);return ms==null?noTempo()+'plays '+Math.round(s.pre)+' ms':Math.round(ms)+' ms at '+bpmText(s.bpm);}
+function noteText(s,i){var b=+s.bpm;return b>1&&b<10000?Math.round(Math.min(240000/b*PRE_NOTES[clamp(Math.round(i),1,PRE_NOTES.length-1)][1],PRE_LONGEST))+' ms at '+bpmText(b):'';}
+function echoSyncedText(s){return noteText(s,s.echoNote)||noTempo()+'is '+Math.round(s.echoT)+' ms';}
+function gateSyncedText(s){return noteText(s,s.gateNote)||noTempo()+(s.gate>0?'lasts '+Math.round(s.gate)+' ms':'is off');}
+function bpmText(bpm){return +(+bpm).toFixed(2)+' BPM';}
+function noTempo(){return forApp('no tempo from the host, so it ','no tempo is set, so it ');}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
 function lerp(a,b,t){return a+(b-a)*t;}
 function f1(n){return (Math.round(n*10)/10).toFixed(1);}
@@ -231,7 +233,7 @@ function ghostBands(s){return s.link?null:s.side==='R'?s.bands:s.rbands;}
 function sideName(s){return s.side==='R'?'Right':'Left';}
 /* the aria label of a point or a typed band value, with its side while unlinked */
 function bandLabel(s,i){return (s.link?'':sideName(s)+' ')+(s.link?'Decay':'decay')+' at '+FREQ[i]+'Hz';}
-function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,g1x:0,g2x:0,g3x:0,g4x:0,g1y:0,g2y:0,g3y:0,g4y:0,g1t:0,g2t:0,g3t:0,g4t:0,xover:320,locut:80,hicut:14000,width:100,duck:0,duckSc:0,duckRet:250,duckFoc:0,deEss:0,drive:0,thing:0,thingAmt:100,echo:0,echoT:375,echoNote:11,gateNote:0,lvl:0,sidechain:'none',mono:0,living:0,move:20,moveRate:0.7,morphTail:0,shim:0,shimInt:3,morph:0,morphId:'',rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,wetOnly:false,adv:false,advGroup:'all',browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
+function newState(){var sp=SPACES[0];return eqDefaults({sp:0,bands:sp.bands.slice(),rbands:sp.bands.slice(),link:true,side:'L',mix:30,pre:sp.pre,size:100,bright:0,el:55,dist:40,lx:50,sx:50,output:0,preSync:0,preNote:0,bpm:0,tempo:0,diff:70,dens:50,cf:0,g1l:0,g2l:0,g3l:0,g4l:0,g1m:0,g2m:0,g3m:0,g4m:0,g1x:0,g2x:0,g3x:0,g4x:0,g1y:0,g2y:0,g3y:0,g4y:0,g1t:0,g2t:0,g3t:0,g4t:0,xover:320,locut:80,hicut:14000,width:100,duck:0,duckSc:0,duckRet:250,duckFoc:0,deEss:0,drive:0,thing:0,thingAmt:100,echo:0,echoT:375,echoNote:11,gateNote:0,lvl:0,sidechain:'none',mono:0,living:0,move:20,moveRate:0.7,morphTail:0,shim:0,shimInt:3,morph:0,morphId:'',rev:0,gate:0,attack:0,dLvl:0,dDel:0,dCol:0,xfeed:100,cloud:100,cpu:0,mode:'studio',slot:'A',slots:{A:null,B:null},freeze:false,bypass:false,wetOnly:false,adv:false,advGroup:'all',browse:false,view:'plan',locks:{},hint:null,note:null,peek:null,posOpen:false,fade:null,lastBand:4,skin:'aperture',skins:false,tour:null,tourList:null,helpTags:true,tag:null,tagVal:false,inL:-60,inR:-60,outL:-60,outR:-60,mh:{},clip:{},load:null,loadLog:[],loadNear:0,loadOver:0,mics:false,micSel:null,rig:{version:1,rev:0,groups:[],mics:[],arrays:[]}});}
 var st=newState();
 function spOf(s){return SPACES[s.sp];}
 function getV(s,k){return k==='decay'?decayOf(curBands(s)):s[k];}
@@ -341,13 +343,13 @@ function duckBtn(s){var on=s.duckSc>0,st=s.sidechain;if(!on&&(st==null||st==='no
  var t=s.app?'Ducking follows a sidechain, which only a plug-in has. Click to follow the input':!on?'Ducking follows this track. Click to follow the sidechain':st==='on'?'Ducking follows the sidechain. Click to follow this track':st==='off'?'Ducking follows the sidechain, which is off in your host. Click to follow this track':'Ducking follows the sidechain, which this version of the plug-in has none of. Click to follow this track';
  return '<button class="shi dsc'+(s.duck>0?'':' off')+'" data-act="ducksc" aria-pressed="'+on+'" aria-label="Duck from the sidechain" title="'+t+'">'+(on?'Side':'Track')+'</button>';}
 function shimBtn(s){var i=SHIM_INTS[shimIdx(s)];return '<button class="shi'+(s.shim>0?'':' off')+'" data-act="shimint" aria-label="Shimmer interval: '+i[1]+' ('+i[0].replace('\u2212','minus ')+' semitones)" title="Shimmer interval: '+i[1]+'. Click for the next">'+i[0]+'</button>';}
-/* the note button on every pre-delay control: on, the pre-delay follows the host tempo as a note */
-function syncBtn(s,small){var on=preSynced(s);return '<button class="psy'+(small?' in':'')+'" data-act="toggle" data-k="preSync" aria-pressed="'+on+'" aria-label="Sync pre-delay to tempo" title="'+(on?'Synced to tempo: '+esc(preSyncedText(s))+'. Click for milliseconds':'Sync pre-delay to the host tempo')+'">'+ICON.note+'</button>';}
+/* the note button on every pre-delay control: on, the pre-delay follows the tempo as a note */
+function syncBtn(s,small){var on=preSynced(s);return '<button class="psy'+(small?' in':'')+'" data-act="toggle" data-k="preSync" aria-pressed="'+on+'" aria-label="Sync pre-delay to tempo" title="'+(on?'Synced to tempo: '+esc(preSyncedText(s))+'. Click for milliseconds':forApp('Sync pre-delay to the host tempo','Sync pre-delay to the tempo'))+'">'+ICON.note+'</button>';}
 /* what stands beside a control's label where its number has no room beside it */
 function labBtns(s,k){return k==='mix'?lockBtn(s,'mix','Mix'):k==='pre'?syncBtn(s,true):'';}
 /* and on Gate */
-function echoBtn(s){var on=echoSynced(s);return '<button class="shi gsy'+(on?'':' off')+'" data-act="echosync" aria-pressed="'+on+'" aria-label="Sync echo to tempo" title="'+(on?'Synced to tempo: '+esc(echoSyncedText(s))+'. Click for milliseconds':'Sync echo to the host tempo')+'">'+ICON.note+'</button>';}
-/* Decay fitted to the song: a number of beats at the host's tempo. It sets the decay there and
+function echoBtn(s){var on=echoSynced(s);return '<button class="shi gsy'+(on?'':' off')+'" data-act="echosync" aria-pressed="'+on+'" aria-label="Sync echo to tempo" title="'+(on?'Synced to tempo: '+esc(echoSyncedText(s))+'. Click for milliseconds':forApp('Sync echo to the host tempo','Sync echo to the tempo'))+'">'+ICON.note+'</button>';}
+/* Decay fitted to the song: a number of beats at the tempo. It sets the decay there and
    then, and does not follow the tempo after. The nearest length first; from one of them, the next
    longer, and past the longest that fits, the shortest again. Only lengths that keep every band
    within its 0.1 to 20 s fit: held at a limit, the curve would lose its shape. */
@@ -357,7 +359,7 @@ function decayBeats(s){var b=+s.bpm;if(!(b>1&&b<10000))return 0;var v=getV(s,'de
  return fit.reduce(function(a,n){return Math.abs(Math.log(v*b/60/n))<Math.abs(Math.log(v*b/60/a))?n:a;});}
 function setDecayBeats(s,n){var f=60/s.bpm*n/getV(s,'decay'),sc=function(b){return b*f;};s.bands=s.bands.map(sc);if(!s.link)s.rbands=s.rbands.map(sc);}
 function beatsBtn(){return '<button class="shi gsy" data-act="decaybeats" aria-label="Fit decay to the song">'+ICON.note+'</button>';}
-function gateBtn(s){var on=gateSynced(s);return '<button class="shi gsy'+(on?'':' off')+'" data-act="gatesync" aria-pressed="'+on+'" aria-label="Sync gate to tempo" title="'+(on?'Synced to tempo: '+esc(gateSyncedText(s))+'. Click for milliseconds':'Sync gate to the host tempo')+'">'+ICON.note+'</button>';}
+function gateBtn(s){var on=gateSynced(s);return '<button class="shi gsy'+(on?'':' off')+'" data-act="gatesync" aria-pressed="'+on+'" aria-label="Sync gate to tempo" title="'+(on?'Synced to tempo: '+esc(gateSyncedText(s))+'. Click for milliseconds':forApp('Sync gate to the host tempo','Sync gate to the tempo'))+'">'+ICON.note+'</button>';}
 function ovrEl(s,k){return isOver(s,k)?'<span class="ovr" title="Changed from the captured space" aria-label="changed from captured"></span>':'';}
 var ICON={undo:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 2.5 2.5 5.5l3 3"/><path d="M2.5 5.5h7a4 4 0 0 1 0 8H6"/></svg>',redo:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.5 2.5 3 3-3 3"/><path d="M13.5 5.5h-7a4 4 0 0 0 0 8H10"/></svg>',note:'<svg width="11" height="13" viewBox="0 0 11 13" fill="currentColor" aria-hidden="true"><ellipse cx="3.4" cy="10.4" rx="2.9" ry="2.1" transform="rotate(-20 3.4 10.4)"/><path d="M5.5 10V1h1.2c.3 1.7 1.4 2.6 2.6 3.4.9.6 1.2 1.8.9 3-.4-1.3-1.5-2.2-3.5-2.4V10z"/></svg>',power:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 1.8v5.6"/><path d="M4.6 3.9a5.4 5.4 0 1 0 6.8 0"/></svg>',lockOn:'<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 015 0v2"/></svg>',
  phones:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2.5 11V8a5.5 5.5 0 0111 0v3"/><rect x="2.2" y="9.5" width="2.8" height="4.3" rx="1"/><rect x="11" y="9.5" width="2.8" height="4.3" rx="1"/></svg>',
@@ -794,7 +796,7 @@ function helpFor(s,p){var key=helpKey(p);if(!key)return null;var h=HELP[key],k=p
   else if(k==='gateNote'||(k==='gate'&&gateSynced(s))){h=HELP.gateNote;more=h.more||'';name='Gate';val=preNoteName(s.gateNote);cap=', '+gateSyncedText(s);}
   else{val=fmt(s,k);var nv=natV(s,k);if(nv!=null)cap=isOver(s,k)?', captured '+fmt(s,k,nv):', as captured';}
   if(k==='decay'&&!s.link)more=(more?more+' ':'')+'The other side shows faintly.';}
- else{name=p.act==='lock'?'Lock '+(k&&P[k]?P[k].l:''):h.n;if(on!=null)val=on?'On':'Off';}
+ else{name=p.act==='lock'?'Lock '+(k&&P[k]?P[k].l:''):h.n;if(on!=null)val=on?'On':'Off';if(p.act==='apptempo'&&s.tempo>0)val=bpmText(s.tempo);}
  var tip=h.v?(h.v[p.v]||h.tip||''):(on&&h.on?h.on:h.tip);
  return {key:key,n:name,val:val,cap:cap,tip:tip,more:more};}
 function peekText(s,p){if(!p)return '';

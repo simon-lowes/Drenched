@@ -236,7 +236,7 @@ juce::StringArray PageMessages::names()
 
 juce::StringArray PageMessages::interfaceKeys()
 {
-    return { "spaceId", "morphSpace", "locks", "mode", "view", "graph", "speakers", "skin" };
+    return { "spaceId", "morphSpace", "locks", "mode", "view", "graph", "speakers", "skin", "tempo" };
 }
 
 bool PageMessages::handle (const juce::String& name, const juce::var& payload)
@@ -539,6 +539,7 @@ void PageMessages::onUi (const juce::var& payload)
         else if (key == "view")  ui.setProperty (UiIDs::view, value.toString(), nullptr);
         else if (key == "graph") ui.setProperty (UiIDs::graph, value.toString() == "eq" ? "eq" : "decay", nullptr); // only the two graphs there are
         else if (key == "speakers") ui.setProperty (UiIDs::speakers, value.toString().substring (0, 1024), nullptr);
+        else if (key == "tempo") processor.setOwnTempo (static_cast<double> (value)); // only the standalone app has one
         else if (key == "skin")
         {
             ui.setProperty (UiIDs::skin, value.toString(), nullptr);

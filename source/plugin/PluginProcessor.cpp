@@ -226,6 +226,8 @@ DrenchedProcessor::DrenchedProcessor()
                         parameter->setValueNotifyingHost (parameter->convertTo0to1 (static_cast<float> (static_cast<double> ((*bands)[static_cast<int> (band)]))));
     }
 
+    setOwnTempo (tempoSync::usualOwn); // the standalone app's, whose sessions have a tempo of their own
+
     for (size_t band = 0; band < params.decay.size(); ++band)
     {
         params.decay[band] = raw (ParamIDs::decay[band]);
@@ -436,6 +438,13 @@ void DrenchedProcessor::cacheUiState()
     }
 
     mutedSpeakers.store (muted);
+
+    // Kept as the host's too, which the window shows, also while no audio runs.
+    if (const auto tempo = ownTempo())
+    {
+        sessionTempo.store (*tempo);
+        hostTempo.store (*tempo);
+    }
 
     const auto morphId = chosenMorphId();
     loadMorphSpace (morphId, false);
@@ -1097,7 +1106,26 @@ DrenchedProcessor::Transport DrenchedProcessor::hostTransport() const
         }
     }
 
+    if (! transport.bpm.has_value())
+        transport.bpm = tempoSync::usableTempo (sessionTempo.load (std::memory_order_relaxed)); // 0 in a host
+
     return transport;
+}
+
+std::optional<double> DrenchedProcessor::ownTempo()
+{
+    if (wrapperType != wrapperType_Standalone)
+        return std::nullopt;
+
+    // A damaged session can hold anything.
+    const auto bpm = tempoSync::usableTempo (static_cast<double> (getUiState().getProperty (UiIDs::tempo, 0.0)));
+    return bpm.has_value() ? juce::jlimit (tempoSync::slowestOwn, tempoSync::fastestOwn, *bpm) : 0.0;
+}
+
+void DrenchedProcessor::setOwnTempo (double bpm)
+{
+    if (wrapperType == wrapperType_Standalone && tempoSync::usableTempo (bpm).has_value())
+        getUiState().setProperty (UiIDs::tempo, juce::jlimit (tempoSync::slowestOwn, tempoSync::fastestOwn, bpm), nullptr);
 }
 
 float DrenchedProcessor::predelayMs (float requested, std::optional<double> bpm)

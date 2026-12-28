@@ -46,7 +46,8 @@ add_executable(drenched_plugin_tests
     WebViewTests.cpp
     AppAudioTests.cpp
     AppSessionTests.cpp
-    AppDeskTests.cpp)
+    AppDeskTests.cpp
+    AppTempoTests.cpp)
 
 target_link_libraries(drenched_plugin_tests PRIVATE Drenched Catch2::Catch2)
 if(UNIX AND NOT APPLE)

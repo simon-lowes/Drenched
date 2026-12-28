@@ -27,7 +27,7 @@ function keyOf(id){for(var k in PID)if(PID[k]===id)return k;return null;}
 /* the parameter id of band i on the side being edited */
 function bandId(s,i){return !s.link&&s.side==='R'?RBAND_ID[i]:BAND_ID[i];}
 function paramValues(s){var o={};for(var k in PID)o[PID[k]]=k==='freeze'||k==='bypass'?(s[k]?1:0):s[k];s.bands.forEach(function(b,i){o[BAND_ID[i]]=b;});s.rbands.forEach(function(b,i){o[RBAND_ID[i]]=b;});o[LINK_ID]=s.link?1:0;return o;}
-function uiState(s){return {spaceId:SPACES[s.sp]?SPACES[s.sp].id:'',morphSpace:s.morphId||'',locks:Object.keys(s.locks).filter(function(k){return s.locks[k];}).join(','),mode:s.mode,view:s.view,graph:s.graph,skin:s.skin,speakers:speakersText(s)};}
+function uiState(s){var o={spaceId:SPACES[s.sp]?SPACES[s.sp].id:'',morphSpace:s.morphId||'',locks:Object.keys(s.locks).filter(function(k){return s.locks[k];}).join(','),mode:s.mode,view:s.view,graph:s.graph,skin:s.skin,speakers:speakersText(s)};if(s.app&&s.tempo)o.tempo=s.tempo;return o;}
 
 var lastSent={},lastUi={};
 function sync(){var cur=paramValues(st),out={},n=0,stale=false;for(var id in cur){if(lastSent[id]!==cur[id]){out[id]=cur[id];lastSent[id]=cur[id];n++;stale=stale||rebuilds(id);}}if(n&&JUCE)JUCE.emitEvent('params',out);if(stale&&JUCE)staleAnalysis();syncSolo();syncWet();syncSpkSolo();}
@@ -51,6 +51,7 @@ function gesture(ids,begin){if(JUCE)JUCE.emitEvent('gesture',{ids:ids,begin:!!be
 var irEvent=null,shortened=0,sceneSeen=false;
 function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},from=twSnap(),settle=false;
  if(u.bpm!=null)st.bpm=+u.bpm||0;
+ if(u.tempo!=null)st.bpm=st.tempo=lastUi.tempo=+u.tempo||0;/* the standalone app's own */
  if(u.newer!=null){var nw=!!u.newer;if(nw&&!st.savedByNewer){st.hint=null;st.note='<b>Saved by a newer Drenched.</b> This version plays the session differently, and keeps what it saved untouched until you change it.';}st.savedByNewer=nw;}
  if(u.shortened!=null){var sh=+u.shortened||0;if(sh>0&&sh!==shortened){st.hint=null;
    st.note='<b>Shortened to '+sh.toFixed(1)+' s.</b> The 32-bit version only has memory for this much of a surround reverb at this sample rate. The 64-bit version plays it in full.';}
@@ -87,8 +88,9 @@ function applyFromHost(msg){if(!msg)return;var p=msg.params||{},u=msg.ui||{},fro
    peak mark holds for a moment, then falls; a side that reaches full scale lights its lamp for
    two seconds. The held peaks and the lamps are kept in the state, so a redraw shows them too. */
 function heldPeak(k,v,now){var h=st.mh[k];if(!h||v>=h.v){st.mh[k]={v:v,t:now};return v;}var over=now-h.t-1200;if(over>0){h.v-=over*0.024;h.t=now-1200;if(h.v<=v){h.v=v;h.t=now;}}return h.v;}
-/* the host's tempo changed: a synced pre-delay shows its new length */
-function onTempo(m){if(!m)return;var b=+m.bpm||0;if(b===st.bpm)return;st.bpm=b;if(preSynced(st)||gateSynced(st)||echoSynced(st))schedule();}
+/* the host's tempo changed: a synced pre-delay shows its new length. The app's own is set here (desk.js),
+   and what the plugin says of it only repeats that, late while it is being turned. */
+function onTempo(m){if(!m||st.app)return;var b=+m.bpm||0;if(b===st.bpm)return;st.bpm=b;if(preSynced(st)||gateSynced(st)||echoSynced(st))schedule();}
 function onMeters(m){if(!m)return;if(m.cpu)updateLoad(m.cpu);if(m.inL==null)return;st.inL=+m.inL;st.inR=+m.inR;st.outL=+m.outL;st.outR=+m.outR;
  var now=Date.now(),map={inL:st.inL,inR:st.inR,outL:st.outL,outR:st.outR},held={};
  for(var k in map){held[k]=heldPeak(k,map[k],now);if(map[k]>=-0.05)st.clip[k.slice(0,-1)]=now;}
@@ -1015,7 +1017,7 @@ function wheelTurn(e){var sc=e.deltaMode===1?40:e.deltaMode===2?800:1,dx=e.delta
  if(e.webkitDirectionInvertedFromDevice)d=-d;
  return d;}
 ['gesturestart','gesturechange','gestureend'].forEach(function(n){live.addEventListener(n,lookPinch);});
-live.addEventListener('wheel',function(e){if(lookWheel(e))return;if(e.ctrlKey||e.metaKey)return;var tg=wheelTarget(e.target);if(!tg)return;e.preventDefault();if(drag||tg.none)return;
+live.addEventListener('wheel',function(e){if(lookWheel(e)||deskWheel(e))return;if(e.ctrlKey||e.metaKey)return;var tg=wheelTarget(e.target);if(!tg)return;e.preventDefault();if(drag||tg.none)return;
  var d=wheelTurn(e);if(!d)return;var fine=e.shiftKey,notch=e.deltaMode!==0||Math.abs(d)>=40;
  if(wheel&&wheel.id!==tg.id)endWheel();
  if(!wheel){wheel={id:tg.id,ids:tg.ids,n:null};gesture(tg.ids,true);}
@@ -1032,7 +1034,7 @@ live.addEventListener('wheel',function(e){if(lookWheel(e))return;if(e.ctrlKey||e
 /* Keys are heard on the whole document, so an open window still hears Tab and Escape when the
    keyboard is on the window itself. A key the page has no use for (and any with Ctrl, Alt or
    Cmd held) is left alone here, not prevented: it is the host's (see hostKey below). */
-var VALUE_FIELD='input[data-type],input[data-spk],input[data-rig]';
+var VALUE_FIELD='input[data-type],input[data-spk],input[data-rig],input[data-tempo]';
 document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:10,PageDown:-10};
  if(e.key==='Tab'&&!e.ctrlKey&&!e.altKey&&!e.metaKey){var dw=topDialog();
   if(!dw){var all=leftAt&&live.contains(leftAt)&&document.activeElement===document.body?tabStops(live):[],on=all[all.indexOf(leftAt)+(e.shiftKey?-1:1)];if(on&&all.indexOf(leftAt)>=0){e.preventDefault();on.focus({focusVisible:true});}return;}
@@ -1176,7 +1178,8 @@ live.addEventListener('input',function(e){var k=e.target.getAttribute&&e.target.
 var peekHov=null,peekFoc=null;
 function peekOf(el){return el&&el.closest&&live.contains(el)?controlOf(el):null;}
 function controlOf(el){if(el.closest('.tip'))return st.tag?st.tag.p:null;
- var n=el.closest('[data-node],[data-knob],input[data-type],[data-drag],[data-eqn],[data-act],svg[data-decay]');if(!n||n.closest('[role="dialog"]'))return null;
+ var n=el.closest('[data-node],[data-knob],input[data-type],[data-drag],[data-eqn],[data-act],[data-help],svg[data-decay]');if(!n||n.closest('[role="dialog"]'))return null;
+ if(n.hasAttribute('data-help'))return {act:n.getAttribute('data-help')};/* no button, but it has a sentence as they do */
  if(n.hasAttribute('data-node'))return {k:'decay',band:+n.getAttribute('data-node')};
  if(n.hasAttribute('data-knob'))return {k:n.getAttribute('data-knob')};
  if(n.hasAttribute('data-type')){var ty=n.getAttribute('data-type');return ty==='band'?{k:'decay',band:+n.getAttribute('data-i')}:P[ty]?{k:ty}:null;}
@@ -1207,7 +1210,7 @@ function tagKey(){return peekVis&&!drag&&st.helpTags!==false?helpKey(st.peek):nu
 function tagPlan(){clearTimeout(tagT);var key=tagKey();if(tagEsc&&tagEsc!==key)tagEsc=null;
  if(!key||tagEsc===key){if(st.tag)tagT=setTimeout(hideTag,150);return;}
  if(st.tag&&st.tag.key===key)return;
- var el=peekSrc&&peekSrc.closest?peekSrc.closest('[data-knob],input[data-type],[data-act]'):null;if(!el)return;
+ var el=peekSrc&&peekSrc.closest?peekSrc.closest('[data-knob],input[data-type],[data-act],[data-help]'):null;if(!el)return;
  var d=(st.tag||Date.now()-tagWarm<1500)?100:700;
  tagT=setTimeout(function(){if(tagKey()!==key)return;tagEl=tagAnchor(el);st.tag={key:key,p:st.peek,hid:tipHidden(key)};st.tagVal=false;tagWarm=Date.now();renderLive();},d);}
 /* the whole control, not the part of it under the pointer: a numeric control's knob and its value share one tag */
@@ -1230,7 +1233,7 @@ function tagFit(){var d=live.querySelector('.tip');if(!d)return;var sc=live.firs
  d.classList.toggle('up',up);d.classList.toggle('dn',!up);}
 /* every control's aria-describedby points at its sentence, tags on or off (the sentences are in
    #help-desc, outside the page that is redrawn) */
-function describeControls(sc){var els=sc.querySelectorAll('[data-knob][role="slider"],input[data-type],button[data-act],[data-act][role]');
+function describeControls(sc){var els=sc.querySelectorAll('[data-knob][role="slider"],input[data-type],button[data-act],[data-act][role],[data-help]');
  for(var i=0;i<els.length;i++){var el=els[i];if(el.closest('[role="dialog"]'))continue;var key=helpKey(controlOf(el));if(key)el.setAttribute('aria-describedby','hd-'+key.replace(':','-'));}}
 function describeAll(){var box=document.getElementById('help-desc');if(!box)return;box.innerHTML=Object.keys(HELP).map(function(k){var h=HELP[k];return '<span id="hd-'+k.replace(':','-')+'">'+esc(h.tip||(h.v?Object.keys(h.v).map(function(v){return h.v[v];}).join(' '):''))+'</span>';}).join('');}
 describeAll();
@@ -1253,8 +1256,8 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'note':st.noteOpen=st.noteOpen===v?null:v;break;
   case 'brwlvl':st.lvl=st.lvl>0?0:1;st.hint='lvl';st.note=null;break;
   // on, it starts on the note nearest the gate there was, or a quarter note when it was off
-  case 'decaybeats':{var db=decayBeats(st);if(!db){st.hint=null;st.note=forApp('<b>No tempo from the host yet.</b> Play the song, or type the decay you want.','<b>There is no tempo here.</b> Type the decay you want.');break;}
-   setDecayBeats(st,db);st.hint=null;st.note='<b>The tail rings for '+db+(db===1?' beat':' beats')+'</b> at '+(+(+st.bpm).toFixed(2))+' BPM. Click again for the next length.';break;}
+  case 'decaybeats':{var db=decayBeats(st);if(!db){st.hint=null;st.note=forApp('<b>No tempo from the host yet.</b> Play the song, or type the decay you want.','<b>No tempo is set.</b> Set one at the bottom of the window, or type the decay you want.');break;}
+   setDecayBeats(st,db);st.hint=null;st.note='<b>The tail rings for '+db+(db===1?' beat':' beats')+'</b> at '+bpmText(st.bpm)+'. Click again for the next length.';break;}
   case 'gatesync':st.gateNote=gateSynced(st)?0:st.gate>0?preNearestNote(st.gate,st.bpm):12;st.hint=gateSynced(st)?'gateNote':'gate';st.note=null;break;
   case 'echosync':st.echoNote=echoSynced(st)?0:preNearestNote(st.echoT,st.bpm);st.hint=echoSynced(st)?'echoNote':'echoT';st.note=null;break;
   case 'ducksc':st.duckSc=st.duckSc>0?0:1;st.hint='duckSc';st.note=null;break;
@@ -1401,7 +1404,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
 /* the host may hand us a context menu on right click; the interface has none */
 live.addEventListener('contextmenu',function(e){e.preventDefault();});
 
-rigEnv.live=live;rigEnv.JUCE=JUCE;rigEnv.render=renderLive;rigEnv.sync=sync;rigEnv.schedule=schedule;rigEnv.typed=typedNumbers;rigEnv.play=brwPlay;rigEnv.still=reduced;rigEnv.turn=wheelTurn;
+rigEnv.live=live;rigEnv.JUCE=JUCE;rigEnv.render=renderLive;rigEnv.sync=sync;rigEnv.syncUi=syncUi;rigEnv.schedule=schedule;rigEnv.typed=typedNumbers;rigEnv.play=brwPlay;rigEnv.still=reduced;rigEnv.turn=wheelTurn;
 rigEnv.mac=MAC;rigEnv.capture=capFollow;rigEnv.closeTips=closeTour;rigEnv.note=function(html,bad){st.hint=null;st.note=html;if(bad)errNote=html;};
 /* ---- start ---- */
 /* Without the plugin (a browser preview) a few recorded spaces stand in for the library, as

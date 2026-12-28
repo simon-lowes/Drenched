@@ -38,14 +38,10 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     void visibilityChanged() override;
-    void focusGained (FocusChangeType) override;
 
 private:
     /** Takes a width, or what there is room for on the screen this point is on. */
     void open (int width, juce::Point<int> where);
-
-    /** Hands the keyboard on to the page, if this window has it. */
-    void keyboardToPage();
 
     juce::WebBrowserComponent::Options pageOptions();
     juce::WebBrowserComponent::Options makeOptions();

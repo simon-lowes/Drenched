@@ -67,11 +67,12 @@ The app is Drenched in a window of its own, which opens where you left it. Drag 
 
 - **Input** plays your computer's audio input through the space: a microphone, or whatever is plugged into an audio interface. It is off when you first open the app, so that your speakers can't feed back into a microphone. Use headphones before you switch it on. The strip then shows which input it hears and how loud that is.
 - **Test sound** repeats a short dry recording through the space until you press it again, and the menu beside it chooses the recording (see [Hearing a space without your DAW playing](#hearing-a-space-without-your-daw-playing)).
+- **The tempo** is the one that notes for the [pre-delay](#pre-delay-in-time-with-the-song), the gate and the echo are counted at, from 20 to 400 BPM. Type it, or press **Tap** on the beat, four times or more. In its field the up and down arrow keys and the mouse wheel change it by one, or by a tenth with Shift. It belongs to the session. One that was saved before the app had a tempo shows **No tempo** and plays as it did until you set one.
 - **New session** starts afresh, with your own [preset](#presets) if you have chosen one to start with. **Save...** keeps all your settings in a file, and **Open...** brings them back. You are never asked whether to keep what you had: **Go back** returns to the settings from before you started or opened a session, and pressed again, to the later ones. If you just close the app, it opens again with the settings you left.
-- **The output** Drenched plays through, and its sample rate.
+- **The output** Drenched plays through.
 - **Audio settings** opens a window where you pick the output, the input, their channels, the sample rate and the buffer size. Leave the output and the input on **The system's own** and Drenched follows your computer, for example when you plug in headphones. One you pick yourself is used again whenever it is connected. On Windows there is **Driver** too.
 
-From the keyboard, the space bar starts and stops the test sound. Ctrl+N, Ctrl+O and Ctrl+S start, open and save a session, and Ctrl and the comma open Audio settings (Cmd on a Mac).
+From the keyboard, the space bar starts and stops the test sound, and T taps the tempo. Ctrl+N, Ctrl+O and Ctrl+S start, open and save a session, and Ctrl and the comma open Audio settings (Cmd on a Mac).
 
 While the input is off, the app doesn't open it at all. So macOS asks whether Drenched may use the microphone only when you first switch the input on (to macOS, every audio input is a microphone). Choose **Allow**, or the app hears nothing. You can change it later in System Settings > Privacy & Security > Microphone, and macOS may ask again after you install a newer build. Bluetooth headphones also keep their full sound this way, which most lose while their own microphone is in use.
 
@@ -260,7 +261,7 @@ The small **note button** beside Pre-delay, in every look and in Stage, locks th
 
 T is a triplet (two thirds of the note) and D dotted (one and a half times it). Sync starts on the note nearest the milliseconds you had, and you can type a note into the value ("1/8", "1/8 dotted", "1/8.", "1/4T", "1/16 triplet"), or milliseconds to get the note nearest them. Hover over the value to see how long the note is at the current tempo. It follows tempo changes as the song plays, and in an offline bounce; a synced pre-delay can be up to 2 seconds, longer than the 250 ms you can set by hand. Click the note button again to go back to the milliseconds you had.
 
-With no tempo from the host (some standalone uses), Pre-delay plays the milliseconds set. Sessions from before note values, saved with sync on, show "≈1/64" and play as they did: the milliseconds rounded to the nearest 64th note. Turn the control to choose a note.
+With no tempo from the host, Pre-delay plays the milliseconds set. The app that needs no DAW has [a tempo of its own](#using-the-app-without-a-daw) for this and for the notes of the decay, the gate and the echo. Sessions from before note values, saved with sync on, show "≈1/64" and play as they did: the milliseconds rounded to the nearest 64th note. Turn the control to choose a note.
 
 ### Decay in time with the song
 
