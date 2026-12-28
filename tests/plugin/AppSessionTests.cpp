@@ -157,10 +157,34 @@ TEST_CASE ("Sessions are looked for where the last one was, and always in a fold
     CHECK (app.session.startingFolder().isDirectory());
 }
 
-TEST_CASE ("A session that can't be saved says so", "[appsession]")
+TEST_CASE ("A session that can't be saved says so, and the one saved before it stays whole", "[appsession]")
 {
     App app;
-    app.session.save (app.fileWith ("a file", {}).getChildFile ("in it.drenchedsession"));
-    CHECK (app.failed());
-    CHECK (app.settings.getValue ("lastStateFile").isEmpty());
+
+    SECTION ("where there is no folder")
+    {
+        app.session.save (app.fileWith ("a file", {}).getChildFile ("in it.drenchedsession"));
+        CHECK (app.failed());
+        CHECK (app.settings.getValue ("lastStateFile").isEmpty());
+    }
+
+   #if JUCE_LINUX
+    SECTION ("on a full disk")
+    {
+        const auto file = app.folder.getChildFile ("Choir.drenchedsession");
+        app.session.save (file);
+        REQUIRE_FALSE (app.failed());
+        app.plugin.setting = 9;
+
+        {
+            const testing::FullDisk full (10);
+            app.session.save (file);
+        }
+
+        CHECK (app.failed());
+        CHECK (app.folder.getNumberOfChildFiles (juce::File::findFilesAndDirectories) == 1);
+        app.session.open (file);
+        CHECK (app.plugin.setting == 7);
+    }
+   #endif
 }

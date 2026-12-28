@@ -380,6 +380,22 @@ TEST_CASE ("A picture given to an impulse response is kept beside it under its n
         CHECK (f.root.getChildFile ("Room.jpg").isDirectory());
     }
 
+   #if JUCE_LINUX
+    SECTION ("on a full disk it keeps the picture it had")
+    {
+        const auto other = photoOf (24, 32, [] (float, float y) { return juce::Colour::greyLevel (y); }).toJpeg (0.9f);
+
+        {
+            const testing::FullDisk full (100);
+            CHECK_FALSE (ownPicture::keep (hall, other, why));
+        }
+
+        CHECK (why.contains ("couldn't be saved"));
+        CHECK ((bytesOf (f.root.getChildFile ("Hall far.jpg")) == jpeg));
+        CHECK (f.root.getNumberOfChildFiles (juce::File::findFilesAndDirectories) == 2);
+    }
+   #endif
+
     SECTION ("a set, and a name that begins like a home folder")
     {
         f.add ("Church L.wav");

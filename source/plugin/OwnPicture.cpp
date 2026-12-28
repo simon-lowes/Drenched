@@ -2,6 +2,7 @@
 
 #include "MovedFiles.h"
 #include "SplitFiles.h"
+#include "WholeFile.h"
 
 #include <algorithm>
 #include <vector>
@@ -173,7 +174,7 @@ bool keep (const juce::File& impulseResponse, const juce::MemoryBlock& jpeg, juc
     const juce::TemporaryFile written (picture, juce::TemporaryFile::useHiddenFile);
 
     // Whole first, so that a full disk costs nobody the picture they had.
-    if (! folder.isDirectory() || ! written.getFile().replaceWithData (jpeg.getData(), jpeg.getSize()))
+    if (! folder.isDirectory() || ! wholeFile::write (written.getFile(), jpeg))
     {
         why = "The picture couldn't be saved in " + folder.getFullPathName() + ". Is the disk full, or the folder one that can't be changed?";
         return false;

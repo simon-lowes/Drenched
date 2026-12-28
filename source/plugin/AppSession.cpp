@@ -1,5 +1,6 @@
 #include "AppSession.h"
 #include "Presets.h"
+#include "WholeFile.h"
 
 #include <utility>
 
@@ -77,9 +78,7 @@ void AppSession::save (const juce::File& chosen)
     if (! file.hasFileExtension (extension))
         file = file.getSiblingFile (file.getFileName() + extension).getNonexistentSibling();
 
-    const auto session = settingsNow();
-
-    if (! file.replaceWithData (session.getData(), session.getSize()))
+    if (! wholeFile::write (file, settingsNow()))
         return say (file.getFileName() + " can't be saved there.", "Choose another folder, or make room on the disk.", true);
 
     settings.setValue (lastFileKey, file.getFullPathName());
