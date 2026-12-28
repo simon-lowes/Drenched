@@ -5,7 +5,10 @@ A web view that hasn't loaded its page, or can't be had at all, leaves one flat 
 one. The interface has a photograph or an illustration of a space in every look, so its picture holds
 thousands of colours. Nothing but Python's own library, so that it runs on any CI machine.
 
-    check-window.py PICTURE.png
+    check-window.py PICTURE.png [BEFORE.png]
+
+With a picture of the same window from before, it says instead how much of it has changed, and whether that
+is as much as a window opening within it changes.
 """
 
 import struct
@@ -16,6 +19,7 @@ from collections import Counter
 LEAST_WIDE, LEAST_HIGH = 900, 570   # the interface is 1200 by 760 at its usual size; a small screen shrinks it
 LEAST_COLOURS = 3000
 MOST_FLAT = 0.6                     # how much of the window its commonest colour may take
+LEAST_CHANGED = 0.1                 # the interface's own windows take a quarter of it and more
 
 
 def pixels (path):
@@ -69,7 +73,25 @@ def pixels (path):
         yield width, height, [bytes (row[x:x + 3]) for x in range (0, line, step)]
 
 
+def changed (path, before):
+    """How much of the window isn't what it was."""
+    differ = total = 0
+
+    for (_, _, row), (_, _, old) in zip (pixels (path), pixels (before)):
+        total += len (row)
+
+        if row != old:
+            differ += sum (max (abs (a - b) for a, b in zip (now, then)) > 12 for now, then in zip (row, old))
+
+    return differ / total
+
+
 def main():
+    if len (sys.argv) > 2:
+        share = changed (*sys.argv[1:3])
+        print (f'{share:.0%} of the window has changed')
+        return 0 if share >= LEAST_CHANGED else 1
+
     colours = Counter()
 
     for width, height, row in pixels (sys.argv[1]):
