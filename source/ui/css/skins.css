@@ -21,7 +21,7 @@
 html,body{margin:0;height:100%;background:#000;overflow:hidden;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
 body{font:14px system-ui,sans-serif;color:#eee}
 #live{position:absolute;inset:0;overflow:hidden}
-#live>.screen{position:absolute;left:0;top:0;transform-origin:0 0}
+#live>.screen,#live>.desk{position:absolute;left:0;top:0;transform-origin:0 0}
 /* Shown while a file is dragged over the window, whatever the skin. */
 #corner{position:fixed;right:0;bottom:0;width:16px;height:16px;z-index:90;cursor:nwse-resize;touch-action:none;clip-path:polygon(100% 0,100% 100%,0 100%);background:repeating-linear-gradient(135deg,transparent 0 2.6px,#808080 2.6px 3.8px)}
 #drop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.62);pointer-events:none;z-index:100}
@@ -148,6 +148,7 @@ body{font:14px system-ui,sans-serif;color:#eee}
 .cap .seg button{border:0;background:transparent;padding:6px 13px;font:12px var(--fnum,var(--fui));color:var(--tx2)}
 .cap .seg button+button{border-left:1px solid var(--ln)}
 .cap .seg button[aria-checked="true"]{background:var(--r);color:var(--ac)}
+.s-section .cap .seg button[aria-checked="true"]{color:#FF8E68}/* its accent is too dark for small words on that blue */
 .cap .seg button:disabled{cursor:default}
 .cap .seg button:disabled:not([aria-checked="true"]){opacity:.5}
 .cap .cst{min-height:44px;margin-top:16px;padding-top:12px;border-top:1px solid var(--ln);color:var(--tx2);display:flex;flex-direction:column;gap:6px}
@@ -361,7 +362,33 @@ button .ovr,.stg-ct .row span .ovr{margin-left:7px;width:6px;height:6px}
 .th-a .sl{flex:none;width:170px}.th-a .ro{width:52px;height:26px;text-align:right}
 .thd .lk-b{flex:none;height:32px;padding:0 14px;border:1px solid var(--ln);border-radius:999px;background:transparent;color:var(--tx);font:12px var(--fui)}.thd .lk-b:hover{border-color:var(--ac)}
 .th-s{display:flex;align-items:center;gap:8px;flex:none;margin-left:6px;color:var(--tx2);font-size:12px;white-space:nowrap}.th-s select{height:32px;font:12.5px var(--fui)}
-.thd .cft .cgo{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:104px;height:32px;padding:0 16px;white-space:nowrap}
+/* ---- the standalone app: the strip under the screen, and Audio settings (desk.js) ---- */
+.desk{display:flex;align-items:center;gap:14px;box-sizing:border-box;width:1200px;height:36px;padding:0 26px 0 14px;border-top:1px solid var(--ln);background:var(--g);font-size:12px;white-space:nowrap}
+.desk>div{display:flex;align-items:center;gap:6px;flex:none;height:24px}
+.desk>div+div{padding-left:14px;border-left:1px solid var(--ln)}
+/* the two ends share what the middle leaves, and cut a long name short */
+.desk>.dk-e{flex:1 1 0;gap:10px;min-width:0}.desk>.out{flex-grow:1.2;justify-content:flex-end}
+.desk em{overflow:hidden;text-overflow:ellipsis;color:var(--tx2);font-style:normal}.desk em.bad{color:var(--warn)}
+.desk .out>*{flex:none}.desk .out>em{flex:0 1 auto;min-width:0}.desk .out>span{color:var(--tx2)}
+.desk select{height:24px;font:12px var(--fui)}
+/* a window over the screen darkens the strip with it */
+.desk[inert]::after{content:'';position:absolute;inset:-1px 0 0;background:rgba(0,0,0,.55)}
+.dk-b{display:inline-flex;align-items:center;gap:6px;flex:none;height:24px;padding:0 9px;border:1px solid var(--ln);border-radius:var(--rad,6px);background:transparent;font-size:12px;white-space:nowrap}
+.dk-b:hover{border-color:var(--tx2)}.dk-b[aria-pressed="true"]{border-color:var(--ac)}
+.dk-b[aria-disabled="true"],.dk-b:disabled{border-color:var(--ln);opacity:.5;cursor:default}
+.dk-m{flex:none;width:48px;height:5px;border-radius:3px;background:var(--r);overflow:hidden}
+.dk-m i{display:block;height:100%;background:var(--mtr,var(--ac))}
+.sw{display:inline-flex;align-items:center;gap:8px;min-width:0;height:24px;padding:0;border:0;background:none;color:var(--tx);font-size:inherit}
+.sw i{position:relative;flex:none;width:26px;height:14px;border:1px solid var(--tx2);border-radius:7px}
+.sw i::after{content:'';position:absolute;left:2px;top:2px;width:8px;height:8px;border-radius:50%;background:var(--tx2)}
+.sw[aria-checked="true"] i{border-color:var(--ac);background:var(--ac)}.sw[aria-checked="true"] i::after{left:14px;background:var(--onac,#111)}
+.aud-m{margin-top:14px;padding:10px 14px;border:1px solid var(--warn);border-radius:var(--rad2,6px)}.aud-m b{font-weight:600}.cap .aud-m p{margin-top:3px}
+.aud-c{display:flex;align-items:center;gap:8px;min-width:0}.aud-c+.aud-c{grid-column:2;gap:14px}
+.aud-c select{flex:none;max-width:140px;height:32px;font:12.5px var(--fui);text-overflow:ellipsis}.aud-c select:first-child{flex:0 1 356px;min-width:0;max-width:none}
+.cap .aud-w{min-height:340px}
+.aud .cft{margin-top:18px;padding-top:14px;border-top:1px solid var(--ln)}.aud .th-s{margin-left:0}
+.cap-m{display:flex;align-items:center;gap:12px;min-width:0}.cap-m b{overflow:hidden;text-overflow:ellipsis;font-weight:500;white-space:nowrap}
+.thd .cft .cgo,.aud .cft .cgo{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:104px;height:32px;padding:0 16px;white-space:nowrap}
 /* Mics: the room plan beside the rig, in the look's own tokens */
 .rmd .cbox{width:1120px;padding:18px 22px 16px}
 .rmd h2 small{margin-left:12px;font:13px var(--fui);color:var(--tx2);letter-spacing:0}

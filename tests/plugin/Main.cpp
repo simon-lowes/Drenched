@@ -9,6 +9,14 @@
 #include <cstdlib>
 #include <iostream>
 
+#if JUCE_LINUX
+ #include <xcb/xcb.h>
+
+ #include <cstdint>
+ #include <memory>
+ #include <string_view>
+#endif
+
 namespace
 {
     /** JUCE's assertions, and the leaks its leak detector finds, reach the logger in a
@@ -43,6 +51,28 @@ namespace
         std::atomic<int> unexpected { 0 };
         std::atomic<bool> finished { false };
     };
+
+   #if JUCE_LINUX
+    /** JUCE asks the X server for names that every window manager brings, and the server ends
+        a program that uses one it doesn't know. Under Xvfb, where the tests that open a window
+        run, there is no window manager, so the tests bring the names. They last for as long as
+        somebody is connected to the server, so this is. */
+    class WindowManagersNames final
+    {
+    public:
+        WindowManagersNames()
+        {
+            for (const std::string_view name : { "WM_PROTOCOLS", "WM_STATE", "_NET_WM_STATE" })
+            {
+                const auto asked = xcb_intern_atom (server.get(), false, static_cast<std::uint16_t> (name.size()), name.data());
+                std::free (xcb_intern_atom_reply (server.get(), asked, nullptr));
+            }
+        }
+
+    private:
+        std::unique_ptr<xcb_connection_t, decltype (&xcb_disconnect)> server { xcb_connect (nullptr, nullptr), &xcb_disconnect };
+    };
+   #endif
 }
 
 /** The tests run on the message thread, as a host calls a plugin's state and setup
@@ -81,6 +111,10 @@ int main (int argc, char* argv[])
     // Never deleted: the leak detector reports once main has returned.
     static auto* const log = new AssertionLog();
     juce::Logger::setCurrentLogger (log);
+
+   #if JUCE_LINUX
+    const WindowManagersNames names;
+   #endif
 
     auto result = 0;
 

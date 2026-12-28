@@ -167,8 +167,16 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 <h2 id="finding-it-in-your-host">Finding it in your host</h2>
 <p>If Drenched doesn’t appear, rescan plug-ins in your host. Logic Pro lists it under Audio Units &gt; Drenched.</p>
 <h2 id="using-the-app-without-a-daw">Using the app without a DAW</h2>
-<p>The app plays your computer’s audio input through Drenched. It starts with the input muted, so that your loudspeakers can’t feed back into a microphone. To play through it, click <strong>Options</strong> at the top left of its window, choose <strong>Audio/MIDI Settings</strong> and untick <strong>Mute audio input</strong>. That window is also where you pick the input, the output and the buffer size.</p>
-<p>While the input is muted, the app doesn’t open it at all. So macOS asks whether Drenched may use the microphone only when you first switch the input on (to macOS, every audio input is a microphone). Choose <strong>Allow</strong>, or the app hears nothing. You can change it later in System Settings &gt; Privacy &amp; Security &gt; Microphone, and macOS may ask again after you install a newer build. Bluetooth headphones also keep their full sound this way, which most lose while their own microphone is in use.</p>
+<p>The app is Drenched in a window of its own. A strip along the bottom of it sees to what a DAW would:</p>
+<ul>
+<li><strong>Input</strong> plays your computer’s audio input through the space: a microphone, or whatever is plugged into an audio interface. It is off when you first open the app, so that your speakers can’t feed back into a microphone. Use headphones before you switch it on. The strip then shows which input it hears and how loud that is.</li>
+<li><strong>Test sound</strong> repeats a short dry recording through the space until you press it again, and the menu beside it chooses the recording (see <a href="#hearing-a-space-without-your-daw-playing">Hearing a space without your DAW playing</a>).</li>
+<li><strong>New session</strong> starts afresh, with your own <a href="#presets">preset</a> if you have chosen one to start with. <strong>Save…</strong> keeps all your settings in a file, and <strong>Open…</strong> brings them back. You are never asked whether to keep what you had: <strong>Go back</strong> returns to the settings from before you started or opened a session, and pressed again, to the later ones. If you just close the app, it opens again with the settings you left.</li>
+<li><strong>The output</strong> Drenched plays through, and its sample rate.</li>
+<li><strong>Audio settings</strong> opens a window where you pick the output, the input, their channels, the sample rate and the buffer size. Leave the output and the input on <strong>The system’s own</strong> and Drenched follows your computer, for example when you plug in headphones. One you pick yourself is used again whenever it is connected. On Windows there is <strong>Driver</strong> too.</li>
+</ul>
+<p>From the keyboard, the space bar starts and stops the test sound. Ctrl+N, Ctrl+O and Ctrl+S start, open and save a session, and Ctrl and the comma open Audio settings (Cmd on a Mac).</p>
+<p>While the input is off, the app doesn’t open it at all. So macOS asks whether Drenched may use the microphone only when you first switch the input on (to macOS, every audio input is a microphone). Choose <strong>Allow</strong>, or the app hears nothing. You can change it later in System Settings &gt; Privacy &amp; Security &gt; Microphone, and macOS may ask again after you install a newer build. Bluetooth headphones also keep their full sound this way, which most lose while their own microphone is in use.</p>
 <h1 id="first-look">First look</h1>
 <p>A new instance opens on the first recorded space, St Paul’s Hall, with the decay graph showing that room’s measured decay. You can have new instances open with a <a href="#presets">preset</a> of your choice instead. The default look is <strong>Aperture</strong>; there are eleven others (see <a href="#looks">Looks</a>), and every one has the same controls.</p>
 <p>The first time Drenched opens on a computer it offers the <strong>Tips</strong>: twelve short cards, one at a time, each lighting the control it is about (the space, the decay graph, typing a value, Freeze, Bypass, A and B, locks, All parameters, the windows, the strip and the look), in the look you have open. <strong>Show me</strong> starts them, <strong>Not now</strong> skips them, and they are not offered again. Next, Back, the arrow keys and Escape move through them. To see them again at any time, press <strong>?</strong> or click <strong>Tips</strong> in the Spaces window’s tools; in Stage view the tips are about Stage.</p>
@@ -280,7 +288,7 @@ th, td, h1 { border-color: #3a3e43; } a { color: #8cb8ec; }
 <p>You can listen to spaces with your DAW stopped, before there is anything on the track. A play button puts a short dry recording through the reverb:</p>
 <ul>
 <li><strong>On a row of the Spaces browser</strong> it chooses that space and plays the recording once, then lets the room ring out. <strong>Your own IRs</strong> has the same button on each file.</li>
-<li><strong>Beside the arrows</strong>, in Studio and in Stage, and beside the search in <strong>Presets</strong>, it repeats the recording until you press it again, with a pause of up to four seconds for the room to ring. Step through spaces, load presets, turn a control or move a mic while it goes on. A space you change to is heard once it has loaded.</li>
+<li><strong>Beside the arrows</strong>, in Studio and in Stage, and beside the search in <strong>Presets</strong>, it repeats the recording until you press it again, with a pause of up to four seconds for the room to ring. Step through spaces, load presets, turn a control or move a mic while it goes on. A space you change to is heard once it has loaded. In the standalone app, <strong>Test sound</strong> at the bottom of the window and the space bar do the same.</li>
 </ul>
 <p><strong>Test sound</strong>, at the top of the Spaces browser, chooses what plays, and the choice is kept on this computer:</p>
 <table>
@@ -864,7 +872,7 @@ I/O</strong> ticked on the track unless you want these outputs: without it, Ardo
 <h2 id="capture-a-space">Capture a space</h2>
 <p>Records a real room as an impulse response. It is saved as a dated WAV in <strong>Documents/Drenched/Captures</strong> and plays straight away. Beside <strong>Record with</strong>, choose between:</p>
 <ul>
-<li><strong>This track</strong>, when Drenched is in the room: it plays the sweep and records the microphones itself.</li>
+<li><strong>This track</strong> (<strong>This computer</strong> in the standalone app), when Drenched is in the room: it plays the sweep and records the microphones itself.</li>
 <li><strong>A recorder or phone</strong>, when it isn’t: you take the sweep there as a sound file and bring back a recording.</li>
 </ul>
 <table>
@@ -909,8 +917,9 @@ I/O</strong> ticked on the track unless you want these outputs: without it, Ardo
 </tbody>
 </table>
 <h3 id="on-this-track">On this track</h3>
-<p>Put Drenched on a track whose input is the room microphone (in the standalone app, choose your interface’s input and <a href="#using-the-app-without-a-daw">switch it on</a>). One or two microphones are used. For a sweep, turn input monitoring on and set the speakers to a comfortable level; while it runs, the outputs play only the sweep. For a clap, clap once sharply where the sound should come from, then keep still while the room rings out.</p>
+<p>Put Drenched on a track whose input is the room microphone. One or two microphones are used. For a sweep, turn input monitoring on and set the speakers to a comfortable level; while it runs, the outputs play only the sweep. For a clap, clap once sharply where the sound should come from, then keep still while the room rings out.</p>
 <p>Click <strong>Start capture</strong>; <strong>Stop capture</strong> cancels. Drenched tells you if the mic heard almost nothing or a sweep clipped. Changing audio settings mid-capture drops the take.</p>
+<p>In the standalone app the window shows which microphone it will record, and <strong>Audio settings</strong> beside it picks another. Drenched switches the input on for the capture and off again afterwards.</p>
 <h3 id="with-a-recorder-or-phone">With a recorder or phone</h3>
 <ol type="1">
 <li>Click <strong>Save the sweep</strong>. Drenched saves it as a WAV in <strong>Documents/Drenched/Sweeps</strong> and shows you the folder. Copy it to whatever will play it in the room.</li>

@@ -30,7 +30,8 @@ const WINDOW_ONLY = new Set (['abback', 'abcopy', 'brwclear', 'brwfav', 'brwkind
     'tournext', 'tourskip', 'micadd', 'grpadd', 'micpick', 'micsolo', 'micinvert', 'micremove', 'grpremove', 'grpout', 'spotget', 'rigundo',
     'taghide', 'tagshow', 'tipsshow', 'thing', 'thingoff', 'thingplay', 'wfview']);
 
-const sentences = (e) => [e.tip, e.on, ...(e.v ? Object.values (e.v) : [])].filter (s => s != null);
+// app: the same as the standalone app says it, where a sentence speaks of a DAW
+const sentences = (e) => [e.tip, e.on, ...(e.v ? Object.values (e.v) : []), ...(e.app ? [e.app.tip, e.app.on] : [])].filter (s => s != null);
 
 test ('help.js is plain ASCII data', () =>
 {
@@ -44,8 +45,8 @@ test ('every parameter and every button on the screen has a sentence', () =>
         assert.ok (HELP[k] && HELP[k].tip, 'no help for parameter ' + k);
 
     const acts = new Set();
-    for (const f of ['engine.js', 'app.js', 'rig.js', 'look.js', 'through.js'])
-        for (const m of read (f).matchAll (/data-act="([a-z]+)"|\btool\('([a-z]+)'/g))
+    for (const f of ['engine.js', 'app.js', 'rig.js', 'look.js', 'through.js', 'desk.js'])
+        for (const m of read (f).matchAll (/data-act="([a-z]+)"|\b(?:tool|deskBtn)\('([a-z]+)'/g))
             acts.add (m[1] || m[2]);
     acts.add ('toggle'); // toggle reads its parameter's entry
     for (const a of acts)
@@ -72,8 +73,9 @@ test ('each sentence fits the tag: one sentence, 75 characters or fewer, ending 
             assert.doesNotMatch (s, /\. [A-Z]/, k + ': more than one sentence: "' + s + '"');
             assert.match (s, /^[\x20-\x7e’]*$/, k + ': only ASCII and the apostrophe: "' + s + '"');
         }
-        if (e.more)
-            assert.match (e.more, /\.$/, k + ': more ends with a full stop');
+        for (const more of [e.more, e.app && e.app.more])
+            if (more)
+                assert.match (more, /\.$/, k + ': more ends with a full stop');
     }
 });
 

@@ -759,8 +759,9 @@ jobs:
           }
 
           # The installed app opened as a tester opens it: its window must show the interface, drawn by the
-          # system's web view. The picture is kept, so that somebody without Windows can look at it.
-          powershell -NoProfile -ExecutionPolicy Bypass -File .github\scripts\see-app.ps1 -App "${env:ProgramFiles}\Drenched\Drenched.exe" -Picture "$env:RUNNER_TEMP\window\drenched-on-windows.png"
+          # system's web view. The pictures are kept, so that somebody without Windows can look at them. Ctrl
+          # with a comma opens Audio settings.
+          powershell -NoProfile -ExecutionPolicy Bypass -File .github\scripts\see-app.ps1 -App "${env:ProgramFiles}\Drenched\Drenched.exe" -Picture "$env:RUNNER_TEMP\window\drenched-on-windows.png" -Keys '^,'
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
           # The 32-bit folder gets only the 32-bit build, or 64-bit hosts that scan both list Drenched twice.

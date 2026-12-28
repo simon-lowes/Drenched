@@ -4,6 +4,7 @@
  #define DRENCHED_LISTENER_MOVE 0
 #endif
 
+#include "AppControls.h"
 #include "ChannelLayouts.h"
 #include "DroppedFile.h"
 #include "Library.h"
@@ -177,6 +178,10 @@ public:
 
     /** The licence on this computer, shared by every instance. Message thread. */
     LicenceManager& getLicence() noexcept { return *licence; }
+
+    /** What the window offers in the standalone app alone: null in a DAW. Message thread. */
+    AppControls* app() const noexcept { return appControls; }
+    void setApp (AppControls* controls) noexcept { appControls = controls; }
 
     /** Engine-side space indices: the modelled spaces come first, then a loaded impulse
         response, then the chosen library recording. The interface and sessions use ids. */
@@ -828,6 +833,7 @@ private:
     int filesBeingRead = 0; // impulse responses chosen that don't play yet; message thread
 
     juce::SharedResourcePointer<LicenceManager> licence;
+    AppControls* appControls = nullptr;
 
     ConvolutionReverb reverb;
     std::unique_ptr<KernelBuilder> builder; // after reverb: stops before it is destroyed

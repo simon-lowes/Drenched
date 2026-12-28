@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+<!-- Drenched's icon where it is 64 pixels wide or less: one arch, and the light. See drenched.svg. -->
+<defs>
+<linearGradient id="wall" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#262a30"/><stop offset="1" stop-color="#0a0b0d"/></linearGradient>
+<linearGradient id="gold" x1="0" y1="176" x2="0" y2="610" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ffe3ab"/><stop offset=".5" stop-color="#ffb547"/><stop offset="1" stop-color="#d98a20"/></linearGradient>
+<linearGradient id="light" x1="0" y1="350" x2="0" y2="610" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#2a2016"/><stop offset=".55" stop-color="#a06c28"/><stop offset="1" stop-color="#ffecc4"/></linearGradient>
+<linearGradient id="edge" x1="0" y1="100" x2="0" y2="924" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".4" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity=".03"/></linearGradient>
+<g id="hall"><path d="M362 610V500A150 150 0 0 1 662 500V610Z" fill="url(#light)"/><path d="M230 610V500A282 282 0 0 1 794 500V610" fill="none" stroke="url(#gold)" stroke-width="84"/></g>
+<clipPath id="s0"><rect x="100" y="640" width="824" height="44"/></clipPath>
+<clipPath id="s1"><rect x="100" y="714" width="824" height="40"/></clipPath>
+</defs>
+<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#wall)"/>
+<use href="#hall"/>
+<g clip-path="url(#s0)" opacity="0.85"><use href="#hall" transform="translate(0 976) scale(1 -0.6)"/></g>
+<g clip-path="url(#s1)" opacity="0.5"><use href="#hall" transform="translate(0 976) scale(1 -0.6)"/></g>
+<rect x="102" y="102" width="820" height="820" rx="183" fill="none" stroke="url(#edge)" stroke-width="4"/>
+</svg>

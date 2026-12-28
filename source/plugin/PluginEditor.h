@@ -38,10 +38,14 @@ public:
     void paint (juce::Graphics&) override;
     void resized() override;
     void visibilityChanged() override;
+    void focusGained (FocusChangeType) override;
 
 private:
     /** Takes a width, or what there is room for on the screen this point is on. */
     void open (int width, juce::Point<int> where);
+
+    /** Hands the keyboard on to the page, if this window has it. */
+    void keyboardToPage();
 
     juce::WebBrowserComponent::Options pageOptions();
     juce::WebBrowserComponent::Options makeOptions();
@@ -84,6 +88,8 @@ private:
     void sendToDisplays (const juce::Identifier& event, const juce::var& payload);
     void sendCaptureStatus();
     void sendLicenceStatus();
+    void sendApp();
+    void keepWidth();
 
     void valueTreePropertyChanged (juce::ValueTree&, const juce::Identifier&) override;
     void valueTreeChildAdded (juce::ValueTree&, juce::ValueTree&) override;
@@ -116,6 +122,7 @@ private:
     juce::String sentSidechain;
     juce::String sentGroupOuts; // the group outputs the page was last told of, as JSON
     juce::String lastCaptureStatus;
+    juce::String sentApp; // the standalone app's controls as the page was last told of them, as JSON
 
     std::unique_ptr<juce::FileChooser> chooser;
     bool choosing = false;
@@ -123,7 +130,7 @@ private:
     // Gives the host the keys the page has no use for.
     HostKeys hostKeys;
 
-    WindowSize size;
+    WindowSize size { processor.app() != nullptr };
 
     /** Where the mouse took the page's corner, and the size of the window then. */
     juce::Point<int> cornerTakenAt;

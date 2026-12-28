@@ -141,6 +141,7 @@ void SettingsHistory::clear()
     steps.clear();
     position = 0;
     closed = true;
+    ++cleared;
 }
 
 SettingsHistory::Change SettingsHistory::undo()

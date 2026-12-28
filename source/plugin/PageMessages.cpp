@@ -211,6 +211,12 @@ const std::vector<std::pair<const char*, PageMessages::Handler>>& PageMessages::
               else if (what == "moved")  m.window.cornerDragged (Window::Corner::moved);
               else if (what == "usual")  m.window.cornerDragged (Window::Corner::usualSize);
           } },
+        // The standalone app's audio devices and sessions.
+        { "app",        [] (M& m, V v)
+          {
+              if (auto* app = m.processor.app())
+                  app->handle (v);
+          } },
         { "tipsSeen",   [] (M& m, V)   { m.window.tipsSeen(); } },
         { "prefs",      [] (M& m, V v) { m.onPrefs (v); } },
     };
@@ -276,6 +282,7 @@ void PageMessages::onReady (const juce::var&)
     historyPaused = false;
     seen = processor.currentSettings();
     seenScene = juce::roundToInt (state.getRawParameterValue (ParamIDs::scene)->load());
+    seenClears = processor.history().timesCleared();
     sentHistory = "?";
     sendHistory();
 }
@@ -316,6 +323,7 @@ void PageMessages::recordChange (const juce::String& message, const juce::ValueT
     using Join = SettingsHistory::Join;
     seen = processor.currentSettings();
     seenScene = juce::roundToInt (state.getRawParameterValue (ParamIDs::scene)->load());
+    seenClears = processor.history().timesCleared();
 
     if (! SettingsHistory::differences (before, seen).isEmpty())
         presetJustAdded = message == "presetAdd";
@@ -366,8 +374,13 @@ void PageMessages::recordSpace (bool ofPreset)
     const auto scene = juce::roundToInt (state.getRawParameterValue (ParamIDs::scene)->load());
     const auto before = std::exchange (seen, now);
 
-    // The host moving the scene parameter is its automation, not something to undo.
-    if (std::exchange (seenScene, scene) == scene && before.isValid() && ! historyPaused)
+    // The host moving the scene parameter is its automation, and a session it has loaded a new start:
+    // neither is something to undo.
+    const auto sameScene = std::exchange (seenScene, scene) == scene;
+    const auto clears = processor.history().timesCleared();
+    const auto sameSession = std::exchange (seenClears, clears) == clears;
+
+    if (sameScene && sameSession && before.isValid() && ! historyPaused)
     {
         // The space, and the decay it brought: anything else that moved was the host's doing.
         SettingsHistory::Change change { {}, now, {} };

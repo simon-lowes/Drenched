@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Opens an app on a Mac as a person would, waits until its window shows the interface, checks that the
 # whole of it is on the screen and that macOS asks nothing about the app yet, and keeps two pictures: the
-# window alone (PICTURE.png), and the screen (PICTURE-screen.png).
+# window alone (PICTURE.png), and the screen (PICTURE-screen.png). Where the Mac lets a program press keys,
+# there is a third, which nothing checks: the window once Command and comma were pressed, which opens its
+# audio settings (PICTURE-keys.png).
 #
 #     see-app.sh APP PICTURE.png [SECONDS]
 set -euo pipefail
@@ -11,7 +13,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 name=$(basename "$app" .app)
 tools=$(mktemp -d)
 mkdir -p "$(dirname "$picture")"
-swiftc -O -o "$tools/find-window" "$here/find-window.swift"
+for tool in find-window press-comma; do swiftc -O -o "$tools/$tool" "$here/$tool.swift"; done
 
 open -n "$app"
 began=$SECONDS
@@ -29,6 +31,12 @@ while (( SECONDS - began < patience )); do
         echo "$name after $(( SECONDS - began )) s: $seen"
         screencapture -x "${picture%.png}-screen.png" || true
         around=$("$tools/find-window" | sort -u)
+
+        if "$tools/press-comma" "$process"; then
+            sleep 3
+            screencapture -x -o -l"${window%% *}" "${picture%.png}-keys.png" || true
+        fi
+
         kill "$process"
         echo "On the screen: ${around//$'\n'/, }"
 

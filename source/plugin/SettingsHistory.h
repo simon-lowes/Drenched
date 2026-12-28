@@ -46,6 +46,9 @@ public:
 
     void clear();
 
+    /** How often it has been cleared, which tells whether the settings are still of the same session. */
+    int timesCleared() const noexcept { return cleared; }
+
     bool canUndo() const noexcept { return position > 0; }
     bool canRedo() const noexcept { return position < steps.size(); }
 
@@ -79,6 +82,7 @@ private:
     size_t position = 0; // the steps before it are done, those from it on undone
     bool closed = true;
     double lastChange = 0.0;
+    int cleared = 0;
 };
 
 } // namespace drenched

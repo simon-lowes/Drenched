@@ -10,6 +10,7 @@ void SoundCheck::prepare (double sampleRate)
 {
     player.prepare (sampleRate);
     rate.store (sampleRate);
+    prepared.fetch_add (1);
 }
 
 void SoundCheck::play (const juce::String& sound, bool again, double now)
@@ -42,6 +43,12 @@ void SoundCheck::poll (double now, const std::function<Reverb()>& reverb)
     const auto started = rolls && ! rolled;
     rolled = rolls;
 
+    if (const auto count = prepared.load(); count != setUps)
+    {
+        setUps = count;
+        setUp = now;
+    }
+
     if (current != State::waiting && current != State::playing)
         return;
 
@@ -56,7 +63,7 @@ void SoundCheck::poll (double now, const std::function<Reverb()>& reverb)
         seen = count;
         moved = now;
     }
-    else if (now - moved >= hostStoppedAfter)
+    else if (now - moved >= hostStoppedAfter && now - setUp >= audioStartsWithin)
     {
         stop();
         current = State::hostStopped;
@@ -65,8 +72,14 @@ void SoundCheck::poll (double now, const std::function<Reverb()>& reverb)
 
     if (current == State::playing)
     {
+        // One that goes on has no end of its own, so prepare() cut it short.
         if (! player.isPlaying())
-            current = State::off;
+        {
+            if (repeats)
+                play (juce::String (wanted), true, now);
+            else
+                current = State::off;
+        }
 
         return;
     }

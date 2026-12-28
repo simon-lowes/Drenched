@@ -92,6 +92,7 @@ function onTempo(m){if(!m)return;var b=+m.bpm||0;if(b===st.bpm)return;st.bpm=b;i
 function onMeters(m){if(!m)return;if(m.cpu)updateLoad(m.cpu);if(m.inL==null)return;st.inL=+m.inL;st.inR=+m.inR;st.outL=+m.outL;st.outR=+m.outR;
  var now=Date.now(),map={inL:st.inL,inR:st.inR,outL:st.outL,outR:st.outR},held={};
  for(var k in map){held[k]=heldPeak(k,map[k],now);if(map[k]>=-0.05)st.clip[k.slice(0,-1)]=now;}
+ if(m.mic!=null)map.mic=st.mic=+m.mic;
  map['in']=Math.max(st.inL,st.inR);map.out=Math.max(st.outL,st.outR);held['in']=Math.max(held.inL,held.inR);held.out=Math.max(held.outL,held.outR);
  var bars=live.querySelectorAll('[data-m]');for(var a=0;a<bars.length;a++){var el=bars[a],v=map[el.getAttribute('data-m')];if(v!=null)el.style.width=meterPct(v).toFixed(0)+'%';}
  var mp=live.querySelectorAll('[data-mp]');for(var g=0;g<mp.length;g++){var hv=held[mp[g].getAttribute('data-mp')];if(hv!=null)mp[g].style.left=meterPct(hv).toFixed(0)+'%';}
@@ -125,7 +126,7 @@ function pickerHTML(){var ts=Object.assign({},st,{browse:false,adv:false,skins:f
  var thumb=function(x){return screenHTML(x.id,ts).replace(/ data-fid="[^"]*"/g,'').replace(/tabindex="0"/g,'tabindex="-1"');};
  return '<div class="skins" role="dialog" aria-modal="true" aria-label="Choose a look" tabindex="-1" data-fid="dlg-skins"><div class="hd"><h2>Choose a look</h2><span>Twelve looks over the same controls. Every value stays where it is.</span><button data-act="skins" aria-label="Close">Close</button></div>'+
   '<div class="grid">'+SKINS.map(function(x){return '<div class="sk" role="button" tabindex="0" data-act="skin" data-v="'+x.id+'" aria-current="'+(x.id===st.skin)+'" aria-label="'+x.name+', '+x.tag.toLowerCase()+'"><div class="fr" inert>'+thumb(x)+'</div><div class="t"><b>'+x.name+'</b><span>'+x.tag+'</span></div></div>';}).join('')+'</div>'+
-  '<div class="ft">Click the Drenched name in any look to come back here. The look is saved with this instance and becomes the default for new ones.</div></div>';}
+  '<div class="ft">Click the Drenched name in any look to come back here. The look is '+forApp('saved with this instance','saved with the session')+' and becomes the default for new ones.</div></div>';}
 
 /* ---- capturing a space: the plugin plays a sweep and records the room, or is given what a
    recorder or phone recorded there, of a sweep it saved or of a clap ---- */
@@ -134,7 +135,7 @@ var CAP_OPTS={where:[['here','This track'],['away','A recorder or phone']],metho
 var CAP_ROWS=[['where','Record with','A recorder or phone needs no computer in the room.'],['method','Method','A sweep gives the cleanest result. A clap needs no speakers and is quick to try.'],['listen','Listen for','Long enough to clap and let the room fall silent. Clap again if one goes wrong; the best clap is kept.'],['speakers','Speakers','Left, then right gives true stereo when you record with two microphones.'],['sweep','Sweep length','A longer sweep rises further above background noise.'],['tail','Ring-out','Make it longer than the room takes to fall silent.'],['level','Sweep level','Start low. Aim for a mic peak around \u221212 dB.']];
 var CAP_SHOWN={here:{sweep:['speakers','sweep','tail','level'],clap:['listen']},away:{sweep:['speakers','sweep','tail'],clap:[]}};
 /* the file for one speaker is mono, so which one plays it is up to whoever plays it */
-function capOpts(k){return k==='speakers'&&st.cap.where==='away'?[[1,'One speaker'],CAP_OPTS[k][1]]:CAP_OPTS[k];}
+function capOpts(k){return k==='speakers'&&st.cap.where==='away'?[[1,'One speaker'],CAP_OPTS[k][1]]:k==='where'&&st.app?[['here','This computer'],CAP_OPTS[k][1]]:CAP_OPTS[k];}
 /* and it can be recorded with any number of microphones */
 function capHint(r){return r[0]==='speakers'&&st.cap.where==='away'?'Left, then right gives true stereo with two microphones and true surround with more.':r[2];}
 function capStage(stage,message){return {stage:stage,progress:0,peakDb:-100,message:message,recording:false,loaded:false,remark:''};}
@@ -144,11 +145,24 @@ function capMoving(){var cs=st.capStatus;return cs.stage==='playing'||(cs.stage=
 function capDone(){return (clamp(st.capStatus.progress,0,1)*100).toFixed(1)+'%';}
 function capReads(){var cs=st.capStatus,p=cs.peakDb;return cs.recording?Math.floor(clamp(cs.progress,0,1)*100)+'%':p<=-99?'Mic peak: nothing yet':'Mic peak '+dbText(p)+' dB';}
 function capRows(){return CAP_ROWS.filter(function(r){return r[0]==='where'||r[0]==='method'||CAP_SHOWN[st.cap.where][st.cap.method].indexOf(r[0])>=0;});}
-function capIntro(away,clap){return (away?clap?
-   ['Record a hand clap in the room with anything, then load the recording. Drenched turns the best clap in its first three minutes into an impulse response for this instance.','Clap sharply where the sound should come from, then keep still and quiet while the room rings out. Turn off the recorder\u2019s automatic level and noise reduction.']:
-   ['Save the sweep, play it in the room from any speaker and record it there. Then load the recording, and Drenched turns it into an impulse response for this instance.','Start recording before the sweep and stop once its last chirp has died away. Turn off the recorder\u2019s automatic level and noise reduction, and record a WAV at 48 kHz if you can.']:clap?
-   ['Drenched listens through your microphone while you clap once where the sound should come from, then turns the best clap into an impulse response for this instance.','Put Drenched on a track whose input is the room microphone. Clap sharply, keep still and quiet while the room rings out.']:
-   ['Drenched plays a sweep through your speakers, records it with your microphone and turns the recording into an impulse response for this instance.','Put Drenched on a track whose input is the room microphone, turn input monitoring on, and set your speakers to a comfortable level.']).map(function(p){return '<p>'+p+'</p>';}).join('');}
+function capIntro(away,clap){var own=forApp(' for this instance','');return (away?clap?
+   ['Record a hand clap in the room with anything, then load the recording. Drenched turns the best clap in its first three minutes into an impulse response'+own+'.','Clap sharply where the sound should come from, then keep still and quiet while the room rings out. Turn off the recorder\u2019s automatic level and noise reduction.']:
+   ['Save the sweep, play it in the room from any speaker and record it there. Then load the recording, and Drenched turns it into an impulse response'+own+'.','Start recording before the sweep and stop once its last chirp has died away. Turn off the recorder\u2019s automatic level and noise reduction, and record a WAV at 48 kHz if you can.']:clap?
+   ['Drenched listens through your microphone while you clap once where the sound should come from, then turns the best clap into an impulse response'+own+'.',forApp('Put Drenched on a track whose input is the room microphone. ','')+'Clap sharply, keep still and quiet while the room rings out.']:
+   ['Drenched plays a sweep through your speakers, records it with your microphone and turns the recording into an impulse response'+own+'.',forApp('Put Drenched on a track whose input is the room microphone, turn input monitoring on, and set your speakers to a comfortable level.','Set your speakers to a comfortable level first.')]).map(function(p){return '<p>'+p+'</p>';}).join('');}
+/* In the standalone app a capture sees to the input itself: capInput says whether it 'waits' for it or has it 'on',
+   and capMine whether it was the capture that switched it on, and switches it off again. */
+var capInput='',capMine=false;
+function capMic(busy){return '<div class="cr"><span class="cl">Microphone</span><span class="cap-m"><b>'+esc(st.app.microphone||'None')+'</b><button class="dk-b" data-act="audio"'+(busy?' disabled':'')+'>Audio settings</button></span><small>'+(st.app.input==='on'&&!capMine?'It is on already, and stays on.':'It goes on for the capture, and off again afterwards.')+'</small></div>';}
+function capStart(){if(!JUCE){capFail('Capturing works inside the plugin, where Drenched can reach your speakers and microphone.');return;}
+ if(st.app&&st.app.input!=='on'){capMine=st.app.input==='off';capInput='waits';st.capStatus=capStage('playing','Waiting for the microphone\u2026');deskSend('input',{on:true});return;}
+ st.capStatus=capStage('playing','');JUCE.emitEvent('startCapture',{method:st.cap.method,listenSeconds:st.cap.listen,speakers:st.cap.speakers,sweepSeconds:st.cap.sweep,tailSeconds:st.cap.tail,levelDb:st.cap.level});}
+function capInputDone(){capInput='';if(capMine)deskSend('input',{on:false});capMine=false;}
+/* after what the app says of its input, and what the plugin says of the capture; true while the input is the capture's */
+function capFollow(){var its=!!capInput,a=st.app;
+ if(capInput==='waits'){if(a.input==='on'){capInput='on';capStart();}else if(a.input==='off'&&a.message){capMine=false;capInputDone();capFail(a.message.title+'.');}}
+ else if(capInput==='on'&&st.capStatus.stage!=='playing')capInputDone();
+ return its;}
 /* how long the saved file plays, with its chirps and the silence round them (see sweepFileSignal) */
 function capFileSeconds(c){return Math.round(c.speakers*(c.sweep+c.tail)+(c.speakers===2?5.45:3.1));}
 function captureHTML(){var c=st.cap,cs=st.capStatus,busy=capBusy(),clap=c.method==='clap',away=c.where==='away';
@@ -163,7 +177,7 @@ function captureHTML(){var c=st.cap,cs=st.capStatus,busy=capBusy(),clap=c.method
   :away?(clap?'':'<button class="cgo" data-act="capsave">Save the sweep</button>')+'<button class="cgo'+(clap?'':' stop')+'" data-act="capload">Load the recording\u2026</button><span class="ct">'+(clap?'You can also drop the recording on the window.':'It plays for '+capFileSeconds(c)+' seconds. You can also drop the recording on the window.')+'</span>'
   :'<button class="cgo" data-act="capstart">Start capture</button><span class="ct">Takes '+(clap?c.listen:c.speakers*(c.sweep+c.tail))+' seconds. Captures are saved in Documents, Drenched, Captures.</span>';
  return '<div class="cap cpt" role="dialog" aria-modal="true" aria-labelledby="cap-h" tabindex="-1" data-fid="dlg-cap"><div class="cbox"><div class="chd"><h2 id="cap-h">Capture a space</h2><button class="cx" data-act="capture" aria-label="Close">Close</button></div>'+
-  capIntro(away,clap)+rows+'<div class="cst">'+status+'</div><div class="cft">'+action+'</div></div></div>';}
+  capIntro(away,clap)+(st.app&&!away?capMic(busy):'')+rows+'<div class="cst">'+status+'</div><div class="cft">'+action+'</div></div></div>';}
 /* progress arrives often, so it is drawn in place */
 function capMove(){var bar=live.querySelector('[data-cap="p"]'),pk=live.querySelector('[data-cap="pk"]');if(bar)bar.style.width=capDone();if(pk)pk.textContent=capReads();}
 /* what a capture came to: on the main display if its window has been closed meanwhile */
@@ -174,7 +188,7 @@ function capFail(message){st.capStatus=capStage('failed',message);capTell();}
 /* what there is to say about the space that has just loaded, if it is the one captured last */
 function capRemark(){var cs=st.capStatus,u=SPACES[USER];return cs.loaded&&cs.remark&&u&&cs.message.indexOf(u.name)>=0?cs.remark:'';}
 function onCapture(m){if(!m)return;var was=st.capStatus,wasBusy=capBusy(),cs=st.capStatus=capStage(String(m.stage||'idle'),String(m.message||''));dropRec=false;
- cs.progress=+m.progress||0;cs.peakDb=m.peakDb==null?-100:+m.peakDb;cs.recording=!!m.recording;cs.loaded=!!m.loaded;cs.remark=String(m.remark||'');
+ cs.progress=+m.progress||0;cs.peakDb=m.peakDb==null?-100:+m.peakDb;cs.recording=!!m.recording;cs.loaded=!!m.loaded;cs.remark=String(m.remark||'');capFollow();
  if(capMoving()&&was.stage===cs.stage&&was.message===cs.message){capMove();return;}
  // A finished capture loads straight away: close, so the room and its decay are in view, unless
  // there is something to say about it.
@@ -280,7 +294,7 @@ function eqHTML(){var cur=st.eqCur,shown=eqShown(st),free=eqFree(st);
    roEl(st,eqKey(i,'f'))+roEl(st,eqKey(i,'g'))+(bell?roEl(st,eqKey(i,'q')):'<em title="A shelf has a fixed slope">\u2013</em>')+
    '<button class="eqsl" data-act="eqsolo" data-i="'+i+'" aria-pressed="'+(st.eqSolo===i)+'" aria-label="Solo band '+n+'">Solo</button><button class="eqrm" data-act="eqremove" data-i="'+i+'" aria-label="Remove band '+n+'">Remove</button></div>';}).join('');
  return '<div class="cap eqd" role="dialog" aria-modal="true" aria-labelledby="eq-h" tabindex="-1" data-fid="dlg-eq"><div class="cbox"><div class="chd"><h2 id="eq-h">Wet EQ</h2><button class="cx" data-act="eq" aria-label="Close">Close</button></div>'+
-  '<p>Up to twelve bands shape the reverb alone, after the wet low cut and high cut: each a low shelf, a bell or a high shelf. The dry sound is not changed, and every value can be automated. Solo listens to one band\u2019s part of the reverb on its own.</p>'+
+  '<p>Up to twelve bands shape the reverb alone, after the wet low cut and high cut: each a low shelf, a bell or a high shelf. The dry sound is not changed'+forApp(', and every value can be automated','')+'. Solo listens to one band\u2019s part of the reverb on its own.</p>'+
   '<div class="eqw">'+eqSVG(st,728,236,cur)+'</div>'+
   '<div class="eqt" role="group" aria-label="Bands"><div class="eqr hd"><b></b><span>Shape</span><span>Frequency</span><span>Gain</span><span>Q</span><span></span><span></span></div>'+(rows||'<div class="eqe">No bands. Add one, or double-click the graph.</div>')+'</div>'+
   '<div class="cft"><button class="cgo" data-act="eqadd"'+(free<0?' disabled':'')+'>Add band</button><button class="cgo stop" data-act="eqreset"'+(eqFlat(st)&&shown.length===6?' disabled':'')+'>Reset to flat</button><button class="cgo stop" data-act="eqtame">Tame ringing</button><span class="ct" role="status">'+(st.eqMsg?esc(st.eqMsg):'Drag a point for frequency and gain, with Shift for fine steps. Scroll over a bell, or drag it with Alt, for Q. Double-click a point for 0 dB, or an empty spot to add a band.')+'</span></div></div></div>';}
@@ -474,10 +488,13 @@ function listenStop(){st.brwMsg=st.thruMsg='';if(st.look)st.look.msg='';st.liste
 /* why it can't be heard, on the main display and in the window that is open over it */
 function listenBad(why){st.hint=null;errNote=st.note=why;var w=plain(why);if(st.browse)st.brwMsg=w;if(st.look)st.look.msg=w;if(st.thru)st.thruMsg=w;if(st.irs){st.irsMsg=w;st.irsBad=true;}if(st.prs){st.prsMsg=w;st.prsBad=true;}}
 function onListening(m){if(!m||typeof m!=='object')return;var was=st.listen;st.listen=/^(waiting|playing|stopped)$/.test(m.state)?m.state:'off';st.listenOn=!!m.again;
- if(st.listen==='stopped'&&was!=='stopped')listenBad('<b>Your DAW is resting.</b> It runs no audio through Drenched while it\u2019s stopped. Press play in it, then try again.');
+ if(st.listen==='stopped'&&was!=='stopped')listenBad(forApp('<b>Your DAW is resting.</b> It runs no audio through Drenched while it\u2019s stopped. Press play in it, then try again.','<b>Nothing plays.</b> The audio output has stopped. Choose another in Audio settings.'));
  schedule();}
 /* a row of the browser: its space is chosen and heard, for as long as a sound was already going on */
 function brwPlay(i){var on=listening(st)&&st.listenOn;if(i===st.sp&&listening(st)){listenStop();return;}if(i!==st.sp)changeSpace(i);listen(on);}
+/* the play button of every look, and of the app's strip and its space bar */
+function listenToggle(){if(st.prs){st.prsMsg='';st.prsBad=false;}if(listening(st)){listenStop();st.hint=st.note=null;return;}
+ listen(true);if(listening(st)&&!st.bypass)st.note='<b>Test sound: '+soundName(st).toLowerCase()+'.</b> '+forApp('Press again to stop. Choose another in Spaces.','Press Space or the button again to stop.');}
 function soundPick(v){if(!SOUNDS.some(function(x){return x[0]===v;}))return;st.sound=v;if(JUCE)JUCE.emitEvent('prefs',{sound:v});if(listening(st))listen(st.listenOn);}
 
 /* ---- scenes: every setting and the space under a name, recalled here or by automating Scene ---- */
@@ -498,7 +515,7 @@ function scenesHTML(){var rows=st.scenes.map(function(x){var cur=x.number===st.s
    '<button class="lsm" data-act="screcall" data-v="'+x.number+'" aria-label="Recall '+nm+'">Recall</button><button class="lsm" data-act="scupdate" data-v="'+x.number+'" aria-label="Update '+nm+' to the current settings">Update</button><button class="lsm scx" data-act="scdelete" data-v="'+x.number+'" aria-label="Delete '+nm+'">Delete</button></div>';}).join('');
  var next=freeScene();
  return '<div class="cap scn" role="dialog" aria-modal="true" aria-labelledby="scn-h" tabindex="-1" data-fid="dlg-scn"><div class="cbox"><div class="chd"><h2 id="scn-h">Scenes</h2><button class="cx" data-act="scenes" aria-label="Close">Close</button></div>'+
-  '<p>A scene keeps every setting, the space and your mics. Store one for each shot or location, then recall it here, or automate the Scene parameter in your DAW to change rooms on the cut. Freeze and Low CPU stay as they are.</p>'+
+  '<p>A scene keeps every setting, the space and your mics. Store one for each shot or location, then recall it here'+forApp(', or automate the Scene parameter in your DAW to change rooms on the cut','')+'. Freeze and Low CPU stay as they are.</p>'+
   (rows?'<div class="scl">'+rows+'</div>':'<p class="sce">No scenes yet. Set up the room for a shot, then store it.</p>')+
   '<div class="cft"><button class="cgo" data-act="scstore"'+(next?'':' disabled')+'>'+(next?'Store as scene '+next:'All 32 scenes are used')+'</button><span class="ct">Saved with the session. Scene Off leaves the settings alone.</span></div></div></div>';}
 
@@ -536,9 +553,10 @@ function presetLocal(act,n,to){var l=st.presets.slice(),cur=st.prsCur,msg='',x=p
  else if(x&&act==='Load'){var v=st.prsLocal[x.name];Object.keys(v||{}).forEach(function(k){if(k!=='cpu')st[k]=Array.isArray(v[k])?v[k].slice():v[k];});cur=x.name;msg=x.name+' loaded.';}
  l.sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true});});onPresets({list:l,current:cur,message:msg});}
 function presetAct(act,n,to){st.prsAsk='';if(!JUCE){presetLocal(act,n,to);return;}var msg={name:n};if(to!=null)msg.to=to;JUCE.emitEvent('preset'+act,msg);}
-/* the preset new instances open with: one in either list, or none, which is how Drenched comes */
+/* the preset new instances open with, or new sessions in the app: one in either list, or none, which is how Drenched comes */
+function prsNew(){return forApp('instances','sessions');}
 function presetStart(n,ready){st.prsAsk='';var on=n!==(ready?st.prsStartReady:st.prsStart);if(JUCE)JUCE.emitEvent('presetStart',{name:n,ready:ready,on:on});else{st.prsMsg='New instances open with it inside the plugin.';st.prsBad=false;}}
-function startBtn(n,ready,off){var on=n===(ready?st.prsStartReady:st.prsStart);return '<button class="lsm" '+(ready?'data-act="prsstartready"':'data-act="prsstart"')+' data-v="'+esc(n)+'" aria-pressed="'+on+'" aria-label="Open new instances with '+esc(n)+'" title="'+(on?'New instances open with this preset. Click to have them open as Drenched comes':'Open new instances of Drenched with this preset')+'"'+(off&&!on?' disabled':'')+'>Start</button>';}
+function startBtn(n,ready,off){var on=n===(ready?st.prsStartReady:st.prsStart);return '<button class="lsm" '+(ready?'data-act="prsstartready"':'data-act="prsstart"')+' data-v="'+esc(n)+'" aria-pressed="'+on+'" aria-label="Open new '+prsNew()+' with '+esc(n)+'" title="'+(on?'New '+prsNew()+' open with this preset. Click to have them open as Drenched comes':'Open new '+forApp('instances of Drenched','sessions')+' with this preset')+'"'+(off&&!on?' disabled':'')+'>Start</button>';}
 function presetSave(){var n=st.prsName.trim().slice(0,64);st.prsName='';st.prsQ='';st.prsTab='own';presetAct('Save',n);}
 function presetRename(n,to){to=to.trim().slice(0,64);if(!to||to===n)return;var x=presetIn(st.presets,n),y=presetIn(st.presets,to);
  if(y&&y!==x){st.prsMsg='There is already a preset called '+y.name+'.';st.prsBad=true;return;}
@@ -613,7 +631,7 @@ function presetsHTML(){var rows=st.presets.map(function(x,i){if(!prsFound(x))ret
   '<div class="prs-new"><input data-fid="prs-name" data-in="prsName" type="text" maxlength="64" autocomplete="off" spellcheck="false" aria-label="Name for the new preset" placeholder="'+esc(spOf(st).name)+'" value="'+esc(st.prsName)+'"><button class="cgo" data-act="prssave">Save new</button></div>'+
   '<div class="prs-find"><div class="seg" role="radiogroup" aria-label="Which presets">'+tab('own','Yours')+tab('ready','Ready-made')+'</div><input id="prs-q" data-fid="prs-q" type="text" autocomplete="off" spellcheck="false" aria-label="Search the presets" placeholder="Search by name or space" value="'+esc(st.prsQ)+'">'+listenBtn(st,'prl')+'</div>'+
   (q&&!many(own?'own':'ready')&&(st.presets.length||st.prsReady.length)?'<p class="sce">Nothing here matches \u201c'+esc(q)+'\u201d.'+(many(own?'ready':'own')?' There are matches in '+(own?'Ready-made':'Yours')+'.':'')+'</p>':own?rows?'<div class="scl">'+rows+'</div>':'<p class="sce">No presets yet. Set up a sound you like, then save it.</p>':ready?'<div class="scl rdy">'+ready+'</div>':'<p class="sce">The ready-made presets are listed inside the plugin.</p>')+
-  '<div class="cft">'+(st.prsBack?'<button class="lsm" data-act="prsback">Go back</button>':'')+abBtn()+'<button class="lsm" data-act="prsfolder">Show the folder</button><span class="ct'+(st.prsBad?' err':'')+'" role="status">'+(st.prsMsg?esc(st.prsMsg):st.prsStart||st.prsStartReady?'New instances open with '+esc(st.prsStart||st.prsStartReady)+'.':'Copy the files to back them up or send them to someone.')+'</span></div></div></div>';}
+  '<div class="cft">'+(st.prsBack?'<button class="lsm" data-act="prsback">Go back</button>':'')+abBtn()+'<button class="lsm" data-act="prsfolder">Show the folder</button><span class="ct'+(st.prsBad?' err':'')+'" role="status">'+(st.prsMsg?esc(st.prsMsg):st.prsStart||st.prsStartReady?'New '+prsNew()+' open with '+esc(st.prsStart||st.prsStartReady)+'.':'Copy the files to back them up or send them to someone.')+'</span></div></div></div>';}
 
 /* ---- the licence: a trial, then activation online or with a code made on another device ---- */
 st.lic=false;st.licOff=false;st.licKey='';st.licCode='';
@@ -654,7 +672,7 @@ var tourNew=false;
 function tourTarget(sc,sel){if(!sc||!sel)return null;var ns=sc.querySelectorAll(sel);for(var k=0;k<ns.length;k++)if(!ns[k].closest('[role="dialog"]'))return ns[k];return null;}
 function tourSteps(){var sc=live.firstElementChild,out=[];if(!sc)return out;var has=function(sel){return !!tourTarget(sc,sel);};TIPS.forEach(function(t,i){if(has(t.sel))out.push({i:i,alt:false});else if(t.alt&&has(t.alt.sel))out.push({i:i,alt:true});});return out;}
 /* the tip at a step of the tour, with the words and control it shows there */
-function tourTip(list,i){var e=list[Math.min(i,list.length-1)],t=TIPS[e.i];return e.alt?Object.assign({},t,t.alt):t;}
+function tourTip(list,i){var e=list[Math.min(i,list.length-1)],t=TIPS[e.i];return e.alt?Object.assign({},t,t.alt):st.app&&t.app?Object.assign({},t,{b:t.app}):t;}
 function openTour(welcome){if(ALONE)return;st.browse=false;st.hint=null;st.tourList=null;st.tour=welcome?-1:0;tourNew=!!welcome;}
 function closeTour(){st.tour=null;st.tourList=null;if(tourNew&&JUCE)JUCE.emitEvent('tipsSeen',{});tourNew=false;}
 function tourList(){if(!st.tourList)st.tourList=tourSteps();return st.tourList;}
@@ -703,9 +721,11 @@ function repSend(){var R=st.report;if(!R.crash&&!st.repText.trim()){st.report=Ob
  if(JUCE)JUCE.emitEvent('reportSend',{description:st.repText,replyTo:st.repMail,crash:!!R.crash});else st.report=Object.assign({},R,{state:'failed',message:'Reports are sent from inside the plugin.'});}
 
 /* ---- rendering ---- */
-function scaled(){var w=live.clientWidth,h=live.clientHeight,sc=Math.min(w/W,h/H);return 'translate('+((w-W*sc)/2).toFixed(2)+'px,'+((h-H*sc)/2).toFixed(2)+'px) scale('+sc.toFixed(5)+')';}
-function fit(){var el=live.firstElementChild;if(!el)return;
- el.style.transform=scaled();
+/* the standalone app has a strip under the screen (desk.js), and the two are scaled as one */
+function strip(){return st.app&&!ALONE?DESK_H:0;}
+function scaled(down){var w=live.clientWidth,h=live.clientHeight,all=H+strip(),sc=Math.min(w/W,h/all);return 'translate('+((w-W*sc)/2).toFixed(2)+'px,'+((h-all*sc)/2+down*sc).toFixed(2)+'px) scale('+sc.toFixed(5)+')';}
+function fit(){var el=live.firstElementChild,desk=el&&el.nextElementSibling;if(!el)return;
+ el.style.transform=scaled(0);if(desk)desk.style.transform=scaled(H);
  var frs=live.querySelectorAll('.sk>.fr');for(var i=0;i<frs.length;i++){var s2=frs[i].firstElementChild;if(s2)s2.style.transform='scale('+(frs[i].clientWidth/W).toFixed(5)+')';}
  if(st.wf||st.eq)drawDisplays();
  lookFit();}
@@ -768,7 +788,8 @@ if(document.fonts&&document.fonts.addEventListener)document.fonts.addEventListen
 /* What script adds to a page it has drawn goes into the new one before the two are compared, so a redraw
    touches only what has changed. The scale matters most: taken off and put back, it had WebKit (every Mac,
    and Linux) lay out and paint the whole window again, up to a quarter of a second for each step of a drag. */
-function finish(sc){if(!sc)return;sc.style.transform=scaled();sc.classList.toggle('held',!!drag);landmarks(sc);describeControls(sc);modal(sc);specBars(sc);wfNote(sc);
+function finish(sc,desk){if(!sc)return;sc.style.transform=scaled(0);sc.classList.toggle('held',!!drag);landmarks(sc);describeControls(sc);modal(sc);specBars(sc);wfNote(sc);
+ if(desk){desk.style.transform=scaled(H);describeControls(desk);if(topDialog(sc))desk.setAttribute('inert','');}
  // each card in Skins keeps its own scale, and a display its size in pixels (a canvas given its size again is wiped)
  var pair=function(sel,f){var was=live.querySelectorAll(sel),now=sc.querySelectorAll(sel);for(var i=0;i<now.length;i++)if(was[i])f(was[i],now[i]);};
  pair('.sk>.fr>.screen',function(o,n){n.style.transform=o.style.transform;});
@@ -781,8 +802,8 @@ function finish(sc){if(!sc)return;sc.style.transform=scaled();sc.classList.toggl
  pair('.pc-menu',function(o,n){['up','right'].forEach(function(c){n.parentNode.classList.toggle(c,o.parentNode.classList.contains(c));});});}
 function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,fid=af?af.getAttribute('data-fid'):null,bl=live.querySelector('.brw-list,.scl,.crs'),blt=bl?bl.scrollTop:0;
  var text=!!af&&af.matches('input,textarea'),v=text?af.value:'',s0=text?af.selectionStart:0,s1=text?af.selectionEnd:0,all=text&&s0===0&&s1===v.length,typed=text&&af!==committed&&v!==af.defaultValue?af:null;
- resetIds();var html=ALONE?'<div class="sys s-'+st.skin+' screen"'+(STYLE[st.skin]?' style="'+STYLE[st.skin](st)+'"':'')+'></div>':screenHTML(st.skin,viewState());if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.news)html=html.slice(0,-6)+newsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.prs)html=html.slice(0,-6)+presetsHTML()+'</div>';if(st.irs)html=html.slice(0,-6)+irsHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.thru)html=html.slice(0,-6)+thruHTML(st)+'</div>';if(st.look)html=html.slice(0,-6)+lookHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';html=uniqueFids(html);
- var t=document.createElement('template');t.innerHTML=html;finish(t.content.firstElementChild);morphKids(live,t.content,typed);
+ resetIds();var seen=viewState(),html=ALONE?'<div class="sys s-'+st.skin+' screen"'+(STYLE[st.skin]?' style="'+STYLE[st.skin](st)+'"':'')+'></div>':screenHTML(st.skin,seen);if(st.capture)html=html.slice(0,-6)+captureHTML()+'</div>';if(st.desc)html=html.slice(0,-6)+describeHTML()+'</div>';if(st.lic)html=html.slice(0,-6)+licenceHTML()+'</div>';if(st.rep)html=html.slice(0,-6)+reportHTML()+'</div>';if(st.credits)html=html.slice(0,-6)+creditsHTML()+'</div>';if(st.news)html=html.slice(0,-6)+newsHTML()+'</div>';if(st.tag)html=html.slice(0,-6)+tagHTML()+'</div>';if(st.spk)html=html.slice(0,-6)+speakersHTML()+'</div>';if(st.scn)html=html.slice(0,-6)+scenesHTML()+'</div>';if(st.prs)html=html.slice(0,-6)+presetsHTML()+'</div>';if(st.irs)html=html.slice(0,-6)+irsHTML()+'</div>';if(st.eq)html=html.slice(0,-6)+eqHTML()+'</div>';if(st.wf)html=html.slice(0,-6)+wfHTML()+'</div>';if(st.mics)html=html.slice(0,-6)+micsHTML(st)+'</div>';if(st.thru)html=html.slice(0,-6)+thruHTML(st)+'</div>';if(st.look)html=html.slice(0,-6)+lookHTML(st)+'</div>';if(st.skins)html=html.slice(0,-6)+pickerHTML()+'</div>';if(st.audio)html=html.slice(0,-6)+audioHTML(st)+'</div>';if(st.tour!=null)html=html.slice(0,-6)+tourHTML()+'</div>';if(strip())html+=deskHTML(seen);html=uniqueFids(html);
+ var t=document.createElement('template');t.innerHTML=html;finish(t.content.children[0],t.content.children[1]);morphKids(live,t.content,typed);
  // a field shows the value it was drawn with, unless it is being typed in
  live.querySelectorAll('input,textarea').forEach(function(f){if(f!==typed&&f!==document.activeElement&&f.value!==f.defaultValue)f.value=f.defaultValue;});
  var kept=!!af&&live.contains(af);
@@ -793,13 +814,13 @@ function drawLive(){var a=document.activeElement,af=a&&live.contains(a)?a:null,f
  var dl=topDialog();
  if(fid&&!kept){var n=live.querySelector('[data-fid="'+fid+'"]');if(n&&!n.closest('[inert]')){n.focus(ringed());if(n.matches('input,textarea'))n.selectionStart=n.selectionEnd=n.value.length;}}
  // A dialog keeps the keyboard even when the control that had it is redrawn away.
- if(dl&&!dl.contains(document.activeElement)){var d=st.look?dl.querySelector('.lk-v'):st.thru&&dl.classList.contains('thd')?dl.querySelector('.th[tabindex="0"]'):st.browse?live.querySelector('#brw-q'):st.desc&&dl.classList.contains('dsc')?dl.querySelector('#desc-q:not([disabled])'):st.skins?dl.querySelector('.sk[aria-current="true"]'):dl.querySelector('.cgo:not([disabled])')||dl.querySelector('.cx');(d||dl).focus(ringed());}
+ if(dl&&!dl.contains(document.activeElement)){var d=dl.classList.contains('aud')?dl.querySelector('.cgo'):st.look?dl.querySelector('.lk-v'):st.thru&&dl.classList.contains('thd')?dl.querySelector('.th[tabindex="0"]'):st.browse?live.querySelector('#brw-q'):st.desc&&dl.classList.contains('dsc')?dl.querySelector('#desc-q:not([disabled])'):st.skins?dl.querySelector('.sk[aria-current="true"]'):dl.querySelector('.cgo:not([disabled])')||dl.querySelector('.cx');(d||dl).focus(ringed());}
  // Closed, it gives the keyboard back to the control that opened it; one opened with the mouse to the page, for Tab to go on from there.
  else if(!dl&&opener){var o=live.querySelectorAll(opener.sel),oe=o[opener.i]||o[0],om=opener.mouse;opener=null;if(oe&&!live.contains(document.activeElement)){oe.focus(ringed());if(om)oe.blur();}}
  if(!dl)opener=null;
  // WebKit tells nobody when the control that had the keyboard is drawn away: the hint line stops explaining it
  if(peekFoc&&!live.contains(document.activeElement)){peekFoc=null;setPeek();}
- announce();}
+ deskAfter();announce();}
 /* ---- windows: an open one is modal. What is behind it is inert, so neither the keyboard nor
    a screen reader reaches it, Tab and Shift+Tab go round the window's own controls, and
    closing it, however it closes, gives the keyboard back to the control that opened it (kept
@@ -816,7 +837,7 @@ function menuFit(){var pm=live.querySelector('.pc-menu');if(!pm)return;var sc=li
 var noteShown=null,noteAt=0,noteT=0;
 function noteTimer(){if(st.note===noteShown)return;noteShown=st.note;noteAt=Date.now();clearTimeout(noteT);
  if(st.note)noteT=setTimeout(function(){if(st.note===noteShown&&!st.noteOpen){st.note=null;renderLive();}},st.note===errNote?15000:9000);}
-function dialogOpen(){return !ALONE&&!!(st.mics||st.thru||st.look||st.skins||st.browse||st.capture||st.desc||st.lic||st.rep||st.credits||st.news||st.spk||st.scn||st.prs||st.irs||st.eq||st.wf||st.tour!=null);}
+function dialogOpen(){return !ALONE&&!!(st.audio||st.mics||st.thru||st.look||st.skins||st.browse||st.capture||st.desc||st.lic||st.rep||st.credits||st.news||st.spk||st.scn||st.prs||st.irs||st.eq||st.wf||st.tour!=null);}
 function topDialog(page){var sc=page||live.firstElementChild,d=null;if(sc)for(var c=sc.firstElementChild;c;c=c.nextElementSibling)if(c.getAttribute('role')==='dialog')d=c;return d;}
 function modal(sc){var d=topDialog(sc);if(d)for(var c=sc.firstElementChild;c;c=c.nextElementSibling)if(c!==d)c.setAttribute('inert','');}
 function tabStops(d){return Array.prototype.filter.call(d.querySelectorAll('button,input,select,textarea,[tabindex]'),function(x){return !x.disabled&&x.getAttribute('tabindex')!=='-1'&&!x.closest('[inert]')&&x.getClientRects().length>0;});}
@@ -825,7 +846,7 @@ function refOf(el){if(!el||!el.getAttribute||!live.contains(el))return null;var 
 /* ---- status messages: the notes, a capture's progress, the licence's answers and the
    waterfall's state go to a region outside the redrawn page, so a screen reader hears each
    once; errors go to an assertive one. The meters and the hint are not announced. ---- */
-var sayPolite=document.getElementById('say'),sayAlert=document.getElementById('say-err'),saidNote=null,errNote=null,saidCap='',saidLic='',saidRep='',saidWf='';
+var sayPolite=document.getElementById('say'),sayAlert=document.getElementById('say-err'),saidNote=null,errNote=null,saidCap='',saidLic='',saidRep='',saidWf='',saidApp='';
 function plain(html){var t=document.createElement('template');t.innerHTML=html;return t.content.textContent.replace(/\s+/g,' ').trim();}
 function say(text,err){var el=err?sayAlert:sayPolite,other=err?sayPolite:sayAlert;if(!el||!text)return;if(other)other.textContent='';
  // the same words again are a new message: a no-break space makes them differ
@@ -834,6 +855,7 @@ function announce(){if(st.note!==saidNote){saidNote=st.note;if(st.note)say(plain
  var cs=st.capStatus,c=st.capture?(cs.stage==='working'&&!cs.recording?'Working out the impulse response.':cs.message+(cs.remark?' '+cs.remark:'')):'';if(c!==saidCap){saidCap=c;if(c)say(c,cs.stage==='failed');}
  var L=st.licence,l=st.lic&&L.message||'';if(l!==saidLic){saidLic=l;if(l)say(l,!!L.error);}
  var R=st.report,r=st.rep&&R.message||'';if(r!==saidRep){saidRep=r;if(r)say(r,R.state==='failed');}
+ var A=st.audio&&st.app.message,m=A?A.title+'. '+A.text:'';if(m!==saidApp){saidApp=m;if(m)say(plain(esc(m)),true);}
  if(!st.wf)saidWf='';}
 /* ---- motion: a change of space, scene or snapshot settles over a moment rather than jumping.
    The drawing is handed a view of the state whose numbers run from the old values to the new;
@@ -1027,10 +1049,11 @@ document.addEventListener('keydown',function(e){var t=e.target,keys={ArrowUp:1,A
  if(e.key==='Escape'&&st.noteOpen&&!dialogOpen()){st.noteOpen=null;e.preventDefault();renderLive();return;}
  if(st.tour!=null&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!(t.matches&&t.matches('input,textarea'))){if(e.key==='ArrowRight')tourNext();else tourBack();e.preventDefault();renderLive();sync();syncUi();return;}
  if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!dialogOpen()&&!(t.matches&&t.matches('input,textarea'))){openTour(false);e.preventDefault();renderLive();return;}
- if(e.key==='Escape'&&dialogOpen()){if(st.tour!=null)closeTour();else if(st.look)lookClose();else if(st.skins||st.browse){st.skins=false;st.browse=false;}else if(st.wf)st.wf=false;else if(st.mics)st.mics=false;else if(st.thru)st.thru=false;else if(st.eq)st.eq=false;else if(st.prs)st.prs=false;else if(st.irs)st.irs=false;else if(st.scn)st.scn=false;else if(st.spk)st.spk=false;else if(st.credits)st.credits=false;else if(st.news)st.news=false;else if(st.rep)st.rep=false;else if(st.lic)st.lic=false;else if(st.desc)st.desc=false;else st.capture=false;e.preventDefault();renderLive();sync();return;}
+ if(e.key==='Escape'&&dialogOpen()){if(st.tour!=null)closeTour();else if(st.audio)st.audio=false;else if(st.look)lookClose();else if(st.skins||st.browse){st.skins=false;st.browse=false;}else if(st.wf)st.wf=false;else if(st.mics)st.mics=false;else if(st.thru)st.thru=false;else if(st.eq)st.eq=false;else if(st.prs)st.prs=false;else if(st.irs)st.irs=false;else if(st.scn)st.scn=false;else if(st.spk)st.spk=false;else if(st.credits)st.credits=false;else if(st.news)st.news=false;else if(st.rep)st.rep=false;else if(st.lic)st.lic=false;else if(st.desc)st.desc=false;else st.capture=false;e.preventDefault();renderLive();sync();return;}
  // Undo and Redo, but in a text field, which has its own; with nothing to undo the key is left for the host
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!(t.matches&&t.matches('input,textarea'))){var zk=e.key.toLowerCase(),hs=zk==='z'?(e.shiftKey?'redo':'undo'):zk==='y'&&!e.shiftKey&&!MAC?'redo':'';
   if(hs&&st[hs]&&JUCE){JUCE.emitEvent(hs,{});e.preventDefault();return;}}
+ if(deskKey(e))return;
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='d'||e.key==='D')&&st.browse&&t.closest&&t.closest('.brw')){e.preventDefault();var fr=browseResults(st).rows,fc=fr[clamp(st.brwCur||0,0,Math.max(0,fr.length-1))];if(fc&&!e.repeat){starSpace(fc.i);renderLive();brwReveal();}return;}
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&e.key==='Enter'&&st.browse&&t.id==='brw-q'){e.preventDefault();var hr=browseResults(st).rows,hc=hr[clamp(st.brwCur||0,0,Math.max(0,hr.length-1))];if(hc&&!hc.sp.missing&&!e.repeat){brwPlay(hc.i);renderLive();sync();syncUi();}return;}
  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey&&(e.key==='d'||e.key==='D')&&st.irs&&t.matches&&t.matches('.irr')){e.preventDefault();if(e.repeat)return;var fl=Array.prototype.slice.call(live.querySelectorAll('.irr')),fi=fl.indexOf(t);irsStar(t.getAttribute('data-v'));renderLive();
@@ -1095,11 +1118,14 @@ function pageKeeps(e){var t=document.activeElement||document.body,k=e.key,held=e
  return e.altKey&&!e.ctrlKey&&(e.code==='F4'||e.code==='Space');/* closing the window and its menu are the system's */}
 window.addEventListener('keydown',function(e){if(!JUCE||e.defaultPrevented)return;var a=document.activeElement||document.body;
  if((e.key==='Delete'||e.key==='Backspace')&&!e.ctrlKey&&!e.altKey&&!e.metaKey){if(!a.matches('input,textarea'))e.preventDefault();return;}
- if(MAC)return;
+ // the standalone app has no host to give a key to: its space bar plays the test sound, as a DAW's plays the song
+ var space=st.app&&e.key===' '&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&!e.shiftKey;
+ if(MAC&&!space)return;
  // a drop-down that was clicked, and closed again without a choice, still has the keyboard
  if(a===clickedIn&&a.matches('select'))letGo();
  if(pageKeeps(e))return;
- e.preventDefault();hostKey(e.code,e.keyCode,true,e.repeat||e.code in hostHeld,e);hostHeld[e.code]=e.keyCode;});
+ e.preventDefault();if(st.app){if(space&&!e.repeat&&!capBusy()){listenToggle();renderLive();}return;}
+ hostKey(e.code,e.keyCode,true,e.repeat||e.code in hostHeld,e);hostHeld[e.code]=e.keyCode;});
 window.addEventListener('keyup',function(e){if(!(e.code in hostHeld))return;var n=hostHeld[e.code];delete hostHeld[e.code];hostKey(e.code,n,false,false,e);});
 window.addEventListener('blur',function(){var was=hostHeld;hostHeld={};for(var c in was)hostKey(c,was[c],false,false,{});});
 /* The numbers in what someone typed, however they write them: "1,5" or "1.5", ".5", a minus
@@ -1114,7 +1140,7 @@ function typedScale(ty,raw,v){if(/^(pre|gate|attack|dDel|duckRet|echoT|spkDelay)
  if(ty==='decay'||ty==='band')return /ms|millisec/i.test(raw)?0.001:1;
  if(/^(hicut|locut|xover|mono|eq\d+f)$/.test(ty))return /k/i.test(raw)?1000:ty==='hicut'&&v<P.hicut.min&&v*1000<=P.hicut.max&&!/hz/i.test(raw)?1000:1;return 1;}
 function onChange(e){var t=e.target;
- if(rigChange(t))return;
+ if(rigChange(t)||deskChange(t))return;
  if(t.matches('select[data-snd]')){soundPick(t.value);renderLive();return;}
  if(t.matches('input[data-spk]')){var si=+t.getAttribute('data-spk'),lv=t.getAttribute('data-f')==='l',sr=t.value,sn=typedNumbers(sr),cur=speakerOf(st,si).slice();
   if(lv)cur[0]=/off/i.test(sr)?SPK_LEVEL.min:sn.length?clamp(Math.round(sn[0]*10)/10,SPK_LEVEL.min,SPK_LEVEL.max):cur[0];else if(sn.length)cur[1]=clamp(Math.round(sn[0]*typedScale('spkDelay',sr,sn[0])*10)/10,SPK_DELAY.min,SPK_DELAY.max);
@@ -1206,13 +1232,14 @@ function tagFit(){var d=live.querySelector('.tip');if(!d)return;var sc=live.firs
    #help-desc, outside the page that is redrawn) */
 function describeControls(sc){var els=sc.querySelectorAll('[data-knob][role="slider"],input[data-type],button[data-act],[data-act][role]');
  for(var i=0;i<els.length;i++){var el=els[i];if(el.closest('[role="dialog"]'))continue;var key=helpKey(controlOf(el));if(key)el.setAttribute('aria-describedby','hd-'+key.replace(':','-'));}}
-(function(){var box=document.getElementById('help-desc');if(!box)return;box.innerHTML=Object.keys(HELP).map(function(k){var h=HELP[k];return '<span id="hd-'+k.replace(':','-')+'">'+esc(h.tip||(h.v?Object.keys(h.v).map(function(v){return h.v[v];}).join(' '):''))+'</span>';}).join('');})();
+function describeAll(){var box=document.getElementById('help-desc');if(!box)return;box.innerHTML=Object.keys(HELP).map(function(k){var h=HELP[k];return '<span id="hd-'+k.replace(':','-')+'">'+esc(h.tip||(h.v?Object.keys(h.v).map(function(v){return h.v[v];}).join(' '):''))+'</span>';}).join('');}
+describeAll();
 live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
  if(!b){var was=st.posOpen;st.posOpen=false;if(st.browse&&!st.look&&!e.target.closest('.brw .cbox')){st.browse=false;renderLive();}else if(was)renderLive();return;}
  var a=b.getAttribute('data-act'),v=b.getAttribute('data-v'),wasOpen=dialogOpen(),from=refOf(b),before=twSnap();if(a!=='browse'&&a!=='pick'&&a!=='helptags'&&a!=='tipsshow'&&a.indexOf('brw')!==0&&a.indexOf('look')!==0)st.browse=false;if(a!=='posmenu')st.posOpen=false;clearTimeout(tagT);var was=st.tag;st.tag=null;
  // What's new opens the window an entry is about, in its own place
  if(a==='newsgo'){st.news=false;a=v;v=null;}
- if(rigAct(a,v)||lookAct(a,v)||thruAct(a,v)){}else switch(a){
+ if(rigAct(a,v)||lookAct(a,v)||thruAct(a,v)||deskAct(a,v)){}else switch(a){
   case 'mode':st.mode=v;st.note=v==='stage'?'<b>Stage view</b> for post: large numerals, channel meters and locks, on the same tokens.':'<b>Studio view</b>: the space and its decay lead.';st.hint=null;break;
   case 'slot':if(v!==st.slot){st.slots[st.slot]=snap(st);var nx=st.slots[v]||snap(st);Object.keys(nx).forEach(function(k){st[k]=Array.isArray(nx[k])?nx[k].slice():nx[k];});st.slot=v;st.abWas=null;st.hint=null;st.note='<b>Snapshot '+v+'.</b> Changes now go to '+v+'. Switch back to compare; Presets can copy '+v+' over '+(v==='A'?'B':'A')+'.';
    // switching back undoes it, so it is no step of its own for Undo
@@ -1226,7 +1253,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'note':st.noteOpen=st.noteOpen===v?null:v;break;
   case 'brwlvl':st.lvl=st.lvl>0?0:1;st.hint='lvl';st.note=null;break;
   // on, it starts on the note nearest the gate there was, or a quarter note when it was off
-  case 'decaybeats':{var db=decayBeats(st);if(!db){st.hint=null;st.note='<b>No tempo from the host yet.</b> Play the song, or type the decay you want.';break;}
+  case 'decaybeats':{var db=decayBeats(st);if(!db){st.hint=null;st.note=forApp('<b>No tempo from the host yet.</b> Play the song, or type the decay you want.','<b>There is no tempo here.</b> Type the decay you want.');break;}
    setDecayBeats(st,db);st.hint=null;st.note='<b>The tail rings for '+db+(db===1?' beat':' beats')+'</b> at '+(+(+st.bpm).toFixed(2))+' BPM. Click again for the next length.';break;}
   case 'gatesync':st.gateNote=gateSynced(st)?0:st.gate>0?preNearestNote(st.gate,st.bpm):12;st.hint=gateSynced(st)?'gateNote':'gate';st.note=null;break;
   case 'echosync':st.echoNote=echoSynced(st)?0:preNearestNote(st.echoT,st.bpm);st.hint=echoSynced(st)?'echoNote':'echoT';st.note=null;break;
@@ -1298,20 +1325,19 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'wfout':st.wf=false;st.hint=null;JUCE.emitEvent('displayWindow',{view:wfView()[0]});break;
   case 'eqreset':st.eqMsg='';eqReset();break;
   case 'eqtame':eqTame();break;
-  case 'scstore':sceneAct('store',0,'');st.hint=null;st.note='<b>Stored.</b> Automate Scene to recall it on the cut.';break;
+  case 'scstore':sceneAct('store',0,'');st.hint=null;st.note='<b>Stored.</b> '+forApp('Automate Scene to recall it on the cut.','Recall brings it back.');break;
   case 'scupdate':sceneAct('store',+v,'');st.hint=null;st.note='<b>'+esc((sceneOf(+v)||{}).name||'Scene '+v)+'</b> now holds the current settings.';break;
   case 'screcall':sceneAct('recall',+v,'');break;
-  case 'scdelete':sceneAct('delete',+v,'');st.hint=null;st.note='<b>Scene '+v+' deleted.</b> The others keep their numbers, so their automation still works.';break;
+  case 'scdelete':sceneAct('delete',+v,'');st.hint=null;st.note='<b>Scene '+v+' deleted.</b> The others keep their numbers'+forApp(', so their automation still works.','.');break;
   case 'capture':st.capture=!st.capture;st.hint=null;if(st.capture&&!capBusy()&&st.capStatus.stage!=='failed'){if(st.capStatus.unseen)st.capStatus.unseen=false;else st.capStatus=capStage('idle','');}break;
   case 'describe':st.desc=!st.desc;st.hint=null;if(st.desc){if(!st.descWords.trim()&&DESCRIBED>=0)st.descWords=SPACES[DESCRIBED].words;descSent=null;descPreview();}break;
   case 'describego':descApply();break;
   case 'photo':st.hint=null;if(JUCE){JUCE.emitEvent('describePhoto',{});st.note='Choose a JPEG, PNG or GIF picture of the room. It is read on this computer.';}else st.note='<b>Photograph</b> opens a file chooser in the plugin.';break;
   case 'capopt':var ck=b.getAttribute('data-k'),cw=ck==='where'||ck==='method';if(CAP_OPTS[ck]&&!capBusy()){if(cw&&st.cap[ck]!==v)st.capStatus=capStage('idle','');st.cap[ck]=cw?v:+v;}break;
-  case 'capstart':if(JUCE){st.capStatus=capStage('playing','');JUCE.emitEvent('startCapture',{method:st.cap.method,listenSeconds:st.cap.listen,speakers:st.cap.speakers,sweepSeconds:st.cap.sweep,tailSeconds:st.cap.tail,levelDb:st.cap.level});}
-   else capFail('Capturing works inside the plugin, where Drenched can reach your speakers and microphone.');break;
+  case 'capstart':capStart();break;
   case 'capsave':if(JUCE)JUCE.emitEvent('saveSweep',{speakers:st.cap.speakers,sweepSeconds:st.cap.sweep,tailSeconds:st.cap.tail});else capFail('The sweep is saved from inside the plugin.');break;
   case 'capload':if(JUCE)JUCE.emitEvent('useRecording',{method:st.cap.method});else capFail('Recordings are loaded inside the plugin.');break;
-  case 'capstop':if(dropRec)dropStop();else if(JUCE)JUCE.emitEvent('cancelCapture',{});break;
+  case 'capstop':if(dropRec)dropStop();else if(capInput==='waits'){capInputDone();st.capStatus=capStage('idle','');}else if(JUCE)JUCE.emitEvent('cancelCapture',{});break;
   case 'licence':st.lic=!st.lic;st.hint=null;if(st.lic){st.licence.message='';if(JUCE)JUCE.emitEvent('licenceOpen',{});}break;
   case 'licgo':licActivate();break;
   case 'liccode':if(JUCE)JUCE.emitEvent('licenceCode',{code:st.licCode});break;
@@ -1327,7 +1353,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
   case 'pos':if(+v!==st.sp){var ps=SPACES[+v],held=changeSpace(+v);if(ps&&ps.position)st.note='<b>'+esc(ps.position)+(ps.atM!=null?', '+f1(ps.atM)+' m from the stage':'')+'.</b> '+esc(ps.mics)+(ps.mics?', ':'')+esc(ps.name)+'. '+(held.length?'Locked and held: '+held.join(', ')+'.':'The old position rings out while this one takes the sound.');}break;
   case 'prev':changeSpace((st.sp+SPACES.length-1)%SPACES.length);break;
   case 'next':changeSpace((st.sp+1)%SPACES.length);break;
-  case 'listen':if(st.prs){st.prsMsg='';st.prsBad=false;}if(listening(st)){listenStop();st.hint=st.note=null;}else{listen(true);if(listening(st)&&!st.bypass)st.note='<b>Test sound: '+soundName(st).toLowerCase()+'.</b> Press again to stop. Choose another in Spaces.';}break;
+  case 'listen':listenToggle();break;
   case 'brwplay':brwPlay(+v);brwAt(+v);break;
   case 'skins':st.skins=!st.skins;break;
   case 'tips':openTour(false);break;
@@ -1363,6 +1389,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
  else if(a==='micpick'){var mp=live.querySelector('[data-fid="mic-'+v+'"]');if(mp)mp.focus(ringed());}
  else if(a==='micadd'&&st.micSel){var ma=live.querySelector('[data-fid="mic-'+st.micSel+'"]');if(ma)ma.focus(ringed());}
  else if(a==='thru'&&st.thru){var tf=live.querySelector('.thd .th[tabindex="0"]');if(tf)tf.focus(ringed());}
+ else if(a==='audio'&&st.audio){var au=live.querySelector('.aud .cgo');if(au)au.focus(ringed());}
  else if(a==='wf'&&st.wf){var wfc=live.querySelector('.wfd .cx');if(wfc)wfc.focus(ringed());}
  else if(a==='look'&&v==null){var lk=st.look?live.querySelector('.lk-v'):st.browse?live.querySelector('#brw-q'):null;if(lk)lk.focus(ringed());}
  else if(a==='report'&&st.rep){var rf=live.querySelector('#rep-text');if(rf)rf.focus(ringed());}
@@ -1375,6 +1402,7 @@ live.addEventListener('click',function(e){var b=e.target.closest('[data-act]');
 live.addEventListener('contextmenu',function(e){e.preventDefault();});
 
 rigEnv.live=live;rigEnv.JUCE=JUCE;rigEnv.render=renderLive;rigEnv.sync=sync;rigEnv.schedule=schedule;rigEnv.typed=typedNumbers;rigEnv.play=brwPlay;rigEnv.still=reduced;rigEnv.turn=wheelTurn;
+rigEnv.mac=MAC;rigEnv.capture=capFollow;rigEnv.note=function(html,bad){st.hint=null;st.note=html;if(bad)errNote=html;};
 /* ---- start ---- */
 /* Without the plugin (a browser preview) a few recorded spaces stand in for the library, as
    the plugin would pass them from library/library.json: the rooms captured from more than
@@ -1415,7 +1443,7 @@ function dropPresets(ps,irs){var n=ps.length===1?ps[0].name:'These presets';drop
  if(!JUCE){st.note='Dropping a preset adds it in the plugin.';schedule();return;}
  if(dropBytes(ps)>DROP_PIECE||ps.length>200){dropBad(n,ps.length===1?'is too large to be a preset.':'are too many at once. Drop fewer.');schedule();return;}
  Promise.all(ps.map(function(p){return p.text();})).then(function(ts){
-   dropWith={irs:irs,many:ps.length>1};st.wf=st.mics=st.thru=st.eq=st.irs=st.scn=st.spk=st.credits=st.news=st.rep=st.desc=st.skins=false;st.look=null;if(st.tour!=null)closeTour();st.prs=true;st.prsTab='own';st.prsQ='';st.prsMsg='';st.prsBad=false;st.prsAsk='';
+   dropWith={irs:irs,many:ps.length>1};st.wf=st.mics=st.thru=st.eq=st.irs=st.scn=st.spk=st.credits=st.news=st.rep=st.desc=st.skins=st.audio=false;st.look=null;if(st.tour!=null)closeTour();st.prs=true;st.prsTab='own';st.prsQ='';st.prsMsg='';st.prsBad=false;st.prsAsk='';
    JUCE.emitEvent('presetAdd',{files:ps.map(function(p,i){return {name:p.name.replace(/\.[^.]+$/,''),text:ts[i]};})});schedule();},
   function(){dropBad(n,'couldn\u2019t be read.');schedule();});}
 /* What is wrong with a dropped file, on the main display and in the Presets window, which may
@@ -1487,10 +1515,11 @@ if(init){setLibrary(init.library);Object.assign(st,{sp:0,bands:SPACES[0].bands.s
  // nothing is new to someone who starts here
  if(init.tipsSeen===false)newsRead();st.newsFrom=st.newsSeen;if(init.tipsSeen===false&&!st.rep)openTour(true);}
 else{setLibrary(PREVIEW_LIBRARY);Object.assign(st,{bpm:120,sp:0,bands:SPACES[0].bands.slice(),rbands:SPACES[0].bands.slice(),pre:SPACES[0].pre});}
+if(init&&init.app){st.app=init.app;for(var hk in HELP)if(HELP[hk].app)Object.assign(HELP[hk],HELP[hk].app);describeAll();}
 try{var hs=(location.hash||'').slice(1);if(SKINS.some(function(x){return x.id===hs;}))st.skin=hs;if(/[?&]tips\b/.test(location.search))openTour(true);}catch(_){}
 Object.assign(lastSent,paramValues(st));Object.assign(lastUi,uiState(st));
 renderLive();
-if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('history',onHistory);JUCE.addEventListener('irs',onIrs);JUCE.addEventListener('irsDetails',onIrsDetails);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('dropRead',onDropRead);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('ringing',onRinging);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('recent',onRecent);JUCE.addEventListener('listening',onListening);JUCE.addEventListener('library',onLibrary);JUCE.addEventListener('presets',onPresets);JUCE.emitEvent('ready',{});if(st.rep)JUCE.emitEvent('reportOpen',{});
+if(JUCE){JUCE.addEventListener('state',applyFromHost);JUCE.addEventListener('history',onHistory);JUCE.addEventListener('irs',onIrs);JUCE.addEventListener('irsDetails',onIrsDetails);JUCE.addEventListener('meters',onMeters);JUCE.addEventListener('tempo',onTempo);JUCE.addEventListener('capture',onCapture);JUCE.addEventListener('licence',onLicence);JUCE.addEventListener('report',onReport);JUCE.addEventListener('pasted',onPasted);JUCE.addEventListener('matched',onMatched);JUCE.addEventListener('analysis',onAnalysis);JUCE.addEventListener('dropFailed',onDropFailed);JUCE.addEventListener('dropRead',onDropRead);JUCE.addEventListener('described',onDescribed);JUCE.addEventListener('spectrum',onSpectrum);JUCE.addEventListener('ringing',onRinging);JUCE.addEventListener('spots',onSpots);JUCE.addEventListener('newer',onNewer);JUCE.addEventListener('recent',onRecent);JUCE.addEventListener('listening',onListening);JUCE.addEventListener('library',onLibrary);JUCE.addEventListener('presets',onPresets);JUCE.addEventListener('app',onApp);JUCE.emitEvent('ready',{});deskStart();if(st.rep)JUCE.emitEvent('reportOpen',{});
  // after a reload the plugin has forgotten which displays were open, so it is told again
  dispOpen=false;syncDisplays();}
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);

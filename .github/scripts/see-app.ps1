@@ -1,9 +1,10 @@
 # Opens an app on Windows as a person would, waits until its window shows the interface, checks that the
 # whole of it is on the screen, and keeps two pictures: the window alone (PICTURE.png), and the screen
-# (PICTURE-screen.png).
+# (PICTURE-screen.png). With -Keys it then presses those, as SendKeys writes them, and keeps a third of
+# what came of it (PICTURE-keys.png), which nothing checks.
 #
-#     powershell -File see-app.ps1 -App EXE -Picture PNG [-Patience SECONDS]
-param ([Parameter(Mandatory)] [string] $App, [Parameter(Mandatory)] [string] $Picture, [int] $Patience = 90)
+#     powershell -File see-app.ps1 -App EXE -Picture PNG [-Keys KEYS] [-Patience SECONDS]
+param ([Parameter(Mandatory)] [string] $App, [Parameter(Mandatory)] [string] $Picture, [string] $Keys, [int] $Patience = 90)
 $ErrorActionPreference = 'Stop'
 
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
@@ -27,7 +28,7 @@ function Get-Place ([IntPtr] $window)
     [System.Drawing.Rectangle]::FromLTRB($edges[0], $edges[1], $edges[2], $edges[3])
 }
 
-function Save-Window ([IntPtr] $window)
+function Save-Window ([IntPtr] $window, [string] $file = $Picture)
 {
     $place = Get-Place $window
     $bitmap = New-Canvas ([Math]::Max(1, $place.Width)) ([Math]::Max(1, $place.Height))
@@ -35,7 +36,7 @@ function Save-Window ([IntPtr] $window)
     $canvas = $graphics.GetHdc()
     [void] [See.Window]::PrintWindow($window, $canvas, 2) # 2: with what the web view draws in it
     $graphics.ReleaseHdc($canvas)
-    $bitmap.Save($Picture, [System.Drawing.Imaging.ImageFormat]::Png)
+    $bitmap.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
     $graphics.Dispose()
     $bitmap.Dispose()
 }
@@ -78,6 +79,19 @@ if ($found)
 }
 
 try { Save-Screen } catch { Write-Host "No picture of the screen: $_" }
+
+if ($found -and $Keys)
+{
+    try
+    {
+        if (-not (New-Object -ComObject WScript.Shell).AppActivate($process.Id)) { Write-Host 'Its window may not have the keyboard.' }
+        Start-Sleep -Seconds 1
+        [System.Windows.Forms.SendKeys]::SendWait($Keys)
+        Start-Sleep -Seconds 3
+        Save-Window $process.MainWindowHandle ($Picture -replace '\.png$', '-keys.png')
+    }
+    catch { Write-Host "No picture of what $Keys does: $_" }
+}
 
 if (-not $process.HasExited)
 {

@@ -41,7 +41,14 @@ namespace
         static constexpr double rate = 48000.0;
         static constexpr int block = 480; // 10 ms
 
-        Studio() { check.prepare (rate); }
+        /** The audio has run for a while. */
+        Studio()
+        {
+            check.prepare (rate);
+            pass();
+            now += SoundCheck::audioStartsWithin;
+            heard.clear();
+        }
 
         void play (const char* sound, bool again = false) { check.play (sound, again, now); }
 
@@ -310,15 +317,95 @@ TEST_CASE ("Another sound takes over at once, and one there isn't is silence", "
     CHECK (s.check.state() == State::off);
 }
 
-TEST_CASE ("New audio settings end the sound, or are waited for", "[soundcheck]")
+TEST_CASE ("New audio settings end a sound heard once, start one that goes on afresh, and are waited for", "[soundcheck]")
 {
-    Studio s;
-    s.play ("guitar", true);
-    s.pass (4);
-    REQUIRE (s.check.state() == State::playing);
-    s.check.prepare (96000.0);
-    s.pass();
-    CHECK (s.check.state() == State::off);
+    for (const auto again : { false, true })
+    {
+        INFO (again);
+        Studio s;
+        s.play ("guitar", again);
+        s.pass (4);
+        REQUIRE (s.check.state() == State::playing);
+
+        s.check.prepare (96000.0);
+        const auto then = s.heard.size();
+        s.pass();
+        CHECK (s.check.state() == (again ? State::waiting : State::off));
+        CHECK (s.check.playsAgain() == again);
+        CHECK (s.firstHeard (then) == s.heard.size());
+
+        // It is heard from its start, at the rate that runs now.
+        s.pass (20);
+        CHECK (s.check.state() == (again ? State::playing : State::off));
+
+        if (again)
+        {
+            const auto sound = drySounds::at ("guitar", 96000.0);
+            const auto offset = static_cast<size_t> (std::find_if (sound->begin(), sound->end(), [] (float x) { return x != 0.0f; }) - sound->begin());
+            const auto start = s.firstHeard (then) - offset;
+            REQUIRE (s.heard.size() > start + 24000);
+            CHECK (std::equal (sound->begin(), sound->begin() + 24000, s.heard.begin() + static_cast<std::ptrdiff_t> (start)));
+        }
+
+        // Stopped, it stays so whatever the settings do.
+        s.check.stop();
+        s.check.prepare (48000.0);
+        const auto stopped = s.heard.size();
+        s.pass (20);
+        CHECK (s.check.state() == State::off);
+        CHECK (s.firstHeard (stopped) == s.heard.size());
+    }
+
+    // A host that starts to play as it sets the audio up again ends it, and one that runs no
+    // audio afterwards is told of.
+    for (const auto plays : { true, false })
+    {
+        INFO (plays);
+        Studio s;
+        s.play ("drums", true);
+        s.pass (4);
+        s.check.prepare (Studio::rate);
+        s.transport = plays;
+        s.hostRuns = plays;
+        s.pass (plays ? 20 : 100);
+        CHECK (s.check.state() == (plays ? State::off : State::hostStopped));
+    }
+
+    // An output that takes its time to start is waited for, whether a sound went on as it was
+    // chosen or is asked for right after.
+    for (const auto went : { true, false })
+    {
+        INFO (went);
+        Studio s;
+
+        if (went)
+            s.play ("drums", true);
+
+        s.pass (4);
+        s.hostRuns = false;
+        s.check.prepare (44100.0);
+        s.now += 1500.0; // it opens on the message thread, so no timer runs
+        s.pass();
+
+        if (! went)
+            s.play ("drums", true);
+
+        s.pass (static_cast<int> (SoundCheck::audioStartsWithin / 50.0) - 1);
+        CHECK (s.check.state() == State::playing);
+        CHECK (s.silent() != went);
+
+        const auto then = s.heard.size();
+        s.hostRuns = true;
+        s.pass (4);
+        CHECK (s.check.state() == State::playing);
+        CHECK (s.firstHeard (then) < s.heard.size());
+
+        // One that never does is told of.
+        s.check.prepare (48000.0);
+        s.hostRuns = false;
+        s.pass (static_cast<int> (SoundCheck::audioStartsWithin / 50.0) + 1);
+        CHECK (s.check.state() == State::hostStopped);
+    }
 
     // Asked for before the host has prepared the plugin at all.
     SoundCheck unprepared;
@@ -511,6 +598,27 @@ TEST_CASE ("A space chosen and listened to at once is the one that is heard", "[
     CHECK (track.plugin->responseVersion() != before);
     CHECK (track.plugin->roomIsCurrent());
     CHECK (track.run (4) > 0.01f);
+}
+
+TEST_CASE ("A sound that goes on is heard again when the audio has been set up anew", "[soundcheck][plugin]")
+{
+    Track track;
+    track.listen ("snare", true);
+    CHECK (track.run (6) > 0.005f);
+    REQUIRE (track.state() == State::playing);
+
+    // Another output, say, at a rate of its own.
+    testing::onMessageThread ([&]
+    {
+        track.plugin->releaseResources();
+        track.plugin->prepareToPlay (44100.0, Track::block);
+        track.plugin->takePeaks(); // of what was heard until now
+    });
+
+    track.settle();
+    track.run (6);
+    CHECK (track.state() == State::playing);
+    CHECK (track.plugin->takePeaks().inL > 0.1f);
 }
 
 TEST_CASE ("The sound comes in at both sides, and straight ahead on a surround or Ambisonic track", "[soundcheck][plugin]")

@@ -40,24 +40,31 @@ function fakePlugin()
 
 let browser, page, errors;
 
-before (async () =>
+/** A page with the plugin faked, whose errors are kept. */
+async function pageFor (height, platform = 'Linux x86_64')
 {
-    browser = await browsers[engine].launch();
-    page = await browser.newPage ({ viewport: { width: 1200, height: 760 } });
-    await page.addInitScript (fakePlugin);
+    const made = await browser.newPage ({ viewport: { width: 1200, height } });
+    await made.addInitScript (fakePlugin);
 
     // On a Mac the web view gives the host its keys, elsewhere the page does. These tests see to the
     // page's part, on whatever computer they run; the Mac's has a test of its own.
-    await page.addInitScript (() => Object.defineProperty (navigator, 'platform', { get: () => 'Linux x86_64' }));
+    await made.addInitScript (p => Object.defineProperty (navigator, 'platform', { get: () => p }), platform);
 
     // A click hands the keyboard back to the page a moment after it (pointed, in app.js). On a busy
     // machine that moment can come after a test has focused something, which then loses the keyboard,
     // so a focus waits until the page has done what the last click left it to do.
-    const focus = page.focus.bind (page);
-    page.focus = async (...args) => { await page.evaluate (() => new Promise (r => setTimeout (r, 0))); return focus (...args); };
+    const focus = made.focus.bind (made);
+    made.focus = async (...args) => { await made.evaluate (() => new Promise (r => setTimeout (r, 0))); return focus (...args); };
 
-    page.on ('pageerror', e => errors.push (String (e)));
-    page.on ('console', m => { if (m.type() === 'error') errors.push (m.text()); });
+    made.on ('pageerror', e => errors.push (String (e)));
+    made.on ('console', m => { if (m.type() === 'error') errors.push (m.text()); });
+    return made;
+}
+
+before (async () =>
+{
+    browser = await browsers[engine].launch();
+    page = await pageFor (760);
 });
 
 after (async () => browser?.close());
@@ -1875,7 +1882,7 @@ async function focusRing()
         return null;
 
     const m = 6, x = Math.max (0, Math.floor (box.x - m)), y = Math.max (0, Math.floor (box.y - m));
-    const clip = { x, y, width: Math.min (1200, Math.ceil (box.x + box.w + m)) - x, height: Math.min (760, Math.ceil (box.y + box.h + m)) - y };
+    const clip = { x, y, width: Math.min (1200, Math.ceil (box.x + box.w + m)) - x, height: Math.min (page.viewportSize().height, Math.ceil (box.y + box.h + m)) - y };
 
     if (clip.width <= 0 || clip.height <= 0)
         return { ...box, count: 0 };
@@ -2463,7 +2470,7 @@ async function faintWords (within = 'body')
             range.selectNodeContents (el);
             const r = range.getBoundingClientRect();
 
-            if (! col || alpha === 0 || cs.visibility === 'hidden' || r.width < 2 || r.height < 2 || r.right < 0 || r.bottom < 0 || r.left > 1200 || r.top > 760)
+            if (! col || alpha === 0 || cs.visibility === 'hidden' || r.width < 2 || r.height < 2 || r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight)
                 continue;
 
             const size = parseFloat (cs.fontSize), weight = +cs.fontWeight || 400;
@@ -2721,9 +2728,9 @@ test ('Catalogue\'s details list holds only terms and their descriptions', async
 /** Runs in the page. What a person would call broken on the main screen as it stands, a line for
     each: words cut off, lying over other words or hidden behind something; a button out of sight,
     out of reach or with words hanging out of it; a part that has to be scrolled. */
-function brokenOnScreen()
+function brokenOnScreen (part = '#live .screen')
 {
-    const screen = document.querySelector ('#live .screen'), box = screen.getBoundingClientRect(), out = new Set();
+    const screen = document.querySelector (part), box = screen.getBoundingClientRect(), out = new Set();
     const css = e => getComputedStyle (e), px = v => parseFloat (v) || 0;
     const name = e => e.tagName.toLowerCase() + '.' + (e.getAttribute ('class') || '').trim().replace (/\s+/g, '.') + (e.dataset?.act ? '[' + e.dataset.act + ']' : '');
     const upTo = function* (e) { for (; e && e !== screen; e = e.parentElement) yield e; };
@@ -3008,6 +3015,16 @@ test ('Stage\'s decay graph has its frequencies and seconds, and is a line, in e
     assert.deepEqual (errors, []);
 });
 
+/** What a redraw changes on the page when nothing has changed. A meter's words, for a screen reader, are brought up to date only then. */
+const touchedByRedraw = () => page.evaluate (() =>
+{
+    const seen = new MutationObserver (() => {});
+    seen.observe (document.getElementById ('live'), { subtree: true, childList: true, characterData: true, attributes: true });
+    rigEnv.render();
+    return [...new Set (seen.takeRecords().filter (m => ! (m.attributeName === 'aria-label' && m.target.matches ('.mm')))
+        .map (m => m.type + ' ' + (m.attributeName || '') + ' of ' + m.target.nodeName.toLowerCase() + '.' + (m.target.getAttribute?.('class') || '')))];
+});
+
 test ('A redraw touches only what has changed, in every look and in the windows that are open while playing', async () =>
 {
     // The window's scale was taken off and put back at every redraw, and each look's cards in Skins
@@ -3017,16 +3034,6 @@ test ('A redraw touches only what has changed, in every look and in the windows 
                     Waterfall: { wf: true }, Spaces: { browse: true }, Presets: { prs: true }, Mics: { mics: true }, Through: { thru: true }, Skins: { skins: true },
                     'a note too long for its strip': { note: '<b>A long note.</b>' + ' It goes on.'.repeat (40) }, 'a tip': { tour: 1, tourList: null } };
     const library = JSON.parse (fs.readFileSync (path.resolve (here, '../../library/library.json'), 'utf8'));
-
-    /** What a redraw changes on the page when nothing has changed. A meter's words, for a screen reader, are brought up to date only then. */
-    const touchedByRedraw = () => page.evaluate (() =>
-    {
-        const seen = new MutationObserver (() => {});
-        seen.observe (document.getElementById ('live'), { subtree: true, childList: true, characterData: true, attributes: true });
-        rigEnv.render();
-        return [...new Set (seen.takeRecords().filter (m => ! (m.attributeName === 'aria-label' && m.target.matches ('.mm')))
-            .map (m => m.type + ' ' + (m.attributeName || '') + ' of ' + m.target.nodeName.toLowerCase() + '.' + (m.target.getAttribute?.('class') || '')))];
-    });
 
     for (const look of everyLook)
     {
@@ -6768,6 +6775,563 @@ test ('Through has a row in All parameters in every look, with a button that nam
     await page.keyboard.press ('Escape');
     await drawn();
     assert.equal (await page.evaluate (() => document.activeElement.matches ('.adv .thb')), true);
+    assert.deepEqual (errors, []);
+});
+
+/** What the standalone app says of itself (AppDesk::state), with some of it changed. */
+const appSays = (changes = {}) => ({ input: 'off', heard: '', microphone: 'Desk Microphone', output: 'Desk Speakers', rate: 48000, buffer: 480, session: { back: false }, ...changes });
+
+/** What there is to choose from in Audio settings, which the app says while they are open. */
+const appChoices = (changes = {}) => ({ drivers: ['Shared Audio'], driver: 'Shared Audio',
+                                        outputs: ['Desk Speakers', 'Headphones', 'Studio Box'], output: '', outputSystem: 'Desk Speakers', outputOptions: [{ v: '0:2', name: '1 + 2' }], outputChannels: '0:2',
+                                        inputs: ['Desk Microphone', 'Studio Box'], input: '', inputSystem: 'Desk Microphone', inputOptions: [{ v: '0:1', name: '1' }], inputChannels: '0:1',
+                                        rates: [44100, 48000, 96000], rate: 0, buffers: [64, 256, 480, 1024], buffer: 0, ...changes });
+
+/** Opens a look as the standalone app has it on this platform. Its page stands in for the usual one until the test is over. */
+async function openApp (t, look, changes = {}, platform = 'Linux x86_64')
+{
+    if (page.appOn !== platform)
+    {
+        const usual = page.insteadOf ?? page, app = await pageFor (796, platform);
+        page = Object.assign (app, { appOn: platform, insteadOf: usual });
+        t.after (async () => { await app.close(); page = usual; });
+    }
+
+    await page.addInitScript (app => { window.__JUCE__.initialisationData = { drenched: [{ params: {}, ui: {}, prefs: { helpTags: false }, tipsSeen: true, library: [], app }] }; }, appSays (changes));
+    await page.goto ('about:blank');
+    await open (look);
+}
+
+/** What the page has told the app since this was last asked, but for the colour of its title bar. */
+const toldApp = () => page.evaluate (() =>
+{
+    const told = window.__sent.filter (([name, message]) => name === 'app' && message.do !== 'wear').map (([, message]) => message);
+    window.__sent.length = 0;
+    return told;
+});
+
+const appAnswers = async (changes) => { await fromPlugin ('app', appSays (changes)); await drawn(); };
+const noteShown = () => page.evaluate (() => (st.note || '').replace (/<[^>]*>/g, ''));
+
+test ('The standalone app has a strip under the screen, whole in every look and scaled with it; a plugin has none', async (t) =>
+{
+    await page.goto ('about:blank');
+    await open ('anodised');
+    assert.equal (await page.$ ('.desk'), null);
+
+    const parts = () => page.evaluate (() => [...document.getElementById ('live').children].map (e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map (Math.round); }));
+    const places = () => page.$$eval ('.desk button, .desk select', all => all.map (e => { const r = e.getBoundingClientRect(); return [e.dataset.fid, Math.round (r.left)]; }));
+    const names = () => page.$$eval ('.desk em', all => all.map (e => [e.textContent, e.scrollWidth > e.clientWidth]));
+    const long = 'A sound device with a name far too long for any strip';
+    const weak = [];
+
+    for (const look of everyLook)
+    {
+        await openApp (t, look, { input: 'on', heard: 'Desk Microphone', session: { back: true } });
+        assert.deepEqual (await parts(), [[0, 0, 1200, 760], [0, 760, 1200, 796]], look);
+        assert.deepEqual (await names(), [['Desk Microphone', false], ['Desk Speakers', false]], look);
+        assert.deepEqual (await page.evaluate (brokenOnScreen, '.desk'), [], look);
+        assert.deepEqual (await faintWords ('.desk'), [], look);
+
+        // Tab goes round it as well, and each control shows that it has the keyboard
+        const first = await page.$eval ('.desk button', e => { const all = [...document.querySelectorAll ('#live button, #live input, #live select, #live [tabindex]')].filter (x => x.tabIndex >= 0 && ! x.closest ('[inert]') && x.getClientRects().length); all[all.indexOf (e) - 1].focus(); return e.dataset.fid; });
+        const reached = [];
+
+        for (let i = 0; i < 8; ++i)
+        {
+            await page.keyboard.press ('Tab');
+            const ring = await focusRing();
+            reached.push (ring.id);
+
+            if (ring.count < 2 * (ring.w + ring.h))
+                weak.push (look + ' ' + ring.id + ': ' + ring.count + ' of ' + Math.round (2 * (ring.w + ring.h)));
+        }
+
+        assert.deepEqual (reached, [first, 'app-play', 'app-snd', 'appnew', 'appopen', 'appsave', 'appback', 'audio'], look);
+
+        // Names too long for it end in dots, and move nothing
+        const before = await places();
+        await appAnswers ({ input: 'on', heard: long, output: long, rate: 44100, session: { back: true } });
+        assert.deepEqual (await places(), before, look);
+        assert.deepEqual (await names(), [[long, true], [long, true]], look);
+        assert.deepEqual (await page.evaluate (brokenOnScreen, '.desk'), [], look + ', long names');
+    }
+
+    assert.deepEqual (weak, []);
+
+    // Another size of the window: the two are one picture, in its middle where the window's shape is another
+    for (const [width, height, ...wanted] of [[900, 597, [0, 0, 900, 570], [0, 570, 900, 597]], [1200, 996, [0, 100, 1200, 860], [0, 860, 1200, 896]], [2400, 796, [600, 0, 1800, 760], [600, 760, 1800, 796]]])
+    {
+        await page.setViewportSize ({ width, height });
+        await drawn();
+        assert.deepEqual (await parts(), wanted, width + ' by ' + height);
+        await page.evaluate (() => rigEnv.render());
+        assert.deepEqual (await parts(), wanted, width + ' by ' + height + ', drawn again');
+    }
+
+    assert.deepEqual (errors, []);
+});
+
+test ('The app\'s strip switches the input, plays a test sound and sees to the session', async (t) =>
+{
+    await openApp (t, 'folio');
+    const input = () => page.$eval ('[data-fid="app-in"]', e => [e.getAttribute ('aria-checked'), e.textContent, ! ! document.querySelector ('.dk-m')]);
+    const click = async fid => { await page.click ('.desk [data-fid="' + fid + '"]'); await drawn(); };
+
+    // The switch shows what the app answers, not what was asked for
+    assert.deepEqual (await input(), ['false', 'InputOff', false]);
+    await toldApp();
+    await click ('app-in');
+    assert.deepEqual (await toldApp(), [{ do: 'input', on: true }]);
+    assert.deepEqual (await input(), ['false', 'InputOff', false]);
+    await appAnswers ({ input: 'asking' });
+    assert.deepEqual (await input(), ['true', 'InputWaiting for macOS', false]);
+    await appAnswers ({ input: 'on', heard: 'Desk Microphone' });
+    assert.deepEqual (await input(), ['true', 'InputDesk Microphone', true]);
+    assert.match (await noteShown(), /^Your input is on\. Use headphones/);
+
+    // Its level, beside it
+    const level = () => page.$eval ('.dk-m i', e => e.getBoundingClientRect().width / e.parentNode.getBoundingClientRect().width);
+    await fromPlugin ('meters', { inL: -60, inR: -60, outL: -60, outR: -60, mic: -6 });
+    const loud = await level();
+    await fromPlugin ('meters', { inL: -60, inR: -60, outL: -60, outR: -60, mic: -60 });
+    assert.ok (loud > 0.7 && loud < 1 && await level() < 0.01, 'the level: ' + loud + ', then ' + await level());
+
+    await click ('app-in');
+    assert.deepEqual (await toldApp(), [{ do: 'input', on: false }]);
+    await appAnswers();
+    assert.deepEqual ([await input(), await noteShown()], [['false', 'InputOff', false], '']);
+
+    // The test sound, chosen and played here as in Spaces
+    await page.selectOption ('.desk [data-snd]', 'voice');
+    await page.evaluate (() => { window.__sent = []; });
+    await click ('app-play');
+    assert.deepEqual (await listenedFor(), ['voice, on and on']);
+    await fromPlugin ('listening', { state: 'playing', again: true });
+    await drawn();
+    assert.equal (await page.getAttribute ('[data-fid="app-play"]', 'aria-pressed'), 'true');
+    assert.match (await noteShown(), /^Test sound: voice\. Press Space or the button again to stop\.$/);
+    await page.evaluate (() => { window.__sent = []; });
+    await click ('app-play');
+    assert.deepEqual (await listenedFor(), ['stop']);
+
+    // The session. Go back does nothing until there is one to go back to
+    await toldApp();
+    await click ('appnew');
+    await click ('appopen');
+    await click ('appsave');
+    await page.click ('.desk [data-fid="appback"]', { force: true });
+    assert.deepEqual (await toldApp(), [{ do: 'new' }, { do: 'open' }, { do: 'save' }]);
+    assert.equal (await page.getAttribute ('[data-fid="appback"]', 'aria-disabled'), 'true');
+    await appAnswers ({ session: { back: true, said: { n: 1, title: 'Choir <1> is open.', text: 'Go back returns to the session before it.', failed: false } } });
+    assert.equal (await noteShown(), 'Choir &lt;1&gt; is open. Go back returns to the session before it.');
+    assert.equal (await page.$eval ('#say', e => e.textContent), 'Choir <1> is open. Go back returns to the session before it.');
+    await click ('appback');
+    assert.deepEqual (await toldApp(), [{ do: 'back' }]);
+
+    // What was said of a session is said once, and a failure at once to a screen reader
+    await page.evaluate (() => { st.note = null; schedule(); });
+    await appAnswers ({ rate: 44100, session: { back: true, said: { n: 1, title: 'Choir <1> is open.', text: 'Go back returns to the session before it.', failed: false } } });
+    assert.equal (await noteShown(), '');
+    await appAnswers ({ session: { back: true, said: { n: 2, title: 'That is a preset.', text: 'Open it in Presets, or drop it on this window.', failed: true } } });
+    assert.equal (await page.$eval ('#say-err', e => e.textContent), 'That is a preset. Open it in Presets, or drop it on this window.');
+
+    // No audio output at all
+    await appAnswers ({ output: '', rate: 0, buffer: 0 });
+    assert.equal (await page.$eval ('.desk .out', e => e.textContent), 'No audio outputAudio settings');
+    assert.deepEqual (errors, []);
+});
+
+test ('A redraw touches nothing of the standalone app\'s strip or of Audio settings that has not changed, in every look', async (t) =>
+{
+    const playing = { inL: -6, inR: -7, outL: -9, outR: -10, spk: [-9, -10], mic: -12 };
+
+    for (const look of everyLook)
+    {
+        await openApp (t, look, { input: 'on', heard: 'Desk Microphone', session: { back: true } });
+
+        for (const [view, changes] of [['the strip', {}], ['Audio settings', { audio: appChoices(), message: { title: 'The audio input can\u2019t be opened', text: 'One.\n\nTwo.' } }]])
+        {
+            await appAnswers ({ input: 'on', heard: 'Desk Microphone', session: { back: true }, ...changes });
+            await fromPlugin ('meters', playing);
+            assert.deepEqual (await page.$$eval ('.dk-m i', all => all.map (e => e.getBoundingClientRect().width > 10)), Array (view === 'the strip' ? 1 : 2).fill (true), look + ', ' + view);
+            assert.deepEqual (await touchedByRedraw(), [], look + ', ' + view);
+        }
+    }
+
+    assert.deepEqual (errors, []);
+});
+
+/** What Audio settings shows: its rows with what each drop-down offers and has chosen, the words under each, and a message. */
+const audioShown = () => page.evaluate (() =>
+{
+    const text = (e, sel) => e.querySelector (sel)?.textContent || '', d = document.querySelector ('.aud');
+    return d && { rows: Object.fromEntries ([...d.querySelectorAll ('.cr')].map (r => [text (r, '.cl'), { chosen: [...r.querySelectorAll ('select')].map (s => s.selectedOptions[0].textContent), says: text (r, 'small') }])),
+                  message: [...d.querySelectorAll ('.aud-m > *')].map (e => e.textContent) };
+});
+
+test ('Audio settings shows whole in every look, with a message and every choice in it', async (t) =>
+{
+    const trouble = { message: { title: 'A studio box with a long name can\u2019t be opened', text: 'It may be in use by another program, or unplugged.\n\nDrenched plays through Desk Speakers instead.' },
+                      input: 'on', heard: 'Desk Microphone',
+                      audio: appChoices ({ drivers: ['Shared Audio', 'Exclusive Mode'], output: 'A studio box with a long name', outputOptions: [{ v: '0:2', name: '1 + 2' }, { v: '2:2', name: '3 + 4' }],
+                                           inputOptions: [{ v: '0:2', name: '1 + 2' }, { v: '0:1', name: '1' }], inputChannels: '0:2' }) };
+
+    for (const look of everyLook)
+    {
+        await openApp (t, look, trouble);
+        const seen = await audioShown();
+        assert.deepEqual (Object.keys (seen.rows), ['Output', 'Input', 'Sample rate', 'Buffer', 'Driver'], look);
+        assert.deepEqual (seen.message, ['A studio box with a long name can\u2019t be opened', 'It may be in use by another program, or unplugged.', 'Drenched plays through Desk Speakers instead.'], look);
+        assert.deepEqual (await page.evaluate (brokenOnScreen), [], look);
+        assert.deepEqual (await faintWords ('.aud'), [], look);
+
+        // The strip lies behind the window with the rest
+        assert.deepEqual (await page.evaluate (() => [document.querySelector ('.desk').hasAttribute ('inert'), document.activeElement.textContent]), [true, 'Hear it'], look);
+    }
+
+    assert.deepEqual (errors, []);
+});
+
+test ('Audio settings offers what the app has, sends each choice, and shows what came of it', async (t) =>
+{
+    await openApp (t, 'vitrine');
+    await toldApp();
+    await page.click ('.desk [data-fid="audio"]');
+    await drawn();
+    assert.deepEqual (await toldApp(), [{ do: 'audio', open: true }]);
+    assert.match (await page.$eval ('.aud', e => e.textContent), /Looking for audio devices/);
+
+    // The app says what there is once the window is open. What isn't chosen is the system's own, which it names
+    await appAnswers ({ audio: appChoices() });
+    assert.deepEqual (await audioShown(), { message: [], rows: {
+        'Output': { chosen: ['The system\u2019s own (Desk Speakers)'], says: 'Headphones take over as soon as the system switches to them.' },
+        'Input': { chosen: ['The system\u2019s own (Desk Microphone)'], says: 'It plays through the space and out of the output. Use headphones, or a microphone hears the speakers and they may howl.' },
+        'Sample rate': { chosen: ['The device\u2019s own (48 kHz)'], says: 'Leave it as it is unless another program needs a certain rate.' },
+        'Buffer': { chosen: ['The device\u2019s own (480 samples, 10.0 ms)'], says: 'A smaller one answers sooner. A larger one is safer against crackles.' } } });
+    assert.deepEqual (await page.$$eval ('#aud-rate option, #aud-buffer option', all => all.map (o => o.textContent)),
+                      ['The device\u2019s own (48 kHz)', '44.1 kHz', '48 kHz', '96 kHz', 'The device\u2019s own (480 samples, 10.0 ms)', '64 samples, 1.3 ms', '256 samples, 5.3 ms', '480 samples, 10.0 ms', '1024 samples, 21.3 ms']);
+    assert.deepEqual (await toldApp(), []);
+
+    // Each choice goes to the app as what it is: a name, or a number
+    for (const [what, choice, sent = choice] of [['output', 'Studio Box'], ['input', 'Studio Box'], ['rate', '96000', 96000], ['buffer', '64', 64], ['output', '']])
+    {
+        await page.selectOption ('#aud-' + what, choice);
+        assert.deepEqual (await toldApp(), [{ do: 'pick', what, choice: sent }], what);
+        await drawn();
+        assert.equal (await page.$eval ('#aud-' + what, e => e.value), choice, what);
+    }
+
+    // Channels to choose from, and drivers, only where there are several
+    await appAnswers ({ audio: appChoices ({ output: 'Studio Box', outputOptions: [{ v: '0:2', name: '1 + 2' }, { v: '2:2', name: '3 + 4' }], outputChannels: '2:2', drivers: ['Shared Audio', 'Exclusive Mode'] }), output: 'Studio Box' });
+    let seen = (await audioShown()).rows;
+    assert.deepEqual ([seen.Output, seen.Driver], [{ chosen: ['Studio Box', '3 + 4'], says: 'Drenched goes back to it whenever it is connected.' },
+                                                   { chosen: ['Shared Audio'], says: 'Exclusive Mode answers soonest, but keeps the device from other programs.' }]);
+    await page.selectOption ('.aud [data-app="outputChannels"]', '0:2');
+    await page.selectOption ('.aud [data-app="driver"]', 'Exclusive Mode');
+    assert.deepEqual (await toldApp(), [{ do: 'pick', what: 'outputChannels', choice: '0:2' }, { do: 'pick', what: 'driver', choice: 'Exclusive Mode' }]);
+
+    // What the app says stands, also over a choice just made here
+    await appAnswers ({ audio: appChoices ({ output: 'Studio Box', outputs: ['Desk Speakers'] }) });
+    seen = (await audioShown()).rows;
+    assert.deepEqual ([seen.Output, seen['Sample rate'].chosen], [{ chosen: ['Studio Box (not connected)'], says: 'Studio Box can\u2019t be used now, so Drenched plays through Desk Speakers.' }, ['The device\u2019s own (48 kHz)']]);
+
+    // The input and the test sound, to hear what has been chosen
+    await page.click ('.aud [data-fid="aud-in"]');
+    assert.deepEqual (await toldApp(), [{ do: 'input', on: true }]);
+    await appAnswers ({ input: 'asking', audio: appChoices() });
+    assert.equal ((await audioShown()).rows.Input.says, 'macOS is asking whether Drenched may hear it.');
+    await page.click ('.aud .cgo');
+    assert.deepEqual (await listenedFor(), ['drums, on and on']);
+    await fromPlugin ('listening', { state: 'stopped', again: false });
+
+    // Nothing to play through or to hear
+    await appAnswers ({ output: '', rate: 0, buffer: 0, audio: appChoices ({ outputs: [], outputSystem: '', outputOptions: [], inputs: [], inputSystem: '', inputOptions: [], rates: [], buffers: [] }) });
+    seen = (await audioShown()).rows;
+    assert.deepEqual ([seen.Output, seen.Input, seen['Sample rate'].chosen], [{ chosen: ['The system\u2019s own'], says: 'There is no audio output, so nothing can be heard.' },
+                                                                             { chosen: ['The system\u2019s own'], says: 'There is no audio input. Connect a microphone or an audio interface, and it appears here.' }, ['The device\u2019s own']]);
+
+    // Closed with a key it gives the keyboard back to the button that opened it, and the app stops looking for devices
+    await toldApp();
+    await page.keyboard.press ('Tab');
+    await page.keyboard.press ('Escape');
+    await drawn();
+    assert.deepEqual (await toldApp(), [{ do: 'audio', open: false }]);
+    assert.deepEqual (await page.evaluate (() => [!! document.querySelector ('.aud'), document.querySelector ('.desk').hasAttribute ('inert')]), [false, false]);
+    await page.focus ('.desk [data-fid="audio"]');
+    await page.keyboard.press ('Enter');
+    await drawn();
+    assert.equal (await page.evaluate (() => document.activeElement.textContent), 'Hear it');
+    await page.keyboard.press ('Escape');
+    await drawn();
+    assert.equal (await page.evaluate (() => document.activeElement.dataset.fid), 'audio');
+
+    // Trouble with a device opens it by itself, once, and it is put right by closing it
+    await toldApp();
+    const message = { title: 'The audio input can\u2019t be opened', text: 'Something went wrong.' };
+    await appAnswers ({ message });
+    assert.deepEqual ((await audioShown()).message, [message.title, message.text]);
+    assert.equal (await page.$eval ('#say-err', e => e.textContent), message.title + '. ' + message.text);
+    assert.deepEqual (await toldApp(), [{ do: 'audio', open: true }]);
+    await appAnswers ({ message, audio: appChoices() });
+    await page.click ('.aud .cx');
+    await drawn();
+    assert.equal (await audioShown(), null);
+    assert.deepEqual (await toldApp(), [{ do: 'seen' }, { do: 'audio', open: false }]);
+    await appAnswers ({ rate: 44100 });
+    assert.equal (await audioShown(), null);
+
+    // It was already there when the window opened
+    await openApp (t, 'vitrine', { message });
+    assert.deepEqual ((await audioShown()).message, [message.title, message.text]);
+    assert.deepEqual (await toldApp(), [{ do: 'audio', open: true }]);
+    assert.deepEqual (errors, []);
+});
+
+test ('The standalone app has keys for its session and Audio settings, Space plays the test sound, and no key goes to a host', async (t) =>
+{
+    const press = async (key) => { await page.keyboard.press (key); await drawn(); };
+    const left = () => page.evaluate (() => { const l = window.__left; window.__left = []; return l; });
+
+    for (const [platform, command, other] of [['Win32', 'Control', 'Meta'], ['MacIntel', 'Meta', 'Control']])
+    {
+        await openApp (t, 'strata', {}, platform);
+        await page.evaluate (() => { window.__left = []; window.addEventListener ('keydown', e => { if (! ['Control', 'Meta', 'Shift', 'Alt'].includes (e.key) && ! e.defaultPrevented) window.__left.push (e.key); }); });
+        await toldApp();
+
+        for (const key of ['KeyN', 'KeyO', 'KeyS', 'Comma'])
+            await press (command + '+' + key);
+
+        assert.deepEqual (await toldApp(), [{ do: 'new' }, { do: 'open' }, { do: 'save' }, { do: 'audio', open: true }], platform);
+        assert.ok (await audioShown(), platform);
+        await press ('Escape');
+        await toldApp();
+
+        // With another key held as well they are no keys of the app's
+        for (const key of [other + '+KeyN', command + '+Shift+KeyS', command + '+Alt+KeyO', 'KeyN'])
+            await press (key);
+
+        assert.deepEqual (await toldApp(), [], platform);
+
+        // Space plays and stops the test sound, as a DAW's plays the song, but not where it is typed or presses a button
+        const listens = async () => { const l = await listenedFor(); await page.evaluate (() => { window.__sent = []; }); return l; };
+        await page.mouse.click (600, 5);
+        await press (' ');
+        assert.deepEqual (await listens(), ['drums, on and on'], platform);
+        await press (' ');
+        assert.deepEqual (await listens(), ['stop'], platform);
+        await page.focus ('[data-act="freeze"]');
+        await press (' ');
+        assert.deepEqual ([await listens(), await page.evaluate (() => st.freeze)], [[], true], platform);
+        await page.evaluate (() => { st.browse = true; schedule(); });
+        await drawn();
+        await page.click ('#brw-q');
+        await page.keyboard.type ('st p');
+        assert.deepEqual ([await listens(), await page.evaluate (() => st.brwQ)], [[], 'st p'], platform);
+        await press ('Escape');
+        await press ('Escape');
+
+        // Every other key stays in the window: the web view would reload the page at some of them, print it, or make it larger
+        await left();
+
+        for (const key of ['F5', command + '+KeyR', command + '+KeyP', 'Home', 'Delete'])
+            await press (key);
+
+        assert.deepEqual (await left(), platform === 'Win32' ? [] : ['F5', 'r', 'p', 'Home'], platform);
+        assert.deepEqual (await passed(), [], platform);
+    }
+
+    assert.deepEqual (errors, []);
+});
+
+test ('The capture window shows whole in every look in the standalone app, where it has the microphone as well', async (t) =>
+{
+    const wrong = [];
+
+    for (const look of everyLook)
+    {
+        await openApp (t, look, { microphone: 'A studio box with a long name, its inputs 1 and 2 of eight' });
+
+        for (const method of ['clap', 'sweep'])
+        {
+            await openCapture ('here', method);
+            wrong.push (...[...await page.evaluate (brokenOnScreen), ...await faintWords ('.cpt')].map (what => look + ', ' + method + ': ' + what));
+        }
+    }
+
+    assert.deepEqual (wrong, []);
+    assert.deepEqual (errors, []);
+});
+
+test ('A capture in the standalone app switches the microphone on for itself, and off again', async (t) =>
+{
+    await openApp (t, 'anodised');
+    const start = async () => { await page.click ('.cpt [data-act="capstart"]'); await drawn(); };
+    const stage = async (stage, message = '') => { await fromPlugin ('capture', { stage, message }); await drawn(); };
+    const sent = () => page.evaluate (() => { const l = window.__sent.filter (([n]) => ['app', 'startCapture', 'stopCapture', 'cancelCapture'].includes (n)).map (([n, p]) => n === 'app' ? p : n); window.__sent = []; return l.filter (p => p.do !== 'wear'); });
+
+    for (const method of ['clap', 'sweep'])
+    {
+        await openCapture ('here', method);
+        const words = await page.$eval ('.cpt', e => e.textContent);
+        assert.match (words, /MicrophoneDesk MicrophoneAudio settingsIt goes on for the capture, and off again afterwards\./);
+        assert.doesNotMatch (words, /track|instance/i);
+        assert.equal (await page.$eval ('.cpt [data-act="capopt"][data-v="here"]', e => e.textContent), 'This computer');
+
+        // Nothing starts until the app has the microphone, which can wait for the person's word to macOS
+        await sent();
+        await start();
+        assert.deepEqual (await sent(), [{ do: 'input', on: true }], method);
+        assert.match (await page.$eval ('.cpt .cst', e => e.textContent), /Waiting for the microphone/);
+        await appAnswers ({ input: 'asking' });
+        assert.deepEqual (await sent(), [], method);
+        await appAnswers ({ input: 'on', heard: 'Desk Microphone' });
+        assert.deepEqual (await sent(), ['startCapture'], method);
+        assert.equal (await noteShown(), '', 'headphones are no use for a capture');
+        assert.match (await page.$eval ('.cpt', e => e.textContent), /It goes on for the capture/);
+        await stage ('playing');
+        assert.deepEqual (await sent(), [], method);
+
+        // Recorded, it goes off again, while the plugin still works
+        await stage ('working');
+        assert.deepEqual (await sent(), [{ do: 'input', on: false }], method);
+        await appAnswers();
+        await stage ('done');
+        assert.deepEqual (await sent(), [], method);
+    }
+
+    // On already, it stays on
+    await appAnswers ({ input: 'on', heard: 'Desk Microphone' });
+    await openCapture ('here', 'sweep');
+    assert.match (await page.$eval ('.cpt', e => e.textContent), /It is on already, and stays on\./);
+    await sent();
+    await start();
+    assert.deepEqual (await sent(), ['startCapture']);
+    await stage ('failed', 'Nothing was heard.');
+    assert.deepEqual (await sent(), []);
+
+    // Refused: the capture says so, beside what the app has to say
+    await appAnswers();
+    await openCapture ('here', 'clap');
+    await sent();
+    await start();
+    await appAnswers ({ message: { title: 'Drenched can\u2019t hear your input', text: 'Allow it in System Settings.' } });
+    assert.deepEqual ([(await audioShown()).message[0], (await captureShown()).wrong], ['Drenched can\u2019t hear your input', ['Drenched can\u2019t hear your input.']]);
+    assert.deepEqual ((await sent()).filter (m => m.do !== 'audio'), [{ do: 'input', on: true }]);
+    await page.keyboard.press ('Escape');
+    await drawn();
+
+    // Stopped while it waits
+    await start();
+    await sent();
+    await page.click ('.cpt [data-act="capstop"]');
+    await drawn();
+    assert.deepEqual (await sent(), [{ do: 'input', on: false }]);
+    assert.deepEqual ((await captureShown()).buttons, ['capstart']);
+    await appAnswers ({ input: 'on', heard: 'Desk Microphone' });
+    assert.deepEqual (await sent(), []);
+
+    // A plugin has no such row
+    await page.goto ('about:blank');
+    await openApp (t, 'anodised');
+    await page.evaluate (() => { st.app = null; });
+    await openCapture ('here', 'clap');
+    assert.doesNotMatch (await page.$eval ('.cpt', e => e.textContent), /Audio settings/);
+    assert.deepEqual (errors, []);
+});
+
+test ('The standalone app\'s title bar gets the ground colour of the look, whichever look or space is chosen', async (t) =>
+{
+    const worn = () => page.evaluate (() => { const w = window.__sent.filter (([n, p]) => n === 'app' && p.do === 'wear').map (([, p]) => p.ground); window.__sent = []; return w; });
+    const ground = () => page.evaluate (() =>
+    {
+        const [r, g, b] = getComputedStyle (document.querySelector ('.desk')).backgroundColor.match (/\d+/g).map (Number);
+        return '#' + [r, g, b].map (v => v.toString (16).padStart (2, '0')).join ('');
+    });
+    const colours = new Set();
+
+    for (const look of everyLook)
+    {
+        await openApp (t, look);
+        const sent = await worn();
+        assert.deepEqual (sent.map (c => c.toLowerCase()), [await ground()], look);
+        colours.add (sent[0]);
+    }
+
+    assert.ok (colours.size >= 10, 'the looks\' grounds: ' + [...colours]);
+
+    // Once for each change; Material's follows the kind of space
+    await page.evaluate (() => { st.skin = 'material'; st.sp = spaceIndex ('modelled-hall'); schedule(); });
+    await drawn();
+    const hall = await worn();
+    assert.deepEqual (hall.map (c => c.toLowerCase()), [await ground()]);
+    await page.evaluate (() => rigEnv.render());
+    assert.deepEqual (await worn(), []);
+    await page.evaluate (() => { st.sp = spaceIndex ('modelled-garage'); schedule(); });
+    await drawn();
+    const garage = await worn();
+    assert.deepEqual (garage.map (c => c.toLowerCase()), [await ground()]);
+    assert.notDeepEqual (garage, hall);
+    assert.deepEqual (errors, []);
+});
+
+test ('Nothing in the standalone app speaks of a DAW, a track or a host', async (t) =>
+{
+    // Everything shown, and every sentence behind it: titles, names and descriptions for a screen reader.
+    // Tempo is left out: the app has none of its own yet, and the note buttons say whose they follow.
+    const speaks = () => page.evaluate (() =>
+    {
+        const said = new Set(), walk = document.createTreeWalker (document.getElementById ('live'), NodeFilter.SHOW_TEXT);
+        const shown = e => ! e.closest ('[inert], [aria-hidden="true"]') && e.getClientRects().length > 0;
+
+        for (let n; (n = walk.nextNode());)
+            if (shown (n.parentElement))
+                said.add (n.nodeValue);
+
+        for (const e of document.querySelectorAll ('#live *'))
+            if (shown (e))
+            {
+                ['title', 'aria-label', 'placeholder'].forEach (a => said.add (e.getAttribute (a) || ''));
+                (e.getAttribute ('aria-describedby') || '').split (' ').forEach (id => said.add ((id && document.getElementById (id)?.textContent) || ''));
+            }
+
+        return [...said].filter (s => /\b(DAWs?|hosts?|tracks?|plug-?ins?|sidechain|instances?|automat\w*)\b/i.test (s) && ! /tempo/i.test (s));
+    });
+    const found = [];
+    const views = { Studio: {}, Stage: { mode: 'stage' }, ...Object.fromEntries (['adv', 'eq', 'spk', 'scn', 'prs', 'irs', 'mics', 'thru', 'browse', 'capture', 'desc', 'skins', 'wf', 'audio'].map (w => [w, { [w]: true }])) };
+
+    for (const look of ['aperture', 'field'])
+    {
+        await openApp (t, look, { audio: appChoices() });
+        await fromPlugin ('state', { ui: { sidechain: 'off', scenes: [{ number: 1, name: 'A', space: 'Hall' }] } });
+        await fromPlugin ('presets', { list: [{ name: 'Mine', space: 'Hall', problem: '' }], ready: [], back: true, start: 'Mine' });
+
+        for (const [view, changes] of Object.entries (views))
+        {
+            await page.evaluate (c => { window.__was = Object.fromEntries (Object.keys (c).map (k => [k, st[k]])); Object.assign (st, { sp: spaceIndex ('modelled-hall') }, c); schedule(); }, changes);
+            await drawn();
+
+            if (view === 'mics')
+                await page.$eval ('.rmd [data-act="micadd"]', e => e.click()), await drawn();
+
+            (await speaks()).forEach (s => found.push (look + ', ' + view + ': ' + s));
+            await page.evaluate (() => { Object.assign (st, window.__was); schedule(); });
+            await drawn();
+        }
+    }
+
+    // The tips, one after another
+    await page.evaluate (() => { st.tour = 0; st.tourList = null; schedule(); });
+    await drawn();
+
+    for (let i = 0; i < 20 && await page.$ ('.tour'); ++i)
+    {
+        (await speaks()).forEach (s => found.push ('tip ' + i + ': ' + s));
+        await page.keyboard.press ('Enter');
+        await drawn();
+    }
+
+    assert.deepEqual (found, []);
     assert.deepEqual (errors, []);
 });
 

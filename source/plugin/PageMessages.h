@@ -46,6 +46,7 @@ namespace PageEvents
     inline const juce::Identifier ownIrDetails { "irsDetails" };
     inline const juce::Identifier history { "history" };
     inline const juce::Identifier listening { "listening" };
+    inline const juce::Identifier app { "app" };
 
     /** Every one, for the record the interface tests check the page against. */
     inline juce::StringArray all()
@@ -54,7 +55,7 @@ namespace PageEvents
                  analysis.toString(), spectrum.toString(), pasted.toString(), dropFailed.toString(), dropRead.toString(), report.toString(),
                  described.toString(), tempo.toString(), spots.toString(), newer.toString(), recent.toString(),
                  library.toString(), presets.toString(), ownIrs.toString(), ownIrDetails.toString(), history.toString(), ringing.toString(),
-                 listening.toString() };
+                 listening.toString(), app.toString() };
     }
 }
 
@@ -346,6 +347,7 @@ private:
     juce::ValueTree seen;      // the settings when the history last looked
     bool presetJustAdded = false; // the last step was a preset dropped on the window, whose file may follow
     int seenScene = 0;
+    int seenClears = 0;        // SettingsHistory::timesCleared, then
     bool historyPaused = false; // A and B being switched, which switching back undoes
     juce::String sentHistory { "\n" }; // what Undo and Redo last said: at first, nothing to do
     DroppedFile dropped;

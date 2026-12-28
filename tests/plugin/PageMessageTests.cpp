@@ -522,12 +522,25 @@ TEST_CASE ("Undo and redo take back what the page changed, tell it what is next,
 
     SECTION ("loading a session forgets the steps")
     {
-        juce::MemoryBlock session;
-        b.plugin->getStateInformation (session);
-        b.plugin->setStateInformation (session.getData(), static_cast<int> (session.getSize()));
-        CHECK_FALSE (b.plugin->history().canUndo());
-        b.messages.noticeSpace();
-        CHECK (offered ("undo").isEmpty());
+        // One with the space that plays, and one with another
+        for (const auto* saved : { space.toRawUTF8(), "modelled-chapel" })
+        {
+            DrenchedProcessor other;
+            other.getUiState().setProperty (UiIDs::spaceId, saved, nullptr);
+            juce::MemoryBlock session;
+            other.getStateInformation (session);
+            b.plugin->setStateInformation (session.getData(), static_cast<int> (session.getSize()));
+            CHECK (b.ui (UiIDs::spaceId).toString() == saved);
+            CHECK_FALSE (b.plugin->history().canUndo());
+            b.messages.noticeSpace(); // as the window does once the page has been told
+            CHECK (offered ("undo").isEmpty());
+
+            // A space that comes after it is a step again
+            time += 5000;
+            b.plugin->getUiState().setProperty (UiIDs::spaceId, "modelled-room", nullptr);
+            b.messages.noticeSpace();
+            CHECK (offered ("undo") == "Space");
+        }
     }
 }
 
@@ -1532,6 +1545,34 @@ TEST_CASE ("Capture messages start and stop a capture, and the window shows it",
     b.send ("useRecording", R"({"method": "clap"})");
     b.send ("useRecording");
     CHECK (b.window.chosen == std::vector<juce::String> { "sweep", "clap", "sweep" });
+}
+
+TEST_CASE ("In the standalone app the page's words about it go to the app, and a plug-in has nobody for them", "[bridge][app]")
+{
+    struct App final : AppControls
+    {
+        juce::var state() override { return {}; }
+        void handle (const juce::var& message) override { heard.add (juce::JSON::toString (message, true)); }
+        float inputLevel() const override { return 0.0f; }
+
+        juce::StringArray heard;
+    };
+
+    App app;
+    Bridge b;
+    CHECK (b.plugin->app() == nullptr);
+    CHECK (b.send ("app", R"({"do": "input", "on": true})")); // a message it knows, all the same
+
+    app.giveTo (*b.plugin);
+    CHECK (b.plugin->app() == &app);
+    CHECK (b.send ("app", R"({"do": "pick", "what": "buffer", "choice": 256})"));
+    REQUIRE (app.heard.size() == 1);
+    CHECK (app.heard[0] == R"({"do": "pick", "what": "buffer", "choice": 256})");
+
+    // There is no track to speak of there.
+    b.send ("startCapture", R"({"method": "clap", "listenSeconds": 4})");
+    CHECK (b.plugin->captureStatus()["stage"] == "failed");
+    CHECK (b.plugin->captureStatus()["message"].toString().contains ("Audio settings"));
 }
 
 TEST_CASE ("The licence messages go to the licence manager", "[bridge][licence]")

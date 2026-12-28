@@ -22,6 +22,11 @@ const params = new Map (bridge.parameters.map (p => [p.id, p]));
 const toPlugin = new Set (bridge.toPlugin), toPage = new Set (bridge.toPage), uiKeys = new Set (bridge.interfaceKeys);
 const rigOps = new Set (bridge.rigOps);
 
+// What the standalone app takes of the page's "app" messages: each "do", with what it needs beside
+// it, and what "pick" can pick. Held against the C++ that takes them by a test of its own.
+const APP_DOES = { input: { on: 'boolean' }, audio: { open: 'boolean' }, pick: { what: 'string', choice: 'string or number' }, wear: { ground: 'string' }, seen: {}, new: {}, open: {}, save: {}, back: {} };
+const APP_PICKS = ['driver', 'output', 'input', 'outputChannels', 'inputChannels', 'rate', 'buffer'];
+
 /** Stands in for JUCE's bridge, as interface.test.mjs does, and also records the events the
     page listens for. What the page sends crosses as JSON, as it does in the plugin. */
 function fakePlugin()
@@ -151,6 +156,14 @@ function problems (sent)
             if (typeof payload.name !== 'string' || (name === 'presetRename') !== (typeof payload.to === 'string'))
                 out.push (name + ': ' + JSON.stringify (payload));
         }
+        else if (name === 'app')
+        {
+            const { do: what, ...more } = payload || {}, needs = APP_DOES[what];
+
+            if (! needs || Object.keys (needs).join() !== Object.keys (more).join() || Object.entries (needs).some (([k, kind]) => ! kind.includes (typeof more[k]))
+                || (what === 'wear' && ! /^#[0-9a-f]{6}$/i.test (more.ground)) || (what === 'pick' && ! APP_PICKS.includes (more.what)))
+                out.push ('app: ' + JSON.stringify (payload));
+        }
         else if (name.startsWith ('scene'))
         {
             if (! Number.isInteger (payload.number) || payload.number < 0 || payload.number > params.get ('scene').max || typeof payload.name !== 'string')
@@ -165,19 +178,28 @@ function problems (sent)
 const HERE = { where: 'here', method: 'sweep', speakers: 1, sweep: 10, tail: 6, level: -12, listen: 10 };
 const AWAY = { ...HERE, where: 'away' };
 
+/** What the standalone app says of itself, and with its audio settings open. */
+const APP = { input: 'on', heard: 'Microphone', microphone: 'Microphone', output: 'Speakers', rate: 48000, buffer: 256, session: { back: true } };
+const APP_AUDIO = { ...APP, message: { title: 'Headphones can\u2019t be opened', text: 'Drenched plays through Speakers instead.' },
+                    audio: { drivers: ['Shared Audio', 'Exclusive Mode'], driver: 'Shared Audio', rates: [44100, 48000], rate: 0, buffers: [128, 256], buffer: 0,
+                             outputs: ['Speakers', 'Headphones'], output: 'Headphones', outputSystem: 'Speakers', outputOptions: [{ v: '0:2', name: '1 + 2' }, { v: '2:2', name: '3 + 4' }], outputChannels: '0:2',
+                             inputs: ['Microphone'], input: '', inputSystem: 'Microphone', inputOptions: [{ v: '0:2', name: '1 + 2' }, { v: '0:1', name: '1' }], inputChannels: '0:2' } };
+
 /** What the page shows in turn: each window open, Studio and Stage, All parameters. */
 const STATES = [
     {}, { adv: true }, { mode: 'stage' }, { mode: 'stage', adv: true }, { eq: true }, { wf: true }, { thru: true }, { thru: true, thing: 19 }, { scn: true }, { prs: true, prsTab: 'own' }, { prs: true, prsTab: 'ready' }, { spk: true },
     { capture: true }, { capture: true, cap: AWAY }, { capture: true, cap: { ...AWAY, method: 'clap' } }, { mics: true }, { lic: true }, { lic: true, licOff: true }, { credits: true }, { news: true, latest: { version: '9.9.0', build: 9999 } }, { irs: true }, { skins: true }, { browse: true },
     { rep: true, repShow: true }, { rep: true, report: { state: 'idle', message: '', crash: '4 Nov 2026, 18:00', details: 'Drenched', steps: '', crashText: 'crashed' } },
+    { app: APP }, { app: APP, capture: true }, { app: APP_AUDIO, audio: true },
 ];
-const CLOSED = { adv: false, mode: 'studio', eq: false, wf: false, thru: false, thing: 0, thingAmt: 100, mics: false, look: null, scn: false, prs: false, prsAsk: '', prsTab: 'own', spk: false, capture: false, cap: HERE, lic: false, licOff: false, credits: false, news: false, latest: null, irs: false, skins: false, browse: false,
+const CLOSED = { app: null, audio: false, adv: false, mode: 'studio', eq: false, wf: false, thru: false, thing: 0, thingAmt: 100, mics: false, look: null, scn: false, prs: false, prsAsk: '', prsTab: 'own', spk: false, capture: false, cap: HERE, lic: false, licOff: false, credits: false, news: false, latest: null, irs: false, skins: false, browse: false,
                  rep: false, repShow: false, report: { state: 'idle', message: '', crash: false, details: '', steps: '', crashText: '' } };
 
 /** Puts the page in one of STATES, in its look. */
 const show = (look, state) => page.evaluate (async ([look, state, closed]) =>
 {
     Object.assign (st, closed, state, { skin: look });
+    deskStart(); // nothing in a plug-in
     window.schedule();
     await window.__frame();
 }, [look, state, CLOSED]);
@@ -246,6 +268,11 @@ const through = fs.readFileSync (path.resolve (here, '../../source/ui/js/through
 const throughAt = through.indexOf ('function thruAct(');
 for (const m of through.slice (throughAt, through.indexOf ('\n return false;}', throughAt)).matchAll (/case '([^']+)':/g))
     handled.add (m[1]);
+// and what only the standalone app shows to deskAct in desk.js.
+const desk = fs.readFileSync (path.resolve (here, '../../source/ui/js/desk.js'), 'utf8');
+const deskAt = desk.indexOf ('function deskAct(');
+for (const m of desk.slice (deskAt, desk.indexOf ('\n return false;}', deskAt)).matchAll (/case '([^']+)':/g))
+    handled.add (m[1]);
 // What's new's buttons become the act they name before it, and interface.test.mjs presses each.
 if (app.includes ("if(a==='newsgo'){"))
     handled.add ('newsgo');
@@ -272,6 +299,7 @@ const controls = (kind) => page.evaluate (([kind, sel]) =>
 const again = (look, state, kind, i) => page.evaluate (async ([look, state, closed, sel, i]) =>
 {
     Object.assign (st, closed, state, { skin: look });
+    deskStart();
     window.schedule();
     await window.__frame();
     const e = document.querySelectorAll ('#live ' + sel.split (',').join (',#live '))[i];
@@ -310,6 +338,36 @@ async function eachControl (kind, states, act, perKey = 1)
 
     return [...done.keys()];
 }
+
+test ('The standalone app takes what the page can ask of it, and the page offers every choice of device it takes', async () =>
+{
+    const read = (name) => fs.readFileSync (path.resolve (here, '../../source/plugin/' + name), 'utf8');
+    const compared = (source) => [...new Set ([...source.matchAll (/\bwhat == "([A-Za-z]+)"/g)].map (m => m[1]))].sort();
+    const picks = read ('AppAudio.cpp').split ('void AppAudio::pick (')[1].split ('\n}\n')[0];
+
+    assert.deepEqual (compared (read ('AppDesk.cpp')), Object.keys (APP_DOES).sort());
+    assert.deepEqual (compared (picks), [...APP_PICKS].sort());
+
+    await open ('anodised');
+    await show ('anodised', { app: APP_AUDIO, audio: true });
+    const sent = await page.evaluate (() =>
+    {
+        window.__sent = [];
+
+        for (const what of [...document.querySelectorAll ('select[data-app]')].map (e => e.dataset.app))
+        {
+            const list = document.querySelector ('select[data-app="' + what + '"]');
+            list.selectedIndex = list.selectedIndex ? 0 : 1;
+            list.dispatchEvent (new Event ('change', { bubbles: true }));
+        }
+
+        return window.__sent;
+    });
+
+    assert.deepEqual (problems (sent), []);
+    assert.deepEqual (sent.map (([, m]) => m.what).sort(), [...APP_PICKS].sort());
+    assert.deepEqual (errors, []);
+});
 
 test ('Every control in every look is one the page handles', async () =>
 {
@@ -379,7 +437,7 @@ test ('Every control clicked sends only what the plugin takes', async () =>
     // The plugin heard from each of the buttons that are for it.
     const wanted = ['params', 'ui', 'match', 'loadIr', 'copyReport', 'sceneStore', 'sceneRecall', 'sceneDelete', 'presetsOpen', 'presetSave', 'presetLoad', 'presetReady', 'presetStart', 'presetBack', 'presetsFolder', 'startCapture', 'saveSweep', 'useRecording',
                     'licenceOpen', 'licenceActivate', 'licenceCode', 'licencePage', 'copyText', 'pasteText', 'displays',
-                    'reportOpen', 'reportSend', 'reportDismissCrash'];
+                    'reportOpen', 'reportSend', 'reportDismissCrash', 'app'];
     assert.deepEqual (wanted.filter (n => ! heard.has (n)), [], 'never sent; heard: ' + [...heard]);
 });
 
